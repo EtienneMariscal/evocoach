@@ -13,7 +13,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0006 | Estilos y tokens de tema                                    | Pendiente (T2.1: spike de Unistyles v3) |
 | 0007 | Contratos compartidos app ↔ Edge Functions                  | Pendiente (T0.11: spike de empaquetado) |
 | 0008 | [Sin login social en el MVP](0008-sin-login-social-mvp.md)  | Aceptada                                |
-| 0009 | Cifrado de datos locales                                    | Pendiente (T0.13: spike SQLCipher)      |
+| 0009 | [Cifrado de datos locales](0009-cifrado-datos-locales.md)   | Aceptada                                |
 | 0010 | Proveedor de push y payloads sin datos de salud             | Pendiente (T8.5–T8.7)                   |
 | 0011 | [Línea base de herramientas](0011-linea-base-herramientas.md) | Aceptada                              |
 | 0012 | [Supabase local con CLI v3 y permisos explícitos](0012-supabase-local-cli-v3.md) | Aceptada      |
