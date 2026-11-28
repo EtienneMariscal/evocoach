@@ -30,6 +30,9 @@ Documentos de referencia (léelos antes de tareas grandes):
   `production`) se definen en `app.config.ts` y se eligen con `APP_VARIANT`, que fija cada perfil de `eas.json`; sin
   ella se usa `development`. La variante `production` está bloqueada hasta confirmar el applicationId (T0.1 / ADR 0001).
   `eas build` exige árbol limpio (`requireCommit`) y consume cuota de builds: no lo lances sin permiso expreso.
+  Proyecto EAS: `@tienn73/evocoach` (cuenta personal; `owner` y `extra.eas.projectId` están en `app.json`).
+  Si vuelves a ejecutar `eas init`, revisa el diff de `app.json`: vuelca ahí valores generados por la config dinámica
+  (`appVariant`, `router`) que no deben quedarse.
 
 Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; revisa `package.json` y muévelos a
 `devDependencies` si son de desarrollo.
