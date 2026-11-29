@@ -1,7 +1,7 @@
 # 0007 · Contratos Zod compartidos entre la app y las Edge Functions
 
-- **Estado**: Propuesta (falta verificar el despliegue real; ver "No verificado")
-- **Fecha**: 2026-11-29
+- **Estado**: Aceptada
+- **Fecha**: 2026-11-29 (despliegue a staging verificado el mismo día)
 - **Tarea relacionada**: T0.11
 
 ## Contexto
@@ -38,18 +38,19 @@ Medido el 2026-11-29 con zod 4.6.7, TypeScript 6.0 y Supabase CLI 3.4.0:
 | Un import de `react-native` metido en `shared/contracts`                  | `deps` falla con `contracts-are-pure`                             |
 | `npx expo export --platform android` con un import de `@contracts/ping`   | Empaqueta; el `.hbc` (3,1 MB) contiene el texto `localDate`      |
 | `supabase functions serve` en local (edge-runtime 1.79.5, Deno 2.1.4)     | La función carga el esquema de `shared/` y valida (ver abajo)     |
+| `supabase functions deploy` a staging, empaquetado con Docker (663 kB)    | Despliega; la función desplegada responde igual que en local      |
+| `supabase functions deploy --use-api`, empaquetado en el servidor         | Sube `deno.json`, `index.ts` y los dos ficheros de `shared/contracts`; responde igual |
 
-Respuestas de la función local: petición válida 200 con el eco; fecha `2026-02-30`, mensaje vacío y cuerpo que no es
-JSON, 400 con `{ error: { code: "validation", … } }`; `GET`, 405.
+Respuestas de la función, en local y en staging (edge-runtime 1.79.1, Deno 2.1.4) con los dos tipos de despliegue:
+petición válida 200 con el eco; fecha `2026-02-30`, mensaje vacío y cuerpo que no es JSON, 400 con
+`{ error: { code: "validation", … } }`; `GET`, 405.
+
+El despliegue de prueba se hizo el 2026-11-29 en `staging-evocoach` con `--no-verify-jwt` (la función solo valida y
+devuelve el eco). Se borró al terminar: `functions list` quedó vacío y la URL responde 404.
 
 ## No verificado
 
-- **El despliegue real** (`supabase functions deploy`, con Docker y con `--use-api`). El CLI no tiene `--dry-run` y se
-  decidió no desplegar a staging en este spike. `serve` carga los ficheros desde el disco, y el empaquetado del
-  despliegue puede tratar distinto los que están fuera de `supabase/functions`. **T0.11 no se da por cerrada hasta
-  hacer un despliegue de prueba** (a staging, con permiso expreso) o hasta el primer despliegue real de una función
-  que importe contratos. Si el empaquetado los rechaza, el plan B es copiarlos antes de desplegar
-  (`shared/contracts` → `supabase/functions/_shared/contracts`, copia generada con comprobación de deriva en CI).
+- El despliegue desde CI (T10.8 y siguientes): se probó desde la máquina del desarrollador con CLI 3.4.0.
 - El peso de `zod` en el bundle de la app, la comprobación de tipos del código Deno y iOS.
 
 ## Alternativas descartadas
@@ -57,7 +58,7 @@ JSON, 400 con `{ error: { code: "validation", … } }`; `GET`, 405.
 | Opción                                                              | Por qué no                                                                                                  |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Contratos en `supabase/functions/_shared` e importarlos desde la app | La app importaría de una carpeta Deno con otro `tsconfig`; es la forma segura para Deno, pero ensucia la app |
-| Copia generada de `shared/contracts` en `_shared` desde el principio | Más piezas (script, deriva en CI) sin necesidad demostrada; queda como plan B                               |
+| Copia generada de `shared/contracts` en `_shared` desde el principio | No hace falta: el despliegue acepta ficheros fuera de `supabase/functions`. Queda como plan B si un CLI futuro lo rompe |
 | Paquete de monorepo (`packages/contracts`)                          | El plan lo deja para la fase 2; añade herramientas que hoy no hacen falta                                    |
 | Duplicar los esquemas a mano en cada lado                           | La divergencia pasaría sin que nada falle: es justo lo que se quiere evitar                                  |
 | `import { z } from 'npm:zod'` dentro de `shared/contracts`          | `tsc` y Metro no entienden el prefijo `npm:`                                                                |
