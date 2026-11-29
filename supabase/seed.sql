@@ -9,7 +9,8 @@
 
 do $$
 begin
-  if exists (select 1 from auth.users where email not like '%@evocoach.test') then
+  -- coalesce: un usuario sin correo (teléfono, anónimo) daría NULL y se saltaría la guarda.
+  if exists (select 1 from auth.users where coalesce(email, '') not like '%@evocoach.test') then
     raise exception 'seed.sql solo debe ejecutarse en una base local con usuarios de prueba';
   end if;
 end
