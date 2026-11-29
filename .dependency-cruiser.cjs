@@ -86,6 +86,14 @@ module.exports = {
       to: { path: ['^src/(features|app)/', '^src/core/(?!utils/)'] },
     },
     {
+      name: 'contracts-are-pure',
+      severity: 'error',
+      comment:
+        'shared/contracts lo importan la app y las Edge Functions (Deno): solo puede importar zod y otros contratos.',
+      from: { path: '^shared/contracts/' },
+      to: { pathNot: ['^shared/contracts/', '^node_modules/zod/'] },
+    },
+    {
       name: 'app-routes-are-thin',
       severity: 'error',
       comment: 'src/app solo importa el index.ts de cada feature.',

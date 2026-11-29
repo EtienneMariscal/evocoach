@@ -5,7 +5,16 @@ const i18next = require('eslint-plugin-i18next');
 const globals = require('globals');
 
 module.exports = defineConfig([
-  globalIgnores(['dist/*', '.expo/*', 'node_modules/*', 'android/*', 'ios/*', 'coverage/*']),
+  globalIgnores([
+    'dist/*',
+    '.expo/*',
+    'node_modules/*',
+    'android/*',
+    'ios/*',
+    'coverage/*',
+    // Código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no puede leerlo.
+    'supabase/functions/*',
+  ]),
   expoConfig,
   {
     files: ['**/*.{ts,tsx}'],

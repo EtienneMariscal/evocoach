@@ -1,0 +1,71 @@
+# 0007 · Contratos Zod compartidos entre la app y las Edge Functions
+
+- **Estado**: Propuesta (falta verificar el despliegue real; ver "No verificado")
+- **Fecha**: 2026-11-29
+- **Tarea relacionada**: T0.11
+
+## Contexto
+
+El plan (§6) pide un esquema Zod por contrato (`shared/contracts/`) que validen igual la app y las Edge Functions, para
+que no diverjan. Las dos mitades corren en entornos distintos: la app en Expo/Metro/Jest (TypeScript con `tsc`) y las
+funciones en Deno (el runtime de Supabase). La duda abierta era si el empaquetado de Edge Functions admite imports
+fuera de `supabase/functions`; la documentación solo recomienda una carpeta `_shared` dentro de ella.
+
+El spike usó un contrato de prueba (`ping`) y una función de prueba (`contracts-ping`), sin lógica de producto.
+
+## Decisión
+
+1. **Los contratos viven en `shared/contracts/`**, en la raíz del repo y fuera de `src/` y de `supabase/`. Un fichero
+   por área, sin `index.ts` que los reexporte. Solo importan `zod` y otros ficheros de `shared/contracts`, con la
+   extensión `.ts` en los imports relativos (lo exige Deno). `npm run deps` lo comprueba (regla `contracts-are-pure`,
+   que ahora cruza también `shared/`).
+2. **La app importa por el alias `@contracts/*`** (`tsconfig.json` y `jest.config.js`; Metro lo toma de `tsconfig.json`).
+   **Las funciones importan por ruta relativa**: `../../../shared/contracts/ping.ts`.
+3. **`zod` se resuelve distinto a cada lado.** En la app, desde `node_modules` (4.6.7 en el lockfile). En cada función,
+   con un `deno.json` propio (`"zod": "npm:zod@4.6.7"`). Las dos versiones deben moverse a la vez.
+4. **El código Deno queda fuera de `tsc`, ESLint y Jest** (globales e imports distintos): `supabase/functions` está en
+   el `exclude` de `tsconfig.json` y en `globalIgnores` de ESLint, y `/supabase/` en `testPathIgnorePatterns` de Jest.
+   Prettier sí lo formatea. Su lint, comprobación de tipos y tests (`deno lint`, `deno check`, `deno test`) se añadirán
+   al job `db-check` (T1.17); hoy nada comprueba los tipos del código Deno.
+
+## Verificado
+
+Medido el 2026-11-29 con zod 4.6.7, TypeScript 6.0 y Supabase CLI 3.4.0:
+
+| Comprobación                                                              | Resultado                                                         |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `npm run check` (formato, lint, `tsc`, `deps`, Jest)                      | Verde: 16 tests, 8 de ellos del contrato                          |
+| Un import de `react-native` metido en `shared/contracts`                  | `deps` falla con `contracts-are-pure`                             |
+| `npx expo export --platform android` con un import de `@contracts/ping`   | Empaqueta; el `.hbc` (3,1 MB) contiene el texto `localDate`      |
+| `supabase functions serve` en local (edge-runtime 1.79.5, Deno 2.1.4)     | La función carga el esquema de `shared/` y valida (ver abajo)     |
+
+Respuestas de la función local: petición válida 200 con el eco; fecha `2026-02-30`, mensaje vacío y cuerpo que no es
+JSON, 400 con `{ error: { code: "validation", … } }`; `GET`, 405.
+
+## No verificado
+
+- **El despliegue real** (`supabase functions deploy`, con Docker y con `--use-api`). El CLI no tiene `--dry-run` y se
+  decidió no desplegar a staging en este spike. `serve` carga los ficheros desde el disco, y el empaquetado del
+  despliegue puede tratar distinto los que están fuera de `supabase/functions`. **T0.11 no se da por cerrada hasta
+  hacer un despliegue de prueba** (a staging, con permiso expreso) o hasta el primer despliegue real de una función
+  que importe contratos. Si el empaquetado los rechaza, el plan B es copiarlos antes de desplegar
+  (`shared/contracts` → `supabase/functions/_shared/contracts`, copia generada con comprobación de deriva en CI).
+- El peso de `zod` en el bundle de la app, la comprobación de tipos del código Deno y iOS.
+
+## Alternativas descartadas
+
+| Opción                                                              | Por qué no                                                                                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Contratos en `supabase/functions/_shared` e importarlos desde la app | La app importaría de una carpeta Deno con otro `tsconfig`; es la forma segura para Deno, pero ensucia la app |
+| Copia generada de `shared/contracts` en `_shared` desde el principio | Más piezas (script, deriva en CI) sin necesidad demostrada; queda como plan B                               |
+| Paquete de monorepo (`packages/contracts`)                          | El plan lo deja para la fase 2; añade herramientas que hoy no hacen falta                                    |
+| Duplicar los esquemas a mano en cada lado                           | La divergencia pasaría sin que nada falle: es justo lo que se quiere evitar                                  |
+| `import { z } from 'npm:zod'` dentro de `shared/contracts`          | `tsc` y Metro no entienden el prefijo `npm:`                                                                |
+
+## Consecuencias
+
+- Cada contrato nuevo (T6.5, T7.3, T8.7…) sigue estas reglas y trae su test Jest junto al esquema.
+- `contracts-ping` y el contrato `ping` son desechables: se borran cuando haya un contrato real (T7.3 o antes). El
+  `localDateSchema` y el error `{ error: { code, message } }` de `common.ts` sí se quedan.
+- Subir `zod` exige tocar el `package.json` y el `deno.json` de cada función. Si hay más de una, valorar un
+  `deno.json` común o una comprobación en CI.
