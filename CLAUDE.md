@@ -57,6 +57,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 2. Toda tabla nueva: RLS activado en la MISMA migración + `GRANT` explícito solo a `authenticated` (nunca `anon`) +
    tests pgTAP positivos y negativos (cross-tenant). Funciones RPC: `revoke execute … from public` + `grant` a
    `authenticated`; las `SECURITY DEFINER` auxiliares van en el esquema `private`. Sin excepciones (ADR 0012).
+   Desde la migración 001, `postgres` no concede nada por defecto a los roles de la API ni EXECUTE a PUBLIC:
+   `service_role` también necesita `GRANT` explícito donde lea o escriba, y una extensión nueva instalada con
+   `postgres` necesita `grant execute` explícito.
 3. Migraciones: solo hacia delante; NO editar migraciones ya aplicadas; una responsabilidad por migración; regenerar tipos.
 4. Datos de salud: no en logs, ni en payloads de push, ni en eventos de analítica, ni en mensajes de error.
    Usa el `logger` (con lista de campos permitidos).

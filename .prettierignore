@@ -10,3 +10,6 @@ package-lock.json
 *.md
 # Plantilla comentada del CLI de Supabase: la reescribe el propio CLI.
 supabase/config.jsonc
+# Estado local del CLI (proyecto enlazado, secretos de `start`): git ya lo ignora desde supabase/.gitignore,
+# pero Prettier solo lee el .gitignore de la raíz.
+supabase/.temp
