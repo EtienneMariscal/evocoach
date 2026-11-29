@@ -11,7 +11,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (DPA por verificar en T0.3)    |
 | 0005 | [Android primero, iOS en M12](0005-android-primero.md)      | Aceptada                                |
 | 0006 | Estilos y tokens de tema                                    | Pendiente (T2.1: spike de Unistyles v3) |
-| 0007 | [Contratos compartidos app ↔ Edge Functions](0007-contratos-compartidos.md) | Propuesta (T0.11: falta verificar el despliegue) |
+| 0007 | [Contratos compartidos app ↔ Edge Functions](0007-contratos-compartidos.md) | Aceptada                                |
 | 0008 | [Sin login social en el MVP](0008-sin-login-social-mvp.md)  | Aceptada                                |
 | 0009 | [Cifrado de datos locales](0009-cifrado-datos-locales.md)   | Aceptada                                |
 | 0010 | Proveedor de push y payloads sin datos de salud             | Pendiente (T8.5–T8.7)                   |
