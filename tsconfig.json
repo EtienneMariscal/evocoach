@@ -7,10 +7,24 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "types": ["jest"],
+    // Los contratos compartidos con las Edge Functions importan entre sí con extensión `.ts` (Deno).
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"]
+      "@/assets/*": ["./assets/*"],
+      "@contracts/*": ["./shared/contracts/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  // Sustituye al `exclude` de expo/tsconfig.base, así que repite sus entradas. `supabase/functions`
+  // es código Deno (globales y imports distintos): no se comprueba con este tsconfig (ADR 0007).
+  "exclude": [
+    "node_modules",
+    "babel.config.js",
+    "metro.config.js",
+    "jest.config.js",
+    "android",
+    "ios",
+    "supabase/functions"
+  ]
 }
