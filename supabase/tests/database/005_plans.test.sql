@@ -14,7 +14,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(330);
+select plan(336);
 
 -- Montaje (como postgres) -------------------------------------------------------------------------------------
 select pg_temp.setup_actors();
@@ -219,6 +219,15 @@ select results_eq(
       ('my_visible_plan_ids', true, 's', 'search_path=""')
   $$,
   'las funciones my_*_ids son SECURITY DEFINER, STABLE y con search_path vacío'
+);
+select results_eq(
+  $$
+    select prosecdef, provolatile::text collate "default", proisstrict, proparallel::text collate "default",
+           array_to_string(proconfig, ',')::text collate "default"
+    from pg_proc where oid = 'private.is_valid_weekdays(smallint[])'::regprocedure
+  $$,
+  $$ values (false, 'i', true, 's', 'search_path=""') $$,
+  'private.is_valid_weekdays: no es SECURITY DEFINER, es IMMUTABLE, STRICT, PARALLEL SAFE y con search_path vacío'
 );
 select results_eq(
   $$
@@ -492,6 +501,14 @@ select throws_ok(
   $$ insert into public.diet_meal_items (meal_id, position, food_id, quantity_g, portion_id) values ('30000000-0000-4000-8000-000000000001', 7, 'f0000000-0000-4000-8000-000000000011', 15, '90000000-0000-4000-8000-000000000002') $$,
   '23514', 'portion does not belong to the food', 'un ítem no usa la ración de otro alimento'
 );
+-- Cambiar solo la ración no recalcula los macros, aunque el alimento haya cambiado en el catálogo
+insert into public.food_portions (id, food_id, label, grams) values ('90000000-0000-4000-8000-0000000000a3', 'f0000000-0000-4000-8000-000000000011', 'cucharón', 50);
+update public.foods set kcal_100g = 999 where id = 'f0000000-0000-4000-8000-000000000011';
+update public.diet_meal_items set portion_id = '90000000-0000-4000-8000-0000000000a3' where id = '40000000-0000-4000-8000-0000000000a2';
+select is((select kcal from public.diet_meal_items where id = '40000000-0000-4000-8000-0000000000a2'), 19.50::numeric, 'cambiar solo la ración no recalcula los macros del ítem');
+update public.foods set kcal_100g = 130 where id = 'f0000000-0000-4000-8000-000000000011';
+update public.diet_meal_items set portion_id = '90000000-0000-4000-8000-000000000001' where id = '40000000-0000-4000-8000-0000000000a2';
+delete from public.food_portions where id = '90000000-0000-4000-8000-0000000000a3';
 delete from public.food_portions where id = '90000000-0000-4000-8000-000000000001';
 select is((select portion_id from public.diet_meal_items where id = '40000000-0000-4000-8000-0000000000a2'), '90000000-0000-4000-8000-000000000001'::uuid, 'si se borra la ración, el ítem no cambia: la referencia queda sin resolver (no hay clave foránea)');
 select is((select kcal from public.diet_meal_items where id = '40000000-0000-4000-8000-0000000000a2'), 19.50::numeric, 'y conserva sus macros');
@@ -1050,6 +1067,29 @@ select is((select count(*) from public.plan_days where name = 'Hack'), 0::bigint
 select is((select count(*) from public.plan_days), 7::bigint, 'siguen los 7 días del montaje');
 select is((select count(*) from public.diet_meals where label = 'Hack'), 0::bigint, 'ninguna comida ajena cambió');
 select is((select count(*) from public.diet_meals), 4::bigint, 'siguen las 4 comidas del montaje');
+
+-- Segunda capa: aunque se concediera update(plan_id), las políticas impiden mover una fila a un plan que pro-a ve pero no
+-- puede editar (el archivado). Se concede dentro de la transacción y se retira después.
+grant update (plan_id) on public.plan_days, public.diet_meals, public.diet_meal_items, public.routine_exercises to authenticated;
+select pg_temp.act_as('pro_a');
+select throws_ok(
+  $$ update public.plan_days set plan_id = '10000000-0000-4000-8000-000000000040' where id = '20000000-0000-4000-8000-000000000003' $$,
+  '42501', 'new row violates row-level security policy for table "plan_days"', 'con update(plan_id) concedido, la política impide mover un día a un plan archivado'
+);
+select throws_ok(
+  $$ update public.diet_meals set plan_id = '10000000-0000-4000-8000-000000000040' where id = '30000000-0000-4000-8000-000000000003' $$,
+  '42501', 'new row violates row-level security policy for table "diet_meals"', 'con update(plan_id) concedido, la política impide mover una comida a un plan archivado'
+);
+select throws_ok(
+  $$ update public.diet_meal_items set plan_id = '10000000-0000-4000-8000-000000000040' where id = '40000000-0000-4000-8000-000000000003' $$,
+  '42501', 'new row violates row-level security policy for table "diet_meal_items"', 'con update(plan_id) concedido, la política impide mover un ítem a un plan archivado'
+);
+select throws_ok(
+  $$ update public.routine_exercises set plan_id = '10000000-0000-4000-8000-000000000040' where id = '50000000-0000-4000-8000-000000000005' $$,
+  '42501', 'new row violates row-level security policy for table "routine_exercises"', 'con update(plan_id) concedido, la política impide mover un ejercicio a un plan archivado'
+);
+select pg_temp.act_reset();
+revoke update (plan_id) on public.plan_days, public.diet_meals, public.diet_meal_items, public.routine_exercises from authenticated;
 
 -- pro-b y pro-sin-vínculo -----------------------------------------------------------------------------------------------
 select pg_temp.act_as('pro_b');
