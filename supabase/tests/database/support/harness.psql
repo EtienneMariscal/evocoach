@@ -4,7 +4,7 @@
 --   \ir support/harness.psql
 --   select pg_temp.setup_actors();   -- fixture común (opcional, una vez por transacción)
 --   select pg_temp.act_as('pro_a');  -- a partir de aquí: rol authenticated y auth.uid() = pro-a
---   select pg_temp.act_as('anon');   -- rol anon, sin usuario
+--   select pg_temp.act_as('anon');   -- rol anon, sin usuario (también 'service_role')
 --   select pg_temp.act_reset();      -- vuelve al rol de la sesión (postgres)
 --
 -- Actores (usuarios semilla de supabase/seed.sql, que carga `supabase db reset`):
@@ -55,18 +55,24 @@ begin
 end;
 $f$;
 
--- Actúa como un actor (o como 'anon'): rol de la API y JWT simulado hasta el final de la transacción.
+-- Actúa como un actor, como 'anon' o como 'service_role' (sin usuario): rol de la API y JWT simulado hasta el final
+-- de la transacción.
 create function pg_temp.act_as(p_actor text) returns void
 language plpgsql
 as $f$
 declare
-  v_claims text := case when p_actor = 'anon' then ''
-    else jsonb_build_object('sub', pg_temp.actor(p_actor), 'role', 'authenticated')::text end;
+  v_claims text := case p_actor
+    when 'anon' then ''
+    when 'service_role' then '{"role":"service_role"}'
+    else jsonb_build_object('sub', pg_temp.actor(p_actor), 'role', 'authenticated')::text
+  end;
 begin
   reset role;
   perform set_config('request.jwt.claims', v_claims, true);
   if p_actor = 'anon' then
     set local role anon;
+  elsif p_actor = 'service_role' then
+    set local role service_role;
   else
     set local role authenticated;
   end if;
