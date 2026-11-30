@@ -2,10 +2,12 @@
 -- Incluye las políticas que la migración 002 dejó fuera: el profesional ve el perfil de sus clientes vinculados y
 -- el cliente ve el perfil profesional de su profesional.
 --
--- Usuarios semilla (supabase/seed.sql): pro-a 1111…, pro-b 2222…, pro-sin-vinculo 3333…, cli-a 4444…, cli-b 5555…,
--- cli-sin-rol 6666…. Los roles, perfiles y vínculos se montan dentro de la transacción (se deshace al final).
---   vínculos activos: pro-a ↔ cli-a y pro-b ↔ cli-b; pro-sin-vinculo y cli-sin-rol no tienen ninguno.
+-- Actores y fixture común: support/harness.psql (T1.14). Vínculos activos pro-a ↔ cli-a y pro-b ↔ cli-b;
+-- pro-sin-vinculo y cli-sin-rol no tienen ninguno. Lo propio de esta prueba (un cliente nuevo, 7777…, y una
+-- invitación pendiente) se monta aquí. Todo se deshace al final de la transacción.
 begin;
+
+\ir support/harness.psql
 
 select plan(129);
 
@@ -19,22 +21,7 @@ select is(
 );
 
 -- Montaje (como postgres) -------------------------------------------------------------------------------------
-update public.profiles set role = 'professional', full_name = 'Pro A' where id = '11111111-1111-4111-8111-111111111111';
-update public.profiles set role = 'professional', full_name = 'Pro B' where id = '22222222-2222-4222-8222-222222222222';
-update public.profiles set role = 'professional', full_name = 'Pro sin vínculo' where id = '33333333-3333-4333-8333-333333333333';
-update public.profiles set role = 'client', full_name = 'Cli A' where id = '44444444-4444-4444-8444-444444444444';
-update public.profiles set role = 'client', full_name = 'Cli B' where id = '55555555-5555-4555-8555-555555555555';
-
-insert into public.professional_profiles (user_id, specialties, business_name)
-values
-  ('11111111-1111-4111-8111-111111111111', array['nutrition']::public.specialty[], 'Consulta A'),
-  ('22222222-2222-4222-8222-222222222222', array['training']::public.specialty[], 'Consulta B'),
-  ('33333333-3333-4333-8333-333333333333', array['nutrition']::public.specialty[], 'Consulta sin vínculo');
-
-insert into public.client_profiles (user_id, birth_date, sex, height_cm, goal_text)
-values
-  ('44444444-4444-4444-8444-444444444444', date '1990-05-01', 'female', 165.5, 'Objetivo A'),
-  ('55555555-5555-4555-8555-555555555555', date '1985-03-12', 'male', 180, 'Objetivo B');
+select pg_temp.setup_actors();
 
 -- Un usuario nuevo con rol de cliente y sin perfil de cliente (7777…), para los vínculos pendientes
 insert into auth.users (
@@ -48,16 +35,9 @@ values (
 );
 update public.profiles set role = 'client', full_name = 'Cli nuevo' where id = '77777777-7777-4777-8777-777777777777';
 
+-- Una invitación pendiente de pro-a (las canjeadas y los vínculos activos los monta el fixture común)
 insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
-values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', '11111111-1111-4111-8111-111111111111', 'ABCD2345', 'redeemed', '44444444-4444-4444-8444-444444444444', now()),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', '11111111-1111-4111-8111-111111111111', 'PEND0001', 'pending', null, null),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', '22222222-2222-4222-8222-222222222222', 'WXYZ6789', 'redeemed', '55555555-5555-4555-8555-555555555555', now());
-
-insert into public.client_links (id, professional_id, client_id, status, invitation_id, started_at)
-values
-  ('cccccccc-cccc-4ccc-8ccc-ccccccccccc1', '11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 'active', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', now()),
-  ('dddddddd-dddd-4ddd-8ddd-ddddddddddd1', '22222222-2222-4222-8222-222222222222', '55555555-5555-4555-8555-555555555555', 'active', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', now());
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', '11111111-1111-4111-8111-111111111111', 'PEND0001', 'pending', null, null);
 
 -- Estructura y permisos ---------------------------------------------------------------------------------------
 select has_table('public', 'invitations', 'existe invitations');
@@ -227,7 +207,7 @@ select throws_ok(
 );
 
 -- anon no ve nada ---------------------------------------------------------------------------------------------
-set local role anon;
+select pg_temp.act_as('anon');
 select throws_ok($$ select 1 from public.invitations $$, '42501', 'permission denied for table invitations', 'anon no puede leer invitations');
 select throws_ok($$ select 1 from public.client_links $$, '42501', 'permission denied for table client_links', 'anon no puede leer client_links');
 reset role;
@@ -240,8 +220,7 @@ select is((select count(*) from public.client_links), 0::bigint, 'sin sub: no se
 reset role;
 
 -- pro-a ---------------------------------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_a');
 
 select is((select count(*) from public.client_links where professional_id = '11111111-1111-4111-8111-111111111111'), 2::bigint, 'pro-a ve sus dos vínculos (el activo y el terminado)');
 select is((select count(*) from public.client_links), 2::bigint, 'pro-a no ve ningún vínculo ajeno');
@@ -285,8 +264,7 @@ select is((select full_name from public.profiles where id = '44444444-4444-4444-
 select is((select goal_text from public.client_profiles where user_id = '44444444-4444-4444-8444-444444444444'), 'Objetivo A', 'el perfil de cliente de cli-a no cambió');
 
 -- pro-b: el espejo de pro-a --------------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_b');
 select is((select count(*) from public.client_links), 1::bigint, 'pro-b solo ve su vínculo');
 select is((select count(*) from public.invitations), 1::bigint, 'pro-b solo ve su invitación');
 select is((select count(*) from public.profiles), 2::bigint, 'pro-b ve su perfil y el de cli-b');
@@ -295,8 +273,7 @@ select is((select count(*) from public.client_profiles where user_id = '44444444
 reset role;
 
 -- pro-sin-vinculo: no ve a nadie -----------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_sin_vinculo');
 select is((select count(*) from public.client_links), 0::bigint, 'pro-sin-vinculo no ve vínculos');
 select is((select count(*) from public.invitations), 0::bigint, 'pro-sin-vinculo no ve invitaciones');
 select is((select count(*) from public.profiles), 1::bigint, 'pro-sin-vinculo solo ve su perfil');
@@ -304,8 +281,7 @@ select is((select count(*) from public.client_profiles), 0::bigint, 'pro-sin-vin
 reset role;
 
 -- cli-a ---------------------------------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-8444-444444444444","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('cli_a');
 
 select is((select count(*) from public.client_links), 1::bigint, 'cli-a ve su vínculo y ninguno más');
 select is((select professional_id from public.client_links), '11111111-1111-4111-8111-111111111111'::uuid, 'el vínculo de cli-a es con pro-a');
@@ -328,8 +304,7 @@ reset role;
 select is((select bio from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'), null::text, 'el perfil profesional de pro-a no cambió (sin biografía)');
 
 -- cli-sin-rol: no ve nada ------------------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub":"66666666-6666-4666-8666-666666666666","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('cli_sin_rol');
 select is((select count(*) from public.client_links), 0::bigint, 'cli-sin-rol no ve vínculos');
 select is((select count(*) from public.professional_profiles), 0::bigint, 'cli-sin-rol no ve perfiles profesionales');
 reset role;
@@ -338,8 +313,7 @@ reset role;
 insert into public.client_links (id, professional_id, client_id, status)
 values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777777', 'pending');
 
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_a');
 select is((select count(*) from public.client_links where client_id = '77777777-7777-4777-8777-777777777777'), 1::bigint, 'pro-a ve el vínculo pendiente');
 select is((select count(*) from public.profiles where id = '77777777-7777-4777-8777-777777777777'), 0::bigint, 'pero no el perfil de un cliente con vínculo solo pendiente');
 select is((select private.is_pro_of('77777777-7777-4777-8777-777777777777')), false, 'is_pro_of es falso con un vínculo pendiente');
@@ -348,8 +322,7 @@ reset role;
 
 update public.client_links set status = 'active', started_at = now() where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
 
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_a');
 select is((select count(*) from public.profiles where id = '77777777-7777-4777-8777-777777777777'), 1::bigint, 'al activarse el vínculo, pro-a ve el perfil del cliente');
 select is((select private.is_pro_of('77777777-7777-4777-8777-777777777777')), true, 'is_pro_of es cierto con el vínculo activo');
 select is((select count(*) from private.my_client_ids() as c where c = '77777777-7777-4777-8777-777777777777'), 1::bigint, 'my_client_ids incluye el vínculo activo');
@@ -403,14 +376,12 @@ delete from public.invitations where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
 select is((select invitation_id from public.client_links where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'), null::uuid, 'borrar la invitación anula invitation_id');
 select is((select status::text from public.client_links where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'), 'ended', 'y el vínculo se conserva');
 
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('pro_a');
 select is((select count(*) from public.profiles where id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'terminado el vínculo, pro-a deja de ver el perfil de cli-a');
 select is((select count(*) from public.client_profiles where user_id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'y su perfil de cliente');
 reset role;
 
-select set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-8444-444444444444","role":"authenticated"}', true);
-set local role authenticated;
+select pg_temp.act_as('cli_a');
 select is((select count(*) from public.professional_profiles), 0::bigint, 'terminado el vínculo, cli-a deja de ver el perfil profesional de pro-a');
 select is((select count(*) from public.client_links), 1::bigint, 'pero conserva su vínculo terminado');
 reset role;
