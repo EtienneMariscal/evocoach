@@ -110,7 +110,8 @@ select results_eq(
 -- Conjunto cerrado de políticas: una política permisiva de más se detecta aquí
 select policies_are('public', 'foods', array['foods_select_visible', 'foods_insert_own', 'foods_update_own', 'foods_delete_own'], 'políticas de foods');
 select policies_are('public', 'food_portions', array['food_portions_select_visible', 'food_portions_insert_own', 'food_portions_update_own', 'food_portions_delete_own'], 'políticas de food_portions');
-select policies_are('public', 'exercises', array['exercises_select_visible', 'exercises_insert_own', 'exercises_update_own', 'exercises_delete_own'], 'políticas de exercises');
+-- exercises_select_plan_client llega con la migración 005 (el cliente lee los ejercicios de sus planes; se prueba en 005_plans)
+select policies_are('public', 'exercises', array['exercises_select_visible', 'exercises_insert_own', 'exercises_update_own', 'exercises_delete_own', 'exercises_select_plan_client'], 'políticas de exercises');
 
 -- La función de búsqueda
 select results_eq(
