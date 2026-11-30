@@ -4,7 +4,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(30);
+select plan(33);
 
 -- Las funciones del arnés ---------------------------------------------------------------------------------------
 select results_eq(
@@ -64,6 +64,11 @@ select is((select auth.jwt() ->> 'role'), 'authenticated', 'act_as(pro_a): el JW
 select pg_temp.act_as('cli_b');
 select is(current_user::text, 'authenticated', 'act_as(cli_b) desde otro actor: sigue siendo authenticated');
 select is((select auth.uid()), '55555555-5555-4555-8555-555555555555'::uuid, 'act_as(cli_b) desde otro actor: auth.uid() cambia a cli-b');
+
+select pg_temp.act_as('service_role');
+select is(current_user::text, 'service_role', 'act_as(service_role): rol service_role');
+select is((select auth.uid()), null::uuid, 'act_as(service_role): sin usuario');
+select is((select auth.jwt() ->> 'role'), 'service_role', 'act_as(service_role): el JWT lleva el rol service_role');
 
 select pg_temp.act_as('anon');
 select is(current_user::text, 'anon', 'act_as(anon): rol anon');
