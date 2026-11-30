@@ -4,7 +4,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(33);
+select plan(37);
 
 -- Las funciones del arnés ---------------------------------------------------------------------------------------
 select results_eq(
@@ -34,8 +34,8 @@ select results_eq(
     where p.pronamespace = pg_my_temp_schema()
     order by 1
   $$,
-  $$ values ('act_as', true), ('act_reset', true), ('actor', true), ('setup_actors', false) $$,
-  'las funciones del arnés: actor, act_as y act_reset las puede ejecutar authenticated; setup_actors, no'
+  $$ values ('act_as', true), ('act_reset', true), ('actor', true), ('new_user', false), ('setup_actors', false) $$,
+  'las funciones del arnés: actor, act_as y act_reset las puede ejecutar authenticated; new_user y setup_actors, no'
 );
 select is(
   (select count(*) from pg_proc where pronamespace = pg_my_temp_schema() and prosecdef),
@@ -46,7 +46,7 @@ select is(
   (
     select count(*)
     from pg_proc p
-    where p.proname in ('actor', 'act_as', 'act_reset', 'setup_actors') and p.pronamespace <> pg_my_temp_schema()
+    where p.proname in ('actor', 'act_as', 'act_reset', 'setup_actors', 'new_user') and p.pronamespace <> pg_my_temp_schema()
   ),
   0::bigint,
   'el arnés no deja ninguna función fuera de pg_temp'
@@ -146,6 +146,19 @@ select pg_temp.act_as('cli_sin_rol');
 select is((select count(*) from public.client_links), 0::bigint, 'cli_sin_rol no ve ningún vínculo');
 select pg_temp.act_as('anon');
 select throws_ok($$ select 1 from public.client_links $$, '42501', 'permission denied for table client_links', 'anon no lee client_links');
+select pg_temp.act_reset();
+
+-- Usuarios creados en la prueba
+select is(pg_temp.actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'actor(): acepta el uuid de un usuario creado en la prueba');
+select pg_temp.new_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select results_eq(
+  $$ select count(*), count(role) from public.profiles where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' $$,
+  $$ values (1::bigint, 0::bigint) $$,
+  'new_user(): crea el usuario y el trigger de alta le da un perfil sin rol'
+);
+select pg_temp.act_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select is((select auth.uid()), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'act_as(<uuid>): auth.uid() es ese usuario');
+select is(current_user::text, 'authenticated', 'act_as(<uuid>): rol authenticated');
 select pg_temp.act_reset();
 
 select * from finish();

@@ -5,6 +5,7 @@
 --   select pg_temp.setup_actors();   -- fixture común (opcional, una vez por transacción)
 --   select pg_temp.act_as('pro_a');  -- a partir de aquí: rol authenticated y auth.uid() = pro-a
 --   select pg_temp.act_as('anon');   -- rol anon, sin usuario (también 'service_role')
+--   select pg_temp.new_user('<uuid>'); -- usuario nuevo sin rol; después, act_as('<uuid>')
 --   select pg_temp.act_reset();      -- vuelve al rol de la sesión (postgres)
 --
 -- Actores (usuarios semilla de supabase/seed.sql, que carga `supabase db reset`):
@@ -38,6 +39,10 @@ declare
     when 'cli_sin_rol' then '66666666-6666-4666-8666-666666666666'::uuid
   end;
 begin
+  -- También se admite el uuid de un usuario creado en la prueba (ver new_user).
+  if v_id is null and p_name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    v_id := p_name::uuid;
+  end if;
   if v_id is null then
     raise exception 'unknown test actor: %', p_name using errcode = '22023';
   end if;
@@ -120,6 +125,24 @@ begin
   values
     ('cccccccc-cccc-4ccc-8ccc-ccccccccccc1', pg_temp.actor('pro_a'), pg_temp.actor('cli_a'), 'active', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', now()),
     ('dddddddd-dddd-4ddd-8ddd-ddddddddddd1', pg_temp.actor('pro_b'), pg_temp.actor('cli_b'), 'active', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', now());
+end;
+$f$;
+
+-- Crea un usuario nuevo (sin rol: el trigger de alta le pone un perfil vacío), como rol de la sesión. Después se puede actuar
+-- como él con `act_as('<su uuid>')`. El correo se deduce del id.
+create function pg_temp.new_user(p_id uuid) returns void
+language plpgsql
+as $f$
+begin
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  )
+  values (
+    '00000000-0000-0000-0000-000000000000', p_id, 'authenticated', 'authenticated',
+    'u' || replace(p_id::text, '-', '') || '@evocoach.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', ''
+  );
 end;
 $f$;
 
