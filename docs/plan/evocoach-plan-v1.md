@@ -427,9 +427,9 @@ Reglas: Supabase CLI (`supabase migration new`), **solo hacia delante**, una res
 | `preview_invitation` | Autenticado | `code` | nombre del profesional | `invitation_invalid`, `rate_limited` |
 | `redeem_invitation` | Cliente | `code` | vínculo | `invitation_invalid`, `already_linked`, `rate_limited` |
 | `end_link` | Cliente o profesional | `link_id` | — | `forbidden`, `not_found` |
-| `assign_template` | Profesional | `template_id`, `client_id`, `starts_on` | `plan_id` (copia profunda) | `forbidden`, `not_linked` |
-| `publish_plan` | Profesional | `plan_id` | plan (archiva el anterior, `version`+1, encola notificación) | `forbidden`, `plan_empty` |
-| `duplicate_plan` | Profesional | `plan_id` | `plan_id` | `forbidden` |
+| `assign_template` | Profesional | `template_id`, `client_id`, `starts_on?` | `plan_id` (borrador; copia profunda fiel: conserva los macros del original) | `forbidden`, `not_linked` |
+| `publish_plan` | Profesional | `plan_id` | plan (un borrador pasa a activo en versión 1; uno activo sube la versión; archiva el activo anterior del cliente y tipo, sea de quien sea mientras ese profesional ya no esté vinculado). La notificación `plan_published` se encola cuando exista la cola (T4.17) | `forbidden`, `not_linked`, `invalid_plan_state`, `plan_empty`, `conflict` |
+| `duplicate_plan` | Profesional | `plan_id`, `name?` | `plan_id` (borrador; plantilla o plan de un cliente con vínculo activo, también archivado) | `forbidden` |
 | `upsert_meal_completion`, `upsert_workout_log`, `upsert_set_logs(batch)`, `upsert_measurement` | Cliente | Registro con `id` (UUIDv7) y `client_updated_at` | fila | `forbidden`, `plan_archived`, `validation` |
 | `submit_checkin` | Cliente | `checkin_id`, `answers[]` | check-in | `already_submitted` (tratado como éxito), `validation` |
 | `review_checkin` | Profesional | `checkin_id`, `feedback` | check-in | `forbidden` |
