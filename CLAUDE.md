@@ -83,6 +83,10 @@ políticas RLS existentes (cambiar solo con tests nuevos) · versiones de expo/r
 
 - Unit/integración: `npm test` (ficheros `*.test.ts(x)` junto al código o en `__tests__/`; nunca dentro de `src/app/`,
   porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: `deno test`. E2E: Maestro.
+- pgTAP: cada `NNN_x.test.sql` empieza con `begin;` + `\ir support/harness.psql` y usa `pg_temp.setup_actors()` y
+  `pg_temp.act_as('pro_a' | 'pro_b' | 'pro_sin_vinculo' | 'cli_a' | 'cli_b' | 'cli_sin_rol' | 'anon')` en vez de montar
+  usuarios a mano (detalles en la cabecera de `supabase/tests/database/support/harness.psql`). `supabase test db`
+  ejecuta como prueba todo `.sql` bajo `supabase/tests/database/`: los ficheros de apoyo llevan extensión `.psql`.
 - Cada tarea trae criterios de aceptación y comando de verificación: ejecútalo y pega la salida en el PR.
   No marques nada como hecho sin ejecutarlo.
 - Cambios de UI: probar en el Android real con fuente grande y TalkBack al menos una vez por hito.
