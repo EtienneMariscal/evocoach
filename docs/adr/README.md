@@ -5,7 +5,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 
 | Nº   | Decisión                                                    | Estado                                  |
 | ---- | ----------------------------------------------------------- | --------------------------------------- |
-| 0001 | Nombre, dominio y `applicationId`                           | Pendiente (T0.1: requiere dominio)      |
+| 0001 | [Nombre, dominio y `applicationId`](0001-nombre-dominio-applicationid.md) | Propuesta (T0.1: falta el dominio) |
 | 0002 | [Offline con outbox propia](0002-offline-outbox.md)         | Aceptada                                |
 | 0003 | [Vínculo 1:1 reversible](0003-vinculo-1-a-1.md)             | Aceptada                                |
 | 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (DPA por verificar en T0.3)    |
