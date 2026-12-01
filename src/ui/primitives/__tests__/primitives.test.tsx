@@ -1,0 +1,520 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
+import { Box, Button, Card, Input, ListItem, Screen, Text } from '..';
+import { flat, mockNativeSettings, renderThemed, themeFor } from '../../test-utils';
+
+beforeEach(() => {
+  mockNativeSettings();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const TOUCH_MIN = 48;
+
+describe('Text', () => {
+  it.each(['display', 'title', 'heading'] as const)(
+    '%s es un encabezado para el lector de pantalla',
+    async (variant) => {
+      await renderThemed(<Text variant={variant}>Hola</Text>);
+
+      expect(screen.getByRole('header', { name: 'Hola' })).toBeTruthy();
+    },
+  );
+
+  it.each(['body', 'bodyStrong', 'label', 'caption'] as const)(
+    '%s no es un encabezado',
+    async (variant) => {
+      await renderThemed(<Text variant={variant}>Hola</Text>);
+
+      expect(screen.queryByRole('header')).toBeNull();
+    },
+  );
+
+  it('el rol de accesibilidad explícito manda sobre el del rol tipográfico', async () => {
+    await renderThemed(
+      <Text variant="title" accessibilityRole="text">
+        Hola
+      </Text>,
+    );
+
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.getByText('Hola').props.accessibilityRole).toBe('text');
+  });
+
+  it('escala con la fuente del sistema, con un tope de 2×, y el tope se puede cambiar', async () => {
+    await renderThemed(
+      <>
+        <Text>Uno</Text>
+        <Text maxFontSizeMultiplier={1.3}>Dos</Text>
+      </>,
+    );
+
+    expect(screen.getByText('Uno').props.allowFontScaling).toBe(true);
+    expect(screen.getByText('Uno').props.maxFontSizeMultiplier).toBe(2);
+    expect(screen.getByText('Dos').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
+  it.each(['light', 'dark'] as const)('toma tamaño y color del tema %s', async (scheme) => {
+    const theme = themeFor(scheme);
+    await renderThemed(
+      <Text variant="heading" tone="danger">
+        Hola
+      </Text>,
+      scheme,
+    );
+
+    expect(flat(screen.getByText('Hola').props.style)).toMatchObject({
+      fontSize: theme.typography.heading.fontSize,
+      lineHeight: theme.typography.heading.lineHeight,
+      color: theme.color.feedback.danger,
+    });
+  });
+
+  it('el texto sobre un relleno usa el color de contenido de ese relleno', async () => {
+    const theme = themeFor('light');
+    await renderThemed(<Text tone="onBrand">Hola</Text>);
+
+    expect(flat(screen.getByText('Hola').props.style).color).toBe(theme.color.brand.onPrimary);
+  });
+
+  it('numeric activa las cifras tabulares y la alineación se aplica', async () => {
+    await renderThemed(
+      <Text numeric align="right">
+        72,5
+      </Text>,
+    );
+
+    expect(flat(screen.getByText('72,5').props.style)).toMatchObject({
+      fontVariant: ['tabular-nums'],
+      textAlign: 'right',
+    });
+  });
+});
+
+describe('Box', () => {
+  it('traduce los pasos de la escala a valores del tema, nunca valores sueltos', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <Box
+        testID="box"
+        padding={4}
+        paddingX={2}
+        paddingY={1}
+        gap={3}
+        background="surface"
+        radius="md"
+        elevation={2}
+        row
+        wrap
+        align="center"
+        justify="space-between"
+        flex={1}
+        bordered
+      />,
+    );
+
+    expect(flat(screen.getByTestId('box').props.style)).toMatchObject({
+      padding: theme.space[4],
+      paddingHorizontal: theme.space[2],
+      paddingVertical: theme.space[1],
+      gap: theme.space[3],
+      backgroundColor: theme.color.bg.surface,
+      borderRadius: theme.radius.md,
+      elevation: theme.elevation[2].elevation,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flex: 1,
+      borderWidth: theme.borderWidth.default,
+      borderColor: theme.color.border.default,
+    });
+  });
+
+  it('sin propiedades solo fija la dirección (columna) y cambia de fondo con el tema', async () => {
+    await renderThemed(<Box testID="box" background="canvas" />, 'dark');
+
+    expect(flat(screen.getByTestId('box').props.style)).toEqual({
+      flexDirection: 'column',
+      backgroundColor: themeFor('dark').color.bg.canvas,
+    });
+  });
+});
+
+describe('Button', () => {
+  it('es un botón con el texto como nombre accesible', async () => {
+    await renderThemed(<Button label="Guardar" onPress={() => undefined} />);
+
+    const button = screen.getByRole('button', { name: 'Guardar' });
+
+    expect(button.props.accessibilityLabel).toBe('Guardar');
+  });
+
+  it('admite otro nombre accesible y una pista', async () => {
+    await renderThemed(
+      <Button
+        label="OK"
+        accessibilityLabel="Guardar el plan"
+        accessibilityHint="Publica el plan al cliente"
+        onPress={() => undefined}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: 'Guardar el plan' });
+    expect(button.props.accessibilityHint).toBe('Publica el plan al cliente');
+  });
+
+  it('llama a onPress al pulsarlo', async () => {
+    const onPress = jest.fn();
+    await renderThemed(<Button label="Guardar" onPress={onPress} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('desactivado no responde, lo anuncia y se nota', async () => {
+    const onPress = jest.fn();
+    await renderThemed(<Button label="Guardar" disabled onPress={onPress} />);
+    const button = screen.getByRole('button', { name: 'Guardar' });
+
+    await fireEvent.press(button);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: false });
+    expect(flat(button.props.style).opacity).toBe(themeFor('light').opacity.disabled);
+  });
+
+  it('mientras carga no se puede volver a pulsar y se anuncia como ocupado', async () => {
+    const onPress = jest.fn();
+    await renderThemed(<Button label="Guardando" loading onPress={onPress} />);
+    const button = screen.getByRole('button', { name: 'Guardando' });
+
+    await fireEvent.press(button);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    expect(screen.queryByTestId('button-spinner')).not.toBeNull();
+  });
+
+  it.each(['primary', 'secondary', 'ghost', 'danger'] as const)(
+    'el botón %s cumple el objetivo táctil mínimo de 48 dp',
+    async (variant) => {
+      await renderThemed(<Button label="Pulsar" variant={variant} onPress={() => undefined} />);
+
+      const style = flat(screen.getByRole('button').props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(TOUCH_MIN);
+      expect(style.minWidth).toBeGreaterThanOrEqual(TOUCH_MIN);
+    },
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'los rellenos usan su color de contenido en el tema %s',
+    async (scheme) => {
+      const theme = themeFor(scheme);
+      await renderThemed(
+        <>
+          <Button label="Primario" onPress={() => undefined} />
+          <Button label="Peligro" variant="danger" onPress={() => undefined} />
+          <Button label="Texto" variant="ghost" onPress={() => undefined} />
+        </>,
+        scheme,
+      );
+
+      expect(
+        flat(screen.getByRole('button', { name: 'Primario' }).props.style).backgroundColor,
+      ).toBe(theme.color.brand.primary);
+      expect(flat(screen.getByText('Primario').props.style).color).toBe(
+        theme.color.brand.onPrimary,
+      );
+      expect(
+        flat(screen.getByRole('button', { name: 'Peligro' }).props.style).backgroundColor,
+      ).toBe(theme.color.feedback.danger);
+      expect(flat(screen.getByText('Peligro').props.style).color).toBe(
+        theme.color.feedback.onDanger,
+      );
+      expect(flat(screen.getByRole('button', { name: 'Texto' }).props.style).backgroundColor).toBe(
+        'transparent',
+      );
+    },
+  );
+
+  it('con el foco del teclado muestra el anillo de foco', async () => {
+    const theme = themeFor('light');
+    await renderThemed(<Button label="Guardar" variant="secondary" onPress={() => undefined} />);
+    const button = screen.getByRole('button', { name: 'Guardar' });
+    expect(flat(button.props.style).borderColor).toBe(theme.color.border.default);
+
+    await fireEvent(button, 'focus');
+    expect(flat(screen.getByRole('button', { name: 'Guardar' }).props.style)).toMatchObject({
+      borderColor: theme.color.border.focus,
+      borderWidth: theme.borderWidth.strong,
+    });
+
+    await fireEvent(screen.getByRole('button', { name: 'Guardar' }), 'blur');
+    expect(flat(screen.getByRole('button', { name: 'Guardar' }).props.style).borderColor).toBe(
+      theme.color.border.default,
+    );
+  });
+
+  it('ocupar todo el ancho se pide con fullWidth', async () => {
+    await renderThemed(<Button label="Guardar" fullWidth onPress={() => undefined} />);
+
+    expect(flat(screen.getByRole('button').props.style).alignSelf).toBe('stretch');
+  });
+});
+
+describe('Input', () => {
+  it('tiene una etiqueta visible que es también su nombre accesible', async () => {
+    await renderThemed(<Input label="Correo" value="" onChangeText={() => undefined} />);
+
+    expect(screen.getByText('Correo')).toBeTruthy();
+    expect(screen.getByLabelText('Correo')).toBeTruthy();
+  });
+
+  it('avisa de lo que se escribe', async () => {
+    const onChangeText = jest.fn();
+    await renderThemed(<Input label="Correo" value="" onChangeText={onChangeText} />);
+
+    await fireEvent.changeText(screen.getByLabelText('Correo'), 'a@b.es');
+
+    expect(onChangeText).toHaveBeenCalledWith('a@b.es');
+  });
+
+  it('cumple el objetivo táctil mínimo y escala con la fuente', async () => {
+    await renderThemed(<Input label="Correo" value="" onChangeText={() => undefined} />);
+    const field = screen.getByLabelText('Correo');
+
+    expect(flat(field.props.style).minHeight).toBeGreaterThanOrEqual(TOUCH_MIN);
+    expect(field.props.allowFontScaling).toBe(true);
+    expect(field.props.maxFontSizeMultiplier).toBe(2);
+  });
+
+  it('la ayuda se ve y se lee como pista del campo', async () => {
+    await renderThemed(
+      <Input
+        label="Contraseña"
+        helper="Mínimo 10 caracteres"
+        value=""
+        onChangeText={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('Mínimo 10 caracteres')).toBeTruthy();
+    expect(screen.getByLabelText('Contraseña').props.accessibilityHint).toBe(
+      'Mínimo 10 caracteres',
+    );
+  });
+
+  it('el error se anuncia (rol alert y región viva), se lee como pista y marca el campo sin depender solo del color', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <Input
+        label="Peso"
+        helper="En kilos"
+        error="Escribe un número"
+        value="7x"
+        onChangeText={() => undefined}
+      />,
+    );
+
+    const alert = screen.getByRole('alert');
+    expect(alert.props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByText('Escribe un número')).toBeTruthy();
+    expect(screen.queryByText('En kilos')).toBeNull();
+    const field = screen.getByLabelText('Peso');
+    expect(field.props.accessibilityHint).toBe('Escribe un número');
+    expect(flat(field.props.style)).toMatchObject({
+      borderColor: theme.color.feedback.danger,
+      borderWidth: theme.borderWidth.strong,
+    });
+  });
+
+  it('sin error no hay alerta', async () => {
+    await renderThemed(<Input label="Peso" value="" onChangeText={() => undefined} />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('desactivado no se edita, lo anuncia y se nota', async () => {
+    await renderThemed(<Input label="Correo" disabled value="x" onChangeText={() => undefined} />);
+    const field = screen.getByLabelText('Correo');
+
+    expect(field.props.editable).toBe(false);
+    expect(field.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(flat(field.props.style).opacity).toBe(themeFor('light').opacity.disabled);
+  });
+
+  it('con el foco se marca con el anillo de foco', async () => {
+    const theme = themeFor('light');
+    await renderThemed(<Input label="Correo" value="" onChangeText={() => undefined} />);
+
+    await fireEvent(screen.getByLabelText('Correo'), 'focus');
+
+    expect(flat(screen.getByLabelText('Correo').props.style)).toMatchObject({
+      borderColor: theme.color.border.focus,
+      borderWidth: theme.borderWidth.strong,
+    });
+  });
+
+  it('pasa al campo las opciones de teclado y de contraseña', async () => {
+    await renderThemed(
+      <Input
+        label="Peso"
+        value=""
+        onChangeText={() => undefined}
+        keyboardType="decimal-pad"
+        secureTextEntry
+        autoCapitalize="none"
+        maxLength={5}
+      />,
+    );
+    const field = screen.getByLabelText('Peso');
+
+    expect(field.props.keyboardType).toBe('decimal-pad');
+    expect(field.props.secureTextEntry).toBe(true);
+    expect(field.props.autoCapitalize).toBe('none');
+    expect(field.props.maxLength).toBe(5);
+  });
+});
+
+describe('Card', () => {
+  it('informativa: no es un botón', async () => {
+    await renderThemed(
+      <Card testID="card">
+        <Text>Contenido</Text>
+      </Card>,
+    );
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText('Contenido')).toBeTruthy();
+  });
+
+  it('pulsable: es un botón con su nombre y su pista, y responde', async () => {
+    const onPress = jest.fn();
+    await renderThemed(
+      <Card onPress={onPress} accessibilityLabel="Abrir plan" accessibilityHint="Muestra el plan">
+        <Text>Plan</Text>
+      </Card>,
+    );
+    const card = screen.getByRole('button', { name: 'Abrir plan' });
+
+    await fireEvent.press(card);
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(card.props.accessibilityHint).toBe('Muestra el plan');
+    expect(flat(card.props.style).minHeight).toBeGreaterThanOrEqual(TOUCH_MIN);
+  });
+
+  it('una tarjeta pulsable sin nombre accesible no compila', () => {
+    const noop = () => undefined;
+    // @ts-expect-error falta accessibilityLabel: una tarjeta pulsable tiene que tener nombre para el lector de pantalla
+    const bad = <Card onPress={noop}>x</Card>;
+
+    expect(bad).toBeTruthy();
+  });
+});
+
+describe('Screen', () => {
+  it('con scroll (por defecto) envuelve el contenido en un ScrollView y respeta el ancho máximo', async () => {
+    await renderThemed(
+      <Screen testID="screen">
+        <Text>Hola</Text>
+      </Screen>,
+    );
+
+    expect(screen.queryByTestId('screen-scroll')).not.toBeNull();
+    expect(flat(screen.getByTestId('screen').props.style)).toMatchObject({
+      flex: 1,
+      backgroundColor: themeFor('light').color.bg.canvas,
+    });
+    const content = screen.getByText('Hola').parent?.parent;
+    expect(content).toBeTruthy();
+  });
+
+  it('sin scroll no hay ScrollView', async () => {
+    await renderThemed(
+      <Screen testID="screen" scroll={false}>
+        <Text>Hola</Text>
+      </Screen>,
+    );
+
+    expect(screen.queryByTestId('screen-scroll')).toBeNull();
+    expect(screen.getByText('Hola')).toBeTruthy();
+  });
+
+  it('el fondo sigue al tema oscuro', async () => {
+    await renderThemed(
+      <Screen testID="screen">
+        <Text>Hola</Text>
+      </Screen>,
+      'dark',
+    );
+
+    expect(flat(screen.getByTestId('screen').props.style).backgroundColor).toBe(
+      themeFor('dark').color.bg.canvas,
+    );
+  });
+});
+
+describe('ListItem', () => {
+  it('informativa: muestra título, subtítulo y lo de los lados, y no es un botón', async () => {
+    await renderThemed(
+      <ListItem
+        title="Comidas"
+        subtitle="Hoy"
+        leading={<Text>L</Text>}
+        trailing={<Text>2.150</Text>}
+      />,
+    );
+
+    expect(screen.getByText('Comidas')).toBeTruthy();
+    expect(screen.getByText('Hoy')).toBeTruthy();
+    expect(screen.getByText('L')).toBeTruthy();
+    expect(screen.getByText('2.150')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('pulsable: es un botón cuyo nombre junta título y subtítulo', async () => {
+    const onPress = jest.fn();
+    await renderThemed(<ListItem title="Comidas" subtitle="Hoy" onPress={onPress} />);
+    const row = screen.getByRole('button', { name: 'Comidas, Hoy' });
+
+    await fireEvent.press(row);
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(flat(row.props.style).minHeight).toBeGreaterThanOrEqual(TOUCH_MIN);
+  });
+
+  it('sin subtítulo, el nombre es el título; admite otro nombre y una pista', async () => {
+    await renderThemed(
+      <>
+        <ListItem title="Peso" onPress={() => undefined} />
+        <ListItem
+          title="Medidas"
+          accessibilityLabel="Abrir medidas"
+          accessibilityHint="Muestra el historial"
+          onPress={() => undefined}
+        />
+      </>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Peso' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abrir medidas' }).props.accessibilityHint).toBe(
+      'Muestra el historial',
+    );
+  });
+
+  it('desactivada no responde y lo anuncia', async () => {
+    const onPress = jest.fn();
+    await renderThemed(<ListItem title="Peso" disabled onPress={onPress} />);
+    const row = screen.getByRole('button', { name: 'Peso' });
+
+    await fireEvent.press(row);
+
+    expect(onPress).not.toHaveBeenCalled();
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});

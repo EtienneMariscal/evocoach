@@ -139,5 +139,8 @@ La estética está pendiente (los valores actuales son un placeholder neutro). U
 - ESLint prohíbe colores literales y `padding`, `margin`, `gap`, radios, `fontSize` y similares con un número distinto de 0 fuera
   de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro) y en `CONTRAST_REQUIREMENTS`
   (`contrast.ts`): la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
+- Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen` y `ListItem`. Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
+  rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,
+  `accessibilityLabel` (lo comprueba el tipo). Para verlas: ruta `/dev/gallery` (solo con `__DEV__`).
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
 - Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.

@@ -1,0 +1,117 @@
+import { useId, useState } from 'react';
+import { TextInput, View, type TextInputProps } from 'react-native';
+
+import { createStyles, useTheme } from '../theme';
+import { Text } from './Text';
+
+export type InputProps = Pick<
+  TextInputProps,
+  | 'value'
+  | 'onChangeText'
+  | 'placeholder'
+  | 'secureTextEntry'
+  | 'keyboardType'
+  | 'inputMode'
+  | 'autoCapitalize'
+  | 'autoComplete'
+  | 'autoCorrect'
+  | 'textContentType'
+  | 'returnKeyType'
+  | 'onSubmitEditing'
+  | 'maxLength'
+  | 'multiline'
+  | 'testID'
+> & {
+  /**
+   * Etiqueta SIEMPRE visible (no solo un marcador de posición, que desaparece al escribir). También es el nombre del campo
+   * para el lector de pantalla.
+   */
+  label: string;
+  /** Texto de ayuda bajo el campo. */
+  helper?: string;
+  /** Mensaje de error: si lo hay, el campo se marca en rojo Y el mensaje se anuncia (no se confía solo en el color). */
+  error?: string;
+  disabled?: boolean;
+};
+
+const useStyles = createStyles((theme) => ({
+  field: { gap: theme.space[1] },
+  input: {
+    ...theme.typography.body,
+    minHeight: theme.size.touchTarget.min,
+    paddingHorizontal: theme.space[3],
+    paddingVertical: theme.space[2],
+    borderRadius: theme.radius.md,
+    borderWidth: theme.borderWidth.default,
+    borderColor: theme.color.border.default,
+    backgroundColor: theme.color.bg.surface,
+    color: theme.color.text.primary,
+  },
+  multiline: { textAlignVertical: 'top' },
+  focused: { borderColor: theme.color.border.focus, borderWidth: theme.borderWidth.strong },
+  invalid: { borderColor: theme.color.feedback.danger, borderWidth: theme.borderWidth.strong },
+  disabled: { opacity: theme.opacity.disabled },
+}));
+
+/**
+ * Campo de texto con etiqueta visible, ayuda y error. El error lleva `accessibilityLiveRegion` y rol `alert`, así que
+ * TalkBack lo anuncia al aparecer; además de en color, el campo se distingue por el grosor del borde y por el propio texto.
+ */
+export function Input({
+  label,
+  helper,
+  error,
+  disabled = false,
+  multiline = false,
+  ...rest
+}: InputProps) {
+  const styles = useStyles();
+  const theme = useTheme();
+  const labelId = useId();
+  const [focused, setFocused] = useState(false);
+  const invalid = error !== undefined && error !== '';
+  const hint = invalid ? error : helper;
+
+  return (
+    <View style={styles.field}>
+      <Text variant="label" nativeID={labelId}>
+        {label}
+      </Text>
+      <TextInput
+        {...rest}
+        multiline={multiline}
+        editable={!disabled}
+        accessibilityLabel={label}
+        accessibilityLabelledBy={labelId}
+        accessibilityHint={hint}
+        accessibilityState={{ disabled }}
+        allowFontScaling
+        maxFontSizeMultiplier={2}
+        placeholderTextColor={theme.color.text.secondary}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[
+          styles.input,
+          multiline ? styles.multiline : undefined,
+          focused ? styles.focused : undefined,
+          invalid ? styles.invalid : undefined,
+          disabled ? styles.disabled : undefined,
+        ]}
+      />
+      {invalid ? (
+        <Text
+          variant="caption"
+          tone="danger"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          {error}
+        </Text>
+      ) : helper !== undefined ? (
+        <Text variant="caption" tone="secondary">
+          {helper}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

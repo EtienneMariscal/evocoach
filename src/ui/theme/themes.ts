@@ -1,4 +1,5 @@
 import {
+  borderWidth,
   duration,
   easing,
   elevation,
@@ -88,6 +89,7 @@ export type Theme = {
   color: ThemeColors;
   space: typeof space;
   radius: typeof radius;
+  borderWidth: typeof borderWidth;
   typography: typeof typography;
   numeric: typeof numeric;
   elevation: typeof elevation;
@@ -101,6 +103,7 @@ export type Theme = {
 const shared = {
   space,
   radius,
+  borderWidth,
   typography,
   numeric,
   elevation,

@@ -1,0 +1,93 @@
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { createStyles } from '../theme';
+import { Text } from './Text';
+
+export type ListItemProps = {
+  title: string;
+  subtitle?: string;
+  /** Contenido a la izquierda (un icono, una foto) y a la derecha (una cifra, un estado). */
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  /** Con `onPress` la fila entera es un botón. Sin él es solo informativa. */
+  onPress?: () => void;
+  disabled?: boolean;
+  /** Qué ocurre al pulsarla, si no se deduce del título. */
+  accessibilityHint?: string;
+  /** Solo si el nombre para el lector de pantalla tiene que ser distinto de «título, subtítulo». */
+  accessibilityLabel?: string;
+  testID?: string;
+};
+
+const useStyles = createStyles((theme) => ({
+  row: {
+    minHeight: theme.size.touchTarget.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space[3],
+    paddingVertical: theme.space[3],
+    paddingHorizontal: theme.space[4],
+    backgroundColor: theme.color.bg.surface,
+  },
+  text: { flex: 1, gap: theme.space[1] },
+  pressed: { opacity: theme.opacity.pressed },
+  disabled: { opacity: theme.opacity.disabled },
+}));
+
+/** Fila de una lista: título, subtítulo opcional y contenido a los lados. */
+export function ListItem({
+  title,
+  subtitle,
+  leading,
+  trailing,
+  onPress,
+  disabled = false,
+  accessibilityHint,
+  accessibilityLabel,
+  testID,
+}: ListItemProps) {
+  const styles = useStyles();
+  const content = (
+    <>
+      {leading}
+      <View style={styles.text}>
+        <Text variant="body">{title}</Text>
+        {subtitle !== undefined ? (
+          <Text variant="caption" tone="secondary">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+    </>
+  );
+
+  if (onPress === undefined) {
+    return (
+      <View testID={testID} style={styles.row}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={
+        accessibilityLabel ?? (subtitle !== undefined ? `${title}, ${subtitle}` : title)
+      }
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        pressed ? styles.pressed : undefined,
+        disabled ? styles.disabled : undefined,
+      ]}
+    >
+      {content}
+    </Pressable>
+  );
+}
