@@ -281,10 +281,10 @@ Una **plantilla** es un `plans` con `client_id IS NULL`; **asignar** = copia pro
 **Notificaciones y dispositivos**
 | Tabla | Columnas clave | Restricciones / índices |
 |---|---|---|
-| `push_tokens` | `id`, `user_id`, `expo_token`, `platform`, `device_label`, `last_seen_at`, `revoked_at` | UNIQUE `(expo_token)`; idx `(user_id)` |
-| `notification_preferences` | `user_id`, `kind`, `enabled`, `quiet_start`, `quiet_end` | PK `(user_id, kind)` |
-| `reminders` | `id`, `user_id`, `kind`, `local_time`, `weekdays`, `enabled` | idx `(user_id)` |
-| `notifications` | `id`, `user_id`, `kind`, `payload jsonb` (**solo ids, sin datos de salud**), `dedupe_key`, `scheduled_for`, `status`, `sent_at`, `read_at`, `expo_ticket_id`, `error` | UNIQUE parcial `(user_id, dedupe_key)`; idx parcial `(status, scheduled_for) WHERE status='queued'` |
+| `push_tokens` | `id`, `user_id`, `expo_token`, `platform`, `device_label`, `last_seen_at`, `revoked_at` | UNIQUE `(expo_token)` con formato `ExponentPushToken[…]`/`ExpoPushToken[…]`; `platform` android/ios; `last_seen_at` la fija el servidor; el trigger impide cambiar dueño, token y plataforma; idx `(user_id)`. Si el mismo dispositivo cambia de usuario hará falta una RPC de reasignación (T8.5) |
+| `notification_preferences` | `user_id`, `kind`, `enabled`, `quiet_start`, `quiet_end` | PK `(user_id, kind)`; horas silenciosas las dos o ninguna y distintas (pueden cruzar la medianoche) |
+| `reminders` | `id`, `user_id`, `kind` (meal/workout/weight/checkin), `local_time`, `weekdays`, `enabled` | idx `(user_id)`; `weekdays` 1–7 sin repetir; nulo = todos los días |
+| `notifications` | `id`, `user_id`, `kind`, `payload jsonb` (**solo ids, sin datos de salud**), `dedupe_key`, `scheduled_for`, `status`, `sent_at`, `read_at`, `expo_ticket_id`, `error` | UNIQUE parcial `(user_id, dedupe_key)`; idx parcial `(status, scheduled_for) WHERE status='queued'`; `payload` validado (solo claves `client_id`/`plan_id`/`checkin_id`/`invitation_id`/`link_id` con un UUID, < 1 KiB); estado solo avanza desde `queued`; el usuario solo marca `read_at` (una vez); `service_role` solo lee e inserta (el permiso de actualizar llega con T8.7) |
 
 **Cumplimiento y operación**
 | Tabla | Columnas clave | Restricciones / índices |
