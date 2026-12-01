@@ -16,8 +16,9 @@ Documentos de referencia (léelos antes de tareas grandes):
 
 ## Comandos (Windows / PowerShell)
 
-- `npm run check` → format:check + lint + typecheck + deps + test (OBLIGATORIO antes de abrir un PR)
-- `npm run lint` · `npm run lint:fix` · `npm run format` · `npm run typecheck` · `npm run deps` (capas)
+- `npm run check` → format:check + lint + typecheck + deps + i18n:check + test (OBLIGATORIO antes de abrir un PR)
+- `npm run lint` · `npm run lint:fix` · `npm run format` · `npm run typecheck` · `npm run deps` (capas) ·
+  `npm run i18n:check` (claves de textos faltantes, huérfanas o sin traducir)
 - `npm test` · `npm run test:watch` · `npm run test:coverage`
 - `npm start` · `npm run android` (dev client; ver "Entorno" más abajo)
 - `npx expo install <paquete>` (NUNCA `npm i` para paquetes de Expo/RN) · `npx expo install --check` · `npx expo-doctor`
@@ -66,7 +67,12 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 4. Datos de salud: no en logs, ni en payloads de push, ni en eventos de analítica, ni en mensajes de error.
    Usa el `logger` (con lista de campos permitidos).
 5. Fotos: solo vía `photo-access` (profesional) o URL firmada propia (cliente). Nunca URLs públicas.
-6. Todo texto visible usa i18n (`t('feature.key')`). Sin cadenas literales en JSX (lo comprueba ESLint).
+6. Todo texto visible usa i18n (`const { t } = useTranslation()` de `@/core/i18n`, con la clave `t('ns:clave')`; sin espacio
+   de nombres, `common`). Sin cadenas literales en JSX (lo comprueba ESLint). Los textos están en
+   `src/core/i18n/locales/es/<espacio>.json` (un fichero por feature, registrado en `resources.ts`), las claves están tipadas
+   y `npm run i18n:check` falla con una clave usada que no existe, una definida que nada usa o un idioma sin las mismas claves.
+   Sin concatenar textos: interpolación (`{{nombre}}`) y plurales (`clave_one`/`clave_other` con `count`). Los códigos de
+   error son `errors:<código>`.
 7. Todo estilo usa tokens de `src/ui/theme`. Sin colores, espaciados ni números mágicos literales.
 8. Accesibilidad: label/role/state en interactivos, objetivo táctil ≥ 48 dp, soportar fuente grande.
 9. Fechas "de día" = `local_date` (YYYY-MM-DD). Decimales con `parseDecimal` (coma es-ES).

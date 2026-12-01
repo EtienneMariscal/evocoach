@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect } from 'react';
 
+import '@/core/i18n';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 
 /**
