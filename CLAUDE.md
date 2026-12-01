@@ -87,6 +87,12 @@ políticas RLS existentes (cambiar solo con tests nuevos) · versiones de expo/r
   `pg_temp.act_as('pro_a' | 'pro_b' | 'pro_sin_vinculo' | 'cli_a' | 'cli_b' | 'cli_sin_rol' | 'anon')` en vez de montar
   usuarios a mano (detalles en la cabecera de `supabase/tests/database/support/harness.psql`). `supabase test db`
   ejecuta como prueba todo `.sql` bajo `supabase/tests/database/`: los ficheros de apoyo llevan extensión `.psql`.
+- El job `db-check` del CI hace `supabase db reset` + `supabase test db` en cada PR, incluidas las guardas estructurales
+  (`099_structural_guards.test.sql`: toda tabla de `public` con RLS y al menos una política, `anon` sin ningún permiso,
+  vistas `security_invoker`, `SECURITY DEFINER` solo en `private` y con `search_path` vacío). Si una guarda falla, el objeto
+  infractor sale en el mensaje: corrige la migración, no la guarda.
+- Un `UPDATE`/`DELETE` con `WHERE` solo ve las filas que deja ver la política de `SELECT`: para probar la política de
+  edición o de borrado por separado, usa sentencias sin condición (como hace la matriz de RLS de T1.15).
 - Cada tarea trae criterios de aceptación y comando de verificación: ejecútalo y pega la salida en el PR.
   No marques nada como hecho sin ejecutarlo.
 - Cambios de UI: probar en el Android real con fuente grande y TalkBack al menos una vez por hito.

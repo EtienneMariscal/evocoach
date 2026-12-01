@@ -34,6 +34,33 @@ jobs:
       - name: format + lint + typecheck + capas + tests
         run: npm run check
 
+  db-check:
+    name: db-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # No instalar los hooks de git en CI (script `prepare`).
+      LEFTHOOK: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Solo hace falta el CLI de Supabase (versión fijada en package.json), sin los scripts de instalación.
+      - run: npm ci --ignore-scripts
+      - name: Supabase local
+        # Sin los servicios que las pruebas no usan (Studio, Realtime, funciones, correo, métricas…). Hacen falta Postgres, Auth y
+        # Storage: son los que crean los esquemas `auth` y `storage`.
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,realtime,supavisor,postgres-meta
+      - name: Migraciones y semilla desde cero
+        run: npx supabase db reset
+      - name: pgTAP (RLS, RPC, restricciones y guardas estructurales)
+        run: npx supabase test db
+      - name: Parar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
   secrets-scan:
     name: secrets-scan
     runs-on: ubuntu-latest
