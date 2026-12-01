@@ -158,7 +158,7 @@ select policies_are('public', 'meal_completions', array['meal_completions_select
 select policies_are('public', 'workout_logs', array['workout_logs_select', 'workout_logs_insert_own', 'workout_logs_update_own', 'workout_logs_delete_own'], 'políticas de workout_logs');
 select policies_are('public', 'workout_set_logs', array['workout_set_logs_select', 'workout_set_logs_insert_own', 'workout_set_logs_update_own', 'workout_set_logs_delete_own'], 'políticas de workout_set_logs');
 select policies_are('public', 'body_measurements', array['body_measurements_select', 'body_measurements_insert_own', 'body_measurements_update_own', 'body_measurements_delete_own'], 'políticas de body_measurements');
-select policies_are('public', 'progress_photos', array['progress_photos_select_own', 'progress_photos_insert_own', 'progress_photos_delete_own'], 'políticas de progress_photos (sin lectura del profesional hasta T1.10)');
+select policies_are('public', 'progress_photos', array['progress_photos_select', 'progress_photos_insert_own', 'progress_photos_delete_own'], 'políticas de progress_photos (la de lectura incluye al profesional con consentimiento: ver la prueba 011)');
 select policies_are('public', 'client_activity', array['client_activity_select_linked'], 'política de client_activity');
 
 -- EXECUTE: solo el helper de las políticas es para authenticated; los triggers y sus auxiliares, para nadie
@@ -925,7 +925,7 @@ select pg_temp.act_as('cli_b');
 select is((select count(*) from public.progress_photos), 0::bigint, 'cli-b no ve las de cli-a');
 select is(pg_temp.affected($$ delete from public.progress_photos where client_id = '44444444-4444-4444-8444-444444444444' $$), 0::bigint, 'ni las borra');
 select pg_temp.act_as('pro_a');
-select is((select count(*) from public.progress_photos), 0::bigint, 'pro-a no ve las fotos de su cliente: falta la política de consentimiento (T1.10)');
+select is((select count(*) from public.progress_photos), 0::bigint, 'pro-a no ve las fotos de su cliente sin su consentimiento (la lectura con consentimiento se prueba en la 011)');
 select throws_ok(
   $$ insert into public.progress_photos (id, client_id, local_date, pose, storage_path, width, height, size_bytes) values ('81000000-0000-4000-8000-0000000000c1', '44444444-4444-4444-8444-444444444444', pg_temp.today(), 'front', '44444444-4444-4444-8444-444444444444/81000000-0000-4000-8000-0000000000c1.jpg', 1200, 1600, 1000) $$,
   '42501', 'new row violates row-level security policy for table "progress_photos"',
