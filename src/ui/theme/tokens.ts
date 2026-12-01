@@ -173,5 +173,8 @@ export const opacity = {
   pressed: 0.8,
 } as const;
 
+/** Grosor de los bordes: el normal de un control y el reforzado (foco, error). */
+export const borderWidth = { default: 1, strong: 2 } as const;
+
 /** Anillo de foco (teclado y lectores de pantalla externos). Su color es `color.border.focus`. */
 export const focusRing = { width: 2, offset: 2 } as const;

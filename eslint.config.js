@@ -51,8 +51,9 @@ module.exports = defineConfig([
     },
   },
   {
-    // Ningun texto visible en JSX sin pasar por i18n.
+    // Ningun texto visible en JSX sin pasar por i18n (las pruebas pintan datos de ejemplo que no ve ningun usuario).
     files: ['src/**/*.tsx'],
+    ignores: ['**/__tests__/**', '**/*.test.tsx'],
     plugins: { i18next },
     rules: {
       'i18next/no-literal-string': ['error', { mode: 'jsx-text-only' }],

@@ -1,5 +1,14 @@
 import { darkTheme, lightTheme } from '../themes';
-import { duration, opacity, radius, size, space, typography, type TypographyRole } from '../tokens';
+import {
+  borderWidth,
+  duration,
+  opacity,
+  radius,
+  size,
+  space,
+  typography,
+  type TypographyRole,
+} from '../tokens';
 
 /** Las claves de un objeto anidado como `grupo.clave`, para comparar la forma de dos temas. */
 function shapeOf(value: unknown, prefix = ''): string[] {
@@ -22,6 +31,11 @@ describe('escalas', () => {
     expect(radius.sm).toBeLessThan(radius.md);
     expect(radius.md).toBeLessThan(radius.lg);
     expect(radius.lg).toBeLessThan(radius.full);
+  });
+
+  it('el borde reforzado (foco, error) es más grueso que el normal', () => {
+    expect(borderWidth.default).toBeGreaterThan(0);
+    expect(borderWidth.strong).toBeGreaterThan(borderWidth.default);
   });
 
   it('el objetivo táctil mínimo es de 48 dp (regla 8 de CLAUDE.md)', () => {

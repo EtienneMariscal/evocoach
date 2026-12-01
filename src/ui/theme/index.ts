@@ -18,6 +18,7 @@ export {
   type ThemeColors,
 } from './themes';
 export {
+  borderWidth,
   duration,
   easing,
   elevation,
