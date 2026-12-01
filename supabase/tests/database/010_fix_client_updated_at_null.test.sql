@@ -6,13 +6,16 @@
 --   comidas (b1…): 01 y 11 del día de la dieta; ejercicios (c1…): 21 y 22 del día de la rutina
 --   registros base de cli-a (con client_updated_at 3 días atrás): comida a3…01, entreno f3…01, serie 53…01 y medida 63…01
 -- Para cada una de las cuatro tablas (meal_completions, workout_logs, workout_set_logs, body_measurements):
---   · NULL explícito en un INSERT, en un UPDATE y en un upsert (el de PostgREST) → 23502, y la fila conserva su hora
---   · el resto no cambia: sin hora, la del servidor; una hora de -infinity se acota a 2000-01-01 y una adelantada, a now()
+--   · NULL explícito en un INSERT, en un UPDATE y en un upsert (el de PostgREST) → 23502, la fila conserva su hora y los
+--     intentos rechazados no anotan actividad en client_activity (se vacía antes de cada tabla: con la función antigua, el
+--     NULL pasaba a 2000-01-01 y creaba la fila de actividad)
+--   · el resto no cambia: sin hora, la del servidor; una hora de infinity o adelantada se acota a now(); una de -infinity o
+--     anterior al año 2000 (1970), a 2000-01-01
 begin;
 
 \ir support/harness.psql
 
-select plan(57);
+select plan(77);
 
 select pg_temp.setup_actors();
 
@@ -42,6 +45,9 @@ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exer
 values ('53000000-0000-4000-8000-000000000001', 'f3000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', 'c1000000-0000-4000-8000-000000000021', 1, 8, now() - interval '3 days');
 insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at)
 values ('63000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', date '2020-06-01', 'weight', 75, now() - interval '3 days');
+
+-- (el fixture anotó actividad: se parte de cero)
+delete from public.client_activity;
 
 -- Las funciones de trigger siguen igual de cerradas: SECURITY DEFINER, search_path vacío y EXECUTE para nadie ---------
 select results_eq(
@@ -93,6 +99,9 @@ select is(
   now() - interval '3 days',
   'la comida conserva su hora tras los tres intentos'
 );
+select pg_temp.act_reset();
+select is((select count(*) from public.client_activity), 0::bigint, 'los intentos con NULL en meal_completions no anotan actividad');
+select pg_temp.act_as('cli_a');
 select lives_ok(
   $$ insert into public.meal_completions (id, client_id, plan_id, meal_id, local_date) values ('a3000000-0000-4000-8000-000000000003', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000011', date '2020-06-03') $$,
   'una comida sin hora de cliente (la columna no va en el insert)'
@@ -108,12 +117,25 @@ select lives_ok(
   'una comida con una hora de cliente adelantada'
 );
 select is((select client_updated_at from public.meal_completions where id = 'a3000000-0000-4000-8000-000000000005'), now(), 'se acota por arriba a la hora del servidor');
+select lives_ok(
+  $$ insert into public.meal_completions (id, client_id, plan_id, meal_id, local_date, client_updated_at) values ('a3000000-0000-4000-8000-000000000006', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000011', date '2020-06-06', 'infinity') $$,
+  'una comida con una hora de cliente de infinity'
+);
+select is((select client_updated_at from public.meal_completions where id = 'a3000000-0000-4000-8000-000000000006'), now(), 'también se acota a la hora del servidor');
+select lives_ok(
+  $$ insert into public.meal_completions (id, client_id, plan_id, meal_id, local_date, client_updated_at) values ('a3000000-0000-4000-8000-000000000007', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000011', date '2020-06-07', timestamptz '1970-01-01 00:00+00') $$,
+  'una comida con una hora de cliente anterior al año 2000 (1970)'
+);
+select is((select client_updated_at from public.meal_completions where id = 'a3000000-0000-4000-8000-000000000007'), timestamptz '2000-01-01 00:00+00', 'se acota por abajo a 2000-01-01');
 select lives_ok($$ update public.meal_completions set client_updated_at = '-infinity' where id = 'a3000000-0000-4000-8000-000000000001' $$, 'editar la hora a -infinity');
 select is((select client_updated_at from public.meal_completions where id = 'a3000000-0000-4000-8000-000000000001'), timestamptz '2000-01-01 00:00+00', 'también se acota por abajo');
 select lives_ok($$ update public.meal_completions set client_updated_at = now() + interval '2 days' where id = 'a3000000-0000-4000-8000-000000000001' $$, 'editar la hora a una adelantada');
 select is((select client_updated_at from public.meal_completions where id = 'a3000000-0000-4000-8000-000000000001'), now(), 'también se acota por arriba');
 
 -- workout_logs -------------------------------------------------------------------------------------------------------
+select pg_temp.act_reset();
+delete from public.client_activity;
+select pg_temp.act_as('cli_a');
 select throws_ok(
   $$ insert into public.workout_logs (id, client_id, plan_id, plan_day_id, local_date, started_at, client_updated_at) values ('f3000000-0000-4000-8000-000000000002', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000002', date '2020-06-02', now() - interval '1 hour', null) $$,
   '23502', 'null value in column "client_updated_at" of relation "workout_logs" violates not-null constraint',
@@ -136,6 +158,9 @@ select is(
   now() - interval '3 days',
   'el entreno conserva su hora tras los tres intentos'
 );
+select pg_temp.act_reset();
+select is((select count(*) from public.client_activity), 0::bigint, 'los intentos con NULL en workout_logs no anotan actividad');
+select pg_temp.act_as('cli_a');
 select lives_ok(
   $$ insert into public.workout_logs (id, client_id, plan_id, plan_day_id, local_date, started_at) values ('f3000000-0000-4000-8000-000000000003', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000002', date '2020-06-03', now() - interval '1 hour') $$,
   'un entreno sin hora de cliente (la columna no va en el insert)'
@@ -151,12 +176,25 @@ select lives_ok(
   'un entreno con una hora de cliente adelantada'
 );
 select is((select client_updated_at from public.workout_logs where id = 'f3000000-0000-4000-8000-000000000005'), now(), 'se acota por arriba a la hora del servidor');
+select lives_ok(
+  $$ insert into public.workout_logs (id, client_id, plan_id, plan_day_id, local_date, started_at, client_updated_at) values ('f3000000-0000-4000-8000-000000000006', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000002', date '2020-06-06', now() - interval '1 hour', 'infinity') $$,
+  'un entreno con una hora de cliente de infinity'
+);
+select is((select client_updated_at from public.workout_logs where id = 'f3000000-0000-4000-8000-000000000006'), now(), 'también se acota a la hora del servidor');
+select lives_ok(
+  $$ insert into public.workout_logs (id, client_id, plan_id, plan_day_id, local_date, started_at, client_updated_at) values ('f3000000-0000-4000-8000-000000000007', '44444444-4444-4444-8444-444444444444', 'e1000000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000002', date '2020-06-07', now() - interval '1 hour', timestamptz '1970-01-01 00:00+00') $$,
+  'un entreno con una hora de cliente anterior al año 2000 (1970)'
+);
+select is((select client_updated_at from public.workout_logs where id = 'f3000000-0000-4000-8000-000000000007'), timestamptz '2000-01-01 00:00+00', 'se acota por abajo a 2000-01-01');
 select lives_ok($$ update public.workout_logs set client_updated_at = '-infinity' where id = 'f3000000-0000-4000-8000-000000000001' $$, 'editar la hora a -infinity');
 select is((select client_updated_at from public.workout_logs where id = 'f3000000-0000-4000-8000-000000000001'), timestamptz '2000-01-01 00:00+00', 'también se acota por abajo');
 select lives_ok($$ update public.workout_logs set client_updated_at = now() + interval '2 days' where id = 'f3000000-0000-4000-8000-000000000001' $$, 'editar la hora a una adelantada');
 select is((select client_updated_at from public.workout_logs where id = 'f3000000-0000-4000-8000-000000000001'), now(), 'también se acota por arriba');
 
 -- workout_set_logs ---------------------------------------------------------------------------------------------------
+select pg_temp.act_reset();
+delete from public.client_activity;
+select pg_temp.act_as('cli_a');
 select throws_ok(
   $$ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exercise_id, set_index, reps, client_updated_at) values ('53000000-0000-4000-8000-000000000002', 'f3000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', 'c1000000-0000-4000-8000-000000000021', 2, 8, null) $$,
   '23502', 'null value in column "client_updated_at" of relation "workout_set_logs" violates not-null constraint',
@@ -179,6 +217,9 @@ select is(
   now() - interval '3 days',
   'la serie conserva su hora tras los tres intentos'
 );
+select pg_temp.act_reset();
+select is((select count(*) from public.client_activity), 0::bigint, 'los intentos con NULL en workout_set_logs no anotan actividad');
+select pg_temp.act_as('cli_a');
 select lives_ok(
   $$ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exercise_id, set_index, reps) values ('53000000-0000-4000-8000-000000000003', 'f3000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', 'c1000000-0000-4000-8000-000000000021', 3, 8) $$,
   'una serie sin hora de cliente (la columna no va en el insert)'
@@ -194,12 +235,25 @@ select lives_ok(
   'una serie con una hora de cliente adelantada'
 );
 select is((select client_updated_at from public.workout_set_logs where id = '53000000-0000-4000-8000-000000000005'), now(), 'se acota por arriba a la hora del servidor');
+select lives_ok(
+  $$ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exercise_id, set_index, reps, client_updated_at) values ('53000000-0000-4000-8000-000000000006', 'f3000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', 'c1000000-0000-4000-8000-000000000021', 6, 8, 'infinity') $$,
+  'una serie con una hora de cliente de infinity'
+);
+select is((select client_updated_at from public.workout_set_logs where id = '53000000-0000-4000-8000-000000000006'), now(), 'también se acota a la hora del servidor');
+select lives_ok(
+  $$ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exercise_id, set_index, reps, client_updated_at) values ('53000000-0000-4000-8000-000000000007', 'f3000000-0000-4000-8000-000000000001', '44444444-4444-4444-8444-444444444444', 'c1000000-0000-4000-8000-000000000021', 7, 8, timestamptz '1970-01-01 00:00+00') $$,
+  'una serie con una hora de cliente anterior al año 2000 (1970)'
+);
+select is((select client_updated_at from public.workout_set_logs where id = '53000000-0000-4000-8000-000000000007'), timestamptz '2000-01-01 00:00+00', 'se acota por abajo a 2000-01-01');
 select lives_ok($$ update public.workout_set_logs set client_updated_at = '-infinity' where id = '53000000-0000-4000-8000-000000000001' $$, 'editar la hora a -infinity');
 select is((select client_updated_at from public.workout_set_logs where id = '53000000-0000-4000-8000-000000000001'), timestamptz '2000-01-01 00:00+00', 'también se acota por abajo');
 select lives_ok($$ update public.workout_set_logs set client_updated_at = now() + interval '2 days' where id = '53000000-0000-4000-8000-000000000001' $$, 'editar la hora a una adelantada');
 select is((select client_updated_at from public.workout_set_logs where id = '53000000-0000-4000-8000-000000000001'), now(), 'también se acota por arriba');
 
 -- body_measurements --------------------------------------------------------------------------------------------------
+select pg_temp.act_reset();
+delete from public.client_activity;
+select pg_temp.act_as('cli_a');
 select throws_ok(
   $$ insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at) values ('63000000-0000-4000-8000-000000000002', '44444444-4444-4444-8444-444444444444', date '2020-06-02', 'weight', 75, null) $$,
   '23502', 'null value in column "client_updated_at" of relation "body_measurements" violates not-null constraint',
@@ -222,6 +276,9 @@ select is(
   now() - interval '3 days',
   'la medida conserva su hora tras los tres intentos'
 );
+select pg_temp.act_reset();
+select is((select count(*) from public.client_activity), 0::bigint, 'los intentos con NULL en body_measurements no anotan actividad');
+select pg_temp.act_as('cli_a');
 select lives_ok(
   $$ insert into public.body_measurements (id, client_id, local_date, type, value) values ('63000000-0000-4000-8000-000000000003', '44444444-4444-4444-8444-444444444444', date '2020-06-03', 'weight', 75) $$,
   'una medida sin hora de cliente (la columna no va en el insert)'
@@ -237,6 +294,16 @@ select lives_ok(
   'una medida con una hora de cliente adelantada'
 );
 select is((select client_updated_at from public.body_measurements where id = '63000000-0000-4000-8000-000000000005'), now(), 'se acota por arriba a la hora del servidor');
+select lives_ok(
+  $$ insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at) values ('63000000-0000-4000-8000-000000000006', '44444444-4444-4444-8444-444444444444', date '2020-06-06', 'weight', 75, 'infinity') $$,
+  'una medida con una hora de cliente de infinity'
+);
+select is((select client_updated_at from public.body_measurements where id = '63000000-0000-4000-8000-000000000006'), now(), 'también se acota a la hora del servidor');
+select lives_ok(
+  $$ insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at) values ('63000000-0000-4000-8000-000000000007', '44444444-4444-4444-8444-444444444444', date '2020-06-07', 'weight', 75, timestamptz '1970-01-01 00:00+00') $$,
+  'una medida con una hora de cliente anterior al año 2000 (1970)'
+);
+select is((select client_updated_at from public.body_measurements where id = '63000000-0000-4000-8000-000000000007'), timestamptz '2000-01-01 00:00+00', 'se acota por abajo a 2000-01-01');
 select lives_ok($$ update public.body_measurements set client_updated_at = '-infinity' where id = '63000000-0000-4000-8000-000000000001' $$, 'editar la hora a -infinity');
 select is((select client_updated_at from public.body_measurements where id = '63000000-0000-4000-8000-000000000001'), timestamptz '2000-01-01 00:00+00', 'también se acota por abajo');
 select lives_ok($$ update public.body_measurements set client_updated_at = now() + interval '2 days' where id = '63000000-0000-4000-8000-000000000001' $$, 'editar la hora a una adelantada');
