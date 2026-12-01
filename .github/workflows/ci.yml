@@ -57,6 +57,14 @@ jobs:
         run: npx supabase db reset
       - name: pgTAP (RLS, RPC, restricciones y guardas estructurales)
         run: npx supabase test db
+      - name: Tipos de la base de datos al día
+        # Tras `db reset` el esquema local es el de las migraciones: los tipos commiteados tienen que coincidir.
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/core/supabase/database.types.ts || {
+            echo '::error::src/core/supabase/database.types.ts no está al día: ejecuta `npm run db:types` con la base local en marcha y commitea el resultado.'
+            exit 1
+          }
       - name: Parar Supabase
         if: always()
         run: npx supabase stop --no-backup

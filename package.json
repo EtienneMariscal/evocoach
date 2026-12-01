@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "deps": "depcruise src shared --config .dependency-cruiser.cjs",
+    "db:types": "node scripts/gen-db-types.mjs",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

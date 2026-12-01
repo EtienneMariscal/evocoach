@@ -14,6 +14,8 @@ module.exports = defineConfig([
     'coverage/*',
     // Código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no puede leerlo.
     'supabase/functions/*',
+    // Generado por `npm run db:types`: no se edita ni se revisa a mano.
+    'src/core/supabase/database.types.ts',
   ]),
   expoConfig,
   {
