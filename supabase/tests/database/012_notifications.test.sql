@@ -6,7 +6,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(221);
+select plan(228);
 
 select pg_temp.setup_actors();
 
@@ -483,8 +483,20 @@ select lives_ok($$ update public.notifications set status = 'cancelled' where id
 select throws_ok($$ update public.notifications set status = 'queued' where status = 'cancelled' $$, '42501', 'notification status is final', 'una cancelada no vuelve a la cola');
 select throws_ok($$ insert into public.notifications (user_id, kind, read_at) values ('44444444-4444-4444-8444-444444444444', 'reminder', now() - interval '1 day') $$, '23514', 'new row for relation "notifications" violates check constraint "notifications_read_after_creation"', 'no se lee antes de crearse');
 
--- Borrado de cuentas ---------------------------------------------------------------------------------------------------------------
+-- Sentencias SIN condición: sin WHERE no entra en juego la política de SELECT, así que solo la de UPDATE o DELETE decide qué filas se tocan
 insert into public.notification_preferences (user_id, kind) values ('44444444-4444-4444-8444-444444444444', 'reminder');
+insert into public.notifications (user_id, kind) values ('11111111-1111-4111-8111-111111111111', 'client_inactive');
+select pg_temp.act_as('pro_a');
+select is(pg_temp.affected($$ update public.push_tokens set device_label = 'x' $$), 1::bigint, 'pro-a, sin condición, solo edita su dispositivo (no los de su cliente)');
+select is(pg_temp.affected($$ update public.notification_preferences set enabled = false $$), 1::bigint, 'ni más de una preferencia');
+select is(pg_temp.affected($$ update public.reminders set enabled = false $$), 1::bigint, 'ni más de un recordatorio');
+select is(pg_temp.affected($$ update public.notifications set read_at = now() $$), 1::bigint, 'ni más de una notificación (no las de su cliente)');
+select is(pg_temp.affected($$ delete from public.push_tokens $$), 1::bigint, 'pro-a, sin condición, solo borra su dispositivo');
+select is(pg_temp.affected($$ delete from public.notification_preferences $$), 1::bigint, 'ni más de una preferencia');
+select is(pg_temp.affected($$ delete from public.reminders $$), 1::bigint, 'ni más de un recordatorio');
+select pg_temp.act_reset();
+
+-- Borrado de cuentas ---------------------------------------------------------------------------------------------------------------
 delete from auth.users where id = '44444444-4444-4444-8444-444444444444';
 select is((select count(*) from public.push_tokens where user_id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'al borrar a cli-a se borran sus dispositivos');
 select is((select count(*) from public.notification_preferences where user_id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'sus preferencias');
