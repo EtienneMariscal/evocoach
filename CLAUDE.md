@@ -24,7 +24,9 @@ Documentos de referencia (léelos antes de tareas grandes):
 - Supabase (CLI v3 fijado en `package.json`; requiere Docker Desktop en marcha):
   `npx supabase start | stop | status | db reset | test db | migration new <nombre>`.
   Config en `supabase/config.jsonc` (no hay `config.toml`; ver ADR 0012). Los comandos sobre el proyecto alojado
-  necesitan `--remote` y confirmación: no los lances sin permiso expreso. `npm run db:types` (pendiente: T1.18)
+  necesitan `--remote` y confirmación: no los lances sin permiso expreso.
+  `npm run db:types` regenera `src/core/supabase/database.types.ts` desde la base local (con `supabase start` en marcha):
+  tras cada migración, y commitéalo; el job `db-check` del CI falla si no está al día.
 - E2E con Maestro: `npm run e2e` (pendiente: T2.13)
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,
   `production`) se definen en `app.config.ts` y se eligen con `APP_VARIANT`, que fija cada perfil de `eas.json`; sin

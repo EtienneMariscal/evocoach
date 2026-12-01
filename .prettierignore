@@ -13,3 +13,5 @@ supabase/config.jsonc
 # Estado local del CLI (proyecto enlazado, secretos de `start`): git ya lo ignora desde supabase/.gitignore,
 # pero Prettier solo lee el .gitignore de la raíz.
 supabase/.temp
+# Generado por `npm run db:types` (el CI comprueba que está al día): no se formatea a mano.
+src/core/supabase/database.types.ts
