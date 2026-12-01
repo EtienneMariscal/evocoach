@@ -59,6 +59,37 @@ module.exports = defineConfig([
     },
   },
   {
+    // Regla 7 de CLAUDE.md: ningún estilo escribe colores, espaciados, radios ni tamaños de letra literales. Todo sale de los
+    // tokens de `src/ui/theme` (plan §16), que es el único sitio donde se pueden escribir (y sus pruebas).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/ui/theme/**', '**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+          message: 'Sin colores literales: usa un token semántico (`theme.color.…`, src/ui/theme).',
+        },
+        {
+          selector: 'Literal[value=/^(rgb|rgba|hsl|hsla|hwb)\\(/i]',
+          message: 'Sin colores literales: usa un token semántico (`theme.color.…`, src/ui/theme).',
+        },
+        {
+          selector:
+            'Property[key.name=/^(margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap|top|bottom|left|right|start|end|borderRadius|border(Top|Bottom)(Left|Right|Start|End)Radius|borderWidth|fontSize|lineHeight|letterSpacing)$/][value.type="Literal"][value.value=type(number)][value.value!=0]',
+          message:
+            'Sin espaciados, radios ni tamaños de letra literales: usa `theme.space`, `theme.radius` o `theme.typography` (src/ui/theme).',
+        },
+        {
+          selector:
+            'Property[key.name=/^(margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap|top|bottom|left|right|start|end|borderRadius|border(Top|Bottom)(Left|Right|Start|End)Radius|borderWidth|fontSize|lineHeight|letterSpacing)$/] > UnaryExpression[operator="-"] > Literal[value=type(number)]',
+          message:
+            'Sin espaciados, radios ni tamaños de letra literales: usa `theme.space`, `theme.radius` o `theme.typography` (src/ui/theme).',
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.js', '*.config.cjs', '.dependency-cruiser.cjs'],
     languageOptions: { globals: globals.node },
   },

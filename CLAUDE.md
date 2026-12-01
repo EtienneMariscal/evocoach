@@ -130,5 +130,14 @@ Cada PR enlaza la tarea y lista los comandos de verificación ejecutados.
 
 ## Sistema de diseño
 
-La estética está pendiente. Usa SOLO tokens semánticos de `src/ui/theme` (se crean en T2.1); no inventes
-colores ni tipografías.
+La estética está pendiente (los valores actuales son un placeholder neutro). Usa SOLO tokens semánticos de
+`src/ui/theme` (ADR 0006); no inventes colores ni tipografías:
+
+- Estilos: declara `const useStyles = createStyles((theme) => ({ card: { padding: theme.space[4] } }))` y, en el componente,
+  `const styles = useStyles()`; mezcla roles con `...theme.typography.body`. El tema (`useTheme()`) solo existe dentro de
+  `<ThemeProvider>` (ya está en `src/app/_layout.tsx`).
+- ESLint prohíbe colores literales y `padding`, `margin`, `gap`, radios, `fontSize` y similares con un número distinto de 0 fuera
+  de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro) y en `CONTRAST_REQUIREMENTS`
+  (`contrast.ts`): la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
+- El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
+- Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.

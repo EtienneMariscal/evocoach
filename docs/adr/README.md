@@ -10,7 +10,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0003 | [Vínculo 1:1 reversible](0003-vinculo-1-a-1.md)             | Aceptada                                |
 | 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (DPA por verificar en T0.3)    |
 | 0005 | [Android primero, iOS en M12](0005-android-primero.md)      | Aceptada                                |
-| 0006 | Estilos y tokens de tema                                    | Pendiente (T2.1: spike de Unistyles v3) |
+| 0006 | [Estilos y tokens de tema](0006-estilos-y-tokens.md)        | Aceptada                                |
 | 0007 | [Contratos compartidos app ↔ Edge Functions](0007-contratos-compartidos.md) | Aceptada                                |
 | 0008 | [Sin login social en el MVP](0008-sin-login-social-mvp.md)  | Aceptada                                |
 | 0009 | [Cifrado de datos locales](0009-cifrado-datos-locales.md)   | Aceptada                                |
