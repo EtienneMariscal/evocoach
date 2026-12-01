@@ -260,11 +260,13 @@ Una **plantilla** es un `plans` con `client_id IS NULL`; **asignar** = copia pro
 | Tabla | Columnas clave | Restricciones / índices |
 |---|---|---|
 | `meal_completions` | `id` (UUIDv7 cliente), `client_id`, `plan_id`, `meal_id`, `local_date`, `status`, `client_updated_at` | UNIQUE `(client_id, meal_id, local_date)`; idx `(client_id, local_date)` |
-| `workout_logs` | `id`, `client_id`, `plan_id`, `plan_day_id`, `local_date`, `started_at`, `finished_at`, `status`, `notes`, `client_updated_at` | idx `(client_id, local_date DESC)` |
-| `workout_set_logs` | `id`, `workout_log_id` (cascade), `client_id` (desnormalizado para RLS barata), `routine_exercise_id`, `exercise_name`, `set_index`, `reps`, `weight_kg`, `rpe`, `client_updated_at` | UNIQUE `(workout_log_id, routine_exercise_id, set_index)`; idx `(client_id)` |
+| `workout_logs` | `id`, `client_id`, `plan_id`, `plan_day_id`, `local_date`, `started_at`, `finished_at`, `status`, `notes`, `client_updated_at` | idx `(client_id, local_date DESC)`; CHECK de coherencia estado/horas y duración ≤ 24 h |
+| `workout_set_logs` | `id`, `workout_log_id` (cascade), `client_id` (desnormalizado para RLS barata), `plan_id` (lo copia un trigger del entreno), `routine_exercise_id`, `exercise_name` (lo copia un trigger del ejercicio), `set_index`, `reps`, `weight_kg`, `rpe`, `client_updated_at` | UNIQUE `(workout_log_id, routine_exercise_id, set_index)`; idx `(client_id)` |
 | `body_measurements` | `id`, `client_id`, `local_date`, `type`, `value`, `note`, `client_updated_at` | UNIQUE `(client_id, local_date, type)`; CHECK de rango por `type`; idx `(client_id, type, local_date DESC)` |
-| `progress_photos` | `id`, `client_id`, `local_date`, `pose`, `storage_path`, `width`, `height`, `size_bytes` | UNIQUE `(storage_path)`; idx `(client_id, local_date DESC)` |
+| `progress_photos` | `id`, `client_id`, `local_date`, `pose`, `storage_path`, `width`, `height`, `size_bytes` | UNIQUE `(storage_path)`; CHECK `storage_path = {client_id}/{id}.jpg`; solo se crean y se borran; idx `(client_id, local_date DESC)` |
 | `client_activity` | `client_id` PK, `last_activity_at`, `last_weight_on`, `last_checkin_at`, `adherence_7d`, `adherence_computed_at` | Actualizada por triggers y *cron* nocturno |
+
+**Implementado en la migración 008 (T1.7), con lo que se aparta del plan:** `client_role` fijo + FK compuesta al perfil (como en 003) en las cinco tablas del cliente; `plan_id`, `meal_id`, `plan_day_id` y `routine_exercise_id` van **sin clave foránea** y un trigger BEFORE INSERT comprueba que son del plan, que el plan es del cliente y del tipo correcto, para que el historial sobreviva a editar, archivar o borrar el plan (también al borrar al profesional); el cliente solo registra contra su plan **activo**; `client_updated_at` se acota a `now()` y a 2000-01-01; `local_date` no admite más de un día por delante del día UTC; el profesional solo lee con vínculo activo y **no lee las fotos** hasta T1.10 (consentimiento). Ver la cabecera de la migración para lo pendiente (LWW en T6.5, decisión sobre el historial previo al vínculo).
 
 **Check-ins**
 | Tabla | Columnas clave | Restricciones / índices |
