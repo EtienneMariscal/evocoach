@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import Index from '@/app/index';
+import '@/core/i18n';
 import { ThemeProvider } from '@/ui/theme';
 
 describe('smoke', () => {
