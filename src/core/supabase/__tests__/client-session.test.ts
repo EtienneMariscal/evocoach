@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-import { createSupabaseClient, type AppSupabaseClient } from '../client';
+import { AUTH_STORAGE_KEY, createSupabaseClient, type AppSupabaseClient } from '../client';
 import { secureSessionStorage } from '../secure-session-storage';
 import type { FakeSecureStore } from '../testing/fake-secure-store';
 
@@ -16,8 +16,7 @@ const ENV = {
   EXPO_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_AbCdEfGhIjKlMnOpQrStUv',
 };
-/** supabase-js guarda la sesión bajo `sb-<primer trozo del host>-auth-token`. */
-const STORAGE_KEY = 'sb-abc-auth-token';
+const STORAGE_KEY = AUTH_STORAGE_KEY;
 const USER_ID = '2f0c1a64-0000-4000-8000-000000000001';
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');

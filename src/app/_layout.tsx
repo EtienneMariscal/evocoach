@@ -4,7 +4,11 @@ import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect } from 'react';
 
 import '@/core/i18n';
+import { SessionGate, holdSplash } from '@/features/auth';
 import { ThemeProvider, useTheme } from '@/ui/theme';
+
+// Antes del primer render: la pantalla de carga nativa sigue puesta hasta que `SessionGate` sepa si hay sesión.
+holdSplash();
 
 /**
  * Lo que depende del tema y vive fuera de las pantallas: el fondo de la ventana (sin él se ve un destello blanco al
@@ -35,7 +39,9 @@ function ThemedStack() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <ThemedStack />
+      <SessionGate>
+        <ThemedStack />
+      </SessionGate>
     </ThemeProvider>
   );
 }

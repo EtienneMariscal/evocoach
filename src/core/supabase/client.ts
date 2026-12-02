@@ -6,6 +6,12 @@ import { getEnv, type Env } from '../config';
 import type { Database } from './database.types';
 import { secureSessionStorage, type SessionStorage } from './secure-session-storage';
 
+/**
+ * Clave bajo la que se guarda la sesión en el almacenamiento cifrado. Se fija en vez de dejar la que deriva `supabase-js` del
+ * host, para que quien necesite leer la sesión guardada (el arranque, sin esperar a la red) la conozca por su nombre.
+ */
+export const AUTH_STORAGE_KEY = 'evocoach-auth';
+
 /** El cliente de la app: tipado con el esquema generado (`npm run db:types`). */
 export type AppSupabaseClient = SupabaseClient<Database>;
 
@@ -32,6 +38,7 @@ export function createSupabaseClient(
     env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       auth: {
+        storageKey: AUTH_STORAGE_KEY,
         storage: options.storage ?? secureSessionStorage,
         autoRefreshToken: options.autoRefreshToken ?? true,
         persistSession: true,

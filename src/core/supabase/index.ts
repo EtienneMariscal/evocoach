@@ -1,5 +1,6 @@
 export { registerAuthAutoRefresh } from './auto-refresh';
 export {
+  AUTH_STORAGE_KEY,
   createSupabaseClient,
   getSupabase,
   resetSupabase,
