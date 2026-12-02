@@ -38,8 +38,8 @@ explícito de salud).
 4. **Zona horaria**: se envía la del dispositivo (`Intl`), porque los `cron` de check-ins usan la del perfil. Si la base de datos
    la rechaza (`invalid_onboarding`: se valida contra `pg_timezone_names`) se reintenta una vez sin ella y manda la de por
    defecto (`Europe/Madrid`): no se bloquea un alta por un dato que se puede corregir después.
-5. **Errores**: `classifyRpcError` (errores de PostgREST) y `classifyResultError` (el `{ ok: false, error }` de las RPC) los
-   traducen a códigos de la app (`errors:<código>`). NUNCA se enseña ni se guarda el mensaje del servidor: el de una restricción
+5. **Errores**: `mapSupabaseError` (errores de PostgREST) y `mapResultError` (el `{ ok: false, error }` de las RPC), que desde
+   T2.9 sustituyen a `classifyRpcError` y `classifyResultError` (ADR 0018), los traducen a códigos de la app (`errors:<código>`). NUNCA se enseña ni se guarda el mensaje del servidor: el de una restricción
    incumplida repite la fila entera, con el nombre (comprobado contra Supabase local). Un mensaje desconocido es `unknown`, y
    los mensajes se buscan en un `Map` para que uno llamado «constructor» no coincida con algo heredado de `Object`.
 6. **TanStack Query entra de forma mínima**: `QueryClientProvider` en la raíz y un `useQuery` para el estado del alta (clave por

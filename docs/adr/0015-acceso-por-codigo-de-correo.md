@@ -25,7 +25,7 @@ aporta nada.
    `useRecoveryStore.pending` está activo, y solo en `/reset-password`, deja ver la pantalla. Si el código valió y la contraseña
    se rechaza, se reintenta solo con otra contraseña (el código no se puede usar dos veces).
 4. **Errores**: las pantallas enseñan siempre el texto del código de error de la app (`errors:<código>`), nunca el mensaje del
-   servidor (que puede repetir lo escrito). `classifyAuthError` traduce lo que devuelve `supabase-js`; la prueba con las clases
+   servidor (que puede repetir lo escrito). `mapSupabaseError` (antes `classifyAuthError`; ADR 0018) traduce lo que devuelve `supabase-js`; la prueba con las clases
    reales de error avisa si la librería cambia un nombre o un código.
 5. **Enumeración de cuentas** (comprobado contra Supabase local, CLI 3.4.0):
    - alta con un correo ya registrado y verificado → `user_already_exists` (la pantalla dice «Ya hay una cuenta…»);

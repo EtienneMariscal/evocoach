@@ -1,21 +1,22 @@
+import { mapSupabaseError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
-import { classifyAuthError, type AuthErrorLike, type AuthResult } from '../domain/auth-error';
+import type { AuthResult } from '../domain/auth-result';
 import { normalizeEmail } from '../domain/credentials';
 
 const SUCCESS: AuthResult = { ok: true };
 
-function failure(error: AuthErrorLike): AuthResult {
-  return { ok: false, error: classifyAuthError(error) };
+function failure(error: unknown): AuthResult {
+  return { ok: false, error: mapSupabaseError(error).code };
 }
 
 /** Ejecuta una llamada de Supabase Auth y la reduce a «bien» o un código de error; nunca lanza ni repite el mensaje del servidor. */
-async function run(call: () => Promise<{ error: AuthErrorLike | null }>): Promise<AuthResult> {
+async function run(call: () => Promise<{ error: unknown }>): Promise<AuthResult> {
   try {
     const { error } = await call();
     return error === null ? SUCCESS : failure(error);
-  } catch {
-    return { ok: false, error: 'unknown' };
+  } catch (error) {
+    return failure(error);
   }
 }
 

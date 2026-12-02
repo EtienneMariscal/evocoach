@@ -8,8 +8,9 @@ import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
+import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
-import { OnboardingError } from '@/features/onboarding/domain/onboarding-error';
+import { AppError } from '@/core/errors';
 import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
 import { renderApp } from '@/testing/render-app';
@@ -56,6 +57,7 @@ beforeEach(() => {
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useOnboardingDraft.getState().reset();
+  useToastStore.setState({ toast: null });
 });
 
 afterEach(() => {
@@ -256,6 +258,27 @@ describe('navegación por rol', () => {
 
       expect(auth.signOut).toHaveBeenCalledTimes(1);
     });
+
+    it('si cerrar la sesión falla, lo avisa con el texto del error y deja reintentar', async () => {
+      setUp('client');
+      await renderApp('/client');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      await testRouter.navigate('/client/settings');
+      auth.signOut.mockResolvedValueOnce({ ok: false, error: 'network' });
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+
+      expect(
+        await screen.findByText('No hay conexión. Comprueba tu red e inténtalo de nuevo.'),
+      ).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(auth.signOut).toHaveBeenCalledTimes(2);
+      await waitFor(() => {
+        expect(screen.queryByText(/No hay conexión/)).toBeNull();
+      });
+    });
   });
 
   describe('mientras no se sabe la zona', () => {
@@ -273,7 +296,7 @@ describe('navegación por rol', () => {
     it('si no puede leer el perfil enseña el fallo y deja reintentar', async () => {
       useSessionStore.getState().applySession(fakeAuthSession('u-1'));
       // Un fallo de red se reintenta dos veces con espera antes de rendirse; el resto, no.
-      onboarding.readState.mockRejectedValueOnce(new OnboardingError('forbidden'));
+      onboarding.readState.mockRejectedValueOnce(new AppError('forbidden'));
 
       await renderApp('/professional');
 
@@ -292,7 +315,7 @@ describe('navegación por rol', () => {
 
     it('si no puede leer el perfil deja cerrar la sesión', async () => {
       useSessionStore.getState().applySession(fakeAuthSession('u-1'));
-      onboarding.readState.mockRejectedValue(new OnboardingError('unknown'));
+      onboarding.readState.mockRejectedValue(new AppError('unknown'));
 
       await renderApp('/');
       await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));

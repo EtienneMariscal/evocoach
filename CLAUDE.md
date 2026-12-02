@@ -62,7 +62,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Acceso (`src/features/auth`, ADR 0015): alta y recuperación de contraseña por CÓDIGO de 6 dígitos enviado por correo, sin enlaces ni
   PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/`; la guarda de la raíz (`AppNavigator`) aparta
   de ellas a quien tiene sesión, salvo mientras elige la contraseña nueva (`useIsRecoveringPassword`). Los fallos de `supabase-js`
-  se traducen con `classifyAuthError` a códigos `errors:<código>`: nunca se enseña el mensaje del servidor. En local los códigos
+  se traducen con `mapSupabaseError` (ADR 0018) a códigos `errors:<código>`: nunca se enseña el mensaje del servidor. En local los códigos
   se leen en Mailpit (`http://127.0.0.1:54324`).
 - Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
@@ -75,6 +75,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una pantalla nueva de un rol va dentro de su directorio y
   su pestaña vacía se sustituye cambiando la importación de su ruta; la guarda es de experiencia, la seguridad es la RLS. Las
   pruebas usan `renderApp(url)` (`src/testing/render-app.tsx`): el `src/app` real con el `_layout` raíz sustituido.
+- Errores (`src/core/errors`, ADR 0018): UN catálogo de códigos (`ERROR_CATALOG`: tipo `kind` + `retryable`) con su texto en
+  `errors.json` (una prueba exige que coincidan). Los repositorios traducen con `mapSupabaseError(error)` (Auth, PostgREST,
+  Storage, Edge Functions, `fetch`) y devuelven `.code` en su resultado (`AuthResult`, `OnboardingOutcome`) o lanzan el
+  `AppError` (consultas); la UI enseña el texto de `errors:<código>`, NUNCA el mensaje del servidor, que `AppError` no conserva (su
+  `cause` solo guarda clase, códigos y estado). Un código nuevo = una entrada en el catálogo + su texto. `core/errors` es TS puro
+  (lo usa `domain/`). Reintentos de consultas: `shouldRetry`/`retryDelay` (solo red y 5xx, ya en el `QueryClient`). Cada zona
+  de `src/app` exporta `ErrorBoundary` de `@/features/feedback`; los avisos de errores recuperables son `useToast().showError(error,
+  { onRetry })` (un solo aviso, solo texto de un código; `ToastHost` está en la raíz).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
@@ -103,7 +111,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
    `src/core/i18n/locales/es/<espacio>.json` (un fichero por feature, registrado en `resources.ts`), las claves están tipadas
    y `npm run i18n:check` falla con una clave usada que no existe, una definida que nada usa o un idioma sin las mismas claves.
    Sin concatenar textos: interpolación (`{{nombre}}`) y plurales (`clave_one`/`clave_other` con `count`). Los códigos de
-   error son `errors:<código>`.
+   error son `errors:<código>` (catálogo único en `@/core/errors`).
 7. Todo estilo usa tokens de `src/ui/theme`. Sin colores, espaciados ni números mágicos literales.
 8. Accesibilidad: label/role/state en interactivos, objetivo táctil ≥ 48 dp, soportar fuente grande.
 9. Fechas "de día" = `local_date` (YYYY-MM-DD). Decimales con `parseDecimal` (coma es-ES).

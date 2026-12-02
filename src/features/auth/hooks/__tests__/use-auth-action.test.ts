@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import type { AuthResult } from '../../domain/auth-error';
+import type { AuthResult } from '../../domain/auth-result';
 import { useAuthAction } from '../use-auth-action';
 
 /** Una acción cuya respuesta decide la prueba, cuando quiere. */
