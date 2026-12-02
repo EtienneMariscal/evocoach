@@ -19,7 +19,13 @@ const DEFAULTS = {
   localesDir: 'src/core/i18n/locales',
   baseLanguage: 'es',
   defaultNS: 'common',
-  dynamicPrefixes: ['errors:', 'auth:validation.'],
+  dynamicPrefixes: [
+    'errors:',
+    'auth:validation.',
+    'onboarding:validation.',
+    'onboarding:specialties.',
+    'onboarding:consents.items.',
+  ],
 };
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;

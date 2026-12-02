@@ -9,6 +9,7 @@
   "rate_limited": "Demasiados intentos. Espera un poco antes de volver a probar.",
   "server": "Tenemos un problema en el servidor. Inténtalo más tarde.",
   "already_onboarded": "Ya has completado el alta.",
+  "invalid_onboarding": "Los datos del alta no son válidos. Revisa tu nombre y vuelve a intentarlo.",
   "invitation_invalid": "El código de invitación no es válido.",
   "invitation_expired": "El código de invitación ha caducado.",
   "already_linked": "Ya estás vinculado con un profesional.",

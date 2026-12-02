@@ -2,7 +2,17 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Box, Button, Card, Input, ListItem, Screen, Text, type TextTone } from '../primitives';
+import {
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  ListItem,
+  Screen,
+  Text,
+  type TextTone,
+} from '../primitives';
 import {
   createStyles,
   useTheme,
@@ -55,6 +65,7 @@ export function Gallery() {
   const { preference, setPreference } = useThemePreference();
   const [presses, setPresses] = useState(0);
   const [email, setEmail] = useState('');
+  const [accepted, setAccepted] = useState(false);
   const press = () => setPresses((count) => count + 1);
 
   return (
@@ -126,6 +137,17 @@ export function Gallery() {
           disabled
         />
         <Input label="Notas" value="" onChangeText={() => undefined} multiline />
+      </Section>
+
+      <Section title="Casillas">
+        <Checkbox
+          label="Acepto los términos"
+          description="Una casilla obligatoria, sin marcar de salida"
+          checked={accepted}
+          onCheckedChange={setAccepted}
+        />
+        <Checkbox label="Marcada" checked onCheckedChange={() => undefined} />
+        <Checkbox label="Desactivada" checked={false} disabled onCheckedChange={() => undefined} />
       </Section>
 
       <Section title="Tarjetas">

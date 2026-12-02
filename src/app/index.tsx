@@ -1,18 +1,14 @@
-import { Link, Redirect } from 'expo-router';
+import { Link } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { useSessionStatus, useSignOut } from '@/features/auth';
+import { useSignOut } from '@/features/auth';
+import { OnboardingGate } from '@/features/onboarding';
 import { Button, Screen, Text } from '@/ui/primitives';
 
-// Pantalla provisional de M0/M2. Se sustituye en T2.8 (navegacion por rol); el cierre de sesion, en T2.12 (ajustes).
-export default function Index() {
+function Home() {
   const { t } = useTranslation(['common', 'auth']);
-  const status = useSessionStatus();
   const signOut = useSignOut();
 
-  if (status !== 'signed-in') {
-    return <Redirect href="/login" />;
-  }
   return (
     <Screen scroll={false}>
       <Text variant="title">{t('common:appName')}</Text>
@@ -29,5 +25,15 @@ export default function Index() {
         </Link>
       ) : null}
     </Screen>
+  );
+}
+
+// Pantalla provisional de M0/M2: sin sesión va al acceso y sin el alta completa, a ella (`OnboardingGate`). Se sustituye en
+// T2.8 (navegación por rol); el cierre de sesión, en T2.12 (ajustes).
+export default function Index() {
+  return (
+    <OnboardingGate mode="app">
+      <Home />
+    </OnboardingGate>
   );
 }

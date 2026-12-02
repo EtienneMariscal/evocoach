@@ -63,6 +63,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/` y `AuthGate` aparta de ellas a quien tiene
   sesión. Los fallos de `supabase-js` se traducen con `classifyAuthError` a códigos `errors:<código>`: nunca se enseña el mensaje
   del servidor. En local los códigos se leen en Mailpit (`http://127.0.0.1:54324`).
+- Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
+  (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
+  vive solo en memoria (`useOnboardingDraft`). Las pantallas viven en `src/app/(onboarding)/`; `OnboardingGate` (provisional hasta
+  T2.8) manda a ellas a quien no completó el alta (`mode="app"`) y aparta de ellas a quien ya la completó (`mode="flow"`). Los
+  textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. TanStack Query entra de forma mínima (T2.11 lo completa).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
