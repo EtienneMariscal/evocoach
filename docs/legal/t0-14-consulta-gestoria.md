@@ -36,6 +36,19 @@ profesional como responsable y nosotros como encargado?». Una gestoría general
   profesionales (España/UE) y a clientes particulares.
 - ¿Conviene constituir sociedad desde el principio por responsabilidad? ¿Seguro de responsabilidad civil o ciber?
 
+### 1 bis. Marca «evocoach» (T0.1)
+
+TMview (2026-12-02) muestra una marca denominativa idéntica, registrada en Francia (INPI, solicitada el 2023-10-05) en
+las clases 9, 35, 41 y 42, y ninguna en España ni en la UE con ese nombre exacto (detalle en el ADR 0001). El dominio
+`evocoach.es` ya está comprado.
+
+- ¿Qué riesgo hay en usar el nombre en España y en publicar en Google Play, que es global y llega a Francia?
+- ¿Una marca nacional francesa podría oponerse a nuestro registro en la OEPM o en la EUIPO? ¿Y reclamar por el uso en
+  Francia aunque no registremos nada?
+- ¿Hay que comprobar el uso real de esa marca por su titular (puede estar sin explotar) antes de decidir?
+- ¿Conviene cambiar de nombre, buscar un acuerdo o seguir? El `applicationId` y la ficha de Play son permanentes: esta
+  respuesta se necesita **antes** de confirmar `BASE_APPLICATION_ID_CONFIRMED` y de crear la variante de producción.
+
 ### 2. Estado «trader» en las tiendas (T0.2)
 
 Google exige declarar el estado trader **al crear la cuenta** (las existentes, antes del 1-feb-2027) y, desde el

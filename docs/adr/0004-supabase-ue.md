@@ -1,6 +1,7 @@
 # 0004 · Supabase en la UE y claves nuevas
 
-- **Estado**: Aceptada (DPA vigente y cifrado en reposo por verificar en T0.3)
+- **Estado**: Aceptada (DPA vigente y cifrado en reposo por verificar en T0.3). La región pasa a Irlanda (`eu-west-1`) por
+  el [ADR 0022](0022-region-supabase-irlanda.md); lo demás sigue vigente.
 - **Fecha**: 2026-11-24
 - **Tarea relacionada**: T0.3
 

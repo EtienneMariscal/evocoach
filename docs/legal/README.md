@@ -34,16 +34,16 @@ paso de firma aparte**:
   la política de privacidad.
 - Cambios de subencargados: con suscripción a los avisos, 30 días de preaviso y 5 días para objetar (6.3).
 
-Lo que se guarda como evidencia (la página no mostraba número de versión ni fecha; se anota la fecha de consulta):
+Lo que se guarda como evidencia (la versión guardada el 2026-12-02 mantiene la numeración de secciones citada arriba):
 
 | Campo                                   | Valor                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------- |
 | URL                                     | <https://supabase.com/legal/dpa>                                                |
-| Versión o fecha que muestre la página   | _rellenar al guardar la copia_                                                  |
-| Copia guardada (imprimir a PDF)         | `docs/legal/supabase-dpa-AAAA-MM-DD.pdf` _(pendiente)_                          |
-| Organización de Supabase que lo acepta  | _rellenar solo el nombre de la organización, sin datos personales_              |
-| Suscrito a avisos de subencargados      | _sí/no y fecha_ (formulario en <https://supabase.com/legal/subprocessors>)      |
-| Lista de subencargados consultada       | _fecha y nombre del PDF que muestre la página_                                  |
+| Versión o fecha que muestre la página   | «Version 2 — December 1, 2026» (consultada el 2026-12-02)                       |
+| Copia guardada (imprimir a PDF)         | [`supabase-dpa-2026-12-02.pdf`](supabase-dpa-2026-12-02.pdf)                    |
+| Organización de Supabase que lo acepta  | Organización personal en plan Free (2026-12-02); su nombre lleva datos personales y no se anota aquí. Producción irá en una organización nueva en Pro (ADR 0022) |
+| Suscrito a avisos de subencargados      | Sí, suscrito el 2026-12-02 (formulario en <https://supabase.com/legal/subprocessors>) |
+| Lista de subencargados consultada       | «Subprocessor List», actualizada el 2026-10-12 (`October-12-2026.pdf`); consultada el 2026-12-02. Pendiente guardar copia y revisar los países de cada subencargado (T9.1) |
 
 Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supabase: según el texto no hace falta.
 
@@ -51,7 +51,7 @@ Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supaba
 
 | Proveedor               | Datos                                   | Región / garantía                         | Estado                                         |
 | ----------------------- | --------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
-| Supabase                | Todos los datos de la app               | UE (región por confirmar: ver ADR 0004)   | DPA aceptado con los Términos; guardar copia   |
+| Supabase                | Todos los datos de la app               | UE (Irlanda, eu-west-1: ADR 0022)         | DPA aceptado con los Términos; guardar copia   |
 | Expo Push → FCM/APNs    | Token y notificación en tránsito        | EE. UU. (Expo, Google, Apple)             | Payload sin datos de salud (ADR 0010, pendiente) |
 | Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | Código listo (ADR 0021); sin cuenta, DSN ni DPA |
 | PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | Sin configurar                                 |

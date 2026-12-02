@@ -8,7 +8,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0001 | [Nombre, dominio y `applicationId`](0001-nombre-dominio-applicationid.md) | Propuesta (T0.1: falta el dominio) |
 | 0002 | [Offline con outbox propia](0002-offline-outbox.md)         | Aceptada                                |
 | 0003 | [Vínculo 1:1 reversible](0003-vinculo-1-a-1.md)             | Aceptada                                |
-| 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (DPA por verificar en T0.3)    |
+| 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (región: ver 0022; DPA por verificar en T0.3) |
 | 0005 | [Android primero, iOS en M12](0005-android-primero.md)      | Aceptada                                |
 | 0006 | [Estilos y tokens de tema](0006-estilos-y-tokens.md)        | Aceptada                                |
 | 0007 | [Contratos compartidos app ↔ Edge Functions](0007-contratos-compartidos.md) | Aceptada                                |
@@ -26,3 +26,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0019 | [La web en dos piezas: landing ahora, panel después](0019-web-en-dos-piezas.md) | Aceptada |
 | 0020 | [Identidad visual de la app: el sistema de diseño de Claude Design](0020-identidad-visual-claude-design.md) | Aceptada |
 | 0021 | [Registro de fallos: un `logger` con lista de campos permitidos y Sentry en la UE](0021-registro-de-fallos-logger-y-sentry-ue.md) | Aceptada |
+| 0022 | [Región de Supabase: Irlanda en staging y producción](0022-region-supabase-irlanda.md) | Aceptada |

@@ -24,12 +24,16 @@ El dominio, además del `applicationId`, lo necesitan:
 ## Decisión
 
 > Se rellena al cerrar T0.1. Hasta entonces el ADR sigue en «Propuesta» y `BASE_APPLICATION_ID_CONFIRMED` en `false`.
+>
+> 2026-12-02: se mantiene el nombre «evocoach» de forma provisional. La búsqueda de marca halló una denominativa idéntica
+> registrada en Francia (ver más abajo): la decisión de nombre y de `applicationId` espera a la consulta de T0.14 y la
+> variante `production` sigue bloqueada hasta entonces.
 
 | Campo                | Valor                                                                  |
 | -------------------- | ---------------------------------------------------------------------- |
 | Nombre comercial     | _por decidir_                                                          |
-| Dominio              | _por decidir_ (registrador, fecha de compra y de caducidad)            |
-| `applicationId` base | _por decidir_ (convención: el dominio propio escrito al revés)         |
+| Dominio              | `evocoach.es`, en propiedad (2026-12-02); falta anotar registrador, fecha de compra y de caducidad |
+| `applicationId` base | _por decidir_ (convención: el dominio propio escrito al revés = `es.evocoach`; hoy el provisional es `app.evocoach`) |
 | Variantes            | `<id>.dev`, `<id>.staging`; la de producción es `<id>` sin sufijo      |
 | Nombre en tiendas    | _por decidir_ (≤ 30 caracteres en Google Play)                         |
 
@@ -46,9 +50,9 @@ dietético y nutricional), **41** (entrenamiento físico y fitness). Anotar fech
 | -------------------------------------------------- | ------------------ | ----- | --------- |
 | OEPM — Localizador de marcas                       | 9, 41, 42, 44      |       |           |
 | EUIPO — eSearch plus                               | 9, 41, 42, 44      |       |           |
-| TMview (conjunto de oficinas, incluye la OMPI)     | 9, 41, 42, 44      |       |           |
+| TMview (conjunto de oficinas, incluye la OMPI)     | todas (sin filtro) | 2026-12-02 | «evocoach», búsqueda aproximada: 20 resultados en 11 oficinas. **Una coincidencia exacta**: denominativa «evocoach» REGISTRADA en Francia (INPI), solicitada el 2023-10-05, clases 9, 35, 41 y 42, titular persona física. Ninguna en la EUIPO ni en España con ese nombre exacto. El resto son variantes (ENOCOACH, AVOCOACH, ECOCOACH, «ecocoach Smart Home Energy», esta última en la UE, clases 9 y 42, sector energía del hogar). |
 | Google Play y App Store (nombres parecidos)        | —                  |       |           |
-| Buscador web (nombre y variantes fonéticas)        | —                  |       |           |
+| Buscador web (nombre y variantes fonéticas)        | —                  | 2026-12-02 | Sin ninguna app ni web llamada «evocoach». Nombres cercanos en el mismo sector: Evobody (software para entrenadores), Evolve Coach y Evoach. |
 
 Criterio: un nombre idéntico o confundible en las clases 9, 41, 42 o 44 con una marca vigente en España o en la UE es un
 motivo para cambiar de nombre **antes** de comprar el dominio y crear el `applicationId`. Esto no es asesoramiento
