@@ -26,21 +26,29 @@ export type SessionStore = SessionState & SessionActions;
  * Estado mínimo de la sesión (plan §3.4: Zustand para sesión y preferencias de UI; todo lo demás es TanStack Query). Empieza
  * en `loading` hasta que `useSessionBootstrap` recibe la sesión restaurada.
  */
-export const useSessionStore = create<SessionStore>()((set, get) => ({
-  ...LOADING_SESSION,
-  applySession: (session) => {
-    const current = get();
-    const next = resolveSession(current, session);
-    if (next !== current) {
-      set(next);
-    }
-  },
-  restoreSession: (session) => {
-    if (get().status === 'loading') {
-      get().applySession(session);
-    }
-  },
-  markFailed: (reason) => {
-    set(failedSession(reason));
-  },
-}));
+export const useSessionStore = create<SessionStore>()((set, get) => {
+  // Sustituye los datos de la sesión en vez de mezclarlos con `set`: al salir de `failed` no se queda un `reason` obsoleto.
+  const replaceSession = (next: SessionState) => {
+    const { applySession, restoreSession, markFailed } = get();
+    set({ ...next, applySession, restoreSession, markFailed }, true);
+  };
+
+  return {
+    ...LOADING_SESSION,
+    applySession: (session) => {
+      const current = get();
+      const next = resolveSession(current, session);
+      if (next !== current) {
+        replaceSession(next);
+      }
+    },
+    restoreSession: (session) => {
+      if (get().status === 'loading') {
+        get().applySession(session);
+      }
+    },
+    markFailed: (reason) => {
+      replaceSession(failedSession(reason));
+    },
+  };
+});

@@ -111,6 +111,17 @@ describe('useSessionStore', () => {
   });
 });
 
+describe('salir de «fallida»', () => {
+  it('no deja el motivo anterior en el estado nuevo', () => {
+    useSessionStore.getState().markFailed('motivo');
+
+    useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+
+    expect(useSessionStore.getState()).not.toHaveProperty('reason');
+    expect(typeof useSessionStore.getState().applySession).toBe('function');
+  });
+});
+
 describe('selectores', () => {
   it('useSessionStatus y useSessionUser siguen al store', async () => {
     const status = await renderHook(() => useSessionStatus());
