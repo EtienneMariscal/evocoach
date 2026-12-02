@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
@@ -31,6 +31,10 @@ beforeEach(() => {
   client = createTestQueryClient();
   repo.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
+});
+
+afterEach(() => {
+  onlineManager.setOnline(true);
 });
 
 describe('useOnboardingState', () => {
@@ -146,6 +150,47 @@ describe('useOnboardingState', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('needed');
     });
+    expect(repo.readState).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin red y sin datos no se queda cargando: es un error de red, y se recupera solo al volver', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+    onlineManager.setOnline(false);
+    // Como el cliente de la app: el primer intento se hace aunque no haya red y el reintento espera a que vuelva.
+    const offlineFirst = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: shouldRetry,
+          retryDelay: 0,
+          gcTime: Infinity,
+          networkMode: 'offlineFirst',
+        },
+      },
+    });
+    repo.readState
+      .mockRejectedValueOnce(new AppError('network'))
+      .mockResolvedValue({ completed: true, role: 'client' });
+
+    const { result } = await renderHook(() => useOnboardingState(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryTestProvider client={offlineFirst}>{children}</QueryTestProvider>
+      ),
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.errorCode).toBe('network');
+    expect(repo.readState).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      onlineManager.setOnline(true);
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('done');
+    });
+    expect(result.current.errorCode).toBeNull();
     expect(repo.readState).toHaveBeenCalledTimes(2);
   });
 

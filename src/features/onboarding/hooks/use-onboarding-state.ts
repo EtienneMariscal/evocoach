@@ -1,13 +1,16 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
+import { isWaitingForNetwork, userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { onboardingRepository } from '../data/onboarding-repository';
 import type { OnboardingState } from '../domain/onboarding';
 
-/** La clave de la consulta del estado del alta de una persona (por usuario: no se mezcla con la de otra cuenta). */
-export const onboardingStateKey = (userId: string) => ['onboarding', 'state', userId] as const;
+const onboardingKeys = userQueryKeys('onboarding');
+
+/** La clave de la consulta del estado del alta de una persona (por cuenta: no se mezcla con la de otra, ADR 0023). */
+export const onboardingStateKey = (userId: string) => onboardingKeys.scoped(userId, 'state');
 
 /**
  *   signed-out  no hay sesión
@@ -57,6 +60,10 @@ export function useOnboardingState(): OnboardingStateResult {
   }
   if (query.isError) {
     return { status: 'error', state: null, errorCode: mapSupabaseError(query.error).code, retry };
+  }
+  if (isWaitingForNetwork(query)) {
+    // Sin red la consulta espera a que vuelva (y sigue sola): hasta entonces es un error de red con «Reintentar», no «cargando».
+    return { status: 'error', state: null, errorCode: 'network', retry };
   }
   return { status: 'loading', state: null, errorCode: null, retry };
 }
