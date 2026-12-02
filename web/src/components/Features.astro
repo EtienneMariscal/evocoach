@@ -1,0 +1,55 @@
+---
+import { FEATURES, FEATURES_INTRO } from '../content/landing';
+import Icon from './Icon.astro';
+---
+
+<section class="section" id="funciones" aria-labelledby="titulo-funciones">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">{FEATURES_INTRO.eyebrow}</p>
+      <h2 id="titulo-funciones">{FEATURES_INTRO.title}</h2>
+      <p class="lede">{FEATURES_INTRO.lede}</p>
+    </div>
+    <ul class="grid">
+      {FEATURES.map((feature) => (
+        <li class="card">
+          <span class="badge">
+            <Icon name={feature.icon} />
+          </span>
+          <h3>{feature.title}</h3>
+          <p>{feature.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--ec-space-4);
+  }
+
+  li {
+    display: grid;
+    gap: var(--ec-space-3);
+    align-content: start;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ec-hit-min);
+    height: var(--ec-hit-min);
+    margin-bottom: var(--ec-space-2);
+    border-radius: var(--ec-radius-control);
+    background: var(--ec-surface-elevated);
+    color: var(--ec-accent-strong);
+  }
+
+  p {
+    color: var(--ec-text-secondary);
+  }
+</style>

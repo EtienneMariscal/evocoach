@@ -1,0 +1,39 @@
+---
+import { FOOTER } from '../content/landing';
+import { SITE_NAME } from '../lib/site';
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <p class="brand">{SITE_NAME}</p>
+    <p class="note">{FOOTER.status}</p>
+    <p class="note">{FOOTER.privacy}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: var(--ec-border-width) solid var(--ec-border);
+    padding-block: var(--ec-space-10);
+  }
+
+  .inner {
+    display: grid;
+    gap: var(--ec-space-2);
+  }
+
+  .brand {
+    color: var(--ec-logo);
+    font-family: var(--ec-font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .note {
+    max-width: var(--ec-measure);
+    color: var(--ec-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+</style>

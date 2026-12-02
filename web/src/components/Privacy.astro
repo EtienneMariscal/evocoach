@@ -1,0 +1,69 @@
+---
+import { PRIVACY_INTRO, PRIVACY_POINTS } from '../content/landing';
+import Icon from './Icon.astro';
+---
+
+<section class="section" id="privacidad" aria-labelledby="titulo-privacidad">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">{PRIVACY_INTRO.eyebrow}</p>
+      <h2 id="titulo-privacidad">{PRIVACY_INTRO.title}</h2>
+      <p class="lede">{PRIVACY_INTRO.lede}</p>
+    </div>
+    <ul class="grid">
+      {PRIVACY_POINTS.map((point) => (
+        <li class="card">
+          <span class="badge">
+            <Icon name={point.icon} />
+          </span>
+          <h3>{point.title}</h3>
+          <p>{point.text}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="note">{PRIVACY_INTRO.note}</p>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: var(--ec-space-4);
+  }
+
+  @media (min-width: 48rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  li {
+    display: grid;
+    gap: var(--ec-space-3);
+    align-content: start;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ec-hit-min);
+    height: var(--ec-hit-min);
+    margin-bottom: var(--ec-space-2);
+    border-radius: var(--ec-radius-control);
+    background: var(--ec-surface-elevated);
+    color: var(--ec-accent-strong);
+  }
+
+  li p {
+    color: var(--ec-text-secondary);
+  }
+
+  .note {
+    max-width: var(--ec-measure);
+    margin-top: var(--ec-space-8);
+    color: var(--ec-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+</style>

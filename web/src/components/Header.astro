@@ -1,0 +1,73 @@
+---
+import { SITE_NAME } from '../lib/site';
+
+const links = [
+  { href: '#funciones', label: 'Funciones' },
+  { href: '#como-funciona', label: 'Cómo funciona' },
+  { href: '#privacidad', label: 'Privacidad' },
+  { href: '#preguntas', label: 'Preguntas' },
+];
+---
+
+<header class="site-header">
+  <div class="container bar">
+    <a class="brand" href="/" aria-label={`${SITE_NAME}, inicio`}>
+      {SITE_NAME}
+    </a>
+    <nav aria-label="Principal">
+      <ul>
+        {links.map((link) => (
+          <li>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--ec-space-6);
+    padding-block: var(--ec-space-2);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ec-hit-min);
+    color: var(--ec-logo);
+    font-family: var(--ec-font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--ec-space-2);
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ec-hit-min);
+    padding-inline: var(--ec-space-3);
+    border-radius: var(--ec-radius-control);
+    color: var(--ec-text-secondary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--ec-duration-fast) var(--ec-ease-out);
+  }
+
+  nav a:hover {
+    color: var(--ec-text);
+  }
+</style>

@@ -7,8 +7,22 @@ lockfile (sin workspaces), `tsc`, ESLint, Jest, Metro y Prettier de la raíz no 
 ```powershell
 npm --prefix web ci            # instalar
 npm --prefix web run dev       # http://localhost:4321
-npm --prefix web run check     # formato + astro check + build (lo mismo que hace el CI)
+npm --prefix web run check     # formato + contraste + astro check + build (lo mismo que hace el CI)
+npm --prefix web run contrast  # solo el contraste de los colores
 ```
+
+## Identidad visual y contenido
+
+- **Colores y tipografía**: `src/styles/tokens.css` copia los tokens v0.1 del proyecto de Claude Design (mismos nombres
+  `--ec-*`). Modo oscuro por defecto; el claro se activa con `prefers-color-scheme: light` (sin selector manual). Las fuentes
+  (Space Grotesk e Inter) van autoalojadas con `@fontsource-variable`: nada se pide a terceros.
+- **Contraste**: `scripts/check-contrast.mjs` calcula las ratios WCAG de las parejas de colores que usa la web en las dos paletas
+  y falla por debajo de AA. Si usas una pareja nueva, añádela a `PAIRS`.
+- **Textos**: todos están en `src/content/landing.ts`. Solo prometen lo que contempla el MVP del plan (Android primero; sin chat,
+  cobros, PDF ni wearables), sin afirmaciones de salud ni de resultados, dicen «UE» y no una ciudad, y lo que aún no existe va en
+  futuro. No hay botón ni correo de contacto hasta TW.5/TW.6.
+- **Iconos**: trazados de Lucide (licencia ISC) en `src/lib/icons.ts`. El `favicon.svg` es provisional: aún no hay logotipo.
+- Sin cookies ni scripts de terceros; así no hace falta banner. Si se añade analítica, tiene que ser sin cookies y declararse.
 
 ## Variables
 

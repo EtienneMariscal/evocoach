@@ -14,9 +14,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "astro check",
-    "check": "npm run format:check && npm run typecheck && npm run build"
+    "contrast": "node scripts/check-contrast.mjs",
+    "check": "npm run format:check && npm run contrast && npm run typecheck && npm run build"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
     "astro": "^7.4.14"
   },
   "devDependencies": {

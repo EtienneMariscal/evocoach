@@ -1,0 +1,69 @@
+---
+import { AUDIENCES, AUDIENCES_INTRO } from '../content/landing';
+---
+
+<section class="section" aria-labelledby="titulo-perfiles">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">{AUDIENCES_INTRO.eyebrow}</p>
+      <h2 id="titulo-perfiles">{AUDIENCES_INTRO.title}</h2>
+      <p class="lede">{AUDIENCES_INTRO.lede}</p>
+    </div>
+    <div class="grid">
+      {AUDIENCES.map((audience) => (
+        <article class="card">
+          <p class="eyebrow">{audience.label}</p>
+          <h3>{audience.title}</h3>
+          <ul>
+            {audience.points.map((point) => (
+              <li>{point}</li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: var(--ec-space-4);
+  }
+
+  article {
+    display: grid;
+    gap: var(--ec-space-4);
+    align-content: start;
+    padding: var(--ec-space-8);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--ec-space-3);
+    margin-top: var(--ec-space-2);
+  }
+
+  li {
+    position: relative;
+    padding-inline-start: var(--ec-space-6);
+    color: var(--ec-text-secondary);
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.5em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--ec-radius-full);
+    background: var(--ec-accent);
+  }
+
+  @media (min-width: 48rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

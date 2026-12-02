@@ -1,0 +1,90 @@
+/*
+ * Tokens de diseño de evocoach (v0.1, proyecto de Claude Design, 24 nov 2026).
+ *
+ * Mismos nombres y valores que `tokens/evocoach-tokens.css` del proyecto de diseño. La web es independiente de la app
+ * (ADR 0019): si un valor cambia allí, se cambia aquí a mano. `npm run contrast` falla si alguna pareja de colores usada
+ * por la web deja de cumplir WCAG 2.2 AA (la lista de parejas está en `scripts/check-contrast.mjs`).
+ *
+ * Oscuro es el modo principal (por defecto). El claro se activa solo con `prefers-color-scheme: light`.
+ * El acento es lima en oscuro y azul hielo en claro. `--ec-accent-strong` es el que va en texto, enlaces y botones.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --ec-bg: #0f1115;
+  --ec-surface: #191c22;
+  --ec-surface-elevated: #22262e;
+  --ec-border: rgb(255 255 255 / 0.08);
+  --ec-text: #f4f5f7;
+  --ec-text-secondary: #9aa1ad;
+  --ec-accent: #d4ff3a;
+  --ec-accent-strong: #d4ff3a;
+  --ec-on-accent: #0f1115;
+  --ec-accent-tint: rgb(212 255 58 / 0.1);
+  --ec-track: #2a2f38;
+  --ec-progress-neutral: rgb(230 232 236 / 0.7);
+  --ec-logo: #f4f5f7;
+
+  --ec-font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --ec-font-text: 'Inter Variable', system-ui, sans-serif;
+
+  /* Espaciado: base de 4 px (4, 8, 12, 16, 20, 24, 32, 40, 48). */
+  --ec-space-1: 0.25rem;
+  --ec-space-2: 0.5rem;
+  --ec-space-3: 0.75rem;
+  --ec-space-4: 1rem;
+  --ec-space-5: 1.25rem;
+  --ec-space-6: 1.5rem;
+  --ec-space-8: 2rem;
+  --ec-space-10: 2.5rem;
+  --ec-space-12: 3rem;
+  /* Secciones de la web: más aire que la app. */
+  --ec-space-section: clamp(4rem, 9vw, 7rem);
+
+  --ec-radius-card: 1rem;
+  --ec-radius-control: 0.75rem;
+  --ec-radius-chip: 0.5rem;
+  --ec-radius-full: 999px;
+  --ec-border-width: 1px;
+
+  --ec-icon-size: 1.5rem;
+  --ec-icon-stroke: 1.75;
+  --ec-hit-min: 3rem;
+
+  /* Movimiento: 0 con «reducir movimiento». */
+  --ec-duration-fast: 150ms;
+  --ec-duration-base: 200ms;
+  --ec-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Solo de la web. */
+  --ec-container: 72rem;
+  --ec-measure: 40rem;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --ec-bg: #f6f7f9;
+    --ec-surface: #fff;
+    --ec-surface-elevated: #eef0f3;
+    --ec-border: #e3e6eb;
+    --ec-text: #0f1115;
+    --ec-text-secondary: #5b6270;
+    --ec-accent: #0a8fb0;
+    --ec-accent-strong: #06607a;
+    --ec-on-accent: #fff;
+    --ec-accent-tint: rgb(10 143 176 / 0.1);
+    --ec-track: #e3e6eb;
+    --ec-progress-neutral: #5b6270;
+    --ec-logo: #0f1115;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ec-duration-fast: 0ms;
+    --ec-duration-base: 0ms;
+  }
+}

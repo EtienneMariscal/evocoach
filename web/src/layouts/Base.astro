@@ -1,4 +1,8 @@
 ---
+import '@fontsource-variable/space-grotesk/wght.css';
+import '@fontsource-variable/inter/wght.css';
+import '../styles/tokens.css';
+import '../styles/global.css';
 import { ALLOW_INDEXING, SITE_NAME } from '../lib/site';
 
 interface Props {
@@ -16,24 +20,24 @@ const canonical = ALLOW_INDEXING ? new URL(Astro.url.pathname, Astro.site) : und
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <title>{title} · {SITE_NAME}</title>
+    <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {!ALLOW_INDEXING && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
   </head>
   <body>
+    <a class="skip-link" href="#contenido">
+      Saltar al contenido
+    </a>
     <slot />
   </body>
 </html>
-
-<style is:global>
-  :root {
-    color-scheme: light dark;
-    font-family: system-ui, sans-serif;
-    line-height: 1.5;
-  }
-
-  body {
-    margin: 0;
-  }
-</style>

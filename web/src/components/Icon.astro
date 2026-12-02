@@ -1,0 +1,31 @@
+---
+import { ICON_PATHS, type IconName } from '../lib/icons';
+
+interface Props {
+  name: IconName;
+}
+
+const { name } = Astro.props;
+---
+
+<svg
+  class="icon"
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={ICON_PATHS[name]}
+/>
+
+<style>
+  .icon {
+    flex: none;
+    width: var(--ec-icon-size);
+    height: var(--ec-icon-size);
+  }
+</style>
