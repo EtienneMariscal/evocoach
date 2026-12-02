@@ -123,6 +123,23 @@ describe('authRepository: qué devuelve', () => {
     expect(result).toEqual({ ok: false, error: 'unknown' });
   });
 
+  it('un `fetch` roto que lanza es «network»', async () => {
+    auth.signUp?.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    const result = await authRepository.signUp('ana@example.com', 'clave larga 1');
+
+    expect(result).toEqual({ ok: false, error: 'network' });
+  });
+
+  it('un fallo del servidor de Auth es «server»', async () => {
+    reply = { error: { code: 'unexpected_failure', status: 500 } };
+
+    await expect(authRepository.signIn('a@b.es', 'x')).resolves.toEqual({
+      ok: false,
+      error: 'server',
+    });
+  });
+
   it('si no se puede crear el cliente (entorno mal configurado) tampoco lanza', async () => {
     mockGetSupabase.mockImplementation(() => {
       throw new Error('entorno');

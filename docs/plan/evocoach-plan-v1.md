@@ -128,7 +128,7 @@ evocoach/
 │  │  ├─ supabase/ (client, database.types.ts GENERADO, storage adapter)
 │  │  ├─ offline/  (outbox, sync-engine, connectivity, cache-persister)
 │  │  ├─ query/    (queryClient, key factories)
-│  │  ├─ errors/   (AppError, mapSupabaseError, ErrorBoundary)
+│  │  ├─ errors/   (AppError, catálogo, mapSupabaseError, reintentos; TS puro. ErrorBoundary y avisos: features/feedback, ADR 0018)
 │  │  ├─ logging/  (logger, redacción, adaptador Sentry)
 │  │  ├─ i18n/     (config, locales/es/*.json)
 │  │  ├─ config/   (env validado con Zod, feature flags)
@@ -195,7 +195,7 @@ Se hace cumplir en CI con `dependency-cruiser` o `import/no-restricted-paths`. L
 
 ### 3.6 Errores y logging
 
-- **Taxonomía** `AppError{ code, kind, userMessageKey, retryable, cause }` con `kind ∈ network | auth | forbidden | not_found | conflict | validation | rate_limited | server | unknown`. Los repositorios traducen PostgREST/Storage/Edge a `AppError`; la UI solo conoce `AppError` y claves i18n.
+- **Taxonomía** `AppError{ code, kind, userMessageKey, retryable, cause }` con `kind ∈ network | auth | forbidden | not_found | conflict | validation | rate_limited | server | unknown`. Los repositorios traducen PostgREST/Storage/Edge a `AppError`; la UI solo conoce `AppError` y claves i18n. *Implementado en T2.9 (ADR 0018): un catálogo único de códigos; `cause` no conserva el mensaje del servidor; los resultados «bien o fallo» llevan el código.*
 - **Reintentos**: nunca en 4xx/RLS; *backoff* en red/5xx (TanStack `retry` por función); mutaciones críticas pasan por outbox.
 - **Límites**: `ErrorBoundary` por grupo de rutas; *toasts* para errores recuperables; pantallas de error con acción.
 - **Logging**: `logger` (debug/info/warn/error) con **allowlist de campos** y redacción (nunca valores de peso/medidas/notas/email); breadcrumbs a Sentry; `no-console` en ESLint; `sendDefaultPii: false`; **sin Session Replay** (capturaría pantallas de salud).

@@ -1,6 +1,6 @@
 import { getSupabase } from '@/core/supabase';
 
-import { OnboardingError } from '../../domain/onboarding-error';
+import { AppError } from '@/core/errors';
 import { onboardingRepository } from '../onboarding-repository';
 
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
@@ -87,12 +87,12 @@ describe('onboardingRepository.readState', () => {
     await expect(onboardingRepository.readState('u-1')).rejects.toMatchObject({ code: 'unknown' });
   });
 
-  it('sin red lanza OnboardingError con el código network', async () => {
+  it('sin red lanza AppError con el código network', async () => {
     rowReply = { data: null, error: { code: '', message: 'TypeError: fetch failed' } };
 
     const failure = onboardingRepository.readState('u-1');
 
-    await expect(failure).rejects.toBeInstanceOf(OnboardingError);
+    await expect(failure).rejects.toBeInstanceOf(AppError);
     await expect(failure).rejects.toMatchObject({ code: 'network' });
   });
 
@@ -263,6 +263,28 @@ describe('onboardingRepository.completeOnboarding', () => {
     });
 
     expect(result).toEqual({ ok: false, error: 'unknown' });
+  });
+
+  it('un `fetch` roto que lanza es network, y no repite su mensaje', async () => {
+    rpc.mockRejectedValue(new TypeError('Network request failed: Ana Pérez'));
+
+    const result = await onboardingRepository.completeOnboarding({
+      role: 'client',
+      fullName: 'Ana Pérez',
+    });
+
+    expect(result).toEqual({ ok: false, error: 'network' });
+  });
+
+  it('un fallo del servidor es server (se puede reintentar)', async () => {
+    rpcReply = {
+      data: null,
+      error: { code: 'PGRST003', message: 'Timed out acquiring connection' },
+    };
+
+    await expect(
+      onboardingRepository.completeOnboarding({ role: 'client', fullName: 'Luis' }),
+    ).resolves.toEqual({ ok: false, error: 'server' });
   });
 
   it('una respuesta con otra forma es unknown', async () => {

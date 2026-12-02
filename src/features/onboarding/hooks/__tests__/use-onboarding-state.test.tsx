@@ -2,13 +2,13 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { AppError, shouldRetry } from '@/core/errors';
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { onboardingRepository } from '../../data/onboarding-repository';
-import { OnboardingError } from '../../domain/onboarding-error';
 import { onboardingStateKey, useOnboardingState } from '../use-onboarding-state';
 
 jest.mock('../../data/onboarding-repository', () => ({
@@ -79,7 +79,7 @@ describe('useOnboardingState', () => {
 
   it('un fallo es error con su código, y retry vuelve a leer', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('u-1'));
-    repo.readState.mockRejectedValueOnce(new OnboardingError('forbidden'));
+    repo.readState.mockRejectedValueOnce(new AppError('forbidden'));
 
     const { result } = await renderHook(() => useOnboardingState(), { wrapper });
 
@@ -99,7 +99,7 @@ describe('useOnboardingState', () => {
     expect(result.current.errorCode).toBeNull();
   });
 
-  it('una excepción que no es OnboardingError es unknown', async () => {
+  it('una excepción que no es AppError es unknown', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('u-1'));
     repo.readState.mockRejectedValue(new Error('detalle interno'));
 
@@ -127,14 +127,14 @@ describe('useOnboardingState', () => {
     expect(repo.readState).toHaveBeenCalledWith('u-2');
   });
 
-  it('solo reintenta solo los fallos de red', async () => {
+  it('con la política de reintentos de la app, un fallo de red se reintenta', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('u-1'));
-    // Con los reintentos de la app (la consulta decide cuáles) y sin esperas ni temporizadores de limpieza.
+    // La política de la app (`shouldRetry`), sin esperas ni temporizadores de limpieza.
     const retrying = new QueryClient({
-      defaultOptions: { queries: { retryDelay: 0, gcTime: Infinity } },
+      defaultOptions: { queries: { retry: shouldRetry, retryDelay: 0, gcTime: Infinity } },
     });
     repo.readState
-      .mockRejectedValueOnce(new OnboardingError('network'))
+      .mockRejectedValueOnce(new AppError('network'))
       .mockResolvedValue({ completed: false, role: null });
 
     const { result } = await renderHook(() => useOnboardingState(), {
@@ -147,5 +147,25 @@ describe('useOnboardingState', () => {
       expect(result.current.status).toBe('needed');
     });
     expect(repo.readState).toHaveBeenCalledTimes(2);
+  });
+
+  it('con esa política, un fallo de permisos no se reintenta', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+    const retrying = new QueryClient({
+      defaultOptions: { queries: { retry: shouldRetry, retryDelay: 0, gcTime: Infinity } },
+    });
+    repo.readState.mockRejectedValue(new AppError('forbidden'));
+
+    const { result } = await renderHook(() => useOnboardingState(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryTestProvider client={retrying}>{children}</QueryTestProvider>
+      ),
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.errorCode).toBe('forbidden');
+    expect(repo.readState).toHaveBeenCalledTimes(1);
   });
 });

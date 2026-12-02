@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { authRepository } from '../data/auth-repository';
-import type { AuthResult } from '../domain/auth-error';
+import type { AuthResult } from '../domain/auth-result';
 import type { LoginValues, RegisterValues, ResetPasswordValues } from '../domain/credentials';
 import { useAuthAction } from './use-auth-action';
 import { useRecoveryStore } from './recovery-store';

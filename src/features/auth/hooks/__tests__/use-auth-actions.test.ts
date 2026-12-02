@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { authRepository } from '../../data/auth-repository';
-import type { AuthResult } from '../../domain/auth-error';
+import type { AuthResult } from '../../domain/auth-result';
 import { useRecoveryStore } from '../recovery-store';
 import {
   useRequestPasswordReset,

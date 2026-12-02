@@ -9,7 +9,7 @@ import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { onboardingRepository } from '../../data/onboarding-repository';
-import type { OnboardingOutcome } from '../../domain/onboarding-error';
+import type { OnboardingOutcome } from '../../domain/onboarding-outcome';
 import { useOnboardingDraft } from '../onboarding-draft-store';
 import { onboardingStateKey } from '../use-onboarding-state';
 import { useCompleteOnboarding } from '../use-complete-onboarding';

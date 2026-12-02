@@ -2,12 +2,12 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useSignOut } from '@/features/auth';
-import type { OnboardingErrorCode } from '@/features/onboarding';
+import type { AppErrorCode } from '@/core/errors';
 import { Box, Button, Screen, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import { useAppAccess } from '../hooks/use-app-access';
+import { useSignOutAction } from '../hooks/use-sign-out-action';
 
 function AccessLoading() {
   const { t } = useTranslation(['navigation']);
@@ -26,15 +26,9 @@ function AccessLoading() {
 }
 
 /** Sin poder leer el perfil no se sabe a dónde mandar: se ofrece reintentar y, por si la cuenta es otra, cerrar la sesión. */
-function AccessFailed({
-  code,
-  onRetry,
-}: {
-  code: OnboardingErrorCode | null;
-  onRetry: () => void;
-}) {
+function AccessFailed({ code, onRetry }: { code: AppErrorCode | null; onRetry: () => void }) {
   const { t } = useTranslation(['navigation', 'errors']);
-  const signOut = useSignOut();
+  const signOut = useSignOutAction();
 
   return (
     <Screen>

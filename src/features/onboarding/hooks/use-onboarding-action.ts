@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { OnboardingErrorCode, OnboardingOutcome } from '../domain/onboarding-error';
+import type { AppErrorCode } from '@/core/errors';
+
+import type { OnboardingOutcome } from '../domain/onboarding-outcome';
 
 /**
  * Lanza una acción del alta y lleva su estado: `pending` mientras espera y `error` con el código del último fallo. `run`
@@ -11,7 +13,7 @@ export function useOnboardingAction<Args extends unknown[], T extends object>(
   action: (...args: Args) => Promise<OnboardingOutcome<T>>,
 ) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<OnboardingErrorCode | null>(null);
+  const [error, setError] = useState<AppErrorCode | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {

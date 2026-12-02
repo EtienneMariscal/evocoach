@@ -6,8 +6,12 @@ import { useEffect } from 'react';
 import '@/core/i18n';
 import { queryClient } from '@/core/query';
 import { SessionGate, holdSplash } from '@/features/auth';
+import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
 import { ThemeProvider, useTheme } from '@/ui/theme';
+
+// Si falla la propia raíz (los proveedores) se enseña la pantalla de error, con su propio tema (ADR 0018).
+export { RootErrorBoundary as ErrorBoundary } from '@/features/feedback';
 
 // Antes del primer render: la pantalla de carga nativa sigue puesta hasta que `SessionGate` sepa si hay sesión.
 holdSplash();
@@ -34,6 +38,7 @@ export default function RootLayout() {
           <SystemChrome />
           {/* Las zonas y sus guardas (acceso, alta, profesional, cliente) están en `AppNavigator`. */}
           <AppNavigator />
+          <ToastHost />
         </SessionGate>
       </QueryClientProvider>
     </ThemeProvider>

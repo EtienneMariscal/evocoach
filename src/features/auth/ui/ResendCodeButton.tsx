@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import type { AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { Box, Button, Text } from '@/ui/primitives';
 
-import type { AuthErrorCode, AuthResult } from '../domain/auth-error';
+import type { AuthResult } from '../domain/auth-result';
 import { RESEND_COOLDOWN_SECONDS } from '../domain/credentials';
 import { useCooldown } from '../hooks/use-cooldown';
 import { FormError } from './AuthLayout';
@@ -12,7 +13,7 @@ type ResendCodeButtonProps = {
   /** Vuelve a mandar el código. */
   resend: () => Promise<AuthResult>;
   pending: boolean;
-  error: AuthErrorCode | null;
+  error: AppErrorCode | null;
 };
 
 /**

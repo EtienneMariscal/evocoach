@@ -1,12 +1,13 @@
+import type { AppErrorCode } from '@/core/errors';
 import { useIsRecoveringPassword, useSessionStatus } from '@/features/auth';
-import { useOnboardingState, type OnboardingErrorCode } from '@/features/onboarding';
+import { useOnboardingState } from '@/features/onboarding';
 
 import { resolveAccess, type AppAccess } from '../domain/access';
 
 export type AppAccessResult = {
   readonly access: AppAccess;
   /** Por qué no se pudo leer el perfil (solo con `access === 'error'`; `null` si la causa no es un error de lectura). */
-  readonly errorCode: OnboardingErrorCode | null;
+  readonly errorCode: AppErrorCode | null;
   readonly retry: () => void;
 };
 

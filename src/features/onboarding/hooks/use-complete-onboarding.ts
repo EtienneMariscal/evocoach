@@ -7,7 +7,7 @@ import { useSessionUser } from '@/features/auth';
 import { onboardingRepository, type CompleteOnboardingInput } from '../data/onboarding-repository';
 import { consentsToRecord, hasRequiredConsents, type ConsentChoices } from '../domain/consents';
 import { isDraftComplete, type OnboardingDraft, type Role } from '../domain/onboarding';
-import type { OnboardingOutcome } from '../domain/onboarding-error';
+import type { OnboardingOutcome } from '../domain/onboarding-outcome';
 import { useOnboardingDraft } from './onboarding-draft-store';
 import { useOnboardingAction } from './use-onboarding-action';
 import { onboardingStateKey } from './use-onboarding-state';
