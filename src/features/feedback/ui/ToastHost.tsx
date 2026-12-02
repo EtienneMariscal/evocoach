@@ -8,6 +8,7 @@ import { createStyles } from '@/ui/theme';
 
 import { toastDuration, type Toast } from '../domain/toast';
 import { useToastStore } from '../hooks/toast-store';
+import { useScreenReaderEnabled } from '../hooks/use-screen-reader-enabled';
 
 const useStyles = createStyles((theme) => ({
   host: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: theme.space[4] },
@@ -60,15 +61,18 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
  * barra de estado, sin quitar la pantalla de en medio. Se monta UNA vez en la raíz de la app (dentro del tema).
  *
  * El contenedor es una región viva que existe siempre (vacía): el lector de pantalla anuncia el texto cuando aparece. Un aviso
- * sin acción desaparece solo a los 8 s; uno con «Reintentar» se queda hasta que se cierra. No depende del color: es un texto.
+ * sin acción desaparece solo a los 8 s; uno con «Reintentar», o con un lector de pantalla activo, se queda hasta que se cierra.
+ * No depende del color: es un texto.
  */
 export function ToastHost() {
   const styles = useStyles();
   const toast = useToastStore((state) => state.toast);
   const dismiss = useToastStore((state) => state.dismiss);
+  const screenReader = useScreenReaderEnabled();
 
   useEffect(() => {
-    if (toast === null) {
+    // Con lector de pantalla la persona necesita el tiempo que haga falta para llegar al aviso (WCAG 2.2.1): no se autocierra.
+    if (toast === null || screenReader) {
       return undefined;
     }
     const duration = toastDuration(toast);
@@ -81,7 +85,7 @@ export function ToastHost() {
     return () => {
       clearTimeout(timer);
     };
-  }, [toast, dismiss]);
+  }, [toast, dismiss, screenReader]);
 
   return (
     <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.host}>

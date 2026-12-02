@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { AppError } from '@/core/errors';
 import '@/core/i18n';
@@ -77,6 +78,22 @@ describe('ToastHost', () => {
     await act(async () => {
       jest.advanceTimersByTime(1);
     });
+    expect(screen.queryByText(NETWORK_TEXT)).toBeNull();
+  });
+
+  it('con un lector de pantalla activo no se cierra solo', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await renderThemed(<ToastHost />);
+    await act(async () => undefined);
+    await show(new AppError('network'));
+
+    await act(async () => {
+      jest.advanceTimersByTime(TOAST_DURATION_MS * 3);
+    });
+
+    expect(screen.getByText(NETWORK_TEXT)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar aviso' }));
     expect(screen.queryByText(NETWORK_TEXT)).toBeNull();
   });
 

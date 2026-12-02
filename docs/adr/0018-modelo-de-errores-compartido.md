@@ -57,7 +57,8 @@ fila entera, con el nombre de la persona.
    sea.
 8. **Avisos («toasts»).** `useToast().showError(error, { onRetry })` y un único aviso a la vez (el nuevo sustituye al anterior).
    Solo lleva la CLAVE `errors:<código>`, nunca texto libre. Un aviso sin acción desaparece a los 8 s (largo a propósito, WCAG
-   2.2.1); uno con «Reintentar» —que solo se ofrece si el error es `retryable`— se queda hasta que se cierra. `ToastHost`, en
+   2.2.1), salvo con un lector de pantalla activo (`useScreenReaderEnabled`), que lo deja hasta que se cierra; uno con
+   «Reintentar» —que solo se ofrece si el error es `retryable`— también se queda hasta que se cierra. `ToastHost`, en
    la raíz, mantiene siempre montada una región viva vacía y le añade el aviso, que es lo que hace que el lector de pantalla
    lo anuncie. Primer uso real: cerrar sesión (`useSignOutAction`, en `navigation`) avisa si falla.
 9. **La pantalla de error y los avisos viven en la feature `feedback`, no en `core/errors`.** El plan (§3.2) los situaba en
