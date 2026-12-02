@@ -4,6 +4,8 @@ import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect } from 'react';
 
 import '@/core/i18n';
+import { logger } from '@/core/logging';
+import { startMonitoring } from '@/core/logging/monitoring';
 import { queryClient } from '@/core/query';
 import { SessionGate, holdSplash } from '@/features/auth';
 import { ToastHost } from '@/features/feedback';
@@ -13,7 +15,10 @@ import { ThemeProvider, useAppFonts, useTheme } from '@/ui/theme';
 // Si falla la propia raíz (los proveedores) se enseña la pantalla de error, con su propio tema (ADR 0018).
 export { RootErrorBoundary as ErrorBoundary } from '@/features/feedback';
 
-// Antes del primer render: la pantalla de carga nativa sigue puesta hasta que `SessionGate` sepa si hay sesión.
+// Antes del primer render: el registro de fallos (consola en desarrollo; Sentry UE si el build trae DSN, T2.10).
+startMonitoring();
+
+// La pantalla de carga nativa sigue puesta hasta que `SessionGate` sepa si hay sesión.
 holdSplash();
 
 /**
@@ -32,8 +37,14 @@ function SystemChrome() {
 
 export default function RootLayout() {
   // Las fuentes del diseño (Inter y Space Grotesk) se cargan junto con la sesión: la pantalla de carga nativa no se quita hasta
-  // tener las dos cosas. Si fallan, la app arranca con la fuente del sistema. TODO(T2.10): registrar el fallo con el `logger`.
-  const { ready: fontsReady } = useAppFonts();
+  // tener las dos cosas. Si fallan, la app arranca con la fuente del sistema y el fallo se registra.
+  const { ready: fontsReady, error: fontsError } = useAppFonts();
+
+  useEffect(() => {
+    if (fontsError !== null) {
+      logger.warn('boot.fonts_failed', fontsError);
+    }
+  }, [fontsError]);
 
   return (
     <ThemeProvider>

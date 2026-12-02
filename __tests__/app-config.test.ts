@@ -61,6 +61,68 @@ describe('app.config', () => {
     expect(createConfig(context).android?.allowBackup).toBe(false);
   });
 
+  describe('plugin de Sentry (T2.10)', () => {
+    const originalOrg = process.env.SENTRY_ORG;
+    const originalProject = process.env.SENTRY_PROJECT;
+
+    afterEach(() => {
+      for (const [name, value] of [
+        ['SENTRY_ORG', originalOrg],
+        ['SENTRY_PROJECT', originalProject],
+      ] as const) {
+        if (value === undefined) {
+          delete process.env[name];
+        } else {
+          process.env[name] = value;
+        }
+      }
+    });
+
+    function sentryOptions(variant: string): Record<string, unknown> {
+      process.env.APP_VARIANT = variant;
+      const plugin = createConfig(context).plugins?.find(
+        (entry) => Array.isArray(entry) && entry[0] === '@sentry/react-native/expo',
+      );
+      return (Array.isArray(plugin) ? plugin[1] : undefined) as Record<string, unknown>;
+    }
+
+    it('apunta a la región UE: sin `url` usaría la de EE. UU.', () => {
+      expect(sentryOptions('staging').url).toBe('https://de.sentry.io/');
+    });
+
+    it('toma la organización y el proyecto de las variables, y nunca lleva el token', () => {
+      process.env.SENTRY_ORG = 'evocoach';
+      process.env.SENTRY_PROJECT = 'app';
+      const options = sentryOptions('staging');
+
+      expect(options).toMatchObject({ organization: 'evocoach', project: 'app' });
+      expect(options).not.toHaveProperty('authToken');
+    });
+
+    it('sin las variables pasa cadenas vacías (el plugin no avisa y el SDK las lee del entorno)', () => {
+      delete process.env.SENTRY_ORG;
+      delete process.env.SENTRY_PROJECT;
+
+      expect(sentryOptions('staging')).toMatchObject({ organization: '', project: '' });
+    });
+
+    it.each([
+      ['development', true],
+      ['staging', false],
+    ])('en %s la subida de sourcemaps se desactiva: %s', (variant, disabled) => {
+      expect(sentryOptions(variant).disableAutoUpload).toBe(disabled);
+    });
+
+    it('conserva los plugins de app.json', () => {
+      process.env.APP_VARIANT = 'development';
+      const plugins = createConfig({
+        config: { ...context.config, plugins: ['expo-router'] },
+      } as ConfigContext).plugins;
+
+      expect(plugins?.[0]).toBe('expo-router');
+    });
+  });
+
   it('bloquea la variante production hasta confirmar el applicationId', () => {
     process.env.APP_VARIANT = 'production';
 

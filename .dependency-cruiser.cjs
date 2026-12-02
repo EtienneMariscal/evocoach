@@ -4,7 +4,7 @@
  * Se ejecuta con `npm run deps`.
  */
 const NPM_FRAMEWORKS =
-  '^node_modules/(react|react-dom|react-native|expo|expo-[^/]+|@expo|@supabase|@tanstack|zustand|i18next|react-i18next)(/|$)';
+  '^node_modules/(react|react-dom|react-native|expo|expo-[^/]+|@expo|@supabase|@sentry|@tanstack|zustand|i18next|react-i18next)(/|$)';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -68,6 +68,28 @@ module.exports = {
         'core/errors es TypeScript puro y no importa nada fuera de sí mismo: así lo pueden usar domain/, los repositorios y la UI (ADR 0018).',
       from: { path: '^src/core/errors/' },
       to: { pathNot: '^src/core/errors/' },
+    },
+    {
+      name: 'sentry-only-in-logging-adapter',
+      severity: 'error',
+      comment:
+        'El SDK de Sentry (módulo nativo) solo lo importa el adaptador de core/logging/sentry. El resto de la app registra con el `logger`, que filtra los campos y no conoce a Sentry (ADR 0021).',
+      from: { pathNot: '^src/core/logging/sentry/' },
+      to: { path: '^node_modules/@sentry/' },
+    },
+    {
+      name: 'logging-core-pure',
+      severity: 'error',
+      comment:
+        'El logger, la redacción y sus destinos de consola no importan Sentry ni nada de la app salvo core/errors y core/config: así se prueban sin módulos nativos (ADR 0021).',
+      from: {
+        path: '^src/core/logging/[^/]+\\.ts$',
+        pathNot: '^src/core/logging/monitoring\\.ts$',
+      },
+      to: {
+        path: '^src/',
+        pathNot: ['^src/core/logging/', '^src/core/errors/'],
+      },
     },
     {
       name: 'data-no-ui',

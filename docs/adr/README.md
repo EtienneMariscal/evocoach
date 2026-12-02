@@ -25,3 +25,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0018 | [Un catálogo único de errores, `AppError` y límites de error por zona](0018-modelo-de-errores-compartido.md) | Aceptada |
 | 0019 | [La web en dos piezas: landing ahora, panel después](0019-web-en-dos-piezas.md) | Aceptada |
 | 0020 | [Identidad visual de la app: el sistema de diseño de Claude Design](0020-identidad-visual-claude-design.md) | Aceptada |
+| 0021 | [Registro de fallos: un `logger` con lista de campos permitidos y Sentry en la UE](0021-registro-de-fallos-logger-y-sentry-ue.md) | Aceptada |

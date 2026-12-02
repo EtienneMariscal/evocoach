@@ -9,6 +9,7 @@ import * as clientLayout from '@/app/client/_layout';
 import * as professionalLayout from '@/app/professional/_layout';
 import { AppError } from '@/core/errors';
 import '@/core/i18n';
+import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
 import { ErrorBoundary, RootErrorBoundary } from '@/features/feedback';
 import { mockNativeSettings } from '@/ui/test-utils';
 import { ThemeProvider } from '@/ui/theme';
@@ -38,10 +39,32 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetLogSinks();
   jest.restoreAllMocks();
 });
 
 describe('ErrorBoundary de una zona', () => {
+  it('registra el fallo una sola vez, con el código del AppError y sin su mensaje (T2.10)', async () => {
+    const records: LogRecord[] = [];
+    addLogSink((record) => {
+      records.push(record);
+    });
+
+    await renderRouter({
+      _layout: ThemedSlot,
+      index: { default: BrokenScreen, ErrorBoundary },
+    });
+    await screen.findByRole('button', { name: 'Reintentar' });
+
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      level: 'error',
+      event: 'ui.error_boundary',
+      fields: { code: 'server', kind: 'server', retryable: true },
+    });
+    expect(records[0]?.error).toBeInstanceOf(AppError);
+  });
+
   it('si una pantalla falla al pintarse enseña el error con «Reintentar», en vez de dejar la app en blanco', async () => {
     await renderRouter({
       _layout: ThemedSlot,

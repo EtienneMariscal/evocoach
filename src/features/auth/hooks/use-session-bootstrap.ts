@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { logger } from '@/core/logging';
 import { getSupabase, registerAuthAutoRefresh, type AppSupabaseClient } from '@/core/supabase';
 
 import { readPersistedSession } from '../data/persisted-session';
@@ -20,6 +21,7 @@ export function useSessionBootstrap(): void {
     try {
       client = getSupabase();
     } catch (error) {
+      logger.error('boot.supabase_client_failed', error);
       markFailed(error instanceof Error ? error.message : 'Error desconocido al crear el cliente');
       return undefined;
     }

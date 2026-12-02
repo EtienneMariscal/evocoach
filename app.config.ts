@@ -19,6 +19,15 @@ export const BASE_APPLICATION_ID_CONFIRMED = false;
 
 const APP_NAME = 'evocoach';
 
+/**
+ * Sentry (T2.10, ADR 0021). El plugin sube los sourcemaps durante el build nativo. `url` fija la región UE: sin ella usaría
+ * la de EE. UU. (`sentry.io`) y la subida iría al sitio equivocado. La organización y el proyecto salen de `SENTRY_ORG` y
+ * `SENTRY_PROJECT` (variables de EAS, no secretas) y el token de `SENTRY_AUTH_TOKEN` (variable de EAS, SECRETA, nunca en el
+ * repositorio). La cadena vacía, y no `undefined`, evita el aviso «Missing config» del plugin: el SDK ya usa esas variables.
+ * En `development` no se sube nada (un cliente de desarrollo no tiene sourcemaps que importen).
+ */
+export const SENTRY_EU_URL = 'https://de.sentry.io/';
+
 const VARIANT_SUFFIX: Record<AppVariant, string> = {
   development: '.dev',
   staging: '.staging',
@@ -66,6 +75,18 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
       ...config.android,
       package: `${BASE_APPLICATION_ID}${VARIANT_SUFFIX[variant]}`,
     },
+    plugins: [
+      ...(config.plugins ?? []),
+      [
+        '@sentry/react-native/expo',
+        {
+          url: SENTRY_EU_URL,
+          organization: process.env.SENTRY_ORG ?? '',
+          project: process.env.SENTRY_PROJECT ?? '',
+          disableAutoUpload: variant === 'development',
+        },
+      ],
+    ],
     extra: {
       ...config.extra,
       appVariant: variant,

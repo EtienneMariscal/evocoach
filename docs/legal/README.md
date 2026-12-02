@@ -53,7 +53,7 @@ Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supaba
 | ----------------------- | --------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
 | Supabase                | Todos los datos de la app               | UE (región por confirmar: ver ADR 0004)   | DPA aceptado con los Términos; guardar copia   |
 | Expo Push → FCM/APNs    | Token y notificación en tránsito        | EE. UU. (Expo, Google, Apple)             | Payload sin datos de salud (ADR 0010, pendiente) |
-| Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | Sin configurar                                 |
+| Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | Código listo (ADR 0021); sin cuenta, DSN ni DPA |
 | PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | Sin configurar                                 |
 | Proveedor SMTP          | Correo electrónico del usuario          | Proveedor de la UE (por elegir, T2.6)     | Sin elegir                                     |
 | EAS / GitHub            | Código y builds, sin datos de usuarios  | —                                         | —                                              |
