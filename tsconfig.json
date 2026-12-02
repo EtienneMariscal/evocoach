@@ -17,7 +17,8 @@
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   // Sustituye al `exclude` de expo/tsconfig.base, así que repite sus entradas. `supabase/functions`
-  // es código Deno (globales y imports distintos): no se comprueba con este tsconfig (ADR 0007).
+  // es código Deno (globales y imports distintos): no se comprueba con este tsconfig (ADR 0007). `web` es la landing de
+  // Astro, con su propio tsconfig y `node_modules` (ADR 0019).
   "exclude": [
     "node_modules",
     "babel.config.js",
@@ -26,6 +27,7 @@
     "android",
     "ios",
     ".claude",
-    "supabase/functions"
+    "supabase/functions",
+    "web"
   ]
 }

@@ -16,6 +16,8 @@ module.exports = defineConfig([
     '.claude/**',
     // Código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no puede leerlo.
     'supabase/functions/*',
+    // Landing de Astro (ADR 0019): su propio tsconfig y herramientas; el CI `web-check` la comprueba.
+    'web/**',
     // Generado por `npm run db:types`: no se edita ni se revisa a mano.
     'src/core/supabase/database.types.ts',
   ]),

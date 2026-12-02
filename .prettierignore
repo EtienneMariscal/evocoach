@@ -1,5 +1,7 @@
 node_modules
 .expo
+# Landing de Astro (ADR 0019): tiene su propio Prettier (con el plugin de Astro) y lo comprueba el CI `web-check`.
+web
 # Copias de trabajo (git worktree) de las sesiones de Claude, dentro del propio repositorio.
 .claude
 dist
