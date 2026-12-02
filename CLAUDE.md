@@ -80,6 +80,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
   `adb reverse tcp:54321 tcp:54321`. En EAS: variables por perfil (`staging`, `production`). Una variable nueva se añade al
   esquema y se lee con su nombre literal (`process.env.EXPO_PUBLIC_X`), porque Expo solo incrusta las referencias literales.
+- Web (ADR 0019): landing estática con Astro en `web/` (pendiente: TW.2), aislada de la app: sin workspaces y fuera de `tsc`,
+  ESLint, Jest, depcruise y Metro; no importa `src/`. El panel web de profesionales se decide tras M4 y M8. Mientras tanto, el
+  código nuevo de módulos solo nativos (cámara/galería, notificaciones, SQLite, SecureStore) va en `core/` tras un adaptador
+  con `.native.ts`/`.web.ts`; `domain/`, `hooks/` y `data/` no los importan directamente.
 
 ## Reglas innegociables
 
