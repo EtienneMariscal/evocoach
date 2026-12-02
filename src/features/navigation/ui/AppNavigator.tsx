@@ -25,7 +25,7 @@ export function AppNavigator() {
         contentStyle: { backgroundColor: theme.color.bg.canvas },
         headerStyle: { backgroundColor: theme.color.bg.surface },
         headerTintColor: theme.color.text.primary,
-        headerTitleStyle: { color: theme.color.text.primary },
+        headerTitleStyle: { ...theme.typography.heading, color: theme.color.text.primary },
         // Cada zona lleva sus propias cabeceras (o ninguna): la del grupo en sí sería un título técnico.
         headerShown: false,
       }}

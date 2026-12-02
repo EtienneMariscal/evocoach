@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { createStyles } from '../theme';
+import { createStyles, type Density } from '../theme';
 
 export type ScreenProps = {
   children: ReactNode;
@@ -12,6 +12,11 @@ export type ScreenProps = {
   edges?: readonly Edge[];
   /** Sin el espaciado interior (para listas o mapas a sangre). */
   padded?: boolean;
+  /**
+   * `client` (aireado, por defecto: acceso, alta y zona del cliente) o `pro` (denso: zona del profesional). Fija el margen
+   * lateral y la separación entre bloques (diseño: cliente 20 y 16, profesional 16 y 12).
+   */
+  density?: Density;
   testID?: string;
 };
 
@@ -24,7 +29,8 @@ const useStyles = createStyles((theme) => ({
     maxWidth: theme.size.maxContentWidth,
     alignSelf: 'center',
   },
-  padded: { padding: theme.space[4], gap: theme.space[4] },
+  paddedClient: { padding: theme.density.client.margin, gap: theme.density.client.cardGap },
+  paddedPro: { padding: theme.density.pro.margin, gap: theme.density.pro.cardGap },
 }));
 
 /**
@@ -32,9 +38,17 @@ const useStyles = createStyles((theme) => ({
  * máximo en pantallas anchas y desplaza si hace falta. Ninguna pantalla fija alturas: con la fuente grande el contenido
  * crece y se desplaza.
  */
-export function Screen({ children, scroll = true, edges, padded = true, testID }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = true,
+  edges,
+  padded = true,
+  density = 'client',
+  testID,
+}: ScreenProps) {
   const styles = useStyles();
-  const body = <View style={[styles.content, padded ? styles.padded : undefined]}>{children}</View>;
+  const padding = density === 'pro' ? styles.paddedPro : styles.paddedClient;
+  const body = <View style={[styles.content, padded ? padding : undefined]}>{children}</View>;
 
   return (
     <SafeAreaView style={styles.safe} edges={edges} testID={testID}>

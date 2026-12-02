@@ -1,4 +1,5 @@
 export { createStyles } from './create-styles';
+export { FONT_SOURCES, useAppFonts } from './fonts';
 export {
   ThemeProvider,
   useReduceMotion,
@@ -19,19 +20,23 @@ export {
 } from './themes';
 export {
   borderWidth,
+  density,
   duration,
   easing,
   elevation,
   focusRing,
-  fontFamily,
+  fontFace,
   numeric,
   opacity,
   radius,
+  scale,
   size,
   space,
   typography,
+  type Density,
   type DurationToken,
   type ElevationToken,
+  type FontFace,
   type RadiusToken,
   type SpaceToken,
   type TypographyRole,

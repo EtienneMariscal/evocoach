@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { createStyles } from '../theme';
-import { Box } from './Box';
+import { createStyles, type Density } from '../theme';
 
 type CardBase = {
   children: ReactNode;
+  /** `client` (aireado, por defecto) o `pro` (denso): relleno y separación de la tarjeta (diseño). */
+  density?: Density;
   testID?: string;
 };
 
@@ -20,17 +21,25 @@ export type CardProps = CardBase &
   );
 
 const useStyles = createStyles((theme) => ({
+  // Sin sombra (diseño): la tarjeta se separa del fondo por tono de superficie y una línea fina.
   card: {
     backgroundColor: theme.color.bg.surface,
-    borderRadius: theme.radius.md,
-    padding: theme.space[4],
-    gap: theme.space[2],
+    borderRadius: theme.radius.lg,
     borderWidth: theme.borderWidth.default,
-    borderColor: theme.color.border.default,
-    ...theme.elevation[1],
+    borderColor: theme.color.border.subtle,
+  },
+  client: {
+    paddingHorizontal: theme.density.client.cardPaddingX,
+    paddingVertical: theme.density.client.cardPaddingY,
+    gap: theme.density.client.cardGap,
+  },
+  pro: {
+    paddingHorizontal: theme.density.pro.cardPaddingX,
+    paddingVertical: theme.density.pro.cardPaddingY,
+    gap: theme.density.pro.cardGap,
   },
   pressable: { minHeight: theme.size.touchTarget.min },
-  pressed: { opacity: theme.opacity.pressed },
+  pressed: { backgroundColor: theme.color.bg.subtle },
 }));
 
 export function Card({
@@ -38,23 +47,16 @@ export function Card({
   onPress,
   accessibilityLabel,
   accessibilityHint,
+  density = 'client',
   testID,
 }: CardProps) {
   const styles = useStyles();
 
   if (onPress === undefined) {
     return (
-      <Box
-        testID={testID}
-        background="surface"
-        radius="md"
-        padding={4}
-        gap={2}
-        bordered
-        elevation={1}
-      >
+      <View testID={testID} style={[styles.card, styles[density]]}>
         {children}
-      </Box>
+      </View>
     );
   }
   return (
@@ -64,7 +66,12 @@ export function Card({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, styles.pressable, pressed ? styles.pressed : undefined]}
+      style={({ pressed }) => [
+        styles.card,
+        styles[density],
+        styles.pressable,
+        pressed ? styles.pressed : undefined,
+      ]}
     >
       {children}
     </Pressable>

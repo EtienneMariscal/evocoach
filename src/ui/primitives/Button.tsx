@@ -4,6 +4,10 @@ import { ActivityIndicator, Pressable } from 'react-native';
 import { createStyles, useTheme } from '../theme';
 import { Text, type TextTone } from './Text';
 
+/**
+ * `primary` (relleno de marca), `secondary` (contorno), `ghost` (el «terciario» del diseño: solo texto de marca) y `danger`
+ * (relleno de error, para lo destructivo; el diseño no lo trae, usa los colores de estado).
+ */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export type ButtonProps = {
@@ -38,15 +42,23 @@ const useStyles = createStyles((theme) => ({
   },
   fullWidth: { alignSelf: 'stretch' },
   primary: { backgroundColor: theme.color.brand.primary, borderColor: theme.color.brand.primary },
-  secondary: { backgroundColor: theme.color.bg.surface, borderColor: theme.color.border.default },
+  secondary: { backgroundColor: 'transparent', borderColor: theme.color.border.subtle },
   ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   danger: {
     backgroundColor: theme.color.feedback.danger,
     borderColor: theme.color.feedback.danger,
   },
   focused: { borderColor: theme.color.border.focus, borderWidth: theme.borderWidth.strong },
-  pressed: { opacity: theme.opacity.pressed },
-  disabled: { opacity: theme.opacity.disabled },
+  // Diseño: un relleno pulsado se aclara (opacidad 85 %) y un contorno o texto se rellena con el tono sutil; los dos se
+  // encogen un 2 %.
+  pressedFill: { opacity: theme.opacity.pressed, transform: [{ scale: theme.scale.pressed }] },
+  pressedOutline: {
+    backgroundColor: theme.color.bg.subtle,
+    transform: [{ scale: theme.scale.pressed }],
+  },
+  // Un relleno desactivado pasa al tono sutil con texto secundario; un contorno o texto, a opacidad reducida.
+  disabledFill: { backgroundColor: theme.color.bg.subtle, borderColor: theme.color.bg.subtle },
+  disabledOutline: { opacity: theme.opacity.disabled },
 }));
 
 /** El texto de un relleno lleva el color de contenido de ese relleno (`on…`), no un tono de texto normal. */
@@ -55,6 +67,13 @@ const LABEL_TONE: Record<ButtonVariant, TextTone> = {
   secondary: 'primary',
   ghost: 'brand',
   danger: 'onDanger',
+};
+
+const IS_FILL: Record<ButtonVariant, boolean> = {
+  primary: true,
+  secondary: false,
+  ghost: false,
+  danger: true,
 };
 
 export function Button({
@@ -72,6 +91,7 @@ export function Button({
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const inactive = disabled || loading;
+  const fill = IS_FILL[variant];
   const spinnerColor = {
     primary: theme.color.brand.onPrimary,
     secondary: theme.color.brand.primary,
@@ -95,12 +115,12 @@ export function Button({
         styles[variant],
         fullWidth ? styles.fullWidth : undefined,
         focused ? styles.focused : undefined,
-        pressed ? styles.pressed : undefined,
-        disabled ? styles.disabled : undefined,
+        pressed ? (fill ? styles.pressedFill : styles.pressedOutline) : undefined,
+        disabled ? (fill ? styles.disabledFill : styles.disabledOutline) : undefined,
       ]}
     >
       {loading ? <ActivityIndicator testID="button-spinner" color={spinnerColor} /> : null}
-      <Text variant="bodyStrong" tone={LABEL_TONE[variant]}>
+      <Text variant="button" tone={disabled ? 'secondary' : LABEL_TONE[variant]}>
         {label}
       </Text>
     </Pressable>

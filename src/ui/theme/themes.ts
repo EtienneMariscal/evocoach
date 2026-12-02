@@ -1,5 +1,6 @@
 import {
   borderWidth,
+  density,
   duration,
   easing,
   elevation,
@@ -7,6 +8,7 @@ import {
   numeric,
   opacity,
   radius,
+  scale,
   size,
   space,
   typography,
@@ -14,21 +16,35 @@ import {
 
 /**
  * Colores SEMÁNTICOS (plan §16): se nombran por lo que significan, no por cómo se ven. Ninguna pantalla conoce un valor
- * hexadecimal. Los valores de `lightColors` y `darkColors` son un placeholder neutro; lo único que se les exige es el
- * contraste (WCAG 2.2 AA), que comprueba `__tests__/contrast.test.ts` en cada PR.
+ * hexadecimal. Los valores son los del sistema de diseño de Claude Design (ADR 0020); lo que se les exige es el contraste
+ * (WCAG 2.2 AA), que comprueba `__tests__/contrast.test.ts` en cada PR. Se escriben como `#RRGGBB` o `rgba(r, g, b, a)`
+ * (los translúcidos se componen sobre su superficie al medir el contraste).
  *
- *   bg        fondo de la pantalla (canvas), de las tarjetas (surface) y de lo que flota: hojas, menús, modales (raised)
+ *   bg        fondo de la pantalla (canvas), de las tarjetas (surface), de lo que flota: hojas, menús, modales (raised), de
+ *             rellenos sutiles dentro de una tarjeta: campos, chips, fila pulsada (subtle), de fotos y avatares sin imagen
+ *             (placeholder) y el velo detrás de una hoja (scrim)
  *   text      texto principal, secundario y el que va sobre un fondo invertido
- *   border    borde de un control (default) y anillo de foco (focus)
- *   brand     color de marca y el texto o icono que va encima
+ *   border    borde de un control que hay que ver para usarlo (default, ≥ 3:1), línea fina decorativa de tarjetas,
+ *             separadores y pestañas (subtle) y anillo de foco (focus)
+ *   brand     color de marca (`primary`: botón y texto de marca), su contenido (`onPrimary`), el acento para gráficos e
+ *             iconos (`accent`: anillos, barras completadas, línea de tendencia) y su tinte del 10 % (`tint`)
  *   feedback  estados del sistema, cada uno con su color de contenido (`on…`)
  *   adherence adherencia alta, media y baja. El estado NUNCA va solo por color: siempre con icono y texto.
+ *   progress  pista de una barra o anillo (`track`) y relleno «en curso», neutro (`fill`). Completado = `brand.accent`;
+ *             exceso = `feedback.warning`.
  */
 export type ThemeColors = {
-  bg: { canvas: string; surface: string; raised: string };
+  bg: {
+    canvas: string;
+    surface: string;
+    raised: string;
+    subtle: string;
+    placeholder: string;
+    scrim: string;
+  };
   text: { primary: string; secondary: string; inverse: string };
-  border: { default: string; focus: string };
-  brand: { primary: string; onPrimary: string };
+  border: { default: string; subtle: string; focus: string };
+  brand: { primary: string; onPrimary: string; accent: string; tint: string };
   feedback: {
     success: string;
     onSuccess: string;
@@ -40,42 +56,79 @@ export type ThemeColors = {
     onInfo: string;
   };
   adherence: { high: string; medium: string; low: string };
+  progress: { track: string; fill: string };
 };
 
+/**
+ * Tema claro (el alternativo del diseño). Dos acentos: `brand.accent` (#0A8FB0, ≥ 3:1) para gráficos e iconos y
+ * `brand.primary` (#06607A, ≥ 7:1) para texto y botones. Dos ajustes sobre el diseño, por el contraste: `border.default`
+ * (el diseño solo trae el borde fino) y `feedback.danger` (#D3362A en lugar de #D6382B: el original da 4,39:1 sobre el fondo
+ * de pantalla). `feedback.info` no existe en el diseño: es neutro, como el texto secundario.
+ */
 export const lightColors: ThemeColors = {
-  bg: { canvas: '#F5F6F8', surface: '#FFFFFF', raised: '#FFFFFF' },
-  text: { primary: '#14161A', secondary: '#4B5260', inverse: '#FFFFFF' },
-  border: { default: '#767C89', focus: '#1A56C4' },
-  brand: { primary: '#1F5FD6', onPrimary: '#FFFFFF' },
+  bg: {
+    canvas: '#F6F7F9',
+    surface: '#FFFFFF',
+    raised: '#FFFFFF',
+    subtle: '#EEF0F3',
+    placeholder: '#E9ECF0',
+    scrim: 'rgba(15, 17, 21, 0.4)',
+  },
+  text: { primary: '#0F1115', secondary: '#5B6270', inverse: '#F6F7F9' },
+  border: { default: '#7B8290', subtle: '#E3E6EB', focus: '#06607A' },
+  brand: {
+    primary: '#06607A',
+    onPrimary: '#FFFFFF',
+    accent: '#0A8FB0',
+    tint: 'rgba(10, 143, 176, 0.1)',
+  },
   feedback: {
-    success: '#17703A',
+    success: '#087F5B',
     onSuccess: '#FFFFFF',
-    warning: '#8F5200',
+    warning: '#B45309',
     onWarning: '#FFFFFF',
-    danger: '#B3261E',
+    danger: '#D3362A',
     onDanger: '#FFFFFF',
-    info: '#0F5CAB',
+    info: '#5B6270',
     onInfo: '#FFFFFF',
   },
-  adherence: { high: '#17703A', medium: '#8F5200', low: '#B3261E' },
+  adherence: { high: '#06607A', medium: '#B45309', low: '#D3362A' },
+  progress: { track: '#E3E6EB', fill: '#5B6270' },
 };
 
+/**
+ * Tema oscuro (el principal del diseño): la elevación es tono de superficie, y el acento es el lima #D4FF3A, que sirve igual
+ * para gráficos y para texto. Mismas salvedades que el claro con `border.default` y `feedback.info`.
+ */
 export const darkColors: ThemeColors = {
-  bg: { canvas: '#0F1114', surface: '#181B20', raised: '#21252B' },
-  text: { primary: '#F2F4F7', secondary: '#A9B0BC', inverse: '#0F1114' },
-  border: { default: '#767D8B', focus: '#7AA8FF' },
-  brand: { primary: '#7AA8FF', onPrimary: '#0B1220' },
-  feedback: {
-    success: '#4CC380',
-    onSuccess: '#04210F',
-    warning: '#F2B01E',
-    onWarning: '#1A1300',
-    danger: '#FF8A80',
-    onDanger: '#2A0A08',
-    info: '#6CB4FF',
-    onInfo: '#04182E',
+  bg: {
+    canvas: '#0F1115',
+    surface: '#191C22',
+    raised: '#22262E',
+    subtle: '#22262E',
+    placeholder: '#22262E',
+    scrim: 'rgba(5, 6, 8, 0.6)',
   },
-  adherence: { high: '#4CC380', medium: '#F2B01E', low: '#FF8A80' },
+  text: { primary: '#F4F5F7', secondary: '#9AA1AD', inverse: '#0F1115' },
+  border: { default: '#6B7280', subtle: 'rgba(255, 255, 255, 0.08)', focus: '#D4FF3A' },
+  brand: {
+    primary: '#D4FF3A',
+    onPrimary: '#0F1115',
+    accent: '#D4FF3A',
+    tint: 'rgba(212, 255, 58, 0.1)',
+  },
+  feedback: {
+    success: '#34D399',
+    onSuccess: '#0F1115',
+    warning: '#FFB020',
+    onWarning: '#0F1115',
+    danger: '#FF5A4F',
+    onDanger: '#0F1115',
+    info: '#9AA1AD',
+    onInfo: '#0F1115',
+  },
+  adherence: { high: '#D4FF3A', medium: '#FFB020', low: '#FF5A4F' },
+  progress: { track: '#2A2F38', fill: 'rgba(230, 232, 236, 0.7)' },
 };
 
 export type ColorScheme = 'light' | 'dark';
@@ -89,6 +142,7 @@ export type Theme = {
   color: ThemeColors;
   space: typeof space;
   radius: typeof radius;
+  density: typeof density;
   borderWidth: typeof borderWidth;
   typography: typeof typography;
   numeric: typeof numeric;
@@ -97,12 +151,14 @@ export type Theme = {
   easing: typeof easing;
   size: typeof size;
   opacity: typeof opacity;
+  scale: typeof scale;
   focusRing: typeof focusRing;
 };
 
 const shared = {
   space,
   radius,
+  density,
   borderWidth,
   typography,
   numeric,
@@ -111,6 +167,7 @@ const shared = {
   easing,
   size,
   opacity,
+  scale,
   focusRing,
 };
 

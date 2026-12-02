@@ -1017,6 +1017,7 @@ La estética la defines aparte. Para aplicarla sin tocar pantallas, todo estilo 
 
 Garantías: ESLint prohíbe colores/espaciados literales; un script comprueba el contraste de pares semánticos (≥ 4,5:1 / 3:1) en CI; una ruta interna de desarrollo (galería) muestra todas las primitivas en claro/oscuro y con fuente grande.
 **Cuando entregues la estética** (fuera de las 389 h): volcar tokens (≈ 2 h) · ajustar primitivas (≈ 4–6 h) · revisar pantallas (≈ 6–10 h) · re-verificar contraste y accesibilidad (≈ 2 h).
+**Hecho (2026-12-02)**: la estética de Claude Design está volcada en `src/ui/theme` y en las primitivas; decisiones, desviaciones y lo que falta (iconos, háptica, revisión en un Android real) en [ADR 0020](../adr/0020-identidad-visual-claude-design.md).
 
 ---
 

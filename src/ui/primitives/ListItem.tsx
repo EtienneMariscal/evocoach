@@ -31,7 +31,8 @@ const useStyles = createStyles((theme) => ({
     backgroundColor: theme.color.bg.surface,
   },
   text: { flex: 1, gap: theme.space[1] },
-  pressed: { opacity: theme.opacity.pressed },
+  // Diseño: una fila pulsada pasa al tono sutil, sin cambiar de opacidad.
+  pressed: { backgroundColor: theme.color.bg.subtle },
   disabled: { opacity: theme.opacity.disabled },
 }));
 
@@ -52,9 +53,9 @@ export function ListItem({
     <>
       {leading}
       <View style={styles.text}>
-        <Text variant="body">{title}</Text>
+        <Text variant="bodyStrong">{title}</Text>
         {subtitle !== undefined ? (
-          <Text variant="caption" tone="secondary">
+          <Text variant="secondary" tone="secondary">
             {subtitle}
           </Text>
         ) : null}

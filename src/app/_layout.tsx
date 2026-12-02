@@ -8,7 +8,7 @@ import { queryClient } from '@/core/query';
 import { SessionGate, holdSplash } from '@/features/auth';
 import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
-import { ThemeProvider, useTheme } from '@/ui/theme';
+import { ThemeProvider, useAppFonts, useTheme } from '@/ui/theme';
 
 // Si falla la propia raíz (los proveedores) se enseña la pantalla de error, con su propio tema (ADR 0018).
 export { RootErrorBoundary as ErrorBoundary } from '@/features/feedback';
@@ -31,10 +31,14 @@ function SystemChrome() {
 }
 
 export default function RootLayout() {
+  // Las fuentes del diseño (Inter y Space Grotesk) se cargan junto con la sesión: la pantalla de carga nativa no se quita hasta
+  // tener las dos cosas. Si fallan, la app arranca con la fuente del sistema. TODO(T2.10): registrar el fallo con el `logger`.
+  const { ready: fontsReady } = useAppFonts();
+
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <SessionGate>
+        <SessionGate assetsReady={fontsReady}>
           <SystemChrome />
           {/* Las zonas y sus guardas (acceso, alta, profesional, cliente) están en `AppNavigator`. */}
           <AppNavigator />

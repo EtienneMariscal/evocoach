@@ -43,8 +43,9 @@ const useStyles = createStyles((theme) => ({
     paddingVertical: theme.space[2],
     borderRadius: theme.radius.md,
     borderWidth: theme.borderWidth.default,
+    // Relleno sutil dentro de la tarjeta (diseño) y borde que SÍ se ve (3:1): sin él un campo vacío no se distingue.
     borderColor: theme.color.border.default,
-    backgroundColor: theme.color.bg.surface,
+    backgroundColor: theme.color.bg.subtle,
     color: theme.color.text.primary,
   },
   multiline: { textAlignVertical: 'top' },

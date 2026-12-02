@@ -101,7 +101,7 @@ export function Checkbox({
       <View style={styles.text}>
         <Text variant="body">{label}</Text>
         {description !== undefined ? (
-          <Text variant="caption" tone="secondary">
+          <Text variant="secondary" tone="secondary">
             {description}
           </Text>
         ) : null}
