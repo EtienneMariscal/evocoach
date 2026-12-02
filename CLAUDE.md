@@ -182,15 +182,25 @@ Cada PR enlaza la tarea y lista los comandos de verificación ejecutados.
 
 ## Sistema de diseño
 
-La estética está pendiente (los valores actuales son un placeholder neutro). Usa SOLO tokens semánticos de
-`src/ui/theme` (ADR 0006); no inventes colores ni tipografías:
+La estética es la de Claude Design (proyecto «evocoach Sistema» v0.1; ADR 0020, que dice también qué se desvía y qué falta).
+Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni tipografías:
 
+- Qué es qué (ADR 0020): `bg.canvas` pantalla · `bg.surface` tarjeta · `bg.raised` hoja o menú · `bg.subtle` relleno de campos, chips y fila
+  pulsada. `border.default` es el borde de un control que hay que VER (campos, casillas; ≥ 3:1) y `border.subtle` la línea fina
+  decorativa (tarjetas, separadores, pestañas, botones con texto): no los intercambies. `brand.primary` es el botón y el texto de marca
+  y `brand.accent` solo gráficos e iconos (anillos, barras completadas, tendencia). Sin sombras: el nivel lo da el tono de superficie.
+- Tipografía: Space Grotesk (`display`, `numberLarge`, `title`, `heading`) e Inter (`body`, `bodyStrong`, `secondary`, `label`, `button`,
+  `caption`). Cada rol lleva su CARA (`fontFamily`) y nunca `fontWeight`: con una fuente propia Android sintetizaría negrita encima.
+  `display` es un número enorme, no un encabezado. Las fuentes las carga `useAppFonts()` (en `_layout.tsx`) y la pantalla de carga no
+  se quita hasta tenerlas; una cara nueva = una entrada en `fontFace` y su fichero en `FONT_SOURCES` (importado por su ruta, no por el índice del paquete).
+- Densidad: `Screen` y `Card` aceptan `density="client"` (aireado, por defecto) o `"pro"` (denso); la zona del profesional usa `pro`.
 - Estilos: declara `const useStyles = createStyles((theme) => ({ card: { padding: theme.space[4] } }))` y, en el componente,
   `const styles = useStyles()`; mezcla roles con `...theme.typography.body`. El tema (`useTheme()`) solo existe dentro de
   `<ThemeProvider>` (ya está en `src/app/_layout.tsx`).
 - ESLint prohíbe colores literales y `padding`, `margin`, `gap`, radios, `fontSize` y similares con un número distinto de 0 fuera
-  de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro) y en `CONTRAST_REQUIREMENTS`
-  (`contrast.ts`): la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
+  de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro, como `#RRGGBB` o `rgba(...)`) y en
+  `CONTRAST_REQUIREMENTS` (`contrast.ts`; un fondo translúcido dice sobre qué superficie con `over`) o, con su motivo, en
+  `CONTRAST_EXEMPT`: la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
 - Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen` y `ListItem`. Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,
   `accessibilityLabel` (lo comprueba el tipo). Para verlas: ruta `/dev/gallery` (solo con `__DEV__`).

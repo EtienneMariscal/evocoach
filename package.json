@@ -21,10 +21,13 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps && npm run i18n:check && npm run test"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@hookform/resolvers": "^7.0.10",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.1",
+    "expo-asset": "~58.0.21",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.22",

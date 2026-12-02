@@ -13,8 +13,14 @@ afterEach(() => {
 
 const TOUCH_MIN = 48;
 
+/** El gesto con el que un `Pressable` pasa a estar pulsado. */
+const GRANT = {
+  nativeEvent: { touches: [], changedTouches: [], timestamp: 0 },
+  persist: () => undefined,
+};
+
 describe('Text', () => {
-  it.each(['display', 'title', 'heading'] as const)(
+  it.each(['title', 'heading'] as const)(
     '%s es un encabezado para el lector de pantalla',
     async (variant) => {
       await renderThemed(<Text variant={variant}>Hola</Text>);
@@ -23,14 +29,20 @@ describe('Text', () => {
     },
   );
 
-  it.each(['body', 'bodyStrong', 'label', 'caption'] as const)(
-    '%s no es un encabezado',
-    async (variant) => {
-      await renderThemed(<Text variant={variant}>Hola</Text>);
+  it.each([
+    'display',
+    'numberLarge',
+    'body',
+    'bodyStrong',
+    'secondary',
+    'label',
+    'button',
+    'caption',
+  ] as const)('%s no es un encabezado', async (variant) => {
+    await renderThemed(<Text variant={variant}>Hola</Text>);
 
-      expect(screen.queryByRole('header')).toBeNull();
-    },
-  );
+    expect(screen.queryByRole('header')).toBeNull();
+  });
 
   it('el rol de accesibilidad explícito manda sobre el del rol tipográfico', async () => {
     await renderThemed(
@@ -129,7 +141,7 @@ describe('Box', () => {
       justifyContent: 'space-between',
       flex: 1,
       borderWidth: theme.borderWidth.default,
-      borderColor: theme.color.border.default,
+      borderColor: theme.color.border.subtle,
     });
   });
 
@@ -184,7 +196,44 @@ describe('Button', () => {
 
     expect(onPress).not.toHaveBeenCalled();
     expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: false });
-    expect(flat(button.props.style).opacity).toBe(themeFor('light').opacity.disabled);
+    // Un relleno desactivado pasa al tono sutil con texto secundario (diseño), sin bajar la opacidad.
+    expect(flat(button.props.style).backgroundColor).toBe(themeFor('light').color.bg.subtle);
+    expect(flat(screen.getByText('Guardar').props.style).color).toBe(
+      themeFor('light').color.text.secondary,
+    );
+  });
+
+  it.each(['secondary', 'ghost'] as const)(
+    'el botón %s desactivado baja la opacidad y lo anuncia',
+    async (variant) => {
+      await renderThemed(
+        <Button label="Guardar" variant={variant} disabled onPress={() => undefined} />,
+      );
+      const button = screen.getByRole('button', { name: 'Guardar' });
+
+      expect(button.props.accessibilityState).toMatchObject({ disabled: true });
+      expect(flat(button.props.style).opacity).toBe(themeFor('light').opacity.disabled);
+    },
+  );
+
+  it('pulsado, un relleno se aclara y un contorno se rellena, y los dos se encogen', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <>
+        <Button label="Relleno" onPress={() => undefined} />
+        <Button label="Contorno" variant="secondary" onPress={() => undefined} />
+      </>,
+    );
+
+    await fireEvent(screen.getByRole('button', { name: 'Relleno' }), 'responderGrant', GRANT);
+    await fireEvent(screen.getByRole('button', { name: 'Contorno' }), 'responderGrant', GRANT);
+
+    const fill = flat(screen.getByRole('button', { name: 'Relleno' }).props.style);
+    const outline = flat(screen.getByRole('button', { name: 'Contorno' }).props.style);
+    expect(fill.opacity).toBe(theme.opacity.pressed);
+    expect(fill.transform).toEqual([{ scale: theme.scale.pressed }]);
+    expect(outline.backgroundColor).toBe(theme.color.bg.subtle);
+    expect(outline.transform).toEqual([{ scale: theme.scale.pressed }]);
   });
 
   it('mientras carga no se puede volver a pulsar y se anuncia como ocupado', async () => {
@@ -245,7 +294,7 @@ describe('Button', () => {
     const theme = themeFor('light');
     await renderThemed(<Button label="Guardar" variant="secondary" onPress={() => undefined} />);
     const button = screen.getByRole('button', { name: 'Guardar' });
-    expect(flat(button.props.style).borderColor).toBe(theme.color.border.default);
+    expect(flat(button.props.style).borderColor).toBe(theme.color.border.subtle);
 
     await fireEvent(button, 'focus');
     expect(flat(screen.getByRole('button', { name: 'Guardar' }).props.style)).toMatchObject({
@@ -255,7 +304,7 @@ describe('Button', () => {
 
     await fireEvent(screen.getByRole('button', { name: 'Guardar' }), 'blur');
     expect(flat(screen.getByRole('button', { name: 'Guardar' }).props.style).borderColor).toBe(
-      theme.color.border.default,
+      theme.color.border.subtle,
     );
   });
 
@@ -634,5 +683,113 @@ describe('Checkbox', () => {
 
     await fireEvent(screen.getByRole('checkbox', { name: 'Vacía' }), 'blur');
     expect(box('vacia').borderColor).toBe(theme.color.border.default);
+  });
+});
+
+describe('densidad (cliente aireado, profesional denso)', () => {
+  it('la tarjeta lleva relleno y separación de su densidad, sin sombra y con línea fina', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <>
+        <Card testID="client">
+          <Text>Cliente</Text>
+        </Card>
+        <Card testID="pro" density="pro">
+          <Text>Profesional</Text>
+        </Card>
+      </>,
+    );
+
+    expect(flat(screen.getByTestId('client').props.style)).toMatchObject({
+      paddingHorizontal: theme.density.client.cardPaddingX,
+      paddingVertical: theme.density.client.cardPaddingY,
+      gap: theme.density.client.cardGap,
+      borderRadius: theme.radius.lg,
+      borderColor: theme.color.border.subtle,
+      backgroundColor: theme.color.bg.surface,
+    });
+    expect(flat(screen.getByTestId('pro').props.style)).toMatchObject({
+      paddingHorizontal: theme.density.pro.cardPaddingX,
+      paddingVertical: theme.density.pro.cardPaddingY,
+      gap: theme.density.pro.cardGap,
+    });
+    expect(flat(screen.getByTestId('client').props.style).shadowOpacity).toBeUndefined();
+  });
+
+  it('la tarjeta pulsable se rellena con el tono sutil al pulsarla', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <Card onPress={() => undefined} accessibilityLabel="Abrir">
+        <Text>Plan</Text>
+      </Card>,
+    );
+
+    await fireEvent(screen.getByRole('button', { name: 'Abrir' }), 'responderGrant', GRANT);
+
+    expect(flat(screen.getByRole('button', { name: 'Abrir' }).props.style).backgroundColor).toBe(
+      theme.color.bg.subtle,
+    );
+  });
+
+  it.each([
+    ['client', undefined],
+    ['pro', 'pro'],
+  ] as const)('la pantalla %s toma su margen y su separación', async (zone, density) => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <Screen density={density}>
+        <Text>Hola</Text>
+      </Screen>,
+    );
+
+    expect(flat(screen.getByText('Hola').parent?.props.style)).toMatchObject({
+      padding: theme.density[zone].margin,
+      gap: theme.density[zone].cardGap,
+    });
+  });
+
+  it('el profesional es más denso que el cliente', () => {
+    const { client, pro } = themeFor('light').density;
+
+    expect(pro.margin).toBeLessThan(client.margin);
+    expect(pro.cardGap).toBeLessThan(client.cardGap);
+    expect(pro.cardPaddingY).toBeLessThan(client.cardPaddingY);
+  });
+});
+
+describe('Text · cifras', () => {
+  it('numeric cambia a Space Grotesk un texto de Inter y deja en paz uno que ya lo es', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <>
+        <Text numeric>72,5</Text>
+        <Text variant="numberLarge" numeric>
+          1.840
+        </Text>
+      </>,
+    );
+
+    expect(flat(screen.getByText('72,5').props.style)).toMatchObject({
+      fontFamily: theme.numeric.fontFamily,
+      fontVariant: ['tabular-nums'],
+    });
+    expect(flat(screen.getByText('1.840').props.style)).toMatchObject({
+      fontFamily: theme.typography.numberLarge.fontFamily,
+      fontVariant: ['tabular-nums'],
+    });
+  });
+
+  it('cada rol usa la cara de su familia, sin fontWeight (en Android lo sintetizaría encima)', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <Text variant="bodyStrong" tone="secondary">
+        Marta Gil
+      </Text>,
+    );
+
+    const style = flat(screen.getByText('Marta Gil').props.style);
+    expect(style.fontFamily).toBe(theme.typography.bodyStrong.fontFamily);
+    expect(style.fontWeight).toBeUndefined();
+    expect(style.color).toBe(theme.color.text.secondary);
   });
 });

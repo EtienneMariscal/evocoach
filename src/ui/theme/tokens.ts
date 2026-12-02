@@ -4,12 +4,12 @@ import type { TextStyle, ViewStyle } from 'react-native';
  * Tokens de diseño que NO dependen del tema claro u oscuro (plan §16): espaciado, radios, tipografía, elevación,
  * movimiento, tamaños y estados. Los colores, que sí cambian con el tema, están en `themes.ts`.
  *
- * Los valores son un placeholder neutro y funcional: la estética se define aparte y solo cambia este fichero y `themes.ts`,
- * sin tocar ninguna pantalla. Nada fuera de `src/ui/theme` escribe colores, espaciados ni tamaños literales (lo comprueba
- * ESLint).
+ * Los valores vienen del sistema de diseño de Claude Design (ADR 0020, «evocoach Sistema», v0.1). Nada fuera de
+ * `src/ui/theme` escribe colores, espaciados ni tamaños literales (lo comprueba ESLint): la estética se cambia aquí y en
+ * `themes.ts`, sin tocar ninguna pantalla.
  */
 
-/** Escala de 4 pt: `space[0]`…`space[8]` = 0, 4, 8, 12, 16, 24, 32, 48, 64. */
+/** Escala de 4 pt: `space[0]`…`space[8]` = 0, 4, 8, 12, 16, 24, 32, 48, 64. El 20 del diseño va en `density`. */
 export const space = {
   0: 0,
   1: 4,
@@ -23,93 +23,155 @@ export const space = {
 } as const;
 export type SpaceToken = keyof typeof space;
 
+/**
+ * Radios del diseño: `sm` chip (8), `md` botón y campo (12), `lg` tarjeta (16), `xl` hoja inferior (24, solo arriba).
+ */
 export const radius = {
   none: 0,
-  sm: 4,
-  md: 8,
+  sm: 8,
+  md: 12,
   lg: 16,
+  xl: 24,
   /** Cualquier valor mayor que la mitad del lado más corto da una forma de píldora o círculo. */
   full: 9999,
 } as const;
 export type RadiusToken = keyof typeof radius;
 
-/**
- * Familias tipográficas. Placeholder: `undefined` = la fuente del sistema. Cuando haya fuentes propias (`expo-font`) solo
- * cambia este objeto. `numeric` lleva cifras tabulares (macros, pesos, series) para que las columnas no «bailen».
- */
-export const fontFamily: Record<'display' | 'body' | 'numeric', string | undefined> = {
-  display: undefined,
-  body: undefined,
-  numeric: undefined,
+export type Density = 'client' | 'pro';
+type DensityTokens = {
+  /** Margen lateral de la pantalla. */
+  margin: number;
+  cardPaddingX: number;
+  cardPaddingY: number;
+  /** Separación entre tarjetas y entre bloques de una pantalla. */
+  cardGap: number;
 };
 
-export type TypographyRole =
-  'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'caption';
-
-type TypographyStyle = Required<
-  Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'letterSpacing'>
-> &
-  Pick<TextStyle, 'fontFamily'>;
+/**
+ * Densidad por zona (diseño: «Cliente · aireado, Profesional · denso»). El cliente ve poca información cada vez y la ve
+ * con aire; el profesional compara muchas filas. `Screen` y `Card` la reciben con la prop `density`.
+ */
+export const density: Record<Density, DensityTokens> = {
+  client: { margin: 20, cardPaddingX: 20, cardPaddingY: 20, cardGap: 16 },
+  pro: { margin: 16, cardPaddingX: 16, cardPaddingY: 12, cardGap: 12 },
+};
 
 /**
- * Roles tipográficos (tamaños en sp: escalan con la fuente del sistema, así que ninguna pantalla puede fijar la altura de
- * un texto). Cada uno trae tamaño, interlineado, peso y espaciado.
+ * Caras tipográficas (Space Grotesk para titulares y números, Inter para texto y etiquetas). En React Native un peso es
+ * una cara distinta con su propio nombre: se usa `fontFamily` con la cara exacta y NO `fontWeight`, que con una fuente
+ * propia en Android sintetiza negrita encima. Los ficheros están en `fonts.ts` y se cargan con `useAppFonts`.
+ */
+export const fontFace = {
+  displaySemiBold: 'SpaceGrotesk_600SemiBold',
+  displayBold: 'SpaceGrotesk_700Bold',
+  textRegular: 'Inter_400Regular',
+  textMedium: 'Inter_500Medium',
+  textSemiBold: 'Inter_600SemiBold',
+} as const;
+export type FontFace = (typeof fontFace)[keyof typeof fontFace];
+
+/**
+ * Roles tipográficos del diseño. Los nombres de los roles originales del plan se conservan (las pantallas no cambian):
+ *
+ *   display     «número hero» (56/56): un solo dato enorme, p. ej. el peso del check-in. NO es un encabezado.
+ *   numberLarge «número grande» (40/44): kcal restantes, peso, cuenta atrás del descanso.
+ *   title       título de pantalla (28/34)
+ *   heading     título de sección (20/26)
+ *   body        texto (16/24) y bodyStrong su variante en semibold, para nombres y énfasis
+ *   secondary   descripciones y subtítulos (14/20)
+ *   label       etiquetas, cabeceras de columna y pestañas (12/16, medium)
+ *   button      texto de botón (16/20, semibold)
+ *   caption     ayuda y avisos bajo un campo (12/16)
+ */
+export type TypographyRole =
+  | 'display'
+  | 'numberLarge'
+  | 'title'
+  | 'heading'
+  | 'body'
+  | 'bodyStrong'
+  | 'secondary'
+  | 'label'
+  | 'button'
+  | 'caption';
+
+type TypographyStyle = Required<Pick<TextStyle, 'fontSize' | 'lineHeight' | 'letterSpacing'>> & {
+  fontFamily: FontFace;
+};
+
+/**
+ * Tamaños en sp: escalan con la fuente del sistema, así que ninguna pantalla puede fijar la altura de un texto. Cada rol
+ * trae familia (cara), tamaño, interlineado y espaciado.
  */
 export const typography: Record<TypographyRole, TypographyStyle> = {
   display: {
-    fontFamily: fontFamily.display,
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: '700',
-    letterSpacing: -0.25,
+    fontFamily: fontFace.displayBold,
+    fontSize: 56,
+    lineHeight: 56,
+    letterSpacing: -1,
+  },
+  numberLarge: {
+    fontFamily: fontFace.displayBold,
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -1,
   },
   title: {
-    fontFamily: fontFamily.display,
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: '700',
+    fontFamily: fontFace.displaySemiBold,
+    fontSize: 28,
+    lineHeight: 34,
     letterSpacing: 0,
   },
   heading: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFace.displaySemiBold,
     fontSize: 20,
-    lineHeight: 28,
-    fontWeight: '600',
+    lineHeight: 26,
     letterSpacing: 0,
   },
   body: {
-    fontFamily: fontFamily.body,
+    fontFamily: fontFace.textRegular,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '400',
-    letterSpacing: 0.15,
+    letterSpacing: 0,
   },
   bodyStrong: {
-    fontFamily: fontFamily.body,
+    fontFamily: fontFace.textSemiBold,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
-    letterSpacing: 0.15,
+    letterSpacing: 0,
   },
-  label: {
-    fontFamily: fontFamily.body,
+  secondary: {
+    fontFamily: fontFace.textRegular,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: '500',
-    letterSpacing: 0.1,
+    letterSpacing: 0,
   },
-  caption: {
-    fontFamily: fontFamily.body,
+  label: {
+    fontFamily: fontFace.textMedium,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '400',
-    letterSpacing: 0.4,
+    letterSpacing: 0,
+  },
+  button: {
+    fontFamily: fontFace.textSemiBold,
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
+  caption: {
+    fontFamily: fontFace.textRegular,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0,
   },
 };
 
-/** Se mezcla con cualquier rol para mostrar cifras: `{ ...theme.typography.body, ...theme.numeric }`. */
-export const numeric: Pick<TextStyle, 'fontFamily' | 'fontVariant'> = {
-  fontFamily: fontFamily.numeric,
+/**
+ * Cifras tabulares (macros, pesos, series): las columnas no «bailan». Los datos van en Space Grotesk semibold (diseño:
+ * «Número Space Grotesk + unidad Inter secundaria»); `Text` cambia la familia solo si el rol no es ya de Space Grotesk.
+ */
+export const numeric: Required<Pick<TextStyle, 'fontFamily' | 'fontVariant'>> = {
+  fontFamily: fontFace.displaySemiBold,
   fontVariant: ['tabular-nums'],
 };
 
@@ -119,59 +181,57 @@ type ElevationStyle = Pick<
   'elevation' | 'shadowColor' | 'shadowOffset' | 'shadowOpacity' | 'shadowRadius'
 >;
 
-/** Sombra (Android: `elevation`; iOS: `shadow*`). 0 = plano; 3 = lo más alto (modales y hojas). */
+/**
+ * El diseño NO usa sombras: «en oscuro la elevación es tono de superficie; en claro, tarjeta blanca con borde de 1 px sobre
+ * fondo gris». El nivel se expresa con `color.bg` (`surface`, `raised`) y `color.border.subtle`. Los cuatro niveles se
+ * conservan, planos, para no cambiar el API; si algún día el diseño las pide, se rellenan aquí.
+ */
+const FLAT_ELEVATION: ElevationStyle = {
+  elevation: 0,
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 0 },
+  shadowOpacity: 0,
+  shadowRadius: 0,
+};
 export const elevation: Record<ElevationToken, ElevationStyle> = {
-  0: {
-    elevation: 0,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-  },
-  1: {
-    elevation: 1,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
-    shadowRadius: 2,
-  },
-  2: {
-    elevation: 3,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-  },
-  3: {
-    elevation: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-  },
+  0: FLAT_ELEVATION,
+  1: FLAT_ELEVATION,
+  2: FLAT_ELEVATION,
+  3: FLAT_ELEVATION,
 };
 
-/** Duración (ms) de las animaciones. Con «reducir movimiento» activo (`useReduceMotion`) se anulan. */
-export const duration = { fast: 120, base: 200, slow: 320 } as const;
+/**
+ * Duración (ms) de las animaciones. `press` es la del botón pulsado y `fill` la de anillos y barras de progreso (400–600 en
+ * el diseño). Con «reducir movimiento» activo (`useReduceMotion`) se anulan.
+ */
+export const duration = { press: 100, fast: 150, base: 200, slow: 250, fill: 550 } as const;
 export type DurationToken = keyof typeof duration;
 
-/** Curva de aceleración estándar (los cuatro puntos de una `cubic-bezier`). */
-export const easing = { standard: [0.2, 0, 0, 1] } as const;
+/** Curva de aceleración estándar del diseño, «ease-out» (los cuatro puntos de una `cubic-bezier`). */
+export const easing = { standard: [0.2, 0.8, 0.2, 1] } as const;
 
 export const size = {
-  /** Objetivo táctil mínimo en dp (accesibilidad: regla 8 de CLAUDE.md). */
-  touchTarget: { min: 48 },
+  /**
+   * Objetivo táctil mínimo en dp (accesibilidad: regla 8 de CLAUDE.md). `workout` y `workoutMax` son los del registro de
+   * entreno (56–64): se pulsa con prisa y a veces con las manos sudadas.
+   */
+  touchTarget: { min: 48, workout: 56, workoutMax: 64 },
   icon: { sm: 16, md: 24, lg: 32 },
+  /** Grosor del trazo de los iconos (línea fina, terminaciones redondeadas). */
+  iconStroke: 1.75,
   /** Ancho máximo del contenido en pantallas anchas (tablets y plegables). */
   maxContentWidth: 640,
 } as const;
 
 export const opacity = {
   /** Controles desactivados. Nunca es el único aviso: va acompañado de `accessibilityState.disabled`. */
-  disabled: 0.4,
+  disabled: 0.6,
   /** Superficie pulsada. */
-  pressed: 0.8,
+  pressed: 0.85,
 } as const;
+
+/** Escala de lo pulsado (el diseño: «escala 0,98 y opacidad 85 %»). */
+export const scale = { pressed: 0.98 } as const;
 
 /** Grosor de los bordes: el normal de un control y el reforzado (foco, error). */
 export const borderWidth = { default: 1, strong: 2 } as const;

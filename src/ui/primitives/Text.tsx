@@ -22,24 +22,25 @@ export type TextTone =
   | 'onInfo';
 
 export type TextProps = Omit<RNTextProps, 'style'> & {
-  /** Rol tipográfico (tamaño, interlineado, peso). Por defecto `body`. */
+  /** Rol tipográfico (familia, tamaño, interlineado). Por defecto `body`. */
   variant?: TypographyRole;
   /** Por defecto `primary`. */
   tone?: TextTone;
-  /** Cifras tabulares (macros, pesos, series): las columnas no «bailan». */
+  /**
+   * Cifras tabulares (macros, pesos, series): las columnas no «bailan». Los datos van en Space Grotesk (diseño: número en
+   * Space Grotesk, unidad en Inter); un rol que ya lo es (`display`, `numberLarge`, `title`, `heading`) conserva su peso.
+   */
   numeric?: boolean;
   align?: 'left' | 'center' | 'right';
 };
 
-const useStyles = createStyles((theme) => ({
-  display: theme.typography.display,
-  title: theme.typography.title,
-  heading: theme.typography.heading,
-  body: theme.typography.body,
-  bodyStrong: theme.typography.bodyStrong,
-  label: theme.typography.label,
-  caption: theme.typography.caption,
-  numeric: theme.numeric,
+/**
+ * Dos hojas separadas: un rol tipográfico y un tono pueden llamarse igual (`secondary` es los dos) y en una sola hoja se
+ * pisarían.
+ */
+const useRoleStyles = createStyles((theme) => theme.typography);
+
+const useToneStyles = createStyles((theme) => ({
   primary: { color: theme.color.text.primary },
   secondary: { color: theme.color.text.secondary },
   inverse: { color: theme.color.text.inverse },
@@ -53,6 +54,11 @@ const useStyles = createStyles((theme) => ({
   onWarning: { color: theme.color.feedback.onWarning },
   onDanger: { color: theme.color.feedback.onDanger },
   onInfo: { color: theme.color.feedback.onInfo },
+}));
+
+const useStyles = createStyles((theme) => ({
+  numeric: theme.numeric,
+  tabular: { fontVariant: theme.numeric.fontVariant },
   alignLeft: { textAlign: 'left' },
   alignCenter: { textAlign: 'center' },
   alignRight: { textAlign: 'right' },
@@ -60,8 +66,19 @@ const useStyles = createStyles((theme) => ({
 
 const ALIGN = { left: 'alignLeft', center: 'alignCenter', right: 'alignRight' } as const;
 
-/** Los tres roles de título son encabezados para el lector de pantalla (se puede cambiar con `accessibilityRole`). */
-const HEADING_VARIANTS: readonly TypographyRole[] = ['display', 'title', 'heading'];
+/**
+ * Los dos roles de título son encabezados para el lector de pantalla (se puede cambiar con `accessibilityRole`). `display` y
+ * `numberLarge` son DATOS grandes (un peso, unas kcal), no títulos: no se anuncian como encabezado.
+ */
+const HEADING_VARIANTS: readonly TypographyRole[] = ['title', 'heading'];
+
+/** Roles que ya van en Space Grotesk: con `numeric` solo se añaden las cifras tabulares. */
+const DISPLAY_FACE_VARIANTS: readonly TypographyRole[] = [
+  'display',
+  'numberLarge',
+  'title',
+  'heading',
+];
 
 /**
  * El tamaño de letra escala con el ajuste del sistema (`allowFontScaling`); el tope de 2× evita que el diseño se rompa con
@@ -78,6 +95,8 @@ export function Text({
   maxFontSizeMultiplier = MAX_FONT_SIZE_MULTIPLIER,
   ...rest
 }: TextProps) {
+  const roles = useRoleStyles();
+  const tones = useToneStyles();
   const styles = useStyles();
   return (
     <RNText
@@ -88,9 +107,13 @@ export function Text({
         accessibilityRole ?? (HEADING_VARIANTS.includes(variant) ? 'header' : undefined)
       }
       style={[
-        styles[variant],
-        styles[tone],
-        numeric ? styles.numeric : undefined,
+        roles[variant],
+        tones[tone],
+        numeric
+          ? DISPLAY_FACE_VARIANTS.includes(variant)
+            ? styles.tabular
+            : styles.numeric
+          : undefined,
         align !== undefined ? styles[ALIGN[align]] : undefined,
       ]}
     />

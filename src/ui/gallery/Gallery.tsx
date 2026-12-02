@@ -23,13 +23,18 @@ import {
 
 const ROLES: TypographyRole[] = [
   'display',
+  'numberLarge',
   'title',
   'heading',
   'body',
   'bodyStrong',
+  'secondary',
   'label',
+  'button',
   'caption',
 ];
+/** Los roles de dato grande se enseñan con un número, que es para lo que están. */
+const NUMBER_ROLES: readonly TypographyRole[] = ['display', 'numberLarge'];
 const TONES: TextTone[] = ['primary', 'secondary', 'brand', 'success', 'warning', 'danger', 'info'];
 const PREFERENCES: ThemePreference[] = ['system', 'light', 'dark'];
 
@@ -90,7 +95,7 @@ export function Gallery() {
       <Section title="Tipografía">
         {ROLES.map((role) => (
           <Text key={role} variant={role}>
-            {role}: Dieta de 2.150 kcal
+            {NUMBER_ROLES.includes(role) ? `${role}: 68,4` : `${role}: Dieta de 2.150 kcal`}
           </Text>
         ))}
         <Text numeric>Cifras tabulares: 1.111 · 8.888 · 72,5 kg</Text>

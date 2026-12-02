@@ -27,18 +27,28 @@ function BootFailed() {
 /**
  * Puerta de arranque de la app: inicia la sesión y no deja pasar a las pantallas hasta saber si la hay. Mientras tanto no
  * pinta nada y la pantalla de carga nativa (`holdSplash`) sigue puesta; al saberlo la quita. Va dentro del `ThemeProvider`.
+ *
+ * `assetsReady` es `false` mientras falte algo más que el primer fotograma necesita (las fuentes del diseño): la sesión se lee
+ * igualmente en paralelo, pero la pantalla de carga no se quita hasta que todo esté listo, para no enseñar un texto con la
+ * fuente del sistema que cambia a la del diseño medio segundo después.
  */
-export function SessionGate({ children }: { children: ReactNode }) {
+export function SessionGate({
+  children,
+  assetsReady = true,
+}: {
+  children: ReactNode;
+  assetsReady?: boolean;
+}) {
   useSessionBootstrap();
   const status = useSessionStatus();
 
   useEffect(() => {
-    if (status !== 'loading') {
+    if (status !== 'loading' && assetsReady) {
       releaseSplash();
     }
-  }, [status]);
+  }, [status, assetsReady]);
 
-  if (status === 'loading') {
+  if (status === 'loading' || !assetsReady) {
     return null;
   }
   if (status === 'failed') {

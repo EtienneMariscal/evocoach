@@ -19,7 +19,7 @@ export type BoxProps = Omit<ViewProps, 'style'> & {
   background?: keyof ThemeColors['bg'];
   radius?: RadiusToken;
   elevation?: ElevationToken;
-  /** Borde del color de los controles. */
+  /** Línea fina de tarjetas y hojas (`border.subtle`): decorativa. Un control que hay que ver usa `border.default`. */
   bordered?: boolean;
   /** Hijos en fila (por defecto, en columna). */
   row?: boolean;
@@ -64,7 +64,7 @@ export function Box({
     ...(radius !== undefined ? { borderRadius: theme.radius[radius] } : null),
     ...(elevation !== undefined ? theme.elevation[elevation] : null),
     ...(bordered
-      ? { borderWidth: theme.borderWidth.default, borderColor: theme.color.border.default }
+      ? { borderWidth: theme.borderWidth.default, borderColor: theme.color.border.subtle }
       : null),
     ...(align !== undefined ? { alignItems: align } : null),
     ...(justify !== undefined ? { justifyContent: justify } : null),

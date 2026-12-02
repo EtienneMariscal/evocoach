@@ -24,3 +24,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0017 | [Navegación por zonas con `Stack.Protected` y una ruta ancla](0017-navegacion-por-rol.md) | Aceptada |
 | 0018 | [Un catálogo único de errores, `AppError` y límites de error por zona](0018-modelo-de-errores-compartido.md) | Aceptada |
 | 0019 | [La web en dos piezas: landing ahora, panel después](0019-web-en-dos-piezas.md) | Aceptada |
+| 0020 | [Identidad visual de la app: el sistema de diseño de Claude Design](0020-identidad-visual-claude-design.md) | Aceptada |

@@ -14,11 +14,11 @@ function useTabsScreenOptions() {
   return {
     headerStyle: { backgroundColor: theme.color.bg.surface },
     headerTintColor: theme.color.text.primary,
-    headerTitleStyle: { color: theme.color.text.primary },
+    headerTitleStyle: { ...theme.typography.heading, color: theme.color.text.primary },
     sceneStyle: { backgroundColor: theme.color.bg.canvas },
     tabBarStyle: {
       backgroundColor: theme.color.bg.surface,
-      borderTopColor: theme.color.border.default,
+      borderTopColor: theme.color.border.subtle,
     },
     tabBarActiveTintColor: theme.color.brand.primary,
     tabBarInactiveTintColor: theme.color.text.secondary,

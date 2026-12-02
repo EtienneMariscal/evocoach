@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 
 import { getSupabase, registerAuthAutoRefresh } from '@/core/supabase';
 import '@/core/i18n';
+import { ThemeProvider } from '@/ui/theme';
 import { mockNativeSettings, renderThemed } from '@/ui/test-utils';
 
 import { readPersistedSession } from '../../data/persisted-session';
@@ -115,6 +116,31 @@ describe('SessionGate', () => {
     await renderGate();
 
     expect(screen.getByText(/EXPO_PUBLIC_SUPABASE_URL: falta/u)).toBeTruthy();
+  });
+
+  it('con las fuentes sin cargar no pinta la app ni quita la pantalla de carga, aunque ya se sepa la sesión', async () => {
+    const view = await renderThemed(
+      <SessionGate assetsReady={false}>
+        <Text>contenido de la app</Text>
+      </SessionGate>,
+    );
+
+    expect(screen.queryByText('contenido de la app')).toBeNull();
+    expect(mockHide).not.toHaveBeenCalled();
+    // La sesión se lee igualmente, en paralelo a las fuentes.
+    expect(mockRead).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <ThemeProvider initialPreference="light">
+        <SessionGate assetsReady>
+          <Text>contenido de la app</Text>
+        </SessionGate>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('contenido de la app')).toBeTruthy();
+    expect(mockHide).toHaveBeenCalledTimes(1);
+    expect(mockRead).toHaveBeenCalledTimes(1);
   });
 
   it('inicia la sesión una sola vez', async () => {
