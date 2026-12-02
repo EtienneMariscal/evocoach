@@ -6,5 +6,14 @@
   "toast": {
     "retry": "Reintentar",
     "dismiss": "Cerrar aviso"
+  },
+  "monitoringCheck": {
+    "title": "Comprobación de Sentry",
+    "description": "Solo en desarrollo. Cada botón envía un fallo de prueba. En Sentry el texto del error tiene que salir como «[redacted]»: solo debe verse la traza.",
+    "enabled": "Sentry activo: los fallos se envían al proyecto del DSN.",
+    "disabled": "Sentry apagado: falta EXPO_PUBLIC_SENTRY_DSN (o no es de la región UE).",
+    "sendAppError": "Enviar un AppError de prueba",
+    "sendRawError": "Enviar un error con texto personal",
+    "crash": "Provocar un fallo de pantalla"
   }
 }

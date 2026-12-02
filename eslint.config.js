@@ -95,6 +95,11 @@ module.exports = defineConfig([
     },
   },
   {
+    // El destino de consola del `logger` (solo con `__DEV__`) es el único sitio donde se escribe en la consola (ADR 0021).
+    files: ['src/core/logging/console-sink.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['*.config.js', '*.config.cjs', '.dependency-cruiser.cjs'],
     languageOptions: { globals: globals.node },
   },

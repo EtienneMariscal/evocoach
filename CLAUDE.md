@@ -85,9 +85,16 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (lo usa `domain/`). Reintentos de consultas: `shouldRetry`/`retryDelay` (solo red y 5xx, ya en el `QueryClient`). Cada zona
   de `src/app` exporta `ErrorBoundary` de `@/features/feedback`; los avisos de errores recuperables son `useToast().showError(error,
   { onRetry })` (un solo aviso, solo texto de un código; `ToastHost` está en la raíz).
-- Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
-  `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
-  repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
+- Registro (`src/core/logging`, ADR 0021): `logger.debug|info(evento, campos?)` y `logger.warn|error(evento, error?, campos?)` de
+  `@/core/logging`, NUNCA `console.*`. El evento es `dominio.accion` en minúsculas; los campos son una lista cerrada (`LogFields`:
+  `code`, `kind`, `source`, `name`, `reason`, `serverCode`, `status`, `attempt`, `count`, `durationMs`, `retryable`) y de cada uno solo
+  pasa un valor con forma de identificador: un campo nuevo se añade en `fields.ts` y `redact.ts` con su motivo. Nada de lo que
+  escribió la persona ni de salud en una llamada al `logger` (ni en el mensaje de un error que se lance a propósito). Sentry (solo UE,
+  `EXPO_PUBLIC_SENTRY_DSN` opcional, `startMonitoring()` en el `_layout` raíz) lo recibe todo por `scrubEvent`/`scrubBreadcrumb` con
+  lista de permitidos; solo `core/logging/sentry/` importa el SDK. Comprobación manual: ruta `/dev/monitoring` del cliente de desarrollo.
+- Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
+  `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
+  una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
   `adb reverse tcp:54321 tcp:54321`. En EAS: variables por perfil (`staging`, `production`). Una variable nueva se añade al
   esquema y se lee con su nombre literal (`process.env.EXPO_PUBLIC_X`), porque Expo solo incrusta las referencias literales.
 - Web (ADR 0019): landing estática con Astro en `web/`, aislada de la app: su propio `package.json` y lockfile (sin workspaces),

@@ -3,6 +3,8 @@ import 'react-native-url-polyfill/auto';
 
 import { z } from 'zod';
 
+import { isEuSentryDsn } from './monitoring';
+
 /**
  * Variables de entorno de la app, validadas con Zod al arrancar (plan §3.2 y §10.3). Solo existen variables
  * `EXPO_PUBLIC_*`: se incrustan en el bundle y las puede leer cualquiera que tenga la app, así que NUNCA llevan un secreto
@@ -87,6 +89,17 @@ export const envSchema = z.object({
       (value) => classifySupabaseKey(value) === 'ok',
       'no es una clave pública de Supabase (sb_publishable_… o la clave anon)',
     ),
+  // Opcional: sin DSN no se manda nada a Sentry (desarrollo). Vacío cuenta como ausente (un `.env` con la línea sin rellenar).
+  EXPO_PUBLIC_SENTRY_DSN: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .refine(
+        isEuSentryDsn,
+        'debe ser el DSN de un proyecto de Sentry de la región UE (https://<clave>@o<id>.ingest.de.sentry.io/<proyecto>)',
+      )
+      .optional(),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -120,6 +133,7 @@ export function getEnv(): Env {
   cached ??= parseEnv({
     EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
   });
   return cached;
 }

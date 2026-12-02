@@ -12,7 +12,7 @@ import { useAppAccess } from '../hooks/use-app-access';
  *
  * Las zonas de profesional y de cliente son DIRECTORIOS distintos (`professional/`, `client/`), no grupos que compartan
  * rutas: con una ruta repetida en dos zonas, un enlace en frío abriría la primera por orden alfabético (ADR 0017).
- * `dev/gallery` es una ruta de desarrollo sin guarda de acceso: se protege sola con `__DEV__`.
+ * `dev/gallery` y `dev/monitoring` son rutas de desarrollo sin guarda de acceso: se protegen solas con `__DEV__`.
  */
 export function AppNavigator() {
   const { access } = useAppAccess();
@@ -33,6 +33,8 @@ export function AppNavigator() {
       <Stack.Screen name="index" />
       {/* Ruta de desarrollo (galería de componentes): con cabecera para poder volver; en producción se redirige sola. */}
       <Stack.Screen name="dev/gallery" options={{ headerShown: true }} />
+      {/* Ruta de desarrollo (comprobación de Sentry, T2.10): igual que la galería. */}
+      <Stack.Screen name="dev/monitoring" options={{ headerShown: true }} />
       <Stack.Protected guard={access === 'auth'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
