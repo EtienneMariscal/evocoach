@@ -1,4 +1,11 @@
 export type { SessionStatus, SessionUser } from './domain/session-state';
 export { useSessionStatus, useSessionUser } from './hooks/use-session';
+export { useSignOut } from './hooks/use-auth-actions';
+export { AuthGate } from './ui/AuthGate';
+export { ForgotPasswordScreen } from './ui/ForgotPasswordScreen';
+export { LoginScreen } from './ui/LoginScreen';
+export { RegisterScreen } from './ui/RegisterScreen';
+export { ResetPasswordScreen } from './ui/ResetPasswordScreen';
 export { SessionGate } from './ui/SessionGate';
 export { holdSplash } from './ui/splash';
+export { VerifyCodeScreen } from './ui/VerifyCodeScreen';

@@ -290,13 +290,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Plantillas con el CÓDIGO de 6 dígitos (`{{ .Token }}`), no con un enlace: una app nativa no tiene a dónde
+      // redirigir (ADR 0015). Las plantillas por defecto envían un enlace.
+      "template": {
+        "confirmation": {
+          "subject": "Tu código de verificación de evocoach",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Tu código para cambiar la contraseña de evocoach",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

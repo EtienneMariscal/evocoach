@@ -19,3 +19,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0012 | [Supabase local con CLI v3 y permisos explícitos](0012-supabase-local-cli-v3.md) | Aceptada      |
 | 0013 | [Cuota de builds de EAS y build de iOS pospuesto](0013-cuota-eas-y-build-ios.md) | Aceptada      |
 | 0014 | [Arranque de la sesión sin esperar a la red](0014-arranque-de-sesion-sin-red.md) | Aceptada      |
+| 0015 | [Acceso por código de correo, sin enlaces ni PKCE](0015-acceso-por-codigo-de-correo.md) | Aceptada |
