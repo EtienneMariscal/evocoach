@@ -1,6 +1,7 @@
 import auth from './locales/es/auth.json';
 import common from './locales/es/common.json';
 import errors from './locales/es/errors.json';
+import onboarding from './locales/es/onboarding.json';
 
 /**
  * Textos de la app, un fichero JSON por espacio de nombres y por idioma (plan §8.3). Cada feature añade el suyo
@@ -11,7 +12,7 @@ import errors from './locales/es/errors.json';
  * `SUPPORTED_LANGUAGES`. `npm run i18n:check` exige que tenga las mismas claves que `es`.
  */
 export const resources = {
-  es: { common, errors, auth },
+  es: { common, errors, auth, onboarding },
 } as const;
 
 /** Espacio de nombres por defecto: `t('appName')` equivale a `t('common:appName')`. */

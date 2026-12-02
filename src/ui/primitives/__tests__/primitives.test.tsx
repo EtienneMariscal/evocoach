@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { Box, Button, Card, Input, ListItem, Screen, Text } from '..';
+import { Box, Button, Card, Checkbox, Input, ListItem, Screen, Text } from '..';
 import { flat, mockNativeSettings, renderThemed, themeFor } from '../../test-utils';
 
 beforeEach(() => {
@@ -516,5 +516,123 @@ describe('ListItem', () => {
 
     expect(onPress).not.toHaveBeenCalled();
     expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});
+
+describe('Checkbox', () => {
+  it('es una casilla con el texto como nombre y su estado anunciado', async () => {
+    await renderThemed(
+      <>
+        <Checkbox label="Acepto" checked={false} onCheckedChange={() => undefined} />
+        <Checkbox label="Marcada" checked onCheckedChange={() => undefined} />
+      </>,
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Acepto' }).props.accessibilityState).toMatchObject(
+      { checked: false, disabled: false },
+    );
+    expect(
+      screen.getByRole('checkbox', { name: 'Marcada' }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+  });
+
+  it('al pulsarla pide el valor contrario', async () => {
+    const onCheckedChange = jest.fn();
+    await renderThemed(
+      <>
+        <Checkbox label="Vacía" checked={false} onCheckedChange={onCheckedChange} />
+        <Checkbox label="Llena" checked onCheckedChange={onCheckedChange} />
+      </>,
+    );
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Vacía' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Llena' }));
+
+    expect(onCheckedChange).toHaveBeenNthCalledWith(1, true);
+    expect(onCheckedChange).toHaveBeenNthCalledWith(2, false);
+  });
+
+  it('marcada no depende solo del color: lleva la marca, y desmarcada no', async () => {
+    await renderThemed(
+      <>
+        <Checkbox label="Marcada" checked onCheckedChange={() => undefined} />
+        <Checkbox label="Vacía" checked={false} onCheckedChange={() => undefined} />
+      </>,
+    );
+
+    expect(screen.getAllByText('✓', { includeHiddenElements: true })).toHaveLength(1);
+  });
+
+  it('la descripción se ve y se lee como pista, salvo que se pase otra', async () => {
+    await renderThemed(
+      <>
+        <Checkbox
+          label="Salud"
+          description="Para tratar tus datos"
+          checked={false}
+          onCheckedChange={() => undefined}
+        />
+        <Checkbox
+          label="Fotos"
+          description="Ver tus fotos"
+          accessibilityHint="Permite al profesional ver tus fotos"
+          checked={false}
+          onCheckedChange={() => undefined}
+        />
+      </>,
+    );
+
+    expect(screen.getByText('Para tratar tus datos')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Salud' }).props.accessibilityHint).toBe(
+      'Para tratar tus datos',
+    );
+    expect(screen.getByRole('checkbox', { name: 'Fotos' }).props.accessibilityHint).toBe(
+      'Permite al profesional ver tus fotos',
+    );
+  });
+
+  it('cumple el objetivo táctil mínimo', async () => {
+    await renderThemed(
+      <Checkbox label="Acepto" checked={false} onCheckedChange={() => undefined} />,
+    );
+
+    const row = screen.getByRole('checkbox', { name: 'Acepto' });
+
+    expect(flat(row.props.style).minHeight).toBeGreaterThanOrEqual(TOUCH_MIN);
+  });
+
+  it('desactivada no responde, lo anuncia y se nota', async () => {
+    const onCheckedChange = jest.fn();
+    await renderThemed(
+      <Checkbox label="Acepto" checked={false} disabled onCheckedChange={onCheckedChange} />,
+    );
+    const row = screen.getByRole('checkbox', { name: 'Acepto' });
+
+    await fireEvent.press(row);
+
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(flat(row.props.style).opacity).toBe(themeFor('light').opacity.disabled);
+  });
+
+  it('marcada se rellena con el color de marca y con el foco muestra el anillo de foco', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <>
+        <Checkbox testID="marcada" label="Marcada" checked onCheckedChange={() => undefined} />
+        <Checkbox testID="vacia" label="Vacía" checked={false} onCheckedChange={() => undefined} />
+      </>,
+    );
+    const box = (id: string) =>
+      flat(screen.getByTestId(`${id}-box`, { includeHiddenElements: true }).props.style);
+    expect(box('marcada').backgroundColor).toBe(theme.color.brand.primary);
+    expect(box('vacia').backgroundColor).toBe(theme.color.bg.surface);
+    expect(box('vacia').borderColor).toBe(theme.color.border.default);
+
+    await fireEvent(screen.getByRole('checkbox', { name: 'Vacía' }), 'focus');
+    expect(box('vacia').borderColor).toBe(theme.color.border.focus);
+
+    await fireEvent(screen.getByRole('checkbox', { name: 'Vacía' }), 'blur');
+    expect(box('vacia').borderColor).toBe(theme.color.border.default);
   });
 });

@@ -23,6 +23,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
     "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",

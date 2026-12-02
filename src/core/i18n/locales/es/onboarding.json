@@ -1,0 +1,90 @@
+{
+  "loading": "Cargando tu cuenta…",
+  "loadFailed": {
+    "title": "No se pudo cargar tu cuenta",
+    "retry": "Reintentar"
+  },
+  "signOut": "Cerrar sesión",
+  "back": "Atrás",
+  "fields": {
+    "fullName": "Nombre y apellidos",
+    "fullNameHint": "Así te verá la otra persona.",
+    "inviteCode": "Código de invitación",
+    "inviteCodeHint": "Te lo ha dado tu profesional. Tiene 8 letras y números."
+  },
+  "validation": {
+    "nameRequired": "Escribe tu nombre.",
+    "nameInvalid": "El nombre tiene caracteres que no se pueden usar.",
+    "nameTooLong": "El nombre es demasiado largo (máximo 120 caracteres).",
+    "specialtiesRequired": "Elige al menos una especialidad.",
+    "codeInvalid": "El código tiene 8 letras y números."
+  },
+  "specialties": {
+    "nutrition": "Nutrición",
+    "training": "Entrenamiento"
+  },
+  "role": {
+    "title": "¿Cómo vas a usar evocoach?",
+    "description": "Esta elección no se puede cambiar después.",
+    "professional": {
+      "title": "Soy profesional",
+      "description": "Creo dietas y rutinas para mis clientes y sigo su progreso."
+    },
+    "client": {
+      "title": "Soy cliente",
+      "description": "Mi profesional me ha dado un código de invitación."
+    }
+  },
+  "professional": {
+    "title": "Cuéntanos de ti",
+    "description": "Tus clientes verán tu nombre y tus especialidades.",
+    "specialties": "Tus especialidades",
+    "submit": "Continuar"
+  },
+  "invite": {
+    "title": "Tu código de invitación",
+    "description": "Sin el código de tu profesional no puedes crear tu cuenta de cliente.",
+    "submit": "Comprobar código",
+    "confirmTitle": "¿Es tu profesional?",
+    "confirmDescription": "Comprueba que es quien te ha invitado antes de seguir.",
+    "businessName": "Negocio: {{name}}",
+    "confirm": "Sí, continuar",
+    "another": "Usar otro código"
+  },
+  "client": {
+    "title": "Cuéntanos de ti",
+    "description": "Tu profesional verá tu nombre.",
+    "invitedBy": "Invitación de {{name}}",
+    "submit": "Continuar"
+  },
+  "consents": {
+    "title": "Tu consentimiento",
+    "description": "Elige tú: no hay nada marcado de antemano. Puedes cambiarlo cuando quieras desde Ajustes.",
+    "required": "Obligatorios",
+    "optional": "Opcionales",
+    "submit": "Completar el alta",
+    "changeCode": "Cambiar el código",
+    "items": {
+      "terms": {
+        "title": "Acepto los términos de uso",
+        "description": "Las reglas para usar evocoach. Sin ellas no se puede tener una cuenta."
+      },
+      "privacy_policy": {
+        "title": "He leído la política de privacidad",
+        "description": "Explica qué datos guardamos, para qué y cómo ejercer tus derechos."
+      },
+      "health_data": {
+        "title": "Consiento el tratamiento de mis datos de salud",
+        "description": "Tu peso, tus medidas, tus comidas y tus entrenos se guardan y los ve tu profesional. Puedes retirar el consentimiento cuando quieras."
+      },
+      "progress_photos": {
+        "title": "Permito guardar mis fotos de progreso",
+        "description": "Solo las ve tu profesional si das este permiso, y puedes retirarlo cuando quieras."
+      },
+      "analytics": {
+        "title": "Permito medir el uso de la app",
+        "description": "Datos de uso anónimos para mejorar la app. Nunca incluyen tus datos de salud."
+      }
+    }
+  }
+}

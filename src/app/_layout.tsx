@@ -1,9 +1,11 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useEffect } from 'react';
 
 import '@/core/i18n';
+import { queryClient } from '@/core/query';
 import { SessionGate, holdSplash } from '@/features/auth';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 
@@ -39,9 +41,11 @@ function ThemedStack() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <SessionGate>
-        <ThemedStack />
-      </SessionGate>
+      <QueryClientProvider client={queryClient}>
+        <SessionGate>
+          <ThemedStack />
+        </SessionGate>
+      </QueryClientProvider>
     </ThemeProvider>
   );
 }
