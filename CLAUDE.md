@@ -60,14 +60,21 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   la hay; `useSessionStatus()` (`loading` | `signed-out` | `signed-in` | `failed`) y `useSessionUser()` (`{ id, email }`) la
   leen. El estado inicial sale del almacenamiento cifrado SIN red, no de `getSession` (ADR 0014); el almacén no guarda tokens.
 - Acceso (`src/features/auth`, ADR 0015): alta y recuperación de contraseña por CÓDIGO de 6 dígitos enviado por correo, sin enlaces ni
-  PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/` y `AuthGate` aparta de ellas a quien tiene
-  sesión. Los fallos de `supabase-js` se traducen con `classifyAuthError` a códigos `errors:<código>`: nunca se enseña el mensaje
-  del servidor. En local los códigos se leen en Mailpit (`http://127.0.0.1:54324`).
+  PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/`; la guarda de la raíz (`AppNavigator`) aparta
+  de ellas a quien tiene sesión, salvo mientras elige la contraseña nueva (`useIsRecoveringPassword`). Los fallos de `supabase-js`
+  se traducen con `classifyAuthError` a códigos `errors:<código>`: nunca se enseña el mensaje del servidor. En local los códigos
+  se leen en Mailpit (`http://127.0.0.1:54324`).
 - Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
-  vive solo en memoria (`useOnboardingDraft`). Las pantallas viven en `src/app/(onboarding)/`; `OnboardingGate` (provisional hasta
-  T2.8) manda a ellas a quien no completó el alta (`mode="app"`) y aparta de ellas a quien ya la completó (`mode="flow"`). Los
-  textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. TanStack Query entra de forma mínima (T2.11 lo completa).
+  vive solo en memoria (`useOnboardingDraft`; lo vacía `useDiscardDraftWhenFinished` al cerrar sesión o completar el alta). Las
+  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. TanStack Query
+  entra de forma mínima (T2.11 lo completa).
+- Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
+  `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
+  (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA
+  (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una pantalla nueva de un rol va dentro de su directorio y
+  su pestaña vacía se sustituye cambiando la importación de su ruta; la guarda es de experiencia, la seguridad es la RLS. Las
+  pruebas usan `renderApp(url)` (`src/testing/render-app.tsx`): el `src/app` real con el `_layout` raíz sustituido.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

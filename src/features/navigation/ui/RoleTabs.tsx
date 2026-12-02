@@ -1,0 +1,59 @@
+import { Tabs } from 'expo-router';
+
+import { useTranslation } from '@/core/i18n';
+import { useTheme } from '@/ui/theme';
+
+/** Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga. */
+function useTabsScreenOptions() {
+  const theme = useTheme();
+
+  return {
+    headerStyle: { backgroundColor: theme.color.bg.surface },
+    headerTintColor: theme.color.text.primary,
+    headerTitleStyle: { color: theme.color.text.primary },
+    sceneStyle: { backgroundColor: theme.color.bg.canvas },
+    tabBarStyle: {
+      backgroundColor: theme.color.bg.surface,
+      borderTopColor: theme.color.border.default,
+    },
+    tabBarActiveTintColor: theme.color.brand.primary,
+    tabBarInactiveTintColor: theme.color.text.secondary,
+    tabBarLabelStyle: theme.typography.label,
+    // Sin esto la barra pinta un glifo de «icono que falta» en cada pestaña.
+    tabBarIcon: () => null,
+  };
+}
+
+/** Las pestañas del profesional: Panel, Clientes, Biblioteca y Ajustes. */
+export function ProfessionalTabs() {
+  const { t } = useTranslation(['navigation']);
+  const options = useTabsScreenOptions();
+
+  return (
+    <Tabs screenOptions={options}>
+      <Tabs.Screen name="index" options={{ title: t('navigation:professional.panel.title') }} />
+      <Tabs.Screen name="clients" options={{ title: t('navigation:professional.clients.title') }} />
+      <Tabs.Screen name="library" options={{ title: t('navigation:professional.library.title') }} />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: t('navigation:professional.settings.title') }}
+      />
+    </Tabs>
+  );
+}
+
+/** Las pestañas del cliente: Hoy, Plan, Progreso, Check-in y Ajustes. */
+export function ClientTabs() {
+  const { t } = useTranslation(['navigation']);
+  const options = useTabsScreenOptions();
+
+  return (
+    <Tabs screenOptions={options}>
+      <Tabs.Screen name="index" options={{ title: t('navigation:client.today.title') }} />
+      <Tabs.Screen name="plan" options={{ title: t('navigation:client.plan.title') }} />
+      <Tabs.Screen name="progress" options={{ title: t('navigation:client.progress.title') }} />
+      <Tabs.Screen name="check-in" options={{ title: t('navigation:client.checkin.title') }} />
+      <Tabs.Screen name="settings" options={{ title: t('navigation:client.settings.title') }} />
+    </Tabs>
+  );
+}

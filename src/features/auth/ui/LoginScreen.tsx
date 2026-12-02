@@ -21,7 +21,7 @@ export function LoginScreen() {
 
   const submit = handleSubmit(async (values) => {
     const result = await signIn.run(values);
-    // Con la sesión abierta, `AuthGate` saca de aquí; si falta verificar el correo, se lleva a hacerlo.
+    // Con la sesión abierta, la navegación (`AppNavigator`) saca de aquí; si falta verificar el correo, se lleva a hacerlo.
     if (!result.ok && result.error === 'email_not_confirmed') {
       router.push({ pathname: '/verify-code', params: { email: values.email.trim() } });
     }

@@ -26,7 +26,7 @@ function VerifyCodeForm({ email }: { email: string }) {
     defaultValues: { code: '' },
   });
 
-  // Con el código bueno Supabase abre la sesión y `AuthGate` saca de esta pantalla.
+  // Con el código bueno Supabase abre la sesión y la navegación (`AppNavigator`) saca de esta pantalla.
   const submit = handleSubmit(async (values) => {
     await verify.run(values.code);
   });

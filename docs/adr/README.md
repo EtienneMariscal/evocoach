@@ -21,3 +21,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0014 | [Arranque de la sesión sin esperar a la red](0014-arranque-de-sesion-sin-red.md) | Aceptada      |
 | 0015 | [Acceso por código de correo, sin enlaces ni PKCE](0015-acceso-por-codigo-de-correo.md) | Aceptada |
 | 0016 | [Alta por rol con un solo envío y consentimientos antes del rol](0016-alta-por-rol-y-consentimientos.md) | Aceptada |
+| 0017 | [Navegación por zonas con `Stack.Protected` y una ruta ancla](0017-navegacion-por-rol.md) | Aceptada |
