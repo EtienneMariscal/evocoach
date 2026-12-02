@@ -3,7 +3,11 @@ import { Tabs } from 'expo-router';
 import { useTranslation } from '@/core/i18n';
 import { useTheme } from '@/ui/theme';
 
-/** Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga. */
+/**
+ * Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga.
+ * Sin comprobar en un Android real (cinco pestañas con la fuente al máximo, objetivo de 48 dp, TalkBack): CLAUDE.md pide
+ * hacerlo una vez por hito.
+ */
 function useTabsScreenOptions() {
   const theme = useTheme();
 

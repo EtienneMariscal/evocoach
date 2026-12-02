@@ -61,6 +61,8 @@ function AccessFailed({
  * La ruta `/`: es el ANCLA de la navegación. `AppNavigator` la deja siempre abierta, y a ella vuelve la app cuando una guarda
  * cierra la ruta en la que se estaba (al cerrar sesión, al completar el alta…) o cuando se abre un enlace a una zona ajena.
  * Mientras no se sabe la zona enseña la carga o el fallo; en cuanto se sabe, lleva a la pantalla de inicio de esa zona.
+ * Límite conocido: un enlace en frío a una ruta interna (`/client/plan`) pierde su destino, porque llega con todas las zonas
+ * cerradas. T3.2 (invitaciones) y T8.11 (notificaciones) guardarán el destino pendiente y lo reproducirán al saberse la zona.
  */
 export function AccessAnchor() {
   const { access, errorCode, retry } = useAppAccess();
