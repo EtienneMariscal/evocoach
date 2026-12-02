@@ -1,5 +1,5 @@
 import { resetEnvCache } from '../../config';
-import { createSupabaseClient, getSupabase, resetSupabase } from '../client';
+import { AUTH_STORAGE_KEY, createSupabaseClient, getSupabase, resetSupabase } from '../client';
 import { secureSessionStorage } from '../secure-session-storage';
 
 const mockCreateClient = jest.fn((..._args: unknown[]) => ({ marca: 'cliente' }));
@@ -44,6 +44,7 @@ describe('createSupabaseClient', () => {
     expect(url).toBe('https://abc.supabase.co');
     expect(key).toBe(PUBLISHABLE);
     expect(options.auth).toEqual({
+      storageKey: AUTH_STORAGE_KEY,
       storage: secureSessionStorage,
       autoRefreshToken: true,
       persistSession: true,

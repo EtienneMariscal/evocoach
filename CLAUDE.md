@@ -56,6 +56,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Cliente de Supabase: `getSupabase()` de `@/core/supabase` (único y perezoso; solo lo piden los repositorios, nunca las
   pantallas). La sesión se guarda cifrada en `expo-secure-store`, partida en trozos (`secure-session-storage.ts`), y la
   renovación automática solo corre en primer plano (`registerAuthAutoRefresh`, se registra una vez en el arranque, T2.5).
+- Sesión (`src/features/auth`): `SessionGate` (en `_layout.tsx`) inicia la sesión y mantiene la pantalla de carga hasta saber si
+  la hay; `useSessionStatus()` (`loading` | `signed-out` | `signed-in` | `failed`) y `useSessionUser()` (`{ id, email }`) la
+  leen. El estado inicial sale del almacenamiento cifrado SIN red, no de `getSession` (ADR 0014); el almacén no guarda tokens.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
@@ -75,8 +78,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 4. Datos de salud: no en logs, ni en payloads de push, ni en eventos de analítica, ni en mensajes de error.
    Usa el `logger` (con lista de campos permitidos).
 5. Fotos: solo vía `photo-access` (profesional) o URL firmada propia (cliente). Nunca URLs públicas.
-6. Todo texto visible usa i18n (`const { t } = useTranslation()` de `@/core/i18n`, con la clave `t('ns:clave')`; sin espacio
-   de nombres, `common`). Sin cadenas literales en JSX (lo comprueba ESLint). Los textos están en
+6. Todo texto visible usa i18n (`const { t } = useTranslation()` de `@/core/i18n` para el espacio `common`; para otro, se declara
+   en el hook, `useTranslation(['auth'])`, y la clave lleva el espacio: `t('auth:bootFailed.title')`, que así sale tipada). Sin cadenas literales en JSX (lo comprueba ESLint). Los textos están en
    `src/core/i18n/locales/es/<espacio>.json` (un fichero por feature, registrado en `resources.ts`), las claves están tipadas
    y `npm run i18n:check` falla con una clave usada que no existe, una definida que nada usa o un idioma sin las mismas claves.
    Sin concatenar textos: interpolación (`{{nombre}}`) y plurales (`clave_one`/`clave_other` con `count`). Los códigos de
