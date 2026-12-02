@@ -37,5 +37,10 @@ base de datos principal y sus copias (sección 6.1, ver `docs/legal/README.md`).
   diciendo Fráncfort en varios sitios y se lee con esta corrección.
 - La región no se puede cambiar después de crear el proyecto (habría que crear otro y migrar): conviene crear el de
   producción con esta decisión ya tomada.
-- Pendiente de la persona (T0.3): crear el proyecto de producción en `eu-west-1`, guardar la copia del DPA de Supabase y
-  rellenar la tabla de evidencia de `docs/legal/README.md`.
+- Producción se aplaza hasta antes de T10.8 (decisión del 2026-12-02): la organización actual es Free, con los dos
+  proyectos activos que permite el plan (`CoachFlow` y `staging-evocoach`), y un proyecto de datos reales necesita un plan
+  de pago (los proyectos Free se pausan a los 7 días con poca actividad, y no se pueden mezclar planes en una
+  organización). Se creará una organización nueva solo para evocoach, en Pro, y en ella el proyecto en `eu-west-1`.
+- Mientras tanto `staging-evocoach` se pausa si no tiene actividad; se reanuda desde el panel durante 90 días.
+- Pendiente de la persona (T0.3): guardar la copia del DPA de Supabase y rellenar la tabla de evidencia de
+  `docs/legal/README.md`.

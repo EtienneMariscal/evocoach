@@ -41,7 +41,7 @@ Lo que se guarda como evidencia (la página no mostraba número de versión ni f
 | URL                                     | <https://supabase.com/legal/dpa>                                                |
 | Versión o fecha que muestre la página   | _rellenar al guardar la copia_                                                  |
 | Copia guardada (imprimir a PDF)         | `docs/legal/supabase-dpa-AAAA-MM-DD.pdf` _(pendiente)_                          |
-| Organización de Supabase que lo acepta  | _rellenar solo el nombre de la organización, sin datos personales_              |
+| Organización de Supabase que lo acepta  | Organización personal en plan Free (2026-12-02); su nombre lleva datos personales y no se anota aquí. Producción irá en una organización nueva en Pro (ADR 0022) |
 | Suscrito a avisos de subencargados      | _sí/no y fecha_ (formulario en <https://supabase.com/legal/subprocessors>)      |
 | Lista de subencargados consultada       | _fecha y nombre del PDF que muestre la página_                                  |
 
