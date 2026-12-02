@@ -46,9 +46,9 @@ dietético y nutricional), **41** (entrenamiento físico y fitness). Anotar fech
 | -------------------------------------------------- | ------------------ | ----- | --------- |
 | OEPM — Localizador de marcas                       | 9, 41, 42, 44      |       |           |
 | EUIPO — eSearch plus                               | 9, 41, 42, 44      |       |           |
-| TMview (conjunto de oficinas, incluye la OMPI)     | 9, 41, 42, 44      |       |           |
+| TMview (conjunto de oficinas, incluye la OMPI)     | todas (sin filtro) | 2026-12-02 | «evocoach», búsqueda aproximada: 20 resultados en 11 oficinas. **Una coincidencia exacta**: denominativa «evocoach» REGISTRADA en Francia (INPI), solicitada el 2023-10-05, clases 9, 35, 41 y 42, titular persona física. Ninguna en la EUIPO ni en España con ese nombre exacto. El resto son variantes (ENOCOACH, AVOCOACH, ECOCOACH, «ecocoach Smart Home Energy», esta última en la UE, clases 9 y 42, sector energía del hogar). |
 | Google Play y App Store (nombres parecidos)        | —                  |       |           |
-| Buscador web (nombre y variantes fonéticas)        | —                  |       |           |
+| Buscador web (nombre y variantes fonéticas)        | —                  | 2026-12-02 | Sin ninguna app ni web llamada «evocoach». Nombres cercanos en el mismo sector: Evobody (software para entrenadores), Evolve Coach y Evoach. |
 
 Criterio: un nombre idéntico o confundible en las clases 9, 41, 42 o 44 con una marca vigente en España o en la UE es un
 motivo para cambiar de nombre **antes** de comprar el dominio y crear el `applicationId`. Esto no es asesoramiento
