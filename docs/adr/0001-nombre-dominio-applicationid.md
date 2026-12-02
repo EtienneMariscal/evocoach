@@ -24,6 +24,10 @@ El dominio, además del `applicationId`, lo necesitan:
 ## Decisión
 
 > Se rellena al cerrar T0.1. Hasta entonces el ADR sigue en «Propuesta» y `BASE_APPLICATION_ID_CONFIRMED` en `false`.
+>
+> 2026-12-02: se mantiene el nombre «evocoach» de forma provisional. La búsqueda de marca halló una denominativa idéntica
+> registrada en Francia (ver más abajo): la decisión de nombre y de `applicationId` espera a la consulta de T0.14 y la
+> variante `production` sigue bloqueada hasta entonces.
 
 | Campo                | Valor                                                                  |
 | -------------------- | ---------------------------------------------------------------------- |
