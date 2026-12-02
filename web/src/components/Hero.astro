@@ -1,0 +1,76 @@
+---
+import { HERO } from '../content/landing';
+import Rings from './Rings.astro';
+---
+
+<section class="hero" aria-labelledby="titulo-principal">
+  <div class="container grid">
+    <div class="copy">
+      <p class="eyebrow">{HERO.eyebrow}</p>
+      <h1 id="titulo-principal">{HERO.title}</h1>
+      <p class="lede">{HERO.lede}</p>
+      <div class="status card">
+        <h2 class="status-title">{HERO.statusTitle}</h2>
+        <p>{HERO.status}</p>
+      </div>
+    </div>
+    <div class="art">
+      <Rings />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: clamp(3rem, 8vw, 6rem) var(--ec-space-section);
+  }
+
+  .grid {
+    display: grid;
+    gap: var(--ec-space-10);
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    gap: var(--ec-space-6);
+    justify-items: start;
+  }
+
+  .lede {
+    max-width: var(--ec-measure);
+  }
+
+  .status {
+    display: grid;
+    gap: var(--ec-space-2);
+    max-width: var(--ec-measure);
+    margin-top: var(--ec-space-2);
+    background: var(--ec-accent-tint);
+  }
+
+  .status-title {
+    font-size: 1.125rem;
+  }
+
+  .status p {
+    color: var(--ec-text-secondary);
+  }
+
+  .art {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--ec-space-12);
+    }
+
+    .art {
+      display: block;
+      max-width: 22rem;
+      justify-self: center;
+    }
+  }
+</style>

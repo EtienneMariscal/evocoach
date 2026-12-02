@@ -1,23 +1,27 @@
 ---
+import Audiences from '../components/Audiences.astro';
+import Faq from '../components/Faq.astro';
+import Features from '../components/Features.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Privacy from '../components/Privacy.astro';
+import Steps from '../components/Steps.astro';
 import Base from '../layouts/Base.astro';
-import { SITE_NAME } from '../lib/site';
 ---
 
 <Base
-  title="Próximamente"
-  description="Estamos preparando evocoach, una app para que nutricionistas y entrenadores gestionen a sus clientes."
+  title="evocoach: dieta y rutina para nutricionistas y entrenadores"
+  description="App para nutricionistas y entrenadores personales: crea dietas y rutinas y sigue a tus clientes desde el móvil. En desarrollo; beta gratuita en Android."
 >
-  <main>
-    <h1>{SITE_NAME}</h1>
-    <p>Estamos preparando la web. Pronto, más información.</p>
+  <Header />
+  <main id="contenido">
+    <Hero />
+    <Audiences />
+    <Features />
+    <Steps />
+    <Privacy />
+    <Faq />
   </main>
+  <Footer />
 </Base>
-
-<style>
-  main {
-    box-sizing: border-box;
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 4rem 1.5rem;
-  }
-</style>

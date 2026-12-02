@@ -1,0 +1,72 @@
+---
+import { FAQ_INTRO, FAQS } from '../content/landing';
+---
+
+<section class="section" id="preguntas" aria-labelledby="titulo-preguntas">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">{FAQ_INTRO.eyebrow}</p>
+      <h2 id="titulo-preguntas">{FAQ_INTRO.title}</h2>
+    </div>
+    <div class="list">
+      {FAQS.map((faq) => (
+        <details>
+          <summary>{faq.question}</summary>
+          <p>{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .list {
+    max-width: 52rem;
+  }
+
+  details {
+    border-bottom: var(--ec-border-width) solid var(--ec-border);
+  }
+
+  details:first-child {
+    border-top: var(--ec-border-width) solid var(--ec-border);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ec-space-4);
+    min-height: var(--ec-hit-min);
+    padding-block: var(--ec-space-4);
+    font-family: var(--ec-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* El más/menos es decorativo: el estado lo anuncia el propio <details>. */
+  summary::after {
+    content: '+';
+    flex: none;
+    color: var(--ec-accent-strong);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  details[open] summary::after {
+    content: '\2212';
+  }
+
+  details p {
+    max-width: var(--ec-measure);
+    padding-bottom: var(--ec-space-5);
+    color: var(--ec-text-secondary);
+  }
+</style>

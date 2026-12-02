@@ -94,7 +94,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   fuera de `tsc`, ESLint, Jest, Prettier y Metro de la raíz, y sin importar `src/` ni `shared/` (reglas `web-isolated` y
   `app-ignores-web` de `npm run deps`). Sin indexar por defecto (`noindex` y `robots.txt` cerrado): `PUBLIC_ALLOW_INDEXING=true`
   solo en el despliegue del dominio definitivo. Su CI es `.github/workflows/web.yml` (job `web-check`, solo con cambios en `web/`;
-  no es un check requerido de `main`). El panel web de profesionales se decide tras M4 y M8. Mientras tanto, el
+  no es un check requerido de `main`). Su identidad (colores y tipos `--ec-*` de Claude Design) vive en `web/src/styles/tokens.css`,
+  sus textos en `web/src/content/landing.ts` y `npm --prefix web run contrast` (parte de su `check`) vigila el contraste AA. El
+  panel web de profesionales se decide tras M4 y M8. Mientras tanto, el
   código nuevo de módulos solo nativos (cámara/galería, notificaciones, SQLite, SecureStore) va en `core/` tras un adaptador
   con `.native.ts`/`.web.ts`; `domain/`, `hooks/` y `data/` no los importan directamente.
 

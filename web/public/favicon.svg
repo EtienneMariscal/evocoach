@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Icono provisional: un anillo de progreso abierto. El logotipo de evocoach aún no está definido. -->
+  <style>
+    path {
+      stroke: #0f1115;
+    }
+    @media (prefers-color-scheme: dark) {
+      path {
+        stroke: #f4f5f7;
+      }
+    }
+  </style>
+  <path d="M26 16a10 10 0 1 1-3-7.1" fill="none" stroke-width="4" stroke-linecap="round" />
+</svg>

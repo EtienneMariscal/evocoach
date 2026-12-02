@@ -1,0 +1,58 @@
+---
+/**
+ * Adorno del hero: tres anillos de progreso abstractos, sin cifras ni datos. Sigue la regla de color del sistema de
+ * diseño: el progreso es neutro y solo el anillo completado lleva el acento.
+ */
+---
+
+<svg class="rings" viewBox="0 0 320 320" fill="none" aria-hidden="true" focusable="false">
+  <g transform="rotate(-90 160 160)" stroke-linecap="round" stroke-width="14">
+    <circle cx="160" cy="160" r="140" class="track"></circle>
+    <circle
+      cx="160"
+      cy="160"
+      r="140"
+      class="neutral"
+      pathLength="100"
+      stroke-dasharray="68 100"
+    ></circle>
+    <circle cx="160" cy="160" r="104" class="track"></circle>
+    <circle
+      cx="160"
+      cy="160"
+      r="104"
+      class="neutral"
+      pathLength="100"
+      stroke-dasharray="42 100"
+    ></circle>
+    <circle cx="160" cy="160" r="68" class="track"></circle>
+    <circle
+      cx="160"
+      cy="160"
+      r="68"
+      class="done"
+      pathLength="100"
+      stroke-dasharray="100 100"
+    ></circle>
+  </g>
+</svg>
+
+<style>
+  .rings {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .track {
+    stroke: var(--ec-track);
+  }
+
+  .neutral {
+    stroke: var(--ec-progress-neutral);
+  }
+
+  .done {
+    stroke: var(--ec-accent);
+  }
+</style>

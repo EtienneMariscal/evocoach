@@ -1,0 +1,57 @@
+---
+import { STEPS, STEPS_INTRO } from '../content/landing';
+---
+
+<section class="section" id="como-funciona" aria-labelledby="titulo-pasos">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">{STEPS_INTRO.eyebrow}</p>
+      <h2 id="titulo-pasos">{STEPS_INTRO.title}</h2>
+    </div>
+    <ol class="steps" role="list">
+      {STEPS.map((step, index) => (
+        <li>
+          <span class="number" aria-hidden="true">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <h3>{step.title}</h3>
+          <p>{step.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps {
+    display: grid;
+    gap: var(--ec-space-10);
+  }
+
+  li {
+    display: grid;
+    gap: var(--ec-space-3);
+    align-content: start;
+    padding-top: var(--ec-space-6);
+    border-top: var(--ec-border-width) solid var(--ec-border);
+  }
+
+  .number {
+    color: var(--ec-accent-strong);
+    font-family: var(--ec-font-display);
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  p {
+    color: var(--ec-text-secondary);
+  }
+
+  @media (min-width: 48rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--ec-space-8);
+    }
+  }
+</style>
