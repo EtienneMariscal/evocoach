@@ -1,9 +1,4 @@
 {
-  "loading": "Cargando tu cuenta…",
-  "loadFailed": {
-    "title": "No se pudo cargar tu cuenta",
-    "retry": "Reintentar"
-  },
   "signOut": "Cerrar sesión",
   "back": "Atrás",
   "fields": {

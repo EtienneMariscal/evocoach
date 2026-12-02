@@ -1,0 +1,50 @@
+import { Stack } from 'expo-router';
+
+import { useDiscardDraftWhenFinished } from '@/features/onboarding';
+import { useTheme } from '@/ui/theme';
+
+import { useAppAccess } from '../hooks/use-app-access';
+
+/**
+ * El navegador raíz: declara cada zona UNA vez y la protege con `Stack.Protected`. Solo la zona que toca está abierta
+ * (`useAppAccess`); las demás no existen para el router, así que ni un enlace ni `router.push` llegan a ellas y, cuando una
+ * guarda se cierra, el router saca a la persona de esa ruta y la lleva al ancla (`index`, ver `AccessAnchor`).
+ *
+ * Las zonas de profesional y de cliente son DIRECTORIOS distintos (`professional/`, `client/`), no grupos que compartan
+ * rutas: con una ruta repetida en dos zonas, un enlace en frío abriría la primera por orden alfabético (ADR 0017).
+ * `dev/gallery` es una ruta de desarrollo sin guarda de acceso: se protege sola con `__DEV__`.
+ */
+export function AppNavigator() {
+  const { access } = useAppAccess();
+  const theme = useTheme();
+  useDiscardDraftWhenFinished();
+
+  return (
+    <Stack
+      screenOptions={{
+        contentStyle: { backgroundColor: theme.color.bg.canvas },
+        headerStyle: { backgroundColor: theme.color.bg.surface },
+        headerTintColor: theme.color.text.primary,
+        headerTitleStyle: { color: theme.color.text.primary },
+        // Cada zona lleva sus propias cabeceras (o ninguna): la del grupo en sí sería un título técnico.
+        headerShown: false,
+      }}
+    >
+      <Stack.Screen name="index" />
+      {/* Ruta de desarrollo (galería de componentes): con cabecera para poder volver; en producción se redirige sola. */}
+      <Stack.Screen name="dev/gallery" options={{ headerShown: true }} />
+      <Stack.Protected guard={access === 'auth'}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'onboarding'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'professional'}>
+        <Stack.Screen name="professional" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'client'}>
+        <Stack.Screen name="client" />
+      </Stack.Protected>
+    </Stack>
+  );
+}

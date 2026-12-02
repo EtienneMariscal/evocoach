@@ -1,0 +1,51 @@
+{
+  "loading": "Cargando tu cuenta…",
+  "loadFailed": {
+    "title": "No se pudo cargar tu cuenta",
+    "retry": "Reintentar",
+    "signOut": "Cerrar sesión"
+  },
+  "settings": {
+    "signOut": "Cerrar sesión"
+  },
+  "professional": {
+    "panel": {
+      "title": "Panel",
+      "empty": "Aquí verás cómo van tus clientes."
+    },
+    "clients": {
+      "title": "Clientes",
+      "empty": "Aquí verás a tus clientes y podrás invitar a otros nuevos."
+    },
+    "library": {
+      "title": "Biblioteca",
+      "empty": "Aquí estarán tus plantillas, tus alimentos y tus ejercicios."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "empty": "Aquí podrás cambiar tus ajustes."
+    }
+  },
+  "client": {
+    "today": {
+      "title": "Hoy",
+      "empty": "Aquí verás tus comidas y tu entreno de hoy."
+    },
+    "plan": {
+      "title": "Plan",
+      "empty": "Aquí verás tu plan de la semana."
+    },
+    "progress": {
+      "title": "Progreso",
+      "empty": "Aquí verás tu peso, tus medidas y tus fotos."
+    },
+    "checkin": {
+      "title": "Check-in",
+      "empty": "Aquí responderás tu check-in semanal."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "empty": "Aquí podrás cambiar tus ajustes."
+    }
+  }
+}

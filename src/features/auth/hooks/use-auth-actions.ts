@@ -51,7 +51,7 @@ export function useRequestPasswordReset() {
 
 /**
  * Cambia la contraseña con el código de recuperación: verifica el código (eso abre una sesión) y fija la contraseña nueva.
- * Mientras tanto la marca de recuperación evita que `AuthGate` saque a la persona de la pantalla. Si el código ya valió y
+ * Mientras tanto la marca de recuperación mantiene a la persona en las pantallas de acceso (`useAppAccess`). Si el código ya valió y
  * la contraseña se rechaza, se puede reintentar solo con otra contraseña (`verified`): el código no se puede usar dos veces.
  */
 export function useResetPassword(email: string) {

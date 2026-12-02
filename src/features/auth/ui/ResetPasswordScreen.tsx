@@ -26,7 +26,7 @@ function ResetPasswordForm({ email }: { email: string }) {
     defaultValues: { code: '', password: '' },
   });
 
-  // Al cambiar la contraseña la sesión ya está abierta y `AuthGate` saca de esta pantalla.
+  // Al cambiar la contraseña la sesión ya está abierta y la navegación (`AppNavigator`) saca de esta pantalla.
   const submit = handleSubmit(async (values) => {
     await reset.run(values);
   });

@@ -8,8 +8,8 @@ type RecoveryState = {
 };
 
 /**
- * Verificar el código de recuperación abre una sesión de verdad. Sin esta marca, `AuthGate` vería «con sesión» y sacaría a
- * la persona de las pantallas de acceso antes de que elija su contraseña nueva.
+ * Verificar el código de recuperación abre una sesión de verdad. Sin esta marca, la navegación vería «con sesión» y sacaría
+ * a la persona de las pantallas de acceso antes de que elija su contraseña nueva (`useIsRecoveringPassword`).
  */
 export const useRecoveryStore = create<RecoveryState>()((set) => ({
   pending: false,
@@ -20,3 +20,8 @@ export const useRecoveryStore = create<RecoveryState>()((set) => ({
     set({ pending: false });
   },
 }));
+
+/** `true` mientras se elige la contraseña nueva con el código de recuperación (ver `useRecoveryStore`). */
+export function useIsRecoveringPassword(): boolean {
+  return useRecoveryStore((state) => state.pending);
+}

@@ -1,7 +1,7 @@
 export type { SessionStatus, SessionUser } from './domain/session-state';
 export { useSessionStatus, useSessionUser } from './hooks/use-session';
 export { useSignOut } from './hooks/use-auth-actions';
-export { AuthGate } from './ui/AuthGate';
+export { useIsRecoveringPassword } from './hooks/recovery-store';
 export { ForgotPasswordScreen } from './ui/ForgotPasswordScreen';
 export { LoginScreen } from './ui/LoginScreen';
 export { RegisterScreen } from './ui/RegisterScreen';

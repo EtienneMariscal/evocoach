@@ -1,0 +1,63 @@
+/**
+ * A qué zona de la app puede entrar la persona. Es lo único que deciden las guardas de la raíz (`AppNavigator`):
+ *
+ *   loading       aún no se sabe (se está leyendo la sesión o el perfil): no se enseña nada con datos
+ *   error         no se pudo saber (sin red, por ejemplo): se puede reintentar o cerrar la sesión
+ *   auth          pantallas de acceso: sin sesión, o con ella pero eligiendo contraseña nueva (recuperación)
+ *   onboarding    con sesión pero sin el alta completa
+ *   professional  alta completa con el rol de profesional
+ *   client        alta completa con el rol de cliente
+ *
+ * Las zonas son EXCLUYENTES: quien está en una no puede abrir las rutas de otra, ni por enlace ni navegando.
+ */
+export type AppAccess = 'loading' | 'error' | 'auth' | 'onboarding' | 'professional' | 'client';
+
+/** Estado de la sesión (lo mismo que `SessionStatus` de la feature de acceso; TypeScript avisa si divergen). */
+export type SessionPhase = 'loading' | 'signed-out' | 'signed-in' | 'failed';
+
+/** Estado del alta (lo mismo que `OnboardingStatus` de la feature de alta; TypeScript avisa si divergen). */
+export type OnboardingPhase = 'signed-out' | 'loading' | 'error' | 'needed' | 'done';
+
+export type AccessInput = {
+  readonly session: SessionPhase;
+  /** `true` mientras se cambia la contraseña con el código de recuperación: la sesión ya está abierta, la contraseña no. */
+  readonly recoveringPassword: boolean;
+  readonly onboarding: OnboardingPhase;
+  readonly role: 'professional' | 'client' | null;
+};
+
+/**
+ * Decide la zona a partir de la sesión y del estado del alta. Pura: sin red ni estado. Ante la duda, nunca abre una zona
+ * de datos: sin saber el rol (o con un estado incoherente) la respuesta es `loading` o `error`, no una zona.
+ */
+export function resolveAccess(input: AccessInput): AppAccess {
+  switch (input.session) {
+    case 'failed':
+      // `SessionGate` no deja llegar hasta aquí con el arranque fallido; por si acaso, no se abre nada.
+      return 'error';
+    case 'loading':
+      return 'loading';
+    case 'signed-out':
+      return 'auth';
+    case 'signed-in':
+      break;
+  }
+
+  if (input.recoveringPassword) {
+    return 'auth';
+  }
+  switch (input.onboarding) {
+    case 'signed-out':
+      // Sesión y perfil no pueden discrepar; si pasara un instante, es la pantalla de acceso.
+      return 'auth';
+    case 'loading':
+      return 'loading';
+    case 'error':
+      return 'error';
+    case 'needed':
+      return 'onboarding';
+    case 'done':
+      // Con el alta completa el rol siempre está; si faltara, no se adivina uno.
+      return input.role ?? 'error';
+  }
+}

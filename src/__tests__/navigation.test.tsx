@@ -1,0 +1,395 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { testRouter } from 'expo-router/testing-library';
+
+import '@/core/i18n';
+import { authRepository } from '@/features/auth/data/auth-repository';
+import { LOADING_SESSION } from '@/features/auth/domain/session-state';
+import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
+import { useSessionStore } from '@/features/auth/hooks/session-store';
+import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
+import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
+import { OnboardingError } from '@/features/onboarding/domain/onboarding-error';
+import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
+import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
+import { renderApp } from '@/testing/render-app';
+import { mockNativeSettings } from '@/ui/test-utils';
+
+jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
+  onboardingRepository: {
+    readState: jest.fn(),
+    previewInvitation: jest.fn(),
+    completeOnboarding: jest.fn(),
+    recordConsent: jest.fn(),
+  },
+}));
+jest.mock('@/features/auth/data/auth-repository', () => ({
+  authRepository: { signOut: jest.fn() },
+}));
+
+const onboarding = jest.mocked(onboardingRepository);
+const auth = jest.mocked(authRepository);
+
+const PROFESSIONAL_AREA = ['/professional', '/professional/clients', '/professional/library'];
+const CLIENT_AREA = ['/client', '/client/plan', '/client/progress', '/client/check-in'];
+const ONBOARDING_AREA = ['/role', '/invite-code'];
+const AUTH_AREA = ['/login', '/register'];
+
+type Who = 'signed-out' | 'needs-onboarding' | 'professional' | 'client';
+
+/** Deja la app como la vería cada tipo de persona al abrirla. */
+function setUp(who: Who) {
+  if (who === 'signed-out') {
+    useSessionStore.getState().applySession(null);
+    return;
+  }
+  useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+  onboarding.readState.mockResolvedValue(
+    who === 'needs-onboarding' ? { completed: false, role: null } : { completed: true, role: who },
+  );
+}
+
+beforeEach(() => {
+  mockNativeSettings();
+  onboarding.readState.mockReset();
+  auth.signOut.mockReset().mockResolvedValue({ ok: true });
+  useSessionStore.setState(LOADING_SESSION);
+  useRecoveryStore.setState({ pending: false });
+  useOnboardingDraft.getState().reset();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('navegación por rol', () => {
+  describe('cada persona llega a su zona desde la raíz', () => {
+    it.each<[Who, string]>([
+      ['signed-out', '/login'],
+      ['needs-onboarding', '/role'],
+      ['professional', '/professional'],
+      ['client', '/client'],
+    ])('«%s» acaba en %s', async (who, home) => {
+      setUp(who);
+
+      await renderApp('/');
+
+      await waitFor(() => {
+        expect(screen).toHavePathname(home);
+      });
+    });
+  });
+
+  describe('un CLIENTE no puede abrir rutas del profesional (criterio de aceptación de T2.8)', () => {
+    it.each(PROFESSIONAL_AREA)('por enlace a %s acaba en su inicio', async (url) => {
+      setUp('client');
+
+      await renderApp(url);
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      expect(screen.queryByText('Aquí verás cómo van tus clientes.')).toBeNull();
+    });
+
+    it('navegando desde la app a una ruta del profesional se queda donde estaba', async () => {
+      setUp('client');
+      await renderApp('/client');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+
+      await act(async () => {
+        router.navigate('/professional/clients');
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      expect(
+        screen.queryByText('Aquí verás a tus clientes y podrás invitar a otros nuevos.'),
+      ).toBeNull();
+    });
+  });
+
+  describe('un PROFESIONAL no puede abrir rutas del cliente', () => {
+    it.each(CLIENT_AREA)('por enlace a %s acaba en su inicio', async (url) => {
+      setUp('professional');
+
+      await renderApp(url);
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+      expect(screen.queryByText('Aquí verás tus comidas y tu entreno de hoy.')).toBeNull();
+    });
+
+    it('navegando desde la app a una ruta del cliente se queda donde estaba', async () => {
+      setUp('professional');
+      await renderApp('/professional');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+
+      await act(async () => {
+        router.navigate('/client/plan');
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+    });
+  });
+
+  describe('quien no tiene sesión no ve ninguna zona con datos', () => {
+    it.each([...PROFESSIONAL_AREA, ...CLIENT_AREA, ...ONBOARDING_AREA])(
+      'por enlace a %s acaba en el acceso',
+      async (url) => {
+        setUp('signed-out');
+
+        await renderApp(url);
+
+        await waitFor(() => {
+          expect(screen).toHavePathname('/login');
+        });
+      },
+    );
+  });
+
+  describe('quien no ha completado el alta solo ve el alta', () => {
+    it.each([...PROFESSIONAL_AREA, ...CLIENT_AREA, ...AUTH_AREA])(
+      'por enlace a %s acaba en la elección del rol',
+      async (url) => {
+        setUp('needs-onboarding');
+
+        await renderApp(url);
+
+        await waitFor(() => {
+          expect(screen).toHavePathname('/role');
+        });
+      },
+    );
+
+    it('puede avanzar por las pantallas del alta', async () => {
+      setUp('needs-onboarding');
+      // La pantalla del código solo se abre habiendo elegido el rol de cliente (si no, vuelve a la elección).
+      useOnboardingDraft.getState().chooseRole('client');
+      await renderApp('/role');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/role');
+      });
+
+      await act(async () => {
+        router.push('/invite-code');
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/invite-code');
+      });
+    });
+  });
+
+  describe('con el alta completa no se vuelve al acceso ni al alta', () => {
+    const ENTRY_URLS = [...AUTH_AREA, ...ONBOARDING_AREA];
+
+    describe.each<[Who, string]>([
+      ['professional', '/professional'],
+      ['client', '/client'],
+    ])('«%s»', (who, home) => {
+      it.each(ENTRY_URLS)(`por enlace a %s acaba en ${home}`, async (url) => {
+        setUp(who);
+
+        await renderApp(url);
+
+        await waitFor(() => {
+          expect(screen).toHavePathname(home);
+        });
+      });
+    });
+  });
+
+  describe('dentro de su zona se mueve por las pestañas', () => {
+    it('el profesional ve sus cuatro pestañas y llega a cada pantalla', async () => {
+      setUp('professional');
+      await renderApp('/professional');
+
+      for (const [tab, url] of [
+        ['Panel', '/professional'],
+        ['Clientes', '/professional/clients'],
+        ['Biblioteca', '/professional/library'],
+        ['Ajustes', '/professional/settings'],
+      ] as const) {
+        await fireEvent.press(await screen.findByRole('button', { name: new RegExp(tab) }));
+        await waitFor(() => {
+          expect(screen).toHavePathname(url);
+        });
+      }
+    });
+
+    it('el cliente ve sus cinco pestañas y llega a cada pantalla', async () => {
+      setUp('client');
+      await renderApp('/client');
+
+      for (const [tab, url] of [
+        ['Hoy', '/client'],
+        ['Plan', '/client/plan'],
+        ['Progreso', '/client/progress'],
+        ['Check-in', '/client/check-in'],
+        ['Ajustes', '/client/settings'],
+      ] as const) {
+        await fireEvent.press(await screen.findByRole('button', { name: new RegExp(tab) }));
+        await waitFor(() => {
+          expect(screen).toHavePathname(url);
+        });
+      }
+    });
+
+    it('en ajustes se puede cerrar la sesión', async () => {
+      setUp('client');
+      await renderApp('/client');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      await testRouter.navigate('/client/settings');
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('mientras no se sabe la zona', () => {
+    it('al leer el perfil enseña la carga y no abre ninguna zona', async () => {
+      useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+      onboarding.readState.mockReturnValue(new Promise(() => undefined));
+
+      await renderApp('/client/plan');
+
+      expect(await screen.findByText('Cargando tu cuenta…')).toBeTruthy();
+      expect(screen).toHavePathname('/');
+      expect(screen.queryByText('Aquí verás tu plan de la semana.')).toBeNull();
+    });
+
+    it('si no puede leer el perfil enseña el fallo y deja reintentar', async () => {
+      useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+      // Un fallo de red se reintenta dos veces con espera antes de rendirse; el resto, no.
+      onboarding.readState.mockRejectedValueOnce(new OnboardingError('forbidden'));
+
+      await renderApp('/professional');
+
+      expect(await screen.findByText('No se pudo cargar tu cuenta')).toBeTruthy();
+      expect(screen.getByText('No tienes permiso para hacer esto.')).toBeTruthy();
+      expect(screen).toHavePathname('/');
+
+      onboarding.readState.mockResolvedValue({ completed: true, role: 'professional' });
+      await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+      expect(onboarding.readState).toHaveBeenCalledTimes(2);
+    });
+
+    it('si no puede leer el perfil deja cerrar la sesión', async () => {
+      useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+      onboarding.readState.mockRejectedValue(new OnboardingError('unknown'));
+
+      await renderApp('/');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('cuando cambia quién es la persona, la app la lleva sola a su zona', () => {
+    it('al iniciar sesión pasa del acceso a su zona', async () => {
+      setUp('signed-out');
+      await renderApp('/login');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/login');
+      });
+
+      onboarding.readState.mockResolvedValue({ completed: true, role: 'client' });
+      await act(async () => {
+        useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+    });
+
+    it('al cerrar la sesión pasa de su zona al acceso y vacía el borrador', async () => {
+      setUp('professional');
+      await renderApp('/professional');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+      await testRouter.navigate('/professional/clients');
+      useOnboardingDraft.getState().chooseRole('client');
+
+      await act(async () => {
+        useSessionStore.getState().applySession(null);
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/login');
+      });
+      expect(useOnboardingDraft.getState().role).toBeNull();
+    });
+
+    it('al completar el alta pasa a la zona del rol y vacía el borrador', async () => {
+      setUp('needs-onboarding');
+      const { queryClient } = await renderApp('/role');
+      await waitFor(() => {
+        expect(screen).toHavePathname('/role');
+      });
+      useOnboardingDraft.getState().chooseRole('professional');
+
+      await act(async () => {
+        queryClient.setQueryData(onboardingStateKey('u-1'), {
+          completed: true,
+          role: 'professional',
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+      expect(useOnboardingDraft.getState().role).toBeNull();
+    });
+  });
+
+  describe('recuperando la contraseña (la sesión ya está abierta)', () => {
+    const RESET = '/reset-password?email=ana%40example.com';
+
+    it('se queda en la pantalla de la contraseña nueva aunque ya haya sesión', async () => {
+      setUp('professional');
+      useRecoveryStore.setState({ pending: true });
+
+      await renderApp(RESET);
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/reset-password');
+      });
+      expect(screen.queryByText('Aquí verás cómo van tus clientes.')).toBeNull();
+    });
+
+    it('al terminar pasa a la zona de su rol', async () => {
+      setUp('professional');
+      useRecoveryStore.setState({ pending: true });
+      await renderApp(RESET);
+      await waitFor(() => {
+        expect(screen).toHavePathname('/reset-password');
+      });
+
+      await act(async () => {
+        useRecoveryStore.getState().end();
+      });
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/professional');
+      });
+    });
+  });
+});

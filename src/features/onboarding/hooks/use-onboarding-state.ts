@@ -27,8 +27,9 @@ export type OnboardingStateResult = {
 
 /**
  * Lee del perfil si la persona con sesión ya completó el alta y con qué rol. El rol no cambia una vez fijado, así que el
- * dato no caduca (`staleTime` infinito); lo actualiza quien completa el alta o `invalidateQueries`. Provisional: T2.8 lo
- * reutiliza para la navegación por rol.
+ * dato no caduca (`staleTime` infinito); lo actualiza quien completa el alta o `invalidateQueries`. Lo usa la navegación por
+ * rol (`useAppAccess`). Límite conocido: el dato solo vive en memoria, así que un arranque en frío sin red no sabe la zona
+ * hasta poder leerlo; T6.7 (caché de consultas persistida) lo resuelve (ADR 0017).
  */
 export function useOnboardingState(): OnboardingStateResult {
   const user = useSessionUser();

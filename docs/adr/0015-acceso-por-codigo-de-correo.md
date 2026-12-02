@@ -53,7 +53,9 @@ aporta nada.
   Sentry (T2.10) hay que quitar los parámetros de ruta de los breadcrumbs y de los nombres de transacción: el correo es un dato
   personal que no debe salir en los informes de error.
 - Los códigos de prueba en local se leen en Mailpit (`http://127.0.0.1:54324`).
-- La navegación provisional (`AuthGate`, la pantalla de inicio) se sustituye en T2.8 y el cierre de sesión en T2.12.
+- La navegación provisional (`AuthGate`, la pantalla de inicio) la sustituyó T2.8 ([ADR 0017](0017-navegacion-por-rol.md)): la
+  excepción de la recuperación de contraseña es ahora `useIsRecoveringPassword()` en `resolveAccess`. El cierre de sesión
+  definitivo es de T2.12.
 
 ## Alternativas descartadas
 

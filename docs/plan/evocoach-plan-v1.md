@@ -114,12 +114,12 @@ evocoach/
 ├─ app.config.ts  eas.json  package.json  tsconfig.json  eslint.config.js  jest.config.js
 ├─ src/
 │  ├─ app/                        # Expo Router: SOLO rutas finas (importan screens de features)
-│  │  ├─ _layout.tsx              # providers, bootstrap de sesión, guards por rol
+│  │  ├─ _layout.tsx              # providers y bootstrap de sesión; las guardas por zona: `AppNavigator` (ADR 0017)
+│  │  ├─ index.tsx                # ruta ancla: carga/fallo y redirige a la zona (ADR 0017)
 │  │  ├─ (auth)/                  # login, registro, verificar, recuperar
 │  │  ├─ (onboarding)/            # rol, código de invitación, consentimientos
-│  │  ├─ (professional)/(tabs)/   # panel, clientes, biblioteca, ajustes
-│  │  ├─ (client)/(tabs)/         # hoy, plan, progreso, check-in, ajustes
-│  │  └─ (shared)/                # modales y detalle: constructor, entreno, fotos…
+│  │  ├─ professional/(tabs)/     # panel, clientes, biblioteca, ajustes (+ detalle: constructor, fotos…)
+│  │  └─ client/(tabs)/           # hoy, plan, progreso, check-in, ajustes (+ detalle: entreno, fotos…)
 │  ├─ features/
 │  │  ├─ auth/ invitations/ clients/ plans/ library/ today/ tracking/
 │  │  ├─ checkins/ dashboard/ notifications/ privacy/ settings/

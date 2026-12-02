@@ -45,7 +45,8 @@ explícito de salud).
 6. **TanStack Query entra de forma mínima**: `QueryClientProvider` en la raíz y un `useQuery` para el estado del alta (clave por
    usuario, `staleTime` infinito porque el rol no cambia una vez fijado, reintenta solo los fallos de red). La configuración
    completa (claves, `onlineManager`, persistencia) es de T2.11.
-7. **Puerta `OnboardingGate`** (provisional hasta T2.8, que la sustituye por la navegación por rol) con dos modos: `flow`
+7. **Puerta `OnboardingGate`** (provisional; T2.8 la sustituyó por la navegación por zonas del [ADR 0017](0017-navegacion-por-rol.md),
+   donde el vaciado del borrador es `useDiscardDraftWhenFinished`) con dos modos: `flow`
    guarda las pantallas del alta (quien ya la completó va a `/`, sin sesión va a `/login`) y `app` guarda el resto (sin alta va a
    `/role`). Lee `role` y `onboarding_completed_at` de `profiles` bajo RLS. El borrador lo vacía LA PUERTA al ver «hecho» o
    «sin sesión», no el envío: vaciarlo antes mandaría un instante a `/role`, porque el estado de la consulta se notifica un
