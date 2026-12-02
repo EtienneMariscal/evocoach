@@ -28,8 +28,8 @@ El dominio, además del `applicationId`, lo necesitan:
 | Campo                | Valor                                                                  |
 | -------------------- | ---------------------------------------------------------------------- |
 | Nombre comercial     | _por decidir_                                                          |
-| Dominio              | _por decidir_ (registrador, fecha de compra y de caducidad)            |
-| `applicationId` base | _por decidir_ (convención: el dominio propio escrito al revés)         |
+| Dominio              | `evocoach.es`, en propiedad (2026-12-02); falta anotar registrador, fecha de compra y de caducidad |
+| `applicationId` base | _por decidir_ (convención: el dominio propio escrito al revés = `es.evocoach`; hoy el provisional es `app.evocoach`) |
 | Variantes            | `<id>.dev`, `<id>.staging`; la de producción es `<id>` sin sufijo      |
 | Nombre en tiendas    | _por decidir_ (≤ 30 caracteres en Google Play)                         |
 
