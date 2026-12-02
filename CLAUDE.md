@@ -69,8 +69,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
   vive solo en memoria (`useOnboardingDraft`; lo vacía `useDiscardDraftWhenFinished` al cerrar sesión o completar el alta). Las
-  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. TanStack Query
-  entra de forma mínima (T2.11 lo completa).
+  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1.
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA
@@ -92,6 +91,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   escribió la persona ni de salud en una llamada al `logger` (ni en el mensaje de un error que se lance a propósito). Sentry (solo UE,
   `EXPO_PUBLIC_SENTRY_DSN` opcional, `startMonitoring()` en el `_layout` raíz) lo recibe todo por `scrubEvent`/`scrubBreadcrumb` con
   lista de permitidos; solo `core/logging/sentry/` importa el SDK. Comprobación manual: ruta `/dev/monitoring` del cliente de desarrollo.
+- Consultas (`src/core/query`, ADR 0023): las claves de cada feature salen de `userQueryKeys('<feature>')` y son
+  `[feature, cuenta, recurso, ...parámetros]` (nada de arrays a mano en las pantallas). El `QueryClient` es `offlineFirst` (primer
+  intento siempre; el reintento espera a la red, que lee `startOnlineManager()` de `expo-network`, una vez en el `_layout` raíz) y
+  sus escrituras `always` (fallan enseguida sin red, no se quedan colgadas). Una consulta sin datos con `isWaitingForNetwork(query)`
+  se enseña como error `network` con «Reintentar», NUNCA como «cargando»: se reanuda sola al volver la red. Un fallo definitivo se
+  registra solo (`logQueryError`: código y tipo; `network` solo en consola); avisar con un toast lo decide la pantalla y solo en
+  un refresco fallido que no sea de red.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

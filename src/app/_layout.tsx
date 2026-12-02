@@ -7,6 +7,7 @@ import '@/core/i18n';
 import { logger } from '@/core/logging';
 import { startMonitoring } from '@/core/logging/monitoring';
 import { queryClient } from '@/core/query';
+import { startOnlineManager } from '@/core/query/network';
 import { SessionGate, holdSplash } from '@/features/auth';
 import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
@@ -17,6 +18,9 @@ export { RootErrorBoundary as ErrorBoundary } from '@/features/feedback';
 
 // Antes del primer render: el registro de fallos (consola en desarrollo; Sentry UE si el build trae DSN, T2.10).
 startMonitoring();
+
+// Las consultas se pausan sin red y siguen solas al volver: TanStack Query lee la red del dispositivo (T2.11, ADR 0023).
+startOnlineManager();
 
 // La pantalla de carga nativa sigue puesta hasta que `SessionGate` sepa si hay sesión.
 holdSplash();
