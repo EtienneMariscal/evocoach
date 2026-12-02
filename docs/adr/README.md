@@ -5,7 +5,7 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 
 | Nº   | Decisión                                                    | Estado                                  |
 | ---- | ----------------------------------------------------------- | --------------------------------------- |
-| 0001 | Nombre, dominio y `applicationId`                           | Pendiente (T0.1: requiere dominio)      |
+| 0001 | [Nombre, dominio y `applicationId`](0001-nombre-dominio-applicationid.md) | Propuesta (T0.1: falta el dominio) |
 | 0002 | [Offline con outbox propia](0002-offline-outbox.md)         | Aceptada                                |
 | 0003 | [Vínculo 1:1 reversible](0003-vinculo-1-a-1.md)             | Aceptada                                |
 | 0004 | [Supabase en la UE y claves nuevas](0004-supabase-ue.md)    | Aceptada (DPA por verificar en T0.3)    |
@@ -23,3 +23,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0016 | [Alta por rol con un solo envío y consentimientos antes del rol](0016-alta-por-rol-y-consentimientos.md) | Aceptada |
 | 0017 | [Navegación por zonas con `Stack.Protected` y una ruta ancla](0017-navegacion-por-rol.md) | Aceptada |
 | 0018 | [Un catálogo único de errores, `AppError` y límites de error por zona](0018-modelo-de-errores-compartido.md) | Aceptada |
+| 0019 | [La web en dos piezas: landing ahora, panel después](0019-web-en-dos-piezas.md) | Aceptada |
