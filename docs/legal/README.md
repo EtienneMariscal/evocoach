@@ -42,8 +42,8 @@ Lo que se guarda como evidencia (la versión guardada el 2026-12-02 mantiene la 
 | Versión o fecha que muestre la página   | «Version 2 — December 1, 2026» (consultada el 2026-12-02)                       |
 | Copia guardada (imprimir a PDF)         | [`supabase-dpa-2026-12-02.pdf`](supabase-dpa-2026-12-02.pdf)                    |
 | Organización de Supabase que lo acepta  | Organización personal en plan Free (2026-12-02); su nombre lleva datos personales y no se anota aquí. Producción irá en una organización nueva en Pro (ADR 0022) |
-| Suscrito a avisos de subencargados      | _sí/no y fecha_ (formulario en <https://supabase.com/legal/subprocessors>)      |
-| Lista de subencargados consultada       | _fecha y nombre del PDF que muestre la página_                                  |
+| Suscrito a avisos de subencargados      | Sí, suscrito el 2026-12-02 (formulario en <https://supabase.com/legal/subprocessors>) |
+| Lista de subencargados consultada       | «Subprocessor List», actualizada el 2026-10-12 (`October-12-2026.pdf`); consultada el 2026-12-02. Pendiente guardar copia y revisar los países de cada subencargado (T9.1) |
 
 Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supabase: según el texto no hace falta.
 
