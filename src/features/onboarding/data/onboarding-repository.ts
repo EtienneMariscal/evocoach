@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AppError, mapResultError, mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
 import { CONSENT_SOURCE, POLICY_VERSION, type ConsentPurpose } from '../domain/consents';
@@ -11,12 +12,7 @@ import {
   type Role,
   type Specialty,
 } from '../domain/onboarding';
-import {
-  OnboardingError,
-  classifyResultError,
-  classifyRpcError,
-  type OnboardingOutcome,
-} from '../domain/onboarding-error';
+import type { OnboardingOutcome } from '../domain/onboarding-outcome';
 
 const stateRow = z.object({
   role: z.enum(ROLES).nullable(),
@@ -52,45 +48,59 @@ export type CompleteOnboardingInput = {
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
 /**
+ * El código de un fallo en el alta. Un dato que la base de datos rechaza (una restricción, un nulo) es, aquí, «los datos del
+ * alta no son válidos»: tiene su propio texto, que indica qué revisar.
+ */
+function failureCode(error: unknown): AppErrorCode {
+  const { code } = mapSupabaseError(error);
+  return code === 'validation' ? 'invalid_onboarding' : code;
+}
+
+/**
  * Ejecuta una RPC y reduce el resultado a «bien» o un código de error. No lanza ni repite jamás el mensaje del servidor:
  * el de una restricción incluye la fila entera (con el nombre de la persona).
  */
 async function call<T extends object>(
-  run: () => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>,
+  run: () => PromiseLike<{ data: unknown; error: unknown }>,
   parse: (data: unknown) => OnboardingOutcome<T>,
 ): Promise<OnboardingOutcome<T>> {
   try {
     const { data, error } = await run();
-    return error === null ? parse(data) : { ok: false, error: classifyRpcError(error) };
-  } catch {
-    return UNKNOWN;
+    return error === null ? parse(data) : { ok: false, error: failureCode(error) };
+  } catch (error) {
+    return { ok: false, error: failureCode(error) };
+  }
+}
+
+/** Lee la fila del perfil. Una excepción del cliente se reduce a un `AppError` (nunca su mensaje). */
+async function fetchStateRow(userId: string) {
+  try {
+    return await getSupabase()
+      .from('profiles')
+      .select('role, onboarding_completed_at')
+      .eq('id', userId)
+      .maybeSingle();
+  } catch (error) {
+    throw mapSupabaseError(error);
   }
 }
 
 /** El alta de una persona: lee su estado, comprueba un código de invitación, registra consentimientos y completa el perfil. */
 export const onboardingRepository = {
-  /** Si la persona ya completó el alta y con qué rol. Lanza `OnboardingError` (para TanStack Query). */
+  /** Si la persona ya completó el alta y con qué rol. Lanza `AppError` (para TanStack Query). */
   async readState(userId: string): Promise<OnboardingState> {
-    try {
-      const { data, error } = await getSupabase()
-        .from('profiles')
-        .select('role, onboarding_completed_at')
-        .eq('id', userId)
-        .maybeSingle();
-      if (error !== null) {
-        throw new OnboardingError(classifyRpcError(error));
-      }
-      const row = stateRow.safeParse(data);
-      if (!row.success) {
-        throw new OnboardingError('unknown');
-      }
-      return {
-        completed: row.data.role !== null && row.data.onboarding_completed_at !== null,
-        role: row.data.role,
-      };
-    } catch (error) {
-      throw error instanceof OnboardingError ? error : new OnboardingError('unknown');
+    const { data, error } = await fetchStateRow(userId);
+    if (error !== null) {
+      throw mapSupabaseError(error);
     }
+    const row = stateRow.safeParse(data);
+    if (!row.success) {
+      throw new AppError('unknown');
+    }
+    return {
+      completed: row.data.role !== null && row.data.onboarding_completed_at !== null,
+      role: row.data.role,
+    };
   },
 
   /** Quién invita con ese código, para confirmarlo antes de seguir. Cuenta como intento (10 por hora y 30 al día, compartidos con el canje). */
@@ -105,7 +115,7 @@ export const onboardingRepository = {
           return UNKNOWN;
         }
         if (!reply.data.ok) {
-          return { ok: false, error: classifyResultError(reply.data.error) };
+          return { ok: false, error: mapResultError(reply.data.error).code };
         }
         const { full_name, business_name, specialties } = reply.data.professional;
         return {
@@ -138,7 +148,7 @@ export const onboardingRepository = {
         }
         return reply.data.ok
           ? { ok: true, role: reply.data.role }
-          : { ok: false, error: classifyResultError(reply.data.error) };
+          : { ok: false, error: mapResultError(reply.data.error).code };
       },
     ),
 

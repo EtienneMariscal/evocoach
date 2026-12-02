@@ -1,0 +1,10 @@
+{
+  "error": {
+    "title": "No se ha podido mostrar esta pantalla",
+    "retry": "Reintentar"
+  },
+  "toast": {
+    "retry": "Reintentar",
+    "dismiss": "Cerrar aviso"
+  }
+}

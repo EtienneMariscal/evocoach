@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
+import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
 import { ThemeProvider } from '@/ui/theme';
 
@@ -17,6 +18,7 @@ export async function renderApp(initialUrl: string) {
     <ThemeProvider>
       <QueryTestProvider client={queryClient}>
         <AppNavigator />
+        <ToastHost />
       </QueryTestProvider>
     </ThemeProvider>
   );

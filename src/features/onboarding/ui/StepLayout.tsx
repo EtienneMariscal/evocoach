@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from '@/core/i18n';
 import { Box, Button, Screen, Text } from '@/ui/primitives';
 
-import type { OnboardingErrorCode } from '../domain/onboarding-error';
+import type { AppErrorCode } from '@/core/errors';
 
 type StepLayoutProps = {
   title: string;
@@ -45,7 +45,7 @@ export function StepLayout({ title, description, canGoBack = true, children }: S
  * El fallo de la última acción. Siempre sale el texto del código de error de la app (`errors:<código>`), nunca el mensaje del
  * servidor. Se anuncia al aparecer y no depende solo del color: es un texto.
  */
-export function OnboardingFormError({ code }: { code: OnboardingErrorCode | null }) {
+export function OnboardingFormError({ code }: { code: AppErrorCode | null }) {
   const { t } = useTranslation(['errors']);
   if (code === null) {
     return null;

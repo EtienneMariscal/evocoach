@@ -11,7 +11,7 @@ import {
   type ConsentPurpose,
 } from '../domain/consents';
 import { isDraftComplete } from '../domain/onboarding';
-import { isInvitationError } from '../domain/onboarding-error';
+import { isInvitationError } from '../domain/onboarding-outcome';
 import { useOnboardingDraft } from '../hooks/onboarding-draft-store';
 import { useCompleteOnboarding } from '../hooks/use-complete-onboarding';
 import { OnboardingFormError, StepLayout } from './StepLayout';

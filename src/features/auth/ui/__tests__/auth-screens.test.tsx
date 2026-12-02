@@ -4,7 +4,7 @@ import '@/core/i18n';
 import { mockNativeSettings, renderThemed } from '@/ui/test-utils';
 
 import { authRepository } from '../../data/auth-repository';
-import type { AuthResult } from '../../domain/auth-error';
+import type { AuthResult } from '../../domain/auth-result';
 import { useRecoveryStore } from '../../hooks/recovery-store';
 import { ForgotPasswordScreen } from '../ForgotPasswordScreen';
 import { LoginScreen } from '../LoginScreen';

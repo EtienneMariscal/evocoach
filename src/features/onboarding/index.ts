@@ -1,4 +1,3 @@
-export type { OnboardingErrorCode } from './domain/onboarding-error';
 export type { OnboardingStatus } from './hooks/use-onboarding-state';
 export { useDiscardDraftWhenFinished } from './hooks/use-discard-draft';
 export { useOnboardingState } from './hooks/use-onboarding-state';

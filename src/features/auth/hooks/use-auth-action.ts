@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AuthErrorCode, AuthResult } from '../domain/auth-error';
+import type { AppErrorCode } from '@/core/errors';
+
+import type { AuthResult } from '../domain/auth-result';
 
 /**
  * Lanza una acción de autenticación y lleva su estado: `pending` mientras espera y `error` con el código del último fallo.
@@ -11,7 +13,7 @@ export function useAuthAction<Args extends unknown[]>(
   action: (...args: Args) => Promise<AuthResult>,
 ) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<AuthErrorCode | null>(null);
+  const [error, setError] = useState<AppErrorCode | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {

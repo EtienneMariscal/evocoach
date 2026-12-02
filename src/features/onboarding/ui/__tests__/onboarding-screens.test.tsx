@@ -9,7 +9,8 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { mockNativeSettings, renderThemed } from '@/ui/test-utils';
 
 import { onboardingRepository } from '../../data/onboarding-repository';
-import type { OnboardingErrorCode, OnboardingOutcome } from '../../domain/onboarding-error';
+import type { AppErrorCode } from '@/core/errors';
+import type { OnboardingOutcome } from '../../domain/onboarding-outcome';
 import type { ProfessionalPreview } from '../../domain/onboarding';
 import { useOnboardingDraft } from '../../hooks/onboarding-draft-store';
 import { ClientProfileScreen } from '../ClientProfileScreen';
@@ -51,7 +52,7 @@ const ANA: ProfessionalPreview = {
   specialties: ['nutrition', 'training'],
 };
 
-const fail = (error: OnboardingErrorCode): OnboardingOutcome<never> => ({ ok: false, error });
+const fail = (error: AppErrorCode): OnboardingOutcome<never> => ({ ok: false, error });
 
 const renderScreen = (ui: React.ReactElement) =>
   renderThemed(<QueryTestProvider client={createTestQueryClient()}>{ui}</QueryTestProvider>);

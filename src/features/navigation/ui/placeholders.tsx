@@ -1,8 +1,9 @@
 import { Link } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { useSignOut } from '@/features/auth';
 import { Button, Screen, Text } from '@/ui/primitives';
+
+import { useSignOutAction } from '../hooks/use-sign-out-action';
 
 /**
  * Pantallas VACÍAS de cada pestaña (T2.8). Cada una la sustituye la feature que le corresponde (el panel, la lista de
@@ -22,7 +23,7 @@ function EmptyTab({ description }: { description: string }) {
  */
 function SettingsTab({ description }: { description: string }) {
   const { t } = useTranslation(['navigation']);
-  const signOut = useSignOut();
+  const signOut = useSignOutAction();
 
   return (
     <Screen>

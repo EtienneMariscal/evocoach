@@ -34,11 +34,24 @@ module.exports = {
     {
       name: 'domain-no-infra',
       severity: 'error',
-      comment: 'domain/ solo puede importar domain/ y core/utils (puro).',
+      comment:
+        'domain/ solo puede importar domain/ y las partes puras de core (core/utils y core/errors).',
       from: { path: '^src/features/[^/]+/domain/' },
       to: {
-        path: ['^src/core/(?!utils/)', '^src/(ui|app)/', '^src/features/[^/]+/(data|hooks|ui)/'],
+        path: [
+          '^src/core/(?!(utils|errors)/)',
+          '^src/(ui|app)/',
+          '^src/features/[^/]+/(data|hooks|ui)/',
+        ],
       },
+    },
+    {
+      name: 'core-errors-pure',
+      severity: 'error',
+      comment:
+        'core/errors es TypeScript puro y no importa nada fuera de sí mismo: así lo pueden usar domain/, los repositorios y la UI (ADR 0018).',
+      from: { path: '^src/core/errors/' },
+      to: { pathNot: '^src/core/errors/' },
     },
     {
       name: 'data-no-ui',
