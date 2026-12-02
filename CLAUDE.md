@@ -59,6 +59,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Sesión (`src/features/auth`): `SessionGate` (en `_layout.tsx`) inicia la sesión y mantiene la pantalla de carga hasta saber si
   la hay; `useSessionStatus()` (`loading` | `signed-out` | `signed-in` | `failed`) y `useSessionUser()` (`{ id, email }`) la
   leen. El estado inicial sale del almacenamiento cifrado SIN red, no de `getSession` (ADR 0014); el almacén no guarda tokens.
+- Acceso (`src/features/auth`, ADR 0015): alta y recuperación de contraseña por CÓDIGO de 6 dígitos enviado por correo, sin enlaces ni
+  PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/` y `AuthGate` aparta de ellas a quien tiene
+  sesión. Los fallos de `supabase-js` se traducen con `classifyAuthError` a códigos `errors:<código>`: nunca se enseña el mensaje
+  del servidor. En local los códigos se leen en Mailpit (`http://127.0.0.1:54324`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

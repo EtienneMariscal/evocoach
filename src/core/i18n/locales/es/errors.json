@@ -17,5 +17,11 @@
   "plan_empty": "El plan no tiene contenido: añade comidas o ejercicios antes de publicarlo.",
   "plan_archived": "Este plan está archivado y ya no se puede cambiar.",
   "already_submitted": "Ya has enviado este check-in.",
-  "consent_missing": "Falta tu consentimiento para hacer esto."
+  "consent_missing": "Falta tu consentimiento para hacer esto.",
+  "invalid_credentials": "El correo o la contraseña no son correctos.",
+  "email_not_confirmed": "Tu correo aún no está verificado.",
+  "email_exists": "Ya hay una cuenta con este correo. Inicia sesión o recupera tu contraseña.",
+  "weak_password": "La contraseña es demasiado débil. Prueba con una más larga.",
+  "same_password": "La contraseña nueva tiene que ser distinta de la anterior.",
+  "invalid_code": "El código no es correcto o ha caducado. Pide uno nuevo."
 }
