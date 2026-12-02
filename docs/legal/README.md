@@ -34,13 +34,13 @@ paso de firma aparte**:
   la política de privacidad.
 - Cambios de subencargados: con suscripción a los avisos, 30 días de preaviso y 5 días para objetar (6.3).
 
-Lo que se guarda como evidencia (la página no mostraba número de versión ni fecha; se anota la fecha de consulta):
+Lo que se guarda como evidencia (la versión guardada el 2026-12-02 mantiene la numeración de secciones citada arriba):
 
 | Campo                                   | Valor                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------- |
 | URL                                     | <https://supabase.com/legal/dpa>                                                |
-| Versión o fecha que muestre la página   | _rellenar al guardar la copia_                                                  |
-| Copia guardada (imprimir a PDF)         | `docs/legal/supabase-dpa-AAAA-MM-DD.pdf` _(pendiente)_                          |
+| Versión o fecha que muestre la página   | «Version 2 — December 1, 2026» (consultada el 2026-12-02)                       |
+| Copia guardada (imprimir a PDF)         | [`supabase-dpa-2026-12-02.pdf`](supabase-dpa-2026-12-02.pdf)                    |
 | Organización de Supabase que lo acepta  | Organización personal en plan Free (2026-12-02); su nombre lleva datos personales y no se anota aquí. Producción irá en una organización nueva en Pro (ADR 0022) |
 | Suscrito a avisos de subencargados      | _sí/no y fecha_ (formulario en <https://supabase.com/legal/subprocessors>)      |
 | Lista de subencargados consultada       | _fecha y nombre del PDF que muestre la página_                                  |
