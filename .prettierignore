@@ -1,5 +1,7 @@
 node_modules
 .expo
+# Copias de trabajo (git worktree) de las sesiones de Claude, dentro del propio repositorio.
+.claude
 dist
 coverage
 android

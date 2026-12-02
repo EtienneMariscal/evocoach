@@ -53,6 +53,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Los planes los edita solo el profesional (online).
 - Supabase: CRUD simple vía repositorios bajo RLS; RPC para operaciones atómicas; Edge Functions solo para
   secretos y servicios externos.
+- Cliente de Supabase: `getSupabase()` de `@/core/supabase` (único y perezoso; solo lo piden los repositorios, nunca las
+  pantallas). La sesión se guarda cifrada en `expo-secure-store`, partida en trozos (`secure-session-storage.ts`), y la
+  renovación automática solo corre en primer plano (`registerAuthAutoRefresh`, se registra una vez en el arranque, T2.5).
+- Entorno: `getEnv()` de `@/core/config` valida con Zod las únicas dos variables (`EXPO_PUBLIC_SUPABASE_URL` y
+  `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) y rechaza una clave secreta o una URL `http` fuera de desarrollo; sus errores nunca
+  repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
+  `adb reverse tcp:54321 tcp:54321`. En EAS: variables por perfil (`staging`, `production`). Una variable nueva se añade al
+  esquema y se lee con su nombre literal (`process.env.EXPO_PUBLIC_X`), porque Expo solo incrusta las referencias literales.
 
 ## Reglas innegociables
 

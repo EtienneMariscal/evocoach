@@ -12,6 +12,8 @@ module.exports = defineConfig([
     'android/*',
     'ios/*',
     'coverage/*',
+    // Copias de trabajo (git worktree) de las sesiones de Claude, dentro del propio repositorio.
+    '.claude/**',
     // Código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no puede leerlo.
     'supabase/functions/*',
     // Generado por `npm run db:types`: no se edita ni se revisa a mano.
