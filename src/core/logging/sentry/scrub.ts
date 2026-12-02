@@ -133,6 +133,8 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     extra: _extra,
     server_name: _serverName,
     transaction: _transaction,
+    // `captureMessage` puede rellenar `logentry` (mensaje y parámetros) además de `message`: el texto ya sale por `message`.
+    logentry: _logentry,
     ...kept
   } = event;
   return {

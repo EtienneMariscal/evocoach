@@ -150,6 +150,7 @@ function leakyEvent(): ErrorEvent {
       { category: 'app', message: 'boot.fonts_failed', data: { name: 'Error' } },
     ],
     message: PERSONAL,
+    logentry: { message: '%s pesa %s', params: ['María', '72,5'] },
     exception: {
       values: [
         {
@@ -186,6 +187,7 @@ describe('scrubEvent', () => {
     expect(event).not.toHaveProperty('extra');
     expect(event).not.toHaveProperty('server_name');
     expect(event).not.toHaveProperty('transaction');
+    expect(event).not.toHaveProperty('logentry');
   });
 
   it('oculta el mensaje de la excepción y el del evento, pero deja la traza', () => {
