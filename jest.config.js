@@ -8,8 +8,9 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   // supabase/ (la de la raíz, no `src/core/supabase`) lleva tests de Deno (`deno test`) y pgTAP: Jest no los ejecuta. `.claude/`
-  // guarda copias de trabajo de las sesiones de Claude, que tienen su propio árbol de pruebas.
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  // guarda copias de trabajo de las sesiones de Claude, que tienen su propio árbol de pruebas. `web/` es la landing de Astro
+  // (ADR 0019): otro proyecto, con su propio `node_modules` que Jest no debe rastrear.
+  modulePathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/web/'],
   testPathIgnorePatterns: [
     '/node_modules/',
     '/android/',
@@ -17,6 +18,7 @@ module.exports = {
     '/e2e/',
     '<rootDir>/supabase/',
     '<rootDir>/.claude/',
+    '<rootDir>/web/',
   ],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',

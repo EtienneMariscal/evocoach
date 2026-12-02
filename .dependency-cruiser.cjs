@@ -19,9 +19,25 @@ module.exports = {
     {
       name: 'not-to-unresolvable',
       severity: 'error',
-      comment: 'Todo import debe resolverse.',
-      from: {},
+      comment:
+        'Todo import debe resolverse. Se exceptúa web/: sus dependencias (astro…) solo se instalan en web/, no en el job del CI de la app.',
+      from: { pathNot: '^web/' },
       to: { couldNotResolve: true },
+    },
+    {
+      name: 'web-isolated',
+      severity: 'error',
+      comment:
+        'web/ (la landing de Astro, ADR 0019) es independiente de la app: no importa src/, shared/, supabase/ ni nada del resto del repo.',
+      from: { path: '^web/' },
+      to: { path: '^(src|shared|supabase|scripts|assets|docs|__tests__)/' },
+    },
+    {
+      name: 'app-ignores-web',
+      severity: 'error',
+      comment: 'La app y los contratos no importan nada de web/ (ADR 0019).',
+      from: { path: '^(src|shared)/' },
+      to: { path: '^web/' },
     },
     {
       name: 'domain-is-pure',

@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "deps": "depcruise src shared --config .dependency-cruiser.cjs",
+    "deps": "depcruise src shared web/src --config .dependency-cruiser.cjs",
     "db:types": "node scripts/gen-db-types.mjs",
     "i18n:check": "node scripts/check-i18n.cjs",
     "test": "jest",

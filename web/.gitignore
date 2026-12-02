@@ -1,0 +1,11 @@
+# Salida del build y tipos generados por Astro
+dist/
+.astro/
+
+# dependencias
+node_modules/
+
+# variables locales (el ejemplo sí se commitea)
+.env
+.env.*
+!.env.example

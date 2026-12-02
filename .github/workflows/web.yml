@@ -1,0 +1,40 @@
+name: Web
+
+# La landing (ADR 0019) tiene su propio CI, aparte del de la app, y solo corre si cambia `web/`. NO es un check requerido de
+# `main`: con un filtro de rutas, un check requerido se quedaría pendiente para siempre en los PR que no tocan `web/`.
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web-check:
+    name: web-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: formato + astro check + build
+        run: npm run check

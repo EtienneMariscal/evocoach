@@ -29,6 +29,8 @@ Documentos de referencia (léelos antes de tareas grandes):
   `npm run db:types` regenera `src/core/supabase/database.types.ts` desde la base local (con `supabase start` en marcha):
   tras cada migración, y commitéalo; el job `db-check` del CI falla si no está al día.
 - E2E con Maestro: `npm run e2e` (pendiente: T2.13)
+- Web (landing, `web/`, ADR 0019): `npm --prefix web ci` · `npm --prefix web run dev` (http://localhost:4321) ·
+  `npm --prefix web run check` (formato + `astro check` + build, lo mismo que el CI `web-check`). No entra en `npm run check`.
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,
   `production`) se definen en `app.config.ts` y se eligen con `APP_VARIANT`, que fija cada perfil de `eas.json`; sin
   ella se usa `development`. La variante `production` está bloqueada hasta confirmar el applicationId (T0.1 / ADR 0001).
@@ -88,8 +90,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
   `adb reverse tcp:54321 tcp:54321`. En EAS: variables por perfil (`staging`, `production`). Una variable nueva se añade al
   esquema y se lee con su nombre literal (`process.env.EXPO_PUBLIC_X`), porque Expo solo incrusta las referencias literales.
-- Web (ADR 0019): landing estática con Astro en `web/` (pendiente: TW.2), aislada de la app: sin workspaces y fuera de `tsc`,
-  ESLint, Jest, depcruise y Metro; no importa `src/`. El panel web de profesionales se decide tras M4 y M8. Mientras tanto, el
+- Web (ADR 0019): landing estática con Astro en `web/`, aislada de la app: su propio `package.json` y lockfile (sin workspaces),
+  fuera de `tsc`, ESLint, Jest, Prettier y Metro de la raíz, y sin importar `src/` ni `shared/` (reglas `web-isolated` y
+  `app-ignores-web` de `npm run deps`). Sin indexar por defecto (`noindex` y `robots.txt` cerrado): `PUBLIC_ALLOW_INDEXING=true`
+  solo en el despliegue del dominio definitivo. Su CI es `.github/workflows/web.yml` (job `web-check`, solo con cambios en `web/`;
+  no es un check requerido de `main`). El panel web de profesionales se decide tras M4 y M8. Mientras tanto, el
   código nuevo de módulos solo nativos (cámara/galería, notificaciones, SQLite, SecureStore) va en `core/` tras un adaptador
   con `.native.ts`/`.web.ts`; `domain/`, `hooks/` y `data/` no los importan directamente.
 
