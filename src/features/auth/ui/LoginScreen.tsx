@@ -33,6 +33,7 @@ export function LoginScreen() {
         control={control}
         name="email"
         label={t('auth:fields.email')}
+        testID="login-email"
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -44,6 +45,7 @@ export function LoginScreen() {
         control={control}
         name="password"
         label={t('auth:fields.password')}
+        testID="login-password"
         secret
         autoCapitalize="none"
         autoComplete="current-password"
@@ -55,6 +57,7 @@ export function LoginScreen() {
       <FormError code={signIn.error} />
       <Button
         label={t('auth:login.submit')}
+        testID="login-submit"
         onPress={() => void submit()}
         loading={signIn.pending}
         fullWidth

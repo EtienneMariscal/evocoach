@@ -17,6 +17,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "e2e": "maestro test e2e/smoke-login.yaml",
     "prepare": "lefthook install || echo lefthook install omitido",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps && npm run i18n:check && npm run test"
   },
@@ -73,6 +74,7 @@
     "lefthook": "^2.2.2",
     "prettier": "^3.10.1",
     "supabase": "3.4.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "yaml": "^2.9.1"
   }
 }
