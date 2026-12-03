@@ -11,9 +11,7 @@
       "empty": "Aquí verás cómo van tus clientes."
     },
     "clients": {
-      "title": "Clientes",
-      "empty": "Aquí verás a tus clientes y podrás invitar a otros nuevos.",
-      "invite": "Invitar a un cliente"
+      "title": "Clientes"
     },
     "library": {
       "title": "Biblioteca",

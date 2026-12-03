@@ -26,6 +26,7 @@
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@hookform/resolvers": "^7.0.10",
     "@sentry/react-native": "~8.28.1",
+    "@shopify/flash-list": "~2.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.1",

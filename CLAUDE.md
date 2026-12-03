@@ -80,6 +80,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   servidor y `normalizeInvitationCode` ignoran el guion) y se deletrea para el lector de pantalla. Compartir es `Share.share` con solo el
   código y la caducidad (sin datos del cliente) y, si la compilación tiene dominio de enlaces, el enlace; no hay portapapeles porque
   exigiría un módulo nativo. Los códigos `too_many_invitations` e `invalid_invitation_state` son del catálogo de errores.
+- Clientes (`src/features/clients`, T3.4): la pestaña Clientes del profesional lista los vínculos ACTIVOS (`client_links` con el nombre del
+  perfil, `profiles!client_links_client_fkey(full_name)`, bajo RLS: solo sus vínculos y los perfiles de clientes activos) en una `FlashList`
+  v2 (JS puro; en Jest exige `@shopify/flash-list/jestSetup` y que `transformIgnorePatterns` la transforme, su `dist` es ESM) dentro de
+  `Screen scroll={false} padded={false}` (un `ScrollView` alrededor la desvirtualizaría). El orden y la búsqueda son de dominio
+  (`sortClients`, `filterClients`: sin tildes ni mayúsculas, todas las palabras en cualquier orden; sin nombre al final). Tope de
+  `CLIENT_LIST_LIMIT = 500` filas, sin paginar (llega con el panel, T8.2). Los «estados» (al día, inactivo) esperan a la adherencia
+  (T5.11, T8.1, T8.3): hasta entonces todos son clientes vinculados. Las pruebas que montan la zona del profesional mockean
+  `clientsRepository` (la pestaña lo llama al abrirse).
 - Enlaces de invitación (T3.2, ADR 0026): la ruta pública `src/app/invite/[code].tsx` (fuera de toda guarda de `AppNavigator`) guarda el
   código en `usePendingInvitation` (SOLO memoria: es una credencial; cerrar sesión no lo borra, completar el alta sí) y vuelve al ancla;
   la elección del rol enseña un aviso y el campo del código del cliente sale ya escrito, sin comprobarse solo (no gasta intentos y el rol

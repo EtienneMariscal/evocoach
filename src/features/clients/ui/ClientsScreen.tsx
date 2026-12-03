@@ -1,0 +1,140 @@
+import { FlashList } from '@shopify/flash-list';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+
+import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
+import { useTranslation } from '@/core/i18n';
+import { isWaitingForNetwork } from '@/core/query';
+import { formatLongDate } from '@/core/utils/format-date';
+import { Box, Button, Input, ListItem, Screen, Text } from '@/ui/primitives';
+import { createStyles, useTheme } from '@/ui/theme';
+
+import { filterClients, sortClients, type ClientSummary } from '../domain/client-list';
+import { useClients } from '../hooks/use-clients';
+
+const useStyles = createStyles((theme) => ({
+  list: { padding: theme.density.pro.margin },
+  header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
+  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+}));
+
+function Separator() {
+  const styles = useStyles();
+  return <View style={styles.separator} />;
+}
+
+function Row({ client }: { client: ClientSummary }) {
+  const { t } = useTranslation(['clients']);
+  return (
+    <ListItem
+      title={client.fullName ?? t('clients:unnamed')}
+      subtitle={t('clients:since', { date: formatLongDate(client.startedAt) })}
+    />
+  );
+}
+
+/**
+ * Los clientes del profesional (T3.4): los de vínculo activo, por nombre, con búsqueda sin tildes ni mayúsculas y la
+ * invitación a mano. Es una `FlashList` (plan §3.1): con cientos de clientes solo se pintan las filas que se ven. «Estados»
+ * (al día, inactivo) llegan con la adherencia y el panel (T5.11, T8.1, T8.3): hasta entonces todos son clientes vinculados.
+ */
+export function ClientsScreen() {
+  const { t } = useTranslation(['clients', 'errors']);
+  const theme = useTheme();
+  const styles = useStyles();
+  const router = useRouter();
+  const clients = useClients();
+  const [query, setQuery] = useState('');
+
+  const sorted = useMemo(
+    () => (clients.data === undefined ? null : sortClients(clients.data)),
+    [clients.data],
+  );
+  const visible = useMemo(
+    () => (sorted === null ? [] : filterClients(sorted, query)),
+    [sorted, query],
+  );
+
+  const failure: AppErrorCode | null =
+    sorted !== null
+      ? null
+      : clients.isError
+        ? mapSupabaseError(clients.error).code
+        : isWaitingForNetwork(clients)
+          ? 'network'
+          : null;
+
+  const header = (
+    <View style={styles.header}>
+      <Button
+        label={t('clients:invite')}
+        onPress={() => {
+          router.push('/professional/invitations');
+        }}
+        fullWidth
+      />
+      <Input
+        label={t('clients:search.label')}
+        helper={t('clients:search.hint')}
+        value={query}
+        onChangeText={setQuery}
+        inputMode="search"
+        returnKeyType="search"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      {sorted === null ? null : (
+        <Text tone="secondary" accessibilityLiveRegion="polite">
+          {t('clients:count', { count: visible.length })}
+        </Text>
+      )}
+    </View>
+  );
+
+  const empty =
+    failure !== null ? (
+      <Box gap={3}>
+        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {t(`errors:${failure}`)}
+        </Text>
+        <Button
+          variant="secondary"
+          label={t('clients:retry')}
+          onPress={() => {
+            void clients.refetch();
+          }}
+        />
+      </Box>
+    ) : sorted === null ? (
+      <Box row align="center" gap={3}>
+        <ActivityIndicator color={theme.color.brand.primary} />
+        <Text tone="secondary" accessibilityLiveRegion="polite">
+          {t('clients:loading')}
+        </Text>
+      </Box>
+    ) : (
+      <Text tone="secondary">
+        {sorted.length === 0 ? t('clients:empty') : t('clients:noMatch')}
+      </Text>
+    );
+
+  return (
+    <Screen scroll={false} padded={false} density="pro">
+      <FlashList
+        data={visible}
+        keyExtractor={(client) => client.linkId}
+        renderItem={({ item }) => <Row client={item} />}
+        ItemSeparatorComponent={Separator}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        refreshing={clients.isRefetching}
+        onRefresh={() => {
+          void clients.refetch();
+        }}
+      />
+    </Screen>
+  );
+}

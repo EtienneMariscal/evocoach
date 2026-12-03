@@ -1,1 +1,1 @@
-export { ProfessionalClientsScreen as default } from '@/features/navigation';
+export { ClientsScreen as default } from '@/features/clients';

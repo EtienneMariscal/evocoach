@@ -1,0 +1,15 @@
+{
+  "loading": "Cargando tus clientes…",
+  "retry": "Reintentar",
+  "invite": "Invitar a un cliente",
+  "search": {
+    "label": "Buscar cliente",
+    "hint": "Escribe parte del nombre."
+  },
+  "count_one": "{{count}} cliente",
+  "count_other": "{{count}} clientes",
+  "empty": "Todavía no tienes clientes. Invita al primero y verás aquí a quien se vincule.",
+  "noMatch": "Ningún cliente coincide con la búsqueda.",
+  "unnamed": "Cliente sin nombre",
+  "since": "Cliente desde el {{date}}"
+}
