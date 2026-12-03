@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
+
 import { useTranslation } from '@/core/i18n';
-import { Screen, Text } from '@/ui/primitives';
+import { Button, Screen, Text } from '@/ui/primitives';
 import type { Density } from '@/ui/theme';
 
 /**
@@ -20,9 +22,25 @@ export function ProfessionalPanelScreen() {
   return <EmptyTab description={t('navigation:professional.panel.empty')} density="pro" />;
 }
 
+/**
+ * Mientras la lista de clientes no exista (T3.4), la pestaña ofrece lo único que ya se puede hacer con ellos: invitar (T3.1).
+ * Es solo una ruta: la pantalla es de `features/invitations` y vive en `src/app/professional/invitations.tsx`.
+ */
 export function ProfessionalClientsScreen() {
   const { t } = useTranslation(['navigation']);
-  return <EmptyTab description={t('navigation:professional.clients.empty')} density="pro" />;
+  const router = useRouter();
+  return (
+    <Screen density="pro">
+      <Text tone="secondary">{t('navigation:professional.clients.empty')}</Text>
+      <Button
+        label={t('navigation:professional.clients.invite')}
+        onPress={() => {
+          router.push('/professional/invitations');
+        }}
+        fullWidth
+      />
+    </Screen>
+  );
 }
 
 export function ProfessionalLibraryScreen() {

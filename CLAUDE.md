@@ -73,6 +73,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
   vive solo en memoria (`useOnboardingDraft`; lo vacía `useDiscardDraftWhenFinished` al cerrar sesión o completar el alta). Las
   pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1.
+- Invitaciones (`src/features/invitations`, T3.1): el profesional crea (`create_invitation`), comparte y revoca (`revoke_invitation`, con
+  `Alert` de confirmación) sus códigos en `/professional/invitations`, una pantalla de pila con cabecera nativa a la que se entra desde la
+  pestaña Clientes. La lista sale de `invitations` bajo RLS; una `pending` con `expires_at` pasado sigue `pending` en la base, así que el
+  estado que se enseña lo calcula `invitationState(invitation, now)` (dominio), no la columna. El código se enseña `7K3M-9Q2X` (el
+  servidor y `normalizeInvitationCode` ignoran el guion) y se deletrea para el lector de pantalla. Compartir es `Share.share` con solo el
+  código y la caducidad (sin datos del cliente; el enlace llega con T3.2); no hay portapapeles porque exigiría un módulo nativo. Los
+  códigos `too_many_invitations` e `invalid_invitation_state` son del catálogo de errores.
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA

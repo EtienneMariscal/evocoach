@@ -60,5 +60,6 @@ Cada ejecución empieza con `clearState` (borra la sesión del móvil). Usuario 
 
 El flujo de humo está escrito con la documentación de Maestro y comprobado de forma estática, pero **no se ha ejecutado en un
 móvil** (T2.13 queda abierta hasta que se haga). Lo más probable que haya que ajustar al primer intento, con Maestro Studio
-(`maestro studio`): el enlace que abre el paquete de Metro en el cliente de desarrollo, el botón «Continue» del aviso del menú
-del cliente, `hideKeyboard` antes de pulsar «Entrar» y los tiempos de espera del arranque en frío.
+(`maestro studio`): el título «Development servers» con el que el flujo reconoce el lanzador (va tras `when:` y la prueba
+estática no lo mira), el enlace que abre el paquete de Metro en el cliente de desarrollo, el botón «Continue» del aviso del
+menú del cliente, `hideKeyboard` antes de pulsar «Entrar» y los tiempos de espera del arranque en frío.
