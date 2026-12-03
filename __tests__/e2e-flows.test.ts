@@ -270,6 +270,7 @@ describe('búsqueda de un testID en el código', () => {
   it('con varios huecos basta con la parte fija', () => {
     expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'row-1-2')).toBe(true);
     expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'fila-1-2')).toBe(false);
+    expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'row--')).toBe(false);
   });
 
   it('una plantilla sin texto fijo no hace que cualquier id valga', () => {
