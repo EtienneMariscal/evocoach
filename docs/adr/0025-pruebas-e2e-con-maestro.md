@@ -60,13 +60,17 @@ acceso. Al empezar, esto es lo que había y lo que no:
 
 - **Sin verificar**: ni la instalación de Maestro ni el flujo se han ejecutado (sin Maestro y sin dispositivo en esta sesión).
   El criterio del plan, «`maestro test e2e/smoke-login.yaml` verde», sigue pendiente. Lo más probable que haga falta ajustar al
-  primer intento: el enlace con el que el lanzador del cliente carga Metro (`evocoach-development://expo-development-client/?url=…`
-  está escrito de memoria, no de la documentación leída), el botón «Continue» del aviso del menú del cliente, `hideKeyboard` y
-  los tiempos de espera. Además, el cliente de desarrollo instalado en el móvil es anterior a Sentry y a `expo-network`: hay que
+  primer intento: el título «Development servers» con el que el flujo reconoce el lanzador (va tras `when:`, que la prueba
+  estática no comprueba), el enlace con el que el lanzador del cliente carga Metro
+  (`evocoach-development://expo-development-client/?url=…` está escrito de memoria, no de la documentación leída), el botón
+  «Continue» del aviso del menú del cliente, `hideKeyboard` y los tiempos de espera. Además, el cliente de desarrollo instalado en el móvil es anterior a Sentry y a `expo-network`: hay que
   reconstruirlo (cuota de EAS, permiso del usuario) para que la app arranque con el paquete actual.
 - **Sin ejecución automática**: el CI solo corre la prueba estática. Los flujos E2E en CI (EAS Workflows o Maestro Cloud) y el
   modo avión para el flujo offline (T6.12) siguen pendientes de T10.4 y T6.12; para este último, `setAirplaneMode` existe solo
   en Android y su comportamiento en el móvil real está sin probar.
+- **`npm run e2e` lanza un solo flujo** (`e2e/smoke-login.yaml`): un flujo nuevo no se ejecuta con el script hasta que se
+  añada. Cuando haya varios (T3.6, T4.18) el script pasará a lanzar todos los de `e2e/`, sin los subflujos. La prueba estática
+  sí revisa todos los flujos de `e2e/` desde el primer día.
 - **Coste de cambiar un texto o un `testID`**: ahora falla `npm test` si un flujo lo usa; hay que cambiar el flujo en el mismo
   PR. A cambio, no se descubre meses después en una ejecución en el móvil.
 - **Reversible**: si Maestro no sirve (p. ej. el cliente de desarrollo lo bloquea), los flujos son YAML pequeños y los
