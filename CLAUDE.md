@@ -80,7 +80,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `RadioOption`), idioma (solo informativo: la app está solo en español) y cuenta (correo + «Cerrar sesión»). El TEMA se guarda en el
   dispositivo, no en la cuenta (sobrevive al cierre de sesión): `core/storage/device-preferences` (`expo-secure-store`, claves cerradas
   con prefijo `evocoach.pref.`), leído una vez al arrancar por `_layout.tsx` (`useStoredThemePreference`; no monta el árbol hasta
-  tenerlo) y escrito en cada cambio (`saveThemePreference`). Una preferencia nueva del dispositivo = una clave más de
+  tenerlo, con un tope de 3 s tras el cual vale `system`) y escrito en cada cambio (`saveThemePreference`). Una preferencia nueva del dispositivo = una clave más de
   `DevicePreferenceKey`. Cerrar sesión: `useSignOutAction` (en `features/auth`, no en navigation). La caché de TanStack Query se
   vacía cuando la cuenta se va (`useClearQueriesOnAccountChange`, llamado por `AppNavigator` antes de `useAppAccess`): cubre cierre,
   caducidad y A → B, no solo el botón; la caché en disco (T6.7) y la base de la outbox (T6.2) se vaciarán por su lado.

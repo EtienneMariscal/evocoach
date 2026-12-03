@@ -89,8 +89,9 @@ decididas:
   simulado), el vaciado de la caché y la etiqueta de rol.
 - La etiqueta `role` no se ha visto en un Sentry real (sigue pendiente el DSN de la UE y un cliente de desarrollo nuevo, T2.10).
   `Sentry.setTag` forma parte del mismo SDK, así que no añade nada al build pendiente.
-- El arranque espera a leer el tema antes de montar el árbol. No hay tiempo máximo: si `expo-secure-store` no contestase nunca (no
-  se espera: ante un error rechaza y se usa `system`), la app se quedaría en la pantalla de carga.
+- El arranque espera a leer el tema antes de montar el árbol, con un tope de 3 s (`STORED_THEME_TIMEOUT_MS`): si
+  `expo-secure-store` no contesta (un Keystore bloqueado), se arranca con `system` y una respuesta tardía se ignora; ante un error
+  rechaza y también se usa `system`. La lectura de la sesión (ADR 0014) sigue sin ese tope.
 - **Pendiente para quien añada más almacenamiento por cuenta**: la caché de consultas persistida (T6.7) y la base local de la
   outbox (T6.2, T6.10: cierre de sesión con pendientes) tendrán que vaciarse o aislarse por su lado; este ADR solo cubre la
   memoria. El borrador del alta ya se vacía con `useDiscardDraftWhenFinished` (ADR 0016).
