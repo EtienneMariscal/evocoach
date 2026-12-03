@@ -36,6 +36,9 @@ ni el profesional cómo dar de baja a un cliente.
    otro lado entre medias. La mutación espera a esa relectura (devuelve la promesa), de modo que el botón no vuelve a verse activo
    con la fila vieja. Lo que quien llama necesita al día además (la lista de clientes) se pasa como `alsoRefresh`: va en el hook y no
    en `mutate(…, { onSuccess })`, porque las llamadas por `mutate` no se ejecutan si la pantalla se desmonta antes de acabar.
+   Además, en cuanto el servidor confirma (`onSuccess`), la caché de «Tu profesional» pasa a `null` si seguía siendo ESE vínculo:
+   no espera a la relectura. Sin esto, una relectura que fallara (red inestable) dejaría la tarjeta del cliente enseñando a un
+   profesional que ya no lo es y sin ningún aviso (la lista del profesional sí avisa de un refresco fallido, T3.4).
 6. **Un solo envío a la vez.** `pendingLinkId` dice cuál se está terminando; el botón de esa fila queda ocupado y los de las demás,
    desactivados (un segundo `mutate` taparía el aviso del primero). La `FlashList` recibe `extraData={pendingLinkId}`: ese estado no
    está en los datos y, sin él, la lista no repinta las filas.
@@ -74,6 +77,7 @@ ni el profesional cómo dar de baja a un cliente.
   (mismo pendiente que el ADR 0027, saneado en T10.5).
 - **No verificado en un Android real:** ni el aspecto de la fila con fuente grande (el botón a la derecha del nombre se aprieta con
   nombres largos), ni la lectura con TalkBack, ni el `Alert` nativo. Las pruebas son de Jest (`links.test.tsx`: confirmación,
-  cancelar, éxito, botón ocupado, fallo pasajero con reintento, fallo definitivo, relectura tras un fallo; `clients.test.tsx`: lo
-  mismo por fila, más el bloqueo de las demás filas y el cliente sin nombre; el repositorio: forma de la respuesta, `forbidden`,
+  cancelar, éxito, botón ocupado, tarjeta ya sin profesional aunque la relectura tarde o falle, fallo pasajero con reintento, fallo
+  definitivo, relectura tras un fallo; `clients.test.tsx`: lo mismo por fila (el botón sigue ocupado hasta que la lista se ha
+  vuelto a leer), más el bloqueo de las demás filas y el cliente sin nombre; el repositorio: forma de la respuesta, `forbidden`,
   `network` y mensaje del servidor sin repetir) y pgTAP (ya existente, ver Decisión 1).

@@ -358,7 +358,7 @@ describe('dejar a mi profesional (T3.5)', () => {
     expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
   });
 
-  it('el botón sigue ocupado hasta que el vínculo se ha vuelto a leer', async () => {
+  it('en cuanto el servidor confirma, la tarjeta deja de enseñar al profesional sin esperar a la relectura', async () => {
     const alert = await openConfirmation();
     let reread: (professional: null) => void = () => undefined;
     links.myProfessional.mockReturnValue(
@@ -369,20 +369,29 @@ describe('dejar a mi profesional (T3.5)', () => {
 
     await confirm(alert);
 
-    // `end_link` ya ha respondido, pero lo leído todavía es lo de antes: el botón no vuelve a ofrecerse hasta que esté al día.
+    // La relectura sigue en curso (la segunda llamada no ha respondido) y la tarjeta ya no es la del profesional.
     await waitFor(() => {
       expect(links.myProfessional).toHaveBeenCalledTimes(2);
     });
     expect(links.endLink).toHaveBeenCalledTimes(1);
-    // (TanStack avisa del cambio de estado en un `setTimeout(0)` y `renderApp` usa timers falsos: `waitFor` los avanza.)
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: LEAVE })).toBeBusy();
-    });
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Ana Pérez')).toBeNull();
 
     await act(async () => {
       reread(null);
     });
+    expect(screen.getByText(NONE_TITLE)).toBeOnTheScreen();
+  });
+
+  it('si el servidor confirma y la relectura falla, la tarjeta no sigue enseñando al profesional', async () => {
+    const alert = await openConfirmation();
+    links.myProfessional.mockRejectedValue(new AppError('forbidden'));
+
+    await confirm(alert);
+
     expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Ana Pérez')).toBeNull();
+    expect(links.myProfessional).toHaveBeenCalledTimes(2);
   });
 
   it('un fallo pasajero avisa con «Reintentar», que repite el envío sin volver a preguntar', async () => {

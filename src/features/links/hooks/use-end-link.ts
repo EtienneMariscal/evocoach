@@ -1,11 +1,13 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { useSessionUser } from '@/features/auth';
 import { useToast } from '@/features/feedback';
 
 import { linksRepository } from '../data/links-repository';
-import { useRefreshLinks } from './use-my-professional';
+import type { MyProfessional } from '../domain/link';
+import { myProfessionalKey, useRefreshLinks } from './use-my-professional';
 
 /** Quién termina el vínculo y con quién: cada parte lee un aviso distinto antes de confirmar. */
 export type EndLinkRequest =
@@ -18,9 +20,20 @@ export type EndLinkRequest =
  * que el resto, así la mutación sigue «en curso» hasta que todo está al día. Los fallos son `AppError`: los muestra quien llama.
  */
 export function useEndLink(alsoRefresh?: () => unknown) {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
   const refresh = useRefreshLinks();
   return useMutation({
     mutationFn: (linkId: string) => linksRepository.endLink(linkId),
+    // El servidor ya confirmó que terminó: «Tu profesional» no espera a la relectura para dejar de enseñarlo. Si esa lectura
+    // falla (red inestable), la tarjeta se quedaría con un profesional que ya no lo es y sin ningún aviso.
+    onSuccess: (_data, linkId) => {
+      if (userId !== undefined) {
+        queryClient.setQueryData<MyProfessional | null>(myProfessionalKey(userId), (current) =>
+          current?.linkId === linkId ? null : current,
+        );
+      }
+    },
     onSettled: async () => {
       await Promise.all([refresh(), alsoRefresh?.()]);
     },

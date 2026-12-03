@@ -111,7 +111,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   distinto por lado, `endLink` en el repositorio (valida `status: 'ended'`; otra forma de respuesta es `unknown`) y, si falla, aviso con
   el texto de su código y «Reintentar» (repite sin volver a preguntar). Se vuelve a leer SIEMPRE, también si falla (`onSettled`, y la
   promesa se devuelve: el botón sigue ocupado hasta que lo leído está al día). Lo que el llamador necesita al día va en `alsoRefresh`
-  y no en `mutate(…, { onSuccess })`, que no corre si la pantalla se desmonta antes. Solo un envío a la vez: `pendingLinkId` desactiva
+  y no en `mutate(…, { onSuccess })`, que no corre si la pantalla se desmonta antes. Al confirmar el servidor, la caché de «Tu
+  profesional» pasa a `null` sin esperar a la relectura (si esta fallara, la tarjeta no avisa). Solo un envío a la vez: `pendingLinkId` desactiva
   el resto de botones. El cliente lo hace desde «Tu profesional» («Dejar a mi profesional»); el profesional, desde cada fila de
   Clientes («Desvincular», con `extraData` en la `FlashList`). `clients` importa `links` por su índice (nunca al revés). Las pruebas que
   montan la zona del profesional mockean también `linksRepository`.
