@@ -29,3 +29,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0022 | [Región de Supabase: Irlanda en staging y producción](0022-region-supabase-irlanda.md) | Aceptada |
 | 0023 | [Consultas: claves por cuenta, red del dispositivo y qué se registra y qué se avisa](0023-consultas-claves-red-y-fallos.md) | Aceptada |
 | 0024 | [Ajustes: tema guardado en el dispositivo, caché vaciada al irse la cuenta y etiqueta de rol en los registros](0024-ajustes-tema-cache-de-cuenta-y-etiqueta-de-rol.md) | Aceptada |
+| 0025 | [Pruebas E2E con Maestro: flujos en `e2e/`, selectores por `testID` y comprobación estática](0025-pruebas-e2e-con-maestro.md) | Aceptada |

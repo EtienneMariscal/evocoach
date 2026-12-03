@@ -1,0 +1,13 @@
+# Abre el paquete de Metro desde el lanzador del cliente de desarrollo (expo-dev-client). Solo se usa con ese tipo de build:
+# un build independiente (`preview`, o uno de pruebas) no tiene lanzador y `smoke-login.yaml` no llega a llamarlo.
+# Metro tiene que estar en marcha (`npm start`) y el puerto, redirigido al móvil: `adb reverse tcp:8081 tcp:8081`.
+# Los textos de este fichero son de la interfaz del cliente de desarrollo, no de evocoach: no pasan por i18n.
+appId: app.evocoach.dev
+---
+- openLink: evocoach-development://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081
+# La primera vez tras borrar los datos, el cliente enseña un aviso sobre su menú que tapa la app.
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'

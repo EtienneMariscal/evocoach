@@ -28,7 +28,10 @@ Documentos de referencia (léelos antes de tareas grandes):
   necesitan `--remote` y confirmación: no los lances sin permiso expreso.
   `npm run db:types` regenera `src/core/supabase/database.types.ts` desde la base local (con `supabase start` en marcha):
   tras cada migración, y commitéalo; el job `db-check` del CI falla si no está al día.
-- E2E con Maestro: `npm run e2e` (pendiente: T2.13)
+- E2E con Maestro (ADR 0025): `npm run e2e` lanza `e2e/smoke-login.yaml` en el móvil/emulador conectado. Maestro es una
+  herramienta de la máquina (no está en `package.json`; instalación y requisitos en `e2e/README.md`). Los flujos buscan campos por
+  `testID` y textos de i18n, y `npm test` (`__tests__/e2e-flows.test.ts`) comprueba que siguen existiendo; ejecutarlos NO está
+  verificado aún en un móvil.
 - Web (landing, `web/`, ADR 0019): `npm --prefix web ci` · `npm --prefix web run dev` (http://localhost:4321) ·
   `npm --prefix web run check` (formato + `astro check` + build, lo mismo que el CI `web-check`). No entra en `npm run check`.
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,
@@ -160,7 +163,7 @@ políticas RLS existentes (cambiar solo con tests nuevos) · versiones de expo/r
 ## Cómo probar
 
 - Unit/integración: `npm test` (ficheros `*.test.ts(x)` junto al código o en `__tests__/`; nunca dentro de `src/app/`,
-  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: `deno test`. E2E: Maestro.
+  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: `deno test`. E2E: Maestro (`e2e/`, `e2e/README.md`).
 - pgTAP: cada `NNN_x.test.sql` empieza con `begin;` + `\ir support/harness.psql` y usa `pg_temp.setup_actors()` y
   `pg_temp.act_as('pro_a' | 'pro_b' | 'pro_sin_vinculo' | 'cli_a' | 'cli_b' | 'cli_sin_rol' | 'anon')` en vez de montar
   usuarios a mano (detalles en la cabecera de `supabase/tests/database/support/harness.psql`). `supabase test db`

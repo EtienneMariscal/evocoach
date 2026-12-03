@@ -1,0 +1,36 @@
+# Flujo de humo (T2.13, ADR 0025): la app arranca limpia, enseña el acceso y un usuario de la semilla entra.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local con la semilla (`npx supabase start`) y la app instalada con el id de la variante `development`.
+# `cli-sin-rol` no ha elegido rol, así que al entrar la app lo lleva al primer paso del alta: es el destino que se comprueba.
+appId: app.evocoach.dev
+env:
+  # Usuario y contraseña de `supabase/seed.sql` (solo valen en local). Se pueden cambiar con `maestro test -e E2E_EMAIL=…`.
+  E2E_EMAIL: cli-sin-rol@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+---
+# `clearState` borra la sesión guardada: cada ejecución parte de «sin cuenta».
+- launchApp:
+    clearState: true
+# Con un cliente de desarrollo la app abre su lanzador, no la app: se carga el paquete de Metro. Con un build sin él, no hace nada.
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+- tapOn:
+    id: login-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: login-submit
+# Primer paso del alta (`onboarding:role.title`). El `?` va escapado: los selectores de texto son expresiones regulares.
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- assertNotVisible: 'Inicia sesión'
