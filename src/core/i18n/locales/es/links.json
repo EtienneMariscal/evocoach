@@ -15,5 +15,19 @@
   "redeem": {
     "description": "Escribe el código que te ha dado tu profesional para vincularte con él.",
     "confirm": "Vincularme con este profesional"
+  },
+  "unlink": {
+    "cancel": "Cancelar",
+    "client": {
+      "action": "Dejar a mi profesional",
+      "confirmTitle": "¿Dejar a tu profesional?",
+      "confirmMessage": "{{name}} dejará de ver tus datos y tus planes activos se archivarán. Tus datos siguen siendo tuyos y podrás vincularte con otro profesional con un código nuevo.",
+      "confirm": "Dejar a mi profesional"
+    },
+    "professional": {
+      "confirmTitle": "¿Desvincular a {{name}}?",
+      "confirmMessage": "Dejarás de ver sus datos al instante y sus planes activos se archivarán. Para volver a trabajar con esta persona tendrá que canjear una invitación nueva.",
+      "confirm": "Desvincular"
+    }
   }
 }

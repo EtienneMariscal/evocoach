@@ -8,11 +8,12 @@ import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { useToast } from '@/features/feedback';
+import { useEndLinkFlow } from '@/features/links';
 import { Box, Button, Input, ListItem, Screen, Text } from '@/ui/primitives';
 import { createStyles, useTheme } from '@/ui/theme';
 
 import { filterClients, sortClients, type ClientSummary } from '../domain/client-list';
-import { useClients } from '../hooks/use-clients';
+import { useClients, useRefreshClients } from '../hooks/use-clients';
 
 const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
@@ -25,12 +26,34 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
-function Row({ client }: { client: ClientSummary }) {
+type RowProps = {
+  client: ClientSummary;
+  /** Este cliente se está desvinculando. */
+  unlinking: boolean;
+  /** Otro se está desvinculando: hasta que acabe no se pide otro (un segundo envío taparía el aviso del primero). */
+  blocked: boolean;
+  onUnlink: (client: ClientSummary) => void;
+};
+
+function Row({ client, unlinking, blocked, onUnlink }: RowProps) {
   const { t } = useTranslation(['clients']);
+  const name = client.fullName ?? t('clients:unnamed');
   return (
     <ListItem
-      title={client.fullName ?? t('clients:unnamed')}
+      title={name}
       subtitle={t('clients:since', { date: formatLongDate(client.startedAt) })}
+      trailing={
+        <Button
+          variant="secondary"
+          label={t('clients:unlink.action')}
+          accessibilityLabel={t('clients:unlink.actionFor', { name })}
+          loading={unlinking}
+          disabled={blocked}
+          onPress={() => {
+            onUnlink(client);
+          }}
+        />
+      }
     />
   );
 }
@@ -46,6 +69,9 @@ export function ClientsScreen() {
   const styles = useStyles();
   const router = useRouter();
   const clients = useClients();
+  // Desvincular (T3.5, ADR 0028): confirma, termina el vínculo y vuelve a pedir la lista (la fila desaparece al instante: el
+  // profesional ya no ve a ese cliente).
+  const unlink = useEndLinkFlow(useRefreshClients());
   const [query, setQuery] = useState('');
   const { showError } = useToast();
   const { refetch } = clients;
@@ -141,7 +167,23 @@ export function ClientsScreen() {
         testID="clients-list"
         data={visible}
         keyExtractor={(client) => client.linkId}
-        renderItem={({ item }) => <Row client={item} />}
+        // El estado de cada fila (la que se desvincula, las bloqueadas) viene de fuera de los datos: sin `extraData` la lista
+        // no repinta las filas al cambiar.
+        extraData={unlink.pendingLinkId}
+        renderItem={({ item }) => (
+          <Row
+            client={item}
+            unlinking={unlink.pendingLinkId === item.linkId}
+            blocked={unlink.pendingLinkId !== null && unlink.pendingLinkId !== item.linkId}
+            onUnlink={(target) => {
+              unlink.confirm({
+                side: 'professional',
+                linkId: target.linkId,
+                clientName: target.fullName ?? t('clients:unnamed'),
+              });
+            }}
+          />
+        )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}

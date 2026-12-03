@@ -105,6 +105,16 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`{ok:false}` llega en el cuerpo para que el intento cuente). Un cliente con el alta hecha CONSERVA el código de un enlace mientras no
   tenga profesional (solo un profesional, o un cliente ya vinculado, lo descarta). En pruebas con `renderApp` hay timers falsos: el
   `reset()` de una mutación se avisa en un `setTimeout(0)` y se avanza con `jest.advanceTimersByTimeAsync(0)`.
+- Desvincular (`src/features/links`, T3.5, ADR 0028): las DOS partes terminan el vínculo con la RPC `end_link` (migración 007, ya cubierta por
+  pgTAP: el profesional pierde el acceso al instante y los planes activos del par se archivan; no hace falta migración). Un solo flujo,
+  `useEndLinkFlow(alsoRefresh?)` (exportado por el índice de `links`): confirmación nativa (`Alert`, botón `destructive`) con un texto
+  distinto por lado, `endLink` en el repositorio (valida `status: 'ended'`; otra forma de respuesta es `unknown`) y, si falla, aviso con
+  el texto de su código y «Reintentar» (repite sin volver a preguntar). Se vuelve a leer SIEMPRE, también si falla (`onSettled`, y la
+  promesa se devuelve: el botón sigue ocupado hasta que lo leído está al día). Lo que el llamador necesita al día va en `alsoRefresh`
+  y no en `mutate(…, { onSuccess })`, que no corre si la pantalla se desmonta antes. Solo un envío a la vez: `pendingLinkId` desactiva
+  el resto de botones. El cliente lo hace desde «Tu profesional» («Dejar a mi profesional»); el profesional, desde cada fila de
+  Clientes («Desvincular», con `extraData` en la `FlashList`). `clients` importa `links` por su índice (nunca al revés). Las pruebas que
+  montan la zona del profesional mockean también `linksRepository`.
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA

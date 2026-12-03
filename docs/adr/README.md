@@ -32,3 +32,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0025 | [Pruebas E2E con Maestro: flujos en `e2e/`, selectores por `testID` y comprobación estática](0025-pruebas-e2e-con-maestro.md) | Aceptada |
 | 0026 | [Enlaces de invitación: ruta pública `invite/[code]`, código pendiente en memoria y App Links por configuración](0026-enlaces-de-invitacion.md) | Aceptada |
 | 0027 | [El profesional del cliente y el canje del código fuera del alta](0027-el-profesional-del-cliente-y-el-canje-fuera-del-alta.md) | Aceptada |
+| 0028 | [Terminar el vínculo desde las dos partes: un flujo, una confirmación y un solo envío a la vez](0028-terminar-el-vinculo-desde-las-dos-partes.md) | Aceptada |

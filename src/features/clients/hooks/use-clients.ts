@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
@@ -17,4 +17,17 @@ export function useClients() {
     queryKey: clientsListKey(userId ?? ''),
     queryFn: userId === undefined ? skipToken : () => clientsRepository.list(),
   });
+}
+
+/**
+ * Vuelve a leer lo de los clientes (la lista y lo que cuelgue de la cuenta). Devolver la promesa deja quien la espera «en
+ * curso» hasta que la lista está al día: tras desvincular, la fila no vuelve a verse activa por un instante.
+ */
+export function useRefreshClients() {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
+  return () =>
+    userId === undefined
+      ? Promise.resolve()
+      : queryClient.invalidateQueries({ queryKey: clientsKeys.user(userId) });
 }
