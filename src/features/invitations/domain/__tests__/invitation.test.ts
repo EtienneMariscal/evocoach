@@ -1,4 +1,5 @@
 import {
+  buildInvitationLink,
   formatInvitationCode,
   invitationState,
   isActiveInvitation,
@@ -65,6 +66,20 @@ describe('formatInvitationCode', () => {
   it('no inventa guiones en lo que no se puede partir', () => {
     expect(formatInvitationCode('')).toBe('');
     expect(formatInvitationCode('7')).toBe('7');
+  });
+});
+
+describe('buildInvitationLink', () => {
+  it('es el App Link del dominio con el código sin guion', () => {
+    expect(buildInvitationLink('evocoach.es', '7K3M9Q2X')).toBe(
+      'https://evocoach.es/invite/7K3M9Q2X',
+    );
+  });
+
+  it('escapa lo que no sea de una ruta, para que un código raro no cambie la dirección', () => {
+    expect(buildInvitationLink('evocoach.es', '../a?b#c')).toBe(
+      'https://evocoach.es/invite/..%2Fa%3Fb%23c',
+    );
   });
 });
 

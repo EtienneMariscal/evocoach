@@ -13,6 +13,7 @@ import type { AppErrorCode } from '@/core/errors';
 import type { OnboardingOutcome } from '../../domain/onboarding-outcome';
 import type { ProfessionalPreview } from '../../domain/onboarding';
 import { useOnboardingDraft } from '../../hooks/onboarding-draft-store';
+import { usePendingInvitation } from '../../hooks/pending-invitation-store';
 import { ClientProfileScreen } from '../ClientProfileScreen';
 import { ConsentsScreen } from '../ConsentsScreen';
 import { InviteCodeScreen } from '../InviteCodeScreen';
@@ -73,6 +74,7 @@ beforeEach(() => {
   useSessionStore.setState(LOADING_SESSION);
   useSessionStore.getState().applySession(fakeAuthSession('u-1'));
   useOnboardingDraft.getState().reset();
+  usePendingInvitation.getState().clear();
   repo.previewInvitation.mockReset();
   repo.recordConsent.mockReset().mockResolvedValue({ ok: true });
   repo.completeOnboarding.mockReset().mockResolvedValue({ ok: true, role: 'client' });
@@ -89,6 +91,27 @@ describe('RoleScreen', () => {
 
     expect(screen.getByRole('header', { name: '¿Cómo vas a usar evocoach?' })).toBeTruthy();
     expect(screen.getByText('Esta elección no se puede cambiar después.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Soy profesional' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Soy cliente' })).toBeTruthy();
+  });
+
+  it('sin enlace de invitación no enseña el aviso de invitación pendiente', async () => {
+    await renderScreen(<RoleScreen />);
+
+    expect(screen.queryByText(/Has abierto una invitación/)).toBeNull();
+  });
+
+  it('con un enlace de invitación abierto avisa de que el código ya está guardado', async () => {
+    usePendingInvitation.getState().save('ABCD2345');
+
+    await renderScreen(<RoleScreen />);
+
+    expect(
+      screen.getByText(
+        'Has abierto una invitación. Elige «Soy cliente» y tendrás su código ya escrito.',
+      ),
+    ).toBeTruthy();
+    // El aviso no deja de ofrecer los dos roles: quien llegó por error de enlace puede ser profesional.
     expect(screen.getByRole('button', { name: 'Soy profesional' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Soy cliente' })).toBeTruthy();
   });
@@ -306,6 +329,49 @@ describe('InviteCodeScreen', () => {
       professional: ANA,
     });
     expect(mockPush).toHaveBeenCalledWith('/client-profile');
+  });
+
+  describe('con el código de un enlace de invitación (T3.2)', () => {
+    it('lo muestra ya escrito, sin comprobarlo hasta que la persona pulse', async () => {
+      usePendingInvitation.getState().save('ABCD2345');
+
+      await renderScreen(<InviteCodeScreen />);
+
+      expect(screen.getByLabelText('Código de invitación').props.value).toBe('ABCD2345');
+      expect(repo.previewInvitation).not.toHaveBeenCalled();
+    });
+
+    it('al comprobarlo bien lo da por usado: «Usar otro código» deja el campo vacío', async () => {
+      repo.previewInvitation.mockResolvedValue({ ok: true, professional: ANA });
+      usePendingInvitation.getState().save('ABCD2345');
+      await renderScreen(<InviteCodeScreen />);
+
+      await press('Comprobar código');
+      await screen.findByText('Ana Pérez');
+
+      expect(repo.previewInvitation).toHaveBeenCalledWith('ABCD2345');
+      expect(usePendingInvitation.getState().code).toBeNull();
+      await press('Usar otro código');
+      expect(screen.getByLabelText('Código de invitación').props.value).toBe('');
+    });
+
+    it('si la comprobación falla lo conserva, para corregirlo o reintentar', async () => {
+      repo.previewInvitation.mockResolvedValue(fail('invitation_expired'));
+      usePendingInvitation.getState().save('ABCD2345');
+      await renderScreen(<InviteCodeScreen />);
+
+      await press('Comprobar código');
+
+      expect(await screen.findByText('El código de invitación ha caducado.')).toBeTruthy();
+      expect(usePendingInvitation.getState().code).toBe('ABCD2345');
+      expect(screen.getByLabelText('Código de invitación').props.value).toBe('ABCD2345');
+    });
+
+    it('sin enlace el campo empieza vacío', async () => {
+      await renderScreen(<InviteCodeScreen />);
+
+      expect(screen.getByLabelText('Código de invitación').props.value).toBe('');
+    });
   });
 
   it('«Usar otro código» vuelve al formulario y descarta lo guardado', async () => {

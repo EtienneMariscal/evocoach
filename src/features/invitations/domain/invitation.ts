@@ -53,6 +53,15 @@ export function formatInvitationCode(code: string): string {
   return code.length < 2 ? code : `${code.slice(0, half)}-${code.slice(half)}`;
 }
 
+/**
+ * El enlace de invitación: `https://<dominio>/invite/<código>`. Con la app instalada, Android lo abre en ella (App Link
+ * verificado, T3.2); sin ella, lo abre la web del dominio. Lleva el código SIN guion, tal y como lo lee la ruta
+ * `/invite/[code]` de la app. Es una credencial de un solo uso: no se escribe en registros.
+ */
+export function buildInvitationLink(host: string, code: string): string {
+  return `https://${host}/invite/${encodeURIComponent(code)}`;
+}
+
 /** El código con los caracteres separados por espacios, para que el lector de pantalla los deletree en vez de leer una palabra. */
 export function spellInvitationCode(code: string): string {
   return [...code].join(' ');

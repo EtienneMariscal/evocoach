@@ -6,6 +6,7 @@ import { Button, Card, Text } from '@/ui/primitives';
 
 import type { Role } from '../domain/onboarding';
 import { useOnboardingDraft } from '../hooks/onboarding-draft-store';
+import { usePendingInvitation } from '../hooks/pending-invitation-store';
 import { StepLayout } from './StepLayout';
 
 /** Primer paso del alta: el rol. Se fija una sola vez, al terminar (lo dice la propia pantalla). */
@@ -13,6 +14,7 @@ export function RoleScreen() {
   const { t } = useTranslation(['onboarding']);
   const router = useRouter();
   const chooseRole = useOnboardingDraft((state) => state.chooseRole);
+  const hasPendingInvitation = usePendingInvitation((state) => state.code !== null);
   const signOut = useSignOut();
 
   const choose = (role: Role) => {
@@ -26,6 +28,11 @@ export function RoleScreen() {
       description={t('onboarding:role.description')}
       canGoBack={false}
     >
+      {hasPendingInvitation ? (
+        <Card>
+          <Text accessibilityLiveRegion="polite">{t('onboarding:role.pendingInvitation')}</Text>
+        </Card>
+      ) : null}
       <Card
         accessibilityLabel={t('onboarding:role.professional.title')}
         accessibilityHint={t('onboarding:role.professional.description')}
