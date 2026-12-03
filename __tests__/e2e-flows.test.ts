@@ -122,10 +122,25 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
   return texts.some((text) => pattern.test(text));
 }
 
-function isTestIdInSource(id: string): boolean {
-  return [`testID="${id}"`, `testID='${id}'`, `testID={'${id}'}`].some((form) =>
-    sourceText.includes(form),
-  );
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`), donde
+ * cada `${…}` casa con cualquier cosa. Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids.
+ */
+function hasTestId(source: string, id: string): boolean {
+  if (
+    [`testID="${id}"`, `testID='${id}'`, `testID={'${id}'}`].some((form) => source.includes(form))
+  ) {
+    return true;
+  }
+  return [...source.matchAll(/testID=\{`([^`]*)`\}/g)].some(([, template = '']) => {
+    const fixed = template.split(/\$\{[^}]*\}/);
+    return (
+      fixed.some((part) => part !== '') &&
+      new RegExp(`^${fixed.map(escapeRegExp).join('.+')}$`).test(id)
+    );
+  });
 }
 
 describe('flujos de Maestro (e2e/)', () => {
@@ -169,7 +184,7 @@ describe('flujos de Maestro (e2e/)', () => {
         .flatMap(selectorsOf)
         .filter((selector) => selector.kind === 'id')
         .map((selector) => selector.value);
-      expect(ids.filter((id) => !isTestIdInSource(id))).toEqual([]);
+      expect(ids.filter((id) => !hasTestId(sourceText, id))).toEqual([]);
     },
   );
 
@@ -190,6 +205,31 @@ describe('flujos de Maestro (e2e/)', () => {
     const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
     expect(seed).toContain(`'${String(env.E2E_EMAIL)}'`);
     expect(seed).toContain(`crypt('${String(env.E2E_PASSWORD)}'`);
+  });
+});
+
+describe('búsqueda de un testID en el código', () => {
+  it('reconoce las tres formas literales', () => {
+    expect(hasTestId('<A testID="x1" />', 'x1')).toBe(true);
+    expect(hasTestId("<A testID='x2' />", 'x2')).toBe(true);
+    expect(hasTestId("<A testID={'x3'} />", 'x3')).toBe(true);
+    expect(hasTestId('<A testID="x1" />', 'x')).toBe(false);
+  });
+
+  it('reconoce un testID de plantilla con su parte fija y no otro id', () => {
+    const source = '<A testID={`consent-${purpose}`} />';
+    expect(hasTestId(source, 'consent-terms')).toBe(true);
+    expect(hasTestId(source, 'consent-')).toBe(false);
+    expect(hasTestId(source, 'row-1')).toBe(false);
+  });
+
+  it('una plantilla sin texto fijo no hace que cualquier id valga', () => {
+    expect(hasTestId('<A testID={`${id}`} />', 'cualquier-cosa')).toBe(false);
+  });
+
+  it('los signos de la parte fija no son una expresión regular', () => {
+    expect(hasTestId('<A testID={`a.b-${id}`} />', 'a.b-1')).toBe(true);
+    expect(hasTestId('<A testID={`a.b-${id}`} />', 'axb-1')).toBe(false);
   });
 });
 
