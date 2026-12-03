@@ -218,6 +218,38 @@ describe('el profesional del cliente (T3.3)', () => {
       expect(screen.queryByText('El código de invitación no es válido.')).toBeNull();
     });
 
+    it.each([
+      ['invitation_expired', 'El código de invitación ha caducado.'],
+      ['rate_limited', 'Demasiados intentos. Espera un poco antes de volver a probar.'],
+    ] as const)(
+      'un canje que falla con «%s» enseña su texto y se queda en la pantalla',
+      async (code, text) => {
+        links.redeem.mockRejectedValue(new AppError(code));
+        await openRedeemScreen();
+        await checkCode('ABCD2345');
+
+        await fireEvent.press(screen.getByRole('button', { name: REDEEM_BUTTON }));
+
+        expect(await screen.findByText(text)).toBeOnTheScreen();
+        expect(screen).toHavePathname('/client/invitation-code');
+      },
+    );
+
+    it('si el vínculo ya existía (otro dispositivo) vuelve a «Hoy», que ya enseña a su profesional', async () => {
+      links.redeem.mockRejectedValue(new AppError('already_linked'));
+      await openRedeemScreen();
+      await checkCode('ABCD2345');
+      links.myProfessional.mockResolvedValue(LINKED);
+
+      await fireEvent.press(screen.getByRole('button', { name: REDEEM_BUTTON }));
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      expect(await screen.findByText('Ana Pérez')).toBeOnTheScreen();
+      expect(screen.queryByText('Ya estás vinculado con un profesional.')).toBeNull();
+    });
+
     it('un código que no vale en la comprobación no llega a canjearse', async () => {
       onboarding.previewInvitation.mockResolvedValue({ ok: false, error: 'invitation_expired' });
       await openRedeemScreen();

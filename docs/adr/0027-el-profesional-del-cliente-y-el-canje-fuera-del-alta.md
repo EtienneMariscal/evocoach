@@ -45,8 +45,9 @@ para un cliente sin profesional: abrir el enlace de un profesional nuevo cuando 
    guarda en su borrador y `RedeemInvitationScreen` (`src/app/client/invitation-code.tsx`, ruta de la zona del cliente) llama a
    `redeem_invitation`. Se comprueba antes de canjear para que la persona confirme quién invita (es el mismo contrato que en el
    alta, y un código ajeno mal escrito no vincula a nadie). `links` importa de `onboarding` (índice), nunca al revés.
-   - Si el canje falla (caducó entre medias, otro dispositivo lo canjeó), el texto del código de error sale bajo la tarjeta y se
-     puede elegir otro código; el fallo anterior no reaparece en la tarjeta del código siguiente.
+   - Si el canje falla (caducó entre medias, límite de intentos…), el texto del código de error sale bajo la tarjeta y se
+     puede elegir otro código; con `already_linked` (el vínculo se creó desde otro dispositivo) vuelve a «Hoy», que ya enseña a
+     su profesional, como tras un canje bueno; el fallo anterior no reaparece en la tarjeta del código siguiente.
    - Con el canje hecho se vuelve a leer el vínculo, **también si falló** (puede que el canje ocurriera en otro dispositivo), y
      se vuelve a «Hoy».
 5. **Enmienda al ADR 0026: el código del enlace solo se olvida si no sirve.** Con el alta hecha, un **profesional** no canjea
