@@ -1,8 +1,13 @@
 export type { OnboardingStatus } from './hooks/use-onboarding-state';
+export {
+  discardPendingInvitation,
+  useHasPendingInvitation,
+} from './hooks/pending-invitation-store';
 export { useDiscardDraftWhenFinished } from './hooks/use-discard-draft';
 export { useOnboardingState } from './hooks/use-onboarding-state';
 export { ClientProfileScreen } from './ui/ClientProfileScreen';
 export { ConsentsScreen } from './ui/ConsentsScreen';
+export { InvitationCodeStep, type FoundProfessional } from './ui/InvitationCodeStep';
 export { InviteCodeScreen } from './ui/InviteCodeScreen';
 export { InviteLinkScreen } from './ui/InviteLinkScreen';
 export { ProfessionalProfileScreen } from './ui/ProfessionalProfileScreen';
