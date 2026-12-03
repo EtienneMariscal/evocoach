@@ -42,7 +42,8 @@ en un enlace en frío, abre la primera por orden alfabético).
 5. **Pestañas vacías y ajustes provisionales.** Profesional: Panel, Clientes, Biblioteca y Ajustes. Cliente: Hoy, Plan, Progreso,
    Check-in y Ajustes. Cada pantalla es un marcador de posición con su texto (`navigation.json`) y la feature que le
    corresponde la sustituirá cambiando la importación de su ruta. Ajustes lleva «Cerrar sesión» (y, con `__DEV__`, el enlace a
-   la galería) para poder cambiar de cuenta en el móvil hasta que T2.12 haga los ajustes de verdad. La barra de pestañas va
+   la galería) para poder cambiar de cuenta en el móvil hasta que T2.12 haga los ajustes de verdad (hecho: son
+   `features/settings`, ADR 0024). La barra de pestañas va
    sin iconos (`tabBarIcon: () => null`; sin ello pinta un glifo de «icono que falta»): los iconos llegan con el sistema de
    diseño, que sigue pendiente.
 6. **La guarda es de experiencia, no de seguridad.** Lo que protege los datos es la RLS (M1, probada con pgTAP). Las guardas

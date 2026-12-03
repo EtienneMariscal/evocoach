@@ -9,6 +9,7 @@ import {
   Checkbox,
   Input,
   ListItem,
+  RadioOption,
   Screen,
   Text,
   type TextTone,
@@ -153,6 +154,21 @@ export function Gallery() {
         />
         <Checkbox label="Marcada" checked onCheckedChange={() => undefined} />
         <Checkbox label="Desactivada" checked={false} disabled onCheckedChange={() => undefined} />
+      </Section>
+
+      <Section title="Opciones (una sola)">
+        <Box accessibilityRole="radiogroup" accessibilityLabel="Tema de ejemplo">
+          {PREFERENCES.map((option) => (
+            <RadioOption
+              key={option}
+              label={option}
+              description="Una opción de un grupo en el que solo se elige una"
+              selected={option === preference}
+              onSelect={() => setPreference(option)}
+            />
+          ))}
+        </Box>
+        <RadioOption label="Desactivada" selected={false} disabled onSelect={() => undefined} />
       </Section>
 
       <Section title="Tarjetas">

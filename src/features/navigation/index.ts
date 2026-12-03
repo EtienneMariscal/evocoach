@@ -5,10 +5,8 @@ export {
   ClientCheckinScreen,
   ClientPlanScreen,
   ClientProgressScreen,
-  ClientSettingsScreen,
   ClientTodayScreen,
   ProfessionalClientsScreen,
   ProfessionalLibraryScreen,
   ProfessionalPanelScreen,
-  ProfessionalSettingsScreen,
 } from './ui/placeholders';

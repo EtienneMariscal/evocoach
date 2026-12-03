@@ -98,5 +98,6 @@ Lo que condiciona el diseño:
 - Una palabra suelta que sea un dato (un nombre de pila como mensaje de error) pasaría `safeText`: quien escribe una llamada
   al `logger` solo pasa códigos fijos y descriptores del código, y la revisión del PR lo comprueba.
 - Las etiquetas del plan §12 «rol, variante, build»: la variante va como `environment` y el build lo da el `release`; el rol
-  falta (hay que leerlo del perfil, T2.12).
+  falta (hay que leerlo del perfil, T2.12). Resuelto en el ADR 0024: `AppNavigator` anota el rol de la zona en el contexto del
+  registro y Sentry lo recibe como etiqueta `role`.
 - Quien active trazas (T10.2) tiene que añadir `beforeSendTransaction` con la misma lista de permitidos.

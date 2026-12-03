@@ -1,1 +1,1 @@
-export { ProfessionalSettingsScreen as default } from '@/features/navigation';
+export { ProfessionalSettingsScreen as default } from '@/features/settings';

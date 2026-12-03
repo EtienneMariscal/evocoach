@@ -3,11 +3,11 @@ import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import type { AppErrorCode } from '@/core/errors';
+import { useSignOutAction } from '@/features/auth';
 import { Box, Button, Screen, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import { useAppAccess } from '../hooks/use-app-access';
-import { useSignOutAction } from '../hooks/use-sign-out-action';
 
 function AccessLoading() {
   const { t } = useTranslation(['navigation']);
