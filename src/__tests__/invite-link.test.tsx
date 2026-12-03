@@ -9,6 +9,7 @@ import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { buildInvitationLink } from '@/features/invitations/domain/invitation';
+import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
 import { usePendingInvitation } from '@/features/onboarding/hooks/pending-invitation-store';
@@ -26,9 +27,20 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
 jest.mock('@/features/auth/data/auth-repository', () => ({
   authRepository: { signOut: jest.fn() },
 }));
+jest.mock('@/features/links/data/links-repository', () => ({
+  linksRepository: { myProfessional: jest.fn(), redeem: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const auth = jest.mocked(authRepository);
+const links = jest.mocked(linksRepository);
+
+const LINKED = {
+  linkId: 'link-1',
+  startedAt: '2026-12-01T10:00:00Z',
+  fullName: 'Ana Pérez',
+  businessName: null,
+};
 
 const CODE = '7K3M9Q2X';
 const INVALID_CODE_TEXT = 'El código de invitación no es válido.';
@@ -66,6 +78,8 @@ beforeEach(() => {
   onboarding.readState.mockReset();
   onboarding.previewInvitation.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
+  links.myProfessional.mockReset().mockResolvedValue(null);
+  links.redeem.mockReset();
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useOnboardingDraft.getState().reset();
@@ -204,17 +218,14 @@ describe('enlace de invitación (T3.2)', () => {
   });
 
   describe('con el alta ya completa', () => {
-    it.each<[Who, string]>([
-      ['client', '/client'],
-      ['professional', '/professional'],
-    ])('«%s» acaba en su zona y el código se descarta', async (who, home) => {
-      setUp(who);
+    it('un profesional acaba en su zona y el código se descarta', async () => {
+      setUp('professional');
       const seen = recordPendingCodes();
 
       await renderApp(`/invite/${CODE}`);
 
       await waitFor(() => {
-        expect(screen).toHavePathname(home);
+        expect(screen).toHavePathname('/professional');
       });
       // Se guardó (la ruta no sabe aún quién es la persona) y se borró al saber que ya tiene el alta hecha.
       await waitFor(() => {
@@ -222,12 +233,45 @@ describe('enlace de invitación (T3.2)', () => {
       });
     });
 
-    it('un enlace abierto con la app ya en su zona tampoco deja el código guardado', async () => {
+    it('un cliente sin profesional acaba en «Hoy» con el código a mano', async () => {
       setUp('client');
+      const seen = recordPendingCodes();
+
+      await renderApp(`/invite/${CODE}`);
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      expect(
+        await screen.findByText('Has abierto una invitación: tu código ya está escrito.'),
+      ).toBeTruthy();
+      expect(usePendingInvitation.getState().code).toBe(CODE);
+      expect(seen).toEqual([CODE]);
+    });
+
+    it('un cliente que ya tiene profesional descarta el código', async () => {
+      setUp('client');
+      links.myProfessional.mockResolvedValue(LINKED);
+      const seen = recordPendingCodes();
+
+      await renderApp(`/invite/${CODE}`);
+
+      await waitFor(() => {
+        expect(screen).toHavePathname('/client');
+      });
+      await waitFor(() => {
+        expect(seen).toEqual([CODE, null]);
+      });
+    });
+
+    it('un enlace abierto con la app ya en su zona tampoco deja el código guardado a quien ya tiene profesional', async () => {
+      setUp('client');
+      links.myProfessional.mockResolvedValue(LINKED);
       await renderApp('/client');
       await waitFor(() => {
         expect(screen).toHavePathname('/client');
       });
+      await screen.findByText('Ana Pérez');
       const seen = recordPendingCodes();
 
       await act(async () => {

@@ -23,3 +23,12 @@ export const usePendingInvitation = create<PendingInvitationState>()((set) => ({
     set({ code: null });
   },
 }));
+
+/** ¿Hay un enlace de invitación abierto y sin usar? Lo lee la zona del cliente (T3.3) para avisar de que su código ya está escrito. */
+export const useHasPendingInvitation = (): boolean =>
+  usePendingInvitation((state) => state.code !== null);
+
+/** Olvida el código de un enlace que ya no sirve (la persona ya tiene profesional). */
+export const discardPendingInvitation = (): void => {
+  usePendingInvitation.getState().clear();
+};

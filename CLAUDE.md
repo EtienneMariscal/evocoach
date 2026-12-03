@@ -97,6 +97,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Faltan, y son de fuera del código, el dominio (T0.1), `assetlinks.json`, la página `/invite/*` de la web y el _Install Referrer_
   (ADR 0026, «Qué falta»). Hasta entonces se prueba con el esquema (`adb shell am start -W -a android.intent.action.VIEW -d
   "evocoach-development://invite/7K3M9Q2X"`).
+- Profesional del cliente (`src/features/links`, T3.3, ADR 0027): el cliente NO lee `profiles` de su profesional, así que su nombre llega por la RPC
+  `my_professional()` (`{link_id, started_at, professional}` del vínculo activo, o `null`; no cuenta en el limitador). «Hoy» enseña la
+  tarjeta «Tu profesional» (`MyProfessionalCard`) o «Aún no tienes profesional» con el botón al canje. El canje fuera del alta
+  (`/client/invitation-code`) reutiliza `InvitationCodeStep` de `onboarding` (comprueba el código y enseña quién invita) y llama a
+  `redeem_invitation`; `links` importa de `onboarding`, nunca al revés. El repositorio lanza `AppError` con el código del resultado
+  (`{ok:false}` llega en el cuerpo para que el intento cuente). Un cliente con el alta hecha CONSERVA el código de un enlace mientras no
+  tenga profesional (solo un profesional, o un cliente ya vinculado, lo descarta). En pruebas con `renderApp` hay timers falsos: el
+  `reset()` de una mutación se avisa en un `setTimeout(0)` y se avanza con `jest.advanceTimersByTimeAsync(0)`.
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA

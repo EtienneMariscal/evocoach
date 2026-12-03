@@ -4,6 +4,7 @@ import common from './locales/es/common.json';
 import errors from './locales/es/errors.json';
 import feedback from './locales/es/feedback.json';
 import invitations from './locales/es/invitations.json';
+import links from './locales/es/links.json';
 import navigation from './locales/es/navigation.json';
 import onboarding from './locales/es/onboarding.json';
 import settings from './locales/es/settings.json';
@@ -17,7 +18,18 @@ import settings from './locales/es/settings.json';
  * `SUPPORTED_LANGUAGES`. `npm run i18n:check` exige que tenga las mismas claves que `es`.
  */
 export const resources = {
-  es: { common, errors, feedback, auth, onboarding, navigation, settings, invitations, clients },
+  es: {
+    common,
+    errors,
+    feedback,
+    auth,
+    onboarding,
+    navigation,
+    settings,
+    invitations,
+    clients,
+    links,
+  },
 } as const;
 
 /** Espacio de nombres por defecto: `t('appName')` equivale a `t('common:appName')`. */
