@@ -162,3 +162,60 @@ describe('linksRepository.redeem', () => {
     expect(JSON.stringify(error)).not.toContain('Ana');
   });
 });
+
+describe('linksRepository.endLink', () => {
+  const ENDED = {
+    id: 'link-1',
+    professional_id: 'pro-1',
+    client_id: 'cli-1',
+    status: 'ended',
+    ended_at: '2026-12-03T10:00:00+00:00',
+  };
+
+  it('llama a la RPC con el vínculo y no devuelve nada si queda terminado', async () => {
+    reply = { data: ENDED, error: null };
+
+    await expect(linksRepository.endLink('link-1')).resolves.toBeUndefined();
+    expect(rpc).toHaveBeenCalledWith('end_link', { p_link_id: 'link-1' });
+  });
+
+  // Un vínculo que sigue abierto (u otra forma de respuesta) no se da por terminado: el profesional seguiría con acceso.
+  it.each([
+    ['activo', { ...ENDED, status: 'active' }],
+    ['pendiente', { ...ENDED, status: 'pending' }],
+    ['sin estado', { id: 'link-1' }],
+    ['nulo', null],
+  ])('un vínculo %s en la respuesta es un AppError «unknown»', async (_name, data) => {
+    reply = { data, error: null };
+
+    await expect(rejection(linksRepository.endLink('link-1'))).resolves.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('un vínculo que no es suyo (o no existe) llega como AppError «forbidden»', async () => {
+    reply = { data: null, error: { code: '42501', message: 'forbidden' } };
+
+    const error = await rejection(linksRepository.endLink('link-1'));
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error).toMatchObject({ code: 'forbidden' });
+  });
+
+  it('un fallo del servidor no repite su mensaje', async () => {
+    reply = { data: null, error: LEAKY_ERROR };
+
+    const error = await rejection(linksRepository.endLink('link-1'));
+
+    expect(JSON.stringify(error)).not.toContain('Ana');
+    expect((error as AppError).message).not.toContain('Ana');
+  });
+
+  it('sin red es un AppError «network»', async () => {
+    rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(rejection(linksRepository.endLink('link-1'))).resolves.toMatchObject({
+      code: 'network',
+    });
+  });
+});

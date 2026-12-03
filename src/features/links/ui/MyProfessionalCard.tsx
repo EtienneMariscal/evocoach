@@ -11,6 +11,7 @@ import { Box, Button, Card, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import type { MyProfessional } from '../domain/link';
+import { useEndLinkFlow } from '../hooks/use-end-link';
 import { useMyProfessional } from '../hooks/use-my-professional';
 
 function LinkedCard({ link }: { link: MyProfessional }) {
@@ -25,6 +26,11 @@ function LinkedCard({ link }: { link: MyProfessional }) {
     }
   }, [hasPending]);
 
+  // Dejar al profesional (T3.5, ADR 0028): confirma, termina el vínculo y la tarjeta se vuelve a leer sola («Aún no tienes
+  // profesional»). Mientras se envía, el botón queda ocupado.
+  const unlink = useEndLinkFlow();
+  const unlinking = unlink.pendingLinkId === link.linkId;
+
   return (
     <Card>
       <Text variant="label" tone="secondary" accessibilityRole="header">
@@ -37,6 +43,18 @@ function LinkedCard({ link }: { link: MyProfessional }) {
       <Text tone="secondary">
         {t('links:mine.since', { date: formatLongDate(link.startedAt) })}
       </Text>
+      <Button
+        variant="secondary"
+        label={t('links:unlink.client.action')}
+        loading={unlinking}
+        onPress={() => {
+          unlink.confirm({
+            side: 'client',
+            linkId: link.linkId,
+            professionalName: link.fullName,
+          });
+        }}
+      />
     </Card>
   );
 }

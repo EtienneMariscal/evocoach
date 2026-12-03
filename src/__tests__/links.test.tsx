@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
@@ -25,7 +26,7 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   },
 }));
 jest.mock('@/features/links/data/links-repository', () => ({
-  linksRepository: { myProfessional: jest.fn(), redeem: jest.fn() },
+  linksRepository: { myProfessional: jest.fn(), redeem: jest.fn(), endLink: jest.fn() },
 }));
 
 const onboarding = jest.mocked(onboardingRepository);
@@ -87,6 +88,7 @@ beforeEach(() => {
   onboarding.previewInvitation.mockReset().mockResolvedValue(ANA_PREVIEW);
   links.myProfessional.mockReset();
   links.redeem.mockReset().mockResolvedValue(undefined);
+  links.endLink.mockReset().mockResolvedValue(undefined);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useOnboardingDraft.getState().reset();
@@ -271,5 +273,171 @@ describe('el profesional del cliente (T3.3)', () => {
       });
       expect(links.redeem).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('dejar a mi profesional (T3.5)', () => {
+  const LEAVE = 'Dejar a mi profesional';
+
+  /** Los botones que `Alert.alert` recibió en su última llamada. */
+  function alertButtons(alert: jest.SpyInstance) {
+    const buttons = alert.mock.calls.at(-1)?.[2];
+    if (!Array.isArray(buttons)) {
+      throw new Error('No se abrió ninguna confirmación.');
+    }
+    return buttons as { text: string; style?: string; onPress?: () => void }[];
+  }
+
+  /** Abre «Hoy» con profesional y pulsa «Dejar a mi profesional»: queda abierta la confirmación. */
+  async function openConfirmation() {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    links.myProfessional.mockResolvedValueOnce(LINKED);
+    await openToday();
+    await fireEvent.press(await screen.findByRole('button', { name: LEAVE }));
+    return alert;
+  }
+
+  async function confirm(alert: jest.SpyInstance) {
+    await act(async () => {
+      alertButtons(alert)
+        .find((button) => button.style === 'destructive')
+        ?.onPress?.();
+    });
+  }
+
+  it('pide confirmación diciendo qué pasa y no termina nada hasta confirmar', async () => {
+    const alert = await openConfirmation();
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]?.[0]).toBe('¿Dejar a tu profesional?');
+    expect(alert.mock.calls[0]?.[1]).toBe(
+      'Ana Pérez dejará de ver tus datos y tus planes activos se archivarán. Tus datos siguen siendo tuyos y podrás vincularte con otro profesional con un código nuevo.',
+    );
+    const cancel = alertButtons(alert).find((button) => button.style === 'cancel');
+    expect(cancel?.text).toBe('Cancelar');
+    expect(cancel?.onPress).toBeUndefined();
+    expect(links.endLink).not.toHaveBeenCalled();
+    expect(screen.getByText('Ana Pérez')).toBeOnTheScreen();
+  });
+
+  it('al confirmar termina ese vínculo y «Hoy» pasa a «Aún no tienes profesional»', async () => {
+    const alert = await openConfirmation();
+    links.myProfessional.mockResolvedValue(null);
+
+    await confirm(alert);
+
+    await waitFor(() => {
+      expect(links.endLink).toHaveBeenCalledWith('link-1');
+    });
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Ana Pérez')).toBeNull();
+    // Y ya puede vincularse con otro: el botón del canje sigue ahí (T3.3).
+    expect(screen.getByRole('button', { name: 'Introducir mi código' })).toBeOnTheScreen();
+  });
+
+  it('mientras se envía el botón está ocupado, y al acabar la tarjeta se actualiza', async () => {
+    const alert = await openConfirmation();
+    let finish: () => void = () => undefined;
+    links.endLink.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    links.myProfessional.mockResolvedValue(null);
+
+    await confirm(alert);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: LEAVE })).toBeBusy();
+    });
+    expect(links.endLink).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finish();
+    });
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+  });
+
+  it('en cuanto el servidor confirma, la tarjeta deja de enseñar al profesional sin esperar a la relectura', async () => {
+    const alert = await openConfirmation();
+    let reread: (professional: null) => void = () => undefined;
+    links.myProfessional.mockReturnValue(
+      new Promise<null>((resolve) => {
+        reread = resolve;
+      }),
+    );
+
+    await confirm(alert);
+
+    // La relectura sigue en curso (la segunda llamada no ha respondido) y la tarjeta ya no es la del profesional.
+    await waitFor(() => {
+      expect(links.myProfessional).toHaveBeenCalledTimes(2);
+    });
+    expect(links.endLink).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Ana Pérez')).toBeNull();
+
+    await act(async () => {
+      reread(null);
+    });
+    expect(screen.getByText(NONE_TITLE)).toBeOnTheScreen();
+  });
+
+  it('si el servidor confirma y la relectura falla, la tarjeta no sigue enseñando al profesional', async () => {
+    const alert = await openConfirmation();
+    links.myProfessional.mockRejectedValue(new AppError('forbidden'));
+
+    await confirm(alert);
+
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Ana Pérez')).toBeNull();
+    expect(links.myProfessional).toHaveBeenCalledTimes(2);
+  });
+
+  it('un fallo pasajero avisa con «Reintentar», que repite el envío sin volver a preguntar', async () => {
+    const alert = await openConfirmation();
+    links.endLink.mockRejectedValueOnce(new AppError('network'));
+
+    await confirm(alert);
+
+    expect(
+      await screen.findByText('No hay conexión. Comprueba tu red e inténtalo de nuevo.'),
+    ).toBeOnTheScreen();
+    // El vínculo sigue en pantalla: no se ha terminado.
+    expect(screen.getByText('Ana Pérez')).toBeOnTheScreen();
+    links.myProfessional.mockResolvedValue(null);
+
+    await fireEvent.press(
+      within(screen.getByTestId('toast')).getByRole('button', { name: 'Reintentar' }),
+    );
+
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(links.endLink).toHaveBeenCalledTimes(2);
+    expect(links.endLink).toHaveBeenLastCalledWith('link-1');
+    expect(alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('un fallo que no se arregla repitiendo avisa con su texto y sin «Reintentar»', async () => {
+    const alert = await openConfirmation();
+    links.endLink.mockRejectedValue(new AppError('forbidden'));
+
+    await confirm(alert);
+
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: LEAVE })).not.toBeBusy();
+  });
+
+  it('también si falla vuelve a leer el vínculo (puede que ya lo hubieran terminado desde otro sitio)', async () => {
+    const alert = await openConfirmation();
+    links.endLink.mockRejectedValue(new AppError('forbidden'));
+    links.myProfessional.mockResolvedValue(null);
+
+    await confirm(alert);
+
+    expect(await screen.findByText(NONE_TITLE)).toBeOnTheScreen();
+    expect(links.myProfessional).toHaveBeenCalledTimes(2);
   });
 });

@@ -11,5 +11,9 @@
   "empty": "Todavía no tienes clientes. Invita al primero y verás aquí a quien se vincule.",
   "noMatch": "Ningún cliente coincide con la búsqueda.",
   "unnamed": "Cliente sin nombre",
-  "since": "Cliente desde el {{date}}"
+  "since": "Cliente desde el {{date}}",
+  "unlink": {
+    "action": "Desvincular",
+    "actionFor": "Desvincular a {{name}}"
+  }
 }
