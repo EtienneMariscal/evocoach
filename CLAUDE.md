@@ -76,6 +76,15 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una pantalla nueva de un rol va dentro de su directorio y
   su pestaña vacía se sustituye cambiando la importación de su ruta; la guarda es de experiencia, la seguridad es la RLS. Las
   pruebas usan `renderApp(url)` (`src/testing/render-app.tsx`): el `src/app` real con el `_layout` raíz sustituido.
+- Ajustes (`src/features/settings`, ADR 0024): una sola pantalla para las dos zonas (`density` `pro`/`client`): tema (3 opciones con
+  `RadioOption`), idioma (solo informativo: la app está solo en español) y cuenta (correo + «Cerrar sesión»). El TEMA se guarda en el
+  dispositivo, no en la cuenta (sobrevive al cierre de sesión): `core/storage/device-preferences` (`expo-secure-store`, claves cerradas
+  con prefijo `evocoach.pref.`), leído una vez al arrancar por `_layout.tsx` (`useStoredThemePreference`; no monta el árbol hasta
+  tenerlo) y escrito en cada cambio (`saveThemePreference`). Una preferencia nueva del dispositivo = una clave más de
+  `DevicePreferenceKey`. Cerrar sesión: `useSignOutAction` (en `features/auth`, no en navigation). La caché de TanStack Query se
+  vacía cuando la cuenta se va (`useClearQueriesOnAccountChange`, llamado por `AppNavigator` antes de `useAppAccess`): cubre cierre,
+  caducidad y A → B, no solo el botón; la caché en disco (T6.7) y la base de la outbox (T6.2) se vaciarán por su lado.
+  Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
 - Errores (`src/core/errors`, ADR 0018): UN catálogo de códigos (`ERROR_CATALOG`: tipo `kind` + `retryable`) con su texto en
   `errors.json` (una prueba exige que coincidan). Los repositorios traducen con `mapSupabaseError(error)` (Auth, PostgREST,
   Storage, Edge Functions, `fetch`) y devuelven `.code` en su resultado (`AuthResult`, `OnboardingOutcome`) o lanzan el
@@ -91,6 +100,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   escribió la persona ni de salud en una llamada al `logger` (ni en el mensaje de un error que se lance a propósito). Sentry (solo UE,
   `EXPO_PUBLIC_SENTRY_DSN` opcional, `startMonitoring()` en el `_layout` raíz) lo recibe todo por `scrubEvent`/`scrubBreadcrumb` con
   lista de permitidos; solo `core/logging/sentry/` importa el SDK. Comprobación manual: ruta `/dev/monitoring` del cliente de desarrollo.
+  El ROL va como etiqueta `role` de Sentry (ADR 0024): `setLogContext({ role })` (puro, en `core/logging`) lo fija `AppNavigator`
+  según la zona; nunca se asocia la persona (`setUser`) ni se añaden más claves de contexto sin pasar por el ADR.
 - Consultas (`src/core/query`, ADR 0023): las claves de cada feature salen de `userQueryKeys('<feature>')` y son
   `[feature, cuenta, recurso, ...parámetros]` (nada de arrays a mano en las pantallas). El `QueryClient` es `offlineFirst` (primer
   intento siempre; el reintento espera a la red, que lee `startOnlineManager()` de `expo-network`, una vez en el `_layout` raíz) y
@@ -214,7 +225,8 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro, como `#RRGGBB` o `rgba(...)`) y en
   `CONTRAST_REQUIREMENTS` (`contrast.ts`; un fondo translúcido dice sobre qué superficie con `over`) o, con su motivo, en
   `CONTRAST_EXEMPT`: la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
-- Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen` y `ListItem`. Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
+- Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen`, `ListItem`, `Checkbox` y `RadioOption` (una opción de
+  un grupo de las que solo se elige una; el grupo es un `Box` con `accessibilityRole="radiogroup"`). Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,
   `accessibilityLabel` (lo comprueba el tipo). Para verlas: ruta `/dev/gallery` (solo con `__DEV__`).
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.

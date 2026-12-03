@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 
+import { resetLogContext, setLogContext } from '../context';
 import { logger, resetLogSinks } from '../logger';
 import { resetMonitoringForTests, startMonitoring } from '../monitoring';
 
@@ -9,6 +10,7 @@ jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
   captureMessage: jest.fn(),
+  setTag: jest.fn(),
   withScope: jest.fn((callback: (scope: unknown) => void) => {
     callback({ setTag: jest.fn(), setContext: jest.fn() });
   }),
@@ -23,6 +25,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetMonitoringForTests();
   resetLogSinks();
+  resetLogContext();
   delete process.env.EXPO_PUBLIC_SENTRY_DSN;
   warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -85,6 +88,37 @@ describe('startMonitoring', () => {
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     logger.error('a.error', new Error('x'));
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  describe('etiqueta de rol', () => {
+    it('pasa a Sentry el rol que se fija después de arrancar y lo quita al perderlo', () => {
+      process.env.EXPO_PUBLIC_SENTRY_DSN = EU_DSN;
+      startMonitoring();
+      (Sentry.setTag as jest.Mock).mockClear();
+
+      setLogContext({ role: 'professional' });
+      expect(Sentry.setTag).toHaveBeenLastCalledWith('role', 'professional');
+
+      setLogContext({ role: null });
+      expect(Sentry.setTag).toHaveBeenLastCalledWith('role', undefined);
+    });
+
+    it('aplica el rol que ya estaba fijado cuando Sentry arranca', () => {
+      process.env.EXPO_PUBLIC_SENTRY_DSN = EU_DSN;
+      setLogContext({ role: 'client' });
+
+      startMonitoring();
+
+      expect(Sentry.setTag).toHaveBeenCalledWith('role', 'client');
+    });
+
+    it('sin DSN no toca Sentry aunque cambie el rol', () => {
+      startMonitoring();
+
+      setLogContext({ role: 'client' });
+
+      expect(Sentry.setTag).not.toHaveBeenCalled();
+    });
   });
 
   it('si Sentry falla al iniciar no lanza, no lo añade como destino y deja constancia en la consola', () => {

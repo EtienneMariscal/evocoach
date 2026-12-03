@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 
+import { applySentryContext } from '../context';
 import { initSentry } from '../init';
 import { scrubBreadcrumb, scrubEvent } from '../scrub';
 import { sentrySink } from '../sink';
@@ -12,6 +13,7 @@ jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
   captureException: jest.fn(),
   captureMessage: jest.fn(),
+  setTag: jest.fn(),
   withScope: jest.fn((callback: (scope: unknown) => void) => {
     callback(mockScope);
   }),
@@ -64,6 +66,26 @@ describe('sentrySink', () => {
     expect(Sentry.captureMessage).toHaveBeenCalledWith('dev.test', 'error');
     expect(Sentry.captureException).not.toHaveBeenCalled();
     expect(JSON.stringify((Sentry.captureMessage as jest.Mock).mock.calls)).not.toMatch(/María/u);
+  });
+});
+
+describe('applySentryContext', () => {
+  it.each(['professional', 'client'] as const)('anota el rol «%s» como etiqueta', (role) => {
+    applySentryContext({ role });
+
+    expect(Sentry.setTag).toHaveBeenCalledWith('role', role);
+  });
+
+  it('sin rol quita la etiqueta en vez de dejar la anterior', () => {
+    applySentryContext({ role: null });
+
+    expect(Sentry.setTag).toHaveBeenCalledWith('role', undefined);
+  });
+
+  it('el rol sobrevive a la limpieza de eventos (es una etiqueta de identificador)', () => {
+    const cleaned = scrubEvent({ type: undefined, tags: { role: 'professional' } });
+
+    expect(cleaned.tags).toEqual({ role: 'professional' });
   });
 });
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { Box, Button, Card, Checkbox, Input, ListItem, Screen, Text } from '..';
+import { Box, Button, Card, Checkbox, Input, ListItem, RadioOption, Screen, Text } from '..';
 import { flat, mockNativeSettings, renderThemed, themeFor } from '../../test-utils';
 
 beforeEach(() => {
@@ -683,6 +683,120 @@ describe('Checkbox', () => {
 
     await fireEvent(screen.getByRole('checkbox', { name: 'Vacía' }), 'blur');
     expect(box('vacia').borderColor).toBe(theme.color.border.default);
+  });
+});
+
+describe('RadioOption', () => {
+  it('es una opción con el texto como nombre y su estado anunciado', async () => {
+    await renderThemed(
+      <>
+        <RadioOption label="Claro" selected={false} onSelect={() => undefined} />
+        <RadioOption label="Oscuro" selected onSelect={() => undefined} />
+      </>,
+    );
+
+    expect(screen.getByRole('radio', { name: 'Claro' }).props.accessibilityState).toMatchObject({
+      checked: false,
+      disabled: false,
+    });
+    expect(screen.getByRole('radio', { name: 'Oscuro' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it('al pulsarla se elige, también si ya estaba elegida (no se puede quitar)', async () => {
+    const onSelect = jest.fn();
+    await renderThemed(
+      <>
+        <RadioOption label="Claro" selected={false} onSelect={onSelect} />
+        <RadioOption label="Oscuro" selected onSelect={onSelect} />
+      </>,
+    );
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Claro' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Oscuro' }));
+
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it('la elegida no depende solo del color: lleva el punto, y las demás no', async () => {
+    await renderThemed(
+      <>
+        <RadioOption testID="elegida" label="Elegida" selected onSelect={() => undefined} />
+        <RadioOption testID="otra" label="Otra" selected={false} onSelect={() => undefined} />
+      </>,
+    );
+
+    expect(screen.getByTestId('elegida-dot', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('otra-dot', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('la elegida lleva el borde de marca y con el foco, el anillo de foco', async () => {
+    const theme = themeFor('light');
+    await renderThemed(
+      <>
+        <RadioOption testID="elegida" label="Elegida" selected onSelect={() => undefined} />
+        <RadioOption testID="otra" label="Otra" selected={false} onSelect={() => undefined} />
+      </>,
+    );
+    const circle = (id: string) =>
+      flat(screen.getByTestId(`${id}-circle`, { includeHiddenElements: true }).props.style);
+    expect(circle('elegida').borderColor).toBe(theme.color.brand.primary);
+    expect(circle('otra').borderColor).toBe(theme.color.border.default);
+
+    await fireEvent(screen.getByRole('radio', { name: 'Otra' }), 'focus');
+    expect(circle('otra').borderColor).toBe(theme.color.border.focus);
+
+    await fireEvent(screen.getByRole('radio', { name: 'Otra' }), 'blur');
+    expect(circle('otra').borderColor).toBe(theme.color.border.default);
+  });
+
+  it('la descripción se ve y se lee como pista, salvo que se pase otra', async () => {
+    await renderThemed(
+      <>
+        <RadioOption
+          label="Sistema"
+          description="Sigue el ajuste del móvil"
+          selected={false}
+          onSelect={() => undefined}
+        />
+        <RadioOption
+          label="Claro"
+          description="Fondo blanco"
+          accessibilityHint="Cambia el tema a claro"
+          selected={false}
+          onSelect={() => undefined}
+        />
+      </>,
+    );
+
+    expect(screen.getByText('Sigue el ajuste del móvil')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Sistema' }).props.accessibilityHint).toBe(
+      'Sigue el ajuste del móvil',
+    );
+    expect(screen.getByRole('radio', { name: 'Claro' }).props.accessibilityHint).toBe(
+      'Cambia el tema a claro',
+    );
+  });
+
+  it('cumple el objetivo táctil mínimo', async () => {
+    await renderThemed(<RadioOption label="Claro" selected={false} onSelect={() => undefined} />);
+
+    expect(
+      flat(screen.getByRole('radio', { name: 'Claro' }).props.style).minHeight,
+    ).toBeGreaterThanOrEqual(TOUCH_MIN);
+  });
+
+  it('desactivada no responde, lo anuncia y se nota', async () => {
+    const onSelect = jest.fn();
+    await renderThemed(<RadioOption label="Claro" selected={false} disabled onSelect={onSelect} />);
+    const row = screen.getByRole('radio', { name: 'Claro' });
+
+    await fireEvent.press(row);
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(flat(row.props.style).opacity).toBe(themeFor('light').opacity.disabled);
   });
 });
 

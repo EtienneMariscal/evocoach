@@ -1,1 +1,1 @@
-export { ClientSettingsScreen as default } from '@/features/navigation';
+export { ClientSettingsScreen as default } from '@/features/settings';

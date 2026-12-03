@@ -1,11 +1,14 @@
 import { readAppVariant, readSentryDsn } from '@/core/config';
 
+import { addLogContextListener, getLogContext } from './context';
 import { consoleSink } from './console-sink';
 import { addLogSink, logger } from './logger';
+import { applySentryContext } from './sentry/context';
 import { initSentry } from './sentry/init';
 import { sentrySink } from './sentry/sink';
 
 let started = false;
+let removeContextListener: (() => void) | null = null;
 
 /**
  * Arranca el registro: el destino de consola (solo en desarrollo) y, si esta compilación trae el DSN de Sentry (UE), Sentry.
@@ -28,6 +31,9 @@ export function startMonitoring(): void {
   try {
     initSentry({ dsn, environment: readAppVariant() });
     addLogSink(sentrySink);
+    // Etiquetas del contexto (el rol): las que ya estén fijadas ahora y los cambios que lleguen después.
+    applySentryContext(getLogContext());
+    removeContextListener = addLogContextListener(applySentryContext);
   } catch (error) {
     logger.warn('monitoring.init_failed', error);
   }
@@ -36,4 +42,6 @@ export function startMonitoring(): void {
 /** Solo para pruebas: permite volver a arrancar. */
 export function resetMonitoringForTests(): void {
   started = false;
+  removeContextListener?.();
+  removeContextListener = null;
 }

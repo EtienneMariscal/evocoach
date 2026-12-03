@@ -1,0 +1,18 @@
+{
+  "appearance": {
+    "title": "Apariencia",
+    "system": "Igual que el dispositivo",
+    "systemHint": "Cambia solo cuando cambies el tema del móvil.",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "language": {
+    "title": "Idioma",
+    "current": "Español"
+  },
+  "account": {
+    "title": "Cuenta",
+    "signedInAs": "Sesión iniciada con",
+    "signOut": "Cerrar sesión"
+  }
+}

@@ -5,9 +5,6 @@
     "retry": "Reintentar",
     "signOut": "Cerrar sesión"
   },
-  "settings": {
-    "signOut": "Cerrar sesión"
-  },
   "professional": {
     "panel": {
       "title": "Panel",
@@ -22,8 +19,7 @@
       "empty": "Aquí estarán tus plantillas, tus alimentos y tus ejercicios."
     },
     "settings": {
-      "title": "Ajustes",
-      "empty": "Aquí podrás cambiar tus ajustes."
+      "title": "Ajustes"
     }
   },
   "client": {
@@ -44,8 +40,7 @@
       "empty": "Aquí responderás tu check-in semanal."
     },
     "settings": {
-      "title": "Ajustes",
-      "empty": "Aquí podrás cambiar tus ajustes."
+      "title": "Ajustes"
     }
   }
 }

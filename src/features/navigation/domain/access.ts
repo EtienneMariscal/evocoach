@@ -27,6 +27,26 @@ export type AccessInput = {
 };
 
 /**
+ * El rol que se anota en los registros (la etiqueta `role` de Sentry, ADR 0024) mientras se está en una zona:
+ *   professional / client   el de la zona
+ *   null                    sin rol todavía o ya no (acceso, alta): se quita la etiqueta
+ *   undefined               aún no se sabe (carga, fallo de lectura): se deja la que hubiera, para no parpadear
+ */
+export function roleForLogs(access: AppAccess): 'professional' | 'client' | null | undefined {
+  switch (access) {
+    case 'professional':
+    case 'client':
+      return access;
+    case 'auth':
+    case 'onboarding':
+      return null;
+    case 'loading':
+    case 'error':
+      return undefined;
+  }
+}
+
+/**
  * Decide la zona a partir de la sesión y del estado del alta. Pura: sin red ni estado. Ante la duda, nunca abre una zona
  * de datos: sin saber el rol (o con un estado incoherente) la respuesta es `loading` o `error`, no una zona.
  */

@@ -4,5 +4,6 @@ export { Card, type CardProps } from './Card';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Input, type InputProps } from './Input';
 export { ListItem, type ListItemProps } from './ListItem';
+export { RadioOption, type RadioOptionProps } from './RadioOption';
 export { Screen, type ScreenProps } from './Screen';
 export { Text, type TextProps, type TextTone } from './Text';

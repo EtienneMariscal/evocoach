@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
 
+import { useClearQueriesOnAccountChange } from '@/features/auth';
 import { useDiscardDraftWhenFinished } from '@/features/onboarding';
 import { useTheme } from '@/ui/theme';
 
 import { useAppAccess } from '../hooks/use-app-access';
+import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
 
 /**
  * El navegador raíz: declara cada zona UNA vez y la protege con `Stack.Protected`. Solo la zona que toca está abierta
@@ -13,11 +15,17 @@ import { useAppAccess } from '../hooks/use-app-access';
  * Las zonas de profesional y de cliente son DIRECTORIOS distintos (`professional/`, `client/`), no grupos que compartan
  * rutas: con una ruta repetida en dos zonas, un enlace en frío abriría la primera por orden alfabético (ADR 0017).
  * `dev/gallery` y `dev/monitoring` son rutas de desarrollo sin guarda de acceso: se protegen solas con `__DEV__`.
+ *
+ * También ata lo que depende de QUIÉN es la persona: vacía la caché de consultas al irse la cuenta y anota el rol en los
+ * registros (T2.12, ADR 0024). `useClearQueriesOnAccountChange` va ANTES de `useAppAccess`: su efecto debe correr antes que el
+ * de las consultas de la cuenta nueva.
  */
 export function AppNavigator() {
+  useClearQueriesOnAccountChange();
   const { access } = useAppAccess();
   const theme = useTheme();
   useDiscardDraftWhenFinished();
+  useReportRoleToLogs(access);
 
   return (
     <Stack

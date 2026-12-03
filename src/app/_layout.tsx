@@ -11,6 +11,7 @@ import { startOnlineManager } from '@/core/query/network';
 import { SessionGate, holdSplash } from '@/features/auth';
 import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
+import { saveThemePreference, useStoredThemePreference } from '@/features/settings';
 import { ThemeProvider, useAppFonts, useTheme } from '@/ui/theme';
 
 // Si falla la propia raíz (los proveedores) se enseña la pantalla de error, con su propio tema (ADR 0018).
@@ -43,6 +44,9 @@ export default function RootLayout() {
   // Las fuentes del diseño (Inter y Space Grotesk) se cargan junto con la sesión: la pantalla de carga nativa no se quita hasta
   // tener las dos cosas. Si fallan, la app arranca con la fuente del sistema y el fallo se registra.
   const { ready: fontsReady, error: fontsError } = useAppFonts();
+  // El tema elegido en Ajustes se guarda en el dispositivo (T2.12, ADR 0024). `ThemeProvider` solo lee su preferencia inicial
+  // al montarse, así que se espera a tenerla (milisegundos, con la pantalla de carga nativa todavía puesta).
+  const storedTheme = useStoredThemePreference();
 
   useEffect(() => {
     if (fontsError !== null) {
@@ -50,8 +54,15 @@ export default function RootLayout() {
     }
   }, [fontsError]);
 
+  if (!storedTheme.loaded) {
+    return null;
+  }
+
   return (
-    <ThemeProvider>
+    <ThemeProvider
+      initialPreference={storedTheme.preference}
+      onPreferenceChange={saveThemePreference}
+    >
       <QueryClientProvider client={queryClient}>
         <SessionGate assetsReady={fontsReady}>
           <SystemChrome />

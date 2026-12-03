@@ -1,5 +1,6 @@
 import {
   resolveAccess,
+  roleForLogs,
   type AccessInput,
   type AppAccess,
   type OnboardingPhase,
@@ -70,5 +71,18 @@ describe('resolveAccess', () => {
         expect(resolveAccess(input({ recoveringPassword: true, onboarding }))).toBe('auth');
       },
     );
+  });
+});
+
+describe('roleForLogs', () => {
+  it.each<[AppAccess, 'professional' | 'client' | null | undefined]>([
+    ['professional', 'professional'],
+    ['client', 'client'],
+    ['auth', null],
+    ['onboarding', null],
+    ['loading', undefined],
+    ['error', undefined],
+  ])('en la zona «%s» anota %p', (access, expected) => {
+    expect(roleForLogs(access)).toBe(expected);
   });
 });
