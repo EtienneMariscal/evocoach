@@ -11,6 +11,7 @@ import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
+import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { invitationsRepository } from '@/features/invitations/data/invitations-repository';
 import type { Invitation } from '@/features/invitations/domain/invitation';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
@@ -18,6 +19,10 @@ import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
+jest.mock('@/features/clients/data/clients-repository', () => ({
+  CLIENT_LIST_LIMIT: 500,
+  clientsRepository: { list: jest.fn() },
+}));
 jest.mock('@/features/invitations/data/invitations-repository', () => ({
   INVITATION_LIST_LIMIT: 100,
   invitationsRepository: { list: jest.fn(), create: jest.fn(), revoke: jest.fn() },
@@ -38,6 +43,7 @@ jest.mock('@/core/config/invite-link', () => ({
 }));
 
 const invitations = jest.mocked(invitationsRepository);
+const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,6 +81,7 @@ async function openInvitations({ offline = false }: { offline?: boolean } = {}) 
 beforeEach(() => {
   mockNativeSettings();
   invitations.list.mockReset().mockResolvedValue([]);
+  clients.list.mockReset().mockResolvedValue([]);
   invitations.create.mockReset();
   invitations.revoke.mockReset();
   onboarding.readState.mockReset();

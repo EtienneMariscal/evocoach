@@ -6,7 +6,6 @@ export {
   ClientPlanScreen,
   ClientProgressScreen,
   ClientTodayScreen,
-  ProfessionalClientsScreen,
   ProfessionalLibraryScreen,
   ProfessionalPanelScreen,
 } from './ui/placeholders';

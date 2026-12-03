@@ -12,6 +12,7 @@ import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { AppError } from '@/core/errors';
 import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
+import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
@@ -24,12 +25,17 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
     recordConsent: jest.fn(),
   },
 }));
+jest.mock('@/features/clients/data/clients-repository', () => ({
+  CLIENT_LIST_LIMIT: 500,
+  clientsRepository: { list: jest.fn() },
+}));
 jest.mock('@/features/auth/data/auth-repository', () => ({
   authRepository: { signOut: jest.fn() },
 }));
 
 const onboarding = jest.mocked(onboardingRepository);
 const auth = jest.mocked(authRepository);
+const clients = jest.mocked(clientsRepository);
 
 const PROFESSIONAL_AREA = ['/professional', '/professional/clients', '/professional/library'];
 const CLIENT_AREA = ['/client', '/client/plan', '/client/progress', '/client/check-in'];
@@ -54,6 +60,7 @@ beforeEach(() => {
   mockNativeSettings();
   onboarding.readState.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
+  clients.list.mockReset().mockResolvedValue([]);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useOnboardingDraft.getState().reset();
