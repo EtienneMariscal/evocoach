@@ -762,6 +762,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"my_professional":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "preview_invitation":
 { Args: { "p_code": string }; Returns: Json
                            },

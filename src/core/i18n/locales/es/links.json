@@ -1,0 +1,19 @@
+{
+  "loading": "Buscando a tu profesional…",
+  "retry": "Reintentar",
+  "mine": {
+    "title": "Tu profesional",
+    "business": "Negocio: {{name}}",
+    "since": "Trabajáis juntos desde el {{date}}."
+  },
+  "none": {
+    "title": "Aún no tienes profesional",
+    "description": "Si tu profesional te ha dado un código de invitación, introdúcelo para vincularte con él.",
+    "fromLink": "Has abierto una invitación: tu código ya está escrito.",
+    "action": "Introducir mi código"
+  },
+  "redeem": {
+    "description": "Escribe el código que te ha dado tu profesional para vincularte con él.",
+    "confirm": "Vincularme con este profesional"
+  }
+}

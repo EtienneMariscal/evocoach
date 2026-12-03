@@ -10,12 +10,14 @@ import { useOnboardingState } from './use-onboarding-state';
  * envío mandaría un instante a la elección del rol: TanStack avisa a los observadores un tick DESPUÉS que Zustand.)
  *
  * El código de un enlace de invitación (T3.2) sigue otra regla: se guarda con la sesión cerrada (el enlace llega antes de
- * entrar o de crear la cuenta), así que cerrar sesión NO lo borra; solo cuando el alta ya está hecha deja de servir (quien
- * ya es profesional o cliente no crea otra cuenta con él). El efecto depende también del código: un enlace abierto con el
- * alta ya completa lo guarda DESPUÉS de que el estado cambiara, y debe borrarse igual.
+ * entrar o de crear la cuenta), así que cerrar sesión NO lo borra. Con el alta ya hecha deja de servir a un profesional (no
+ * canjea códigos), pero NO a un cliente (T3.3, ADR 0027): si no tiene profesional (acaba de dejar al anterior) lo canjea desde
+ * «Hoy»; si ya lo tiene, lo olvida esa pantalla. El efecto depende también del código: un enlace abierto con el alta ya
+ * completa lo guarda DESPUÉS de que el estado cambiara, y debe borrarse igual (si es de un profesional).
  */
 export function useDiscardDraftWhenFinished(): void {
-  const { status } = useOnboardingState();
+  const { status, state } = useOnboardingState();
+  const role = state?.role ?? null;
   const reset = useOnboardingDraft((state) => state.reset);
   const pendingCode = usePendingInvitation((state) => state.code);
   const clearPending = usePendingInvitation((state) => state.clear);
@@ -27,8 +29,8 @@ export function useDiscardDraftWhenFinished(): void {
   }, [status, reset]);
 
   useEffect(() => {
-    if (status === 'done' && pendingCode !== null) {
+    if (status === 'done' && role !== 'client' && pendingCode !== null) {
       clearPending();
     }
-  }, [status, pendingCode, clearPending]);
+  }, [status, role, pendingCode, clearPending]);
 }

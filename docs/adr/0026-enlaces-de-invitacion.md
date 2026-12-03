@@ -35,7 +35,9 @@ enlace abra la app en el alta con el código ya puesto. Al empezar:
      avisa con el texto de `invitation_invalid` y no se guarda;
    - cerrar sesión **no** lo borra (el enlace llega con la sesión cerrada, y se abre antes de entrar o de crear la cuenta);
    - se borra cuando el alta ya está hecha (`useDiscardDraftWhenFinished`: quien ya es profesional o cliente no crea otra
-     cuenta con él) y cuando la comprobación del código sale bien (ya se usó);
+     cuenta con él) y cuando la comprobación del código sale bien (ya se usó). **Enmendado por el ADR 0027:** un cliente con el
+     alta hecha lo conserva mientras no tenga profesional (lo canjea desde «Hoy»); solo un profesional, o un cliente que ya
+     tiene profesional, lo descarta;
    - si la app se reinicia antes de usarlo, se pierde: la persona lo escribe a mano, como hoy.
 3. **El alta lo recoge sin saltarse nada**: la elección del rol enseña un aviso («Has abierto una invitación…») y, al elegir
    «Soy cliente», el campo del código sale ya escrito. **No se comprueba solo**: la persona pulsa «Comprobar código» y
@@ -110,7 +112,7 @@ sigue compartiendo el código.
   navegación de Sentry que anote la dirección (y sus migas pasan por la lista de permitidos, ADR 0021) y `AppError` no
   conserva parámetros. Quien añada una (T10.2, trazas) debe quitar `/invite/<código>` del nombre de las transacciones.
 - **Un cliente que ya tiene cuenta y abre un enlace** acaba en su zona y el código se descarta. Vincularse a otro profesional
-  desde dentro (canje fuera del alta) es T3.3/T3.5.
+  desde dentro (canje fuera del alta) es T3.3/T3.5 (ADR 0027: si no tiene profesional, conserva el código y lo canjea desde «Hoy»).
 - **Una compilación `production` con `INVITE_LINK_HOST`** sigue bloqueada mientras `BASE_APPLICATION_ID_CONFIRMED` sea `false`
   (ADR 0001): el applicationId del `assetlinks.json` tiene que ser el definitivo.
 - **No verificado en un Android real**: ni el esquema con `adb`, ni TalkBack con el aviso del rol, ni los App Links. Las pruebas
