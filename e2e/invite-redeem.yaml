@@ -1,0 +1,124 @@
+# Invitar y canjear (T3.6, plan §9.3 flujo 2): un profesional se da de alta y crea una invitación; un cliente se da de alta con ese
+# código y ve a su profesional en «Tu profesional»; el profesional lo ve en su lista de clientes.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA: el rol se fija una sola vez, así que `pro-a` y `cli-a` solo pueden darse de alta
+# en este flujo la primera vez. Antes de cada ejecución: `npx supabase db reset`.
+appId: app.evocoach.dev
+env:
+  # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y los nombres que se escriben en el alta.
+  PRO_EMAIL: pro-a@evocoach.test
+  CLIENT_EMAIL: cli-a@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Lucía Gómez
+  CLIENT_NAME: Marcos Ruiz
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+# Arranque en frío del cliente de desarrollo: más margen que el resto de esperas.
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. El profesional se da de alta (rol, nombre, especialidad y los dos consentimientos obligatorios).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Nutrición'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn: 'Completar el alta'
+# Ya está en su zona (pestaña Panel).
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+
+# 2. Crea una invitación y se queda con su código (el texto del propio código, con su guion).
+- tapOn:
+    id: tab-clients
+- tapOn: 'Invitar a un cliente'
+- tapOn: 'Crear invitación'
+- extendedWaitUntil:
+    visible:
+      id: invitation-code
+    timeout: 20000
+- copyTextFrom:
+    id: invitation-code
+# La pantalla de invitaciones va encima de las pestañas: `back` para volver a ellas y poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 3. El cliente se da de alta con ese código: lo comprueba, confirma quién invita, escribe su nombre y da sus consentimientos.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy cliente'
+- tapOn:
+    id: onboarding-invite-code
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn: 'Comprobar código'
+- extendedWaitUntil:
+    visible: '¿Es tu profesional\?'
+    timeout: 20000
+- assertVisible: ${PRO_NAME}
+- tapOn: 'Sí, continuar'
+- assertVisible: 'Invitación de .*'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${CLIENT_NAME}
+- hideKeyboard
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn:
+    id: consent-health_data
+- tapOn: 'Completar el alta'
+# El canje ocurre al terminar el alta: «Hoy» enseña a su profesional (T3.3).
+- extendedWaitUntil:
+    visible: 'Tu profesional'
+    timeout: 30000
+- assertVisible: ${PRO_NAME}
+- assertNotVisible: 'Aún no tienes profesional'
+- runFlow: subflows/sign-out.yaml
+
+# 4. El profesional vuelve a entrar y ve a su cliente en la lista (T3.4).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- extendedWaitUntil:
+    visible: ${CLIENT_NAME}
+    timeout: 20000
+- assertNotVisible: 'Todavía no tienes clientes.*'

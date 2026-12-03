@@ -35,12 +35,33 @@ export function ProfessionalTabs() {
 
   return (
     <Tabs screenOptions={options}>
-      <Tabs.Screen name="index" options={{ title: t('navigation:professional.panel.title') }} />
-      <Tabs.Screen name="clients" options={{ title: t('navigation:professional.clients.title') }} />
-      <Tabs.Screen name="library" options={{ title: t('navigation:professional.library.title') }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: t('navigation:professional.panel.title'),
+          tabBarButtonTestID: 'tab-panel',
+        }}
+      />
+      <Tabs.Screen
+        name="clients"
+        options={{
+          title: t('navigation:professional.clients.title'),
+          tabBarButtonTestID: 'tab-clients',
+        }}
+      />
+      <Tabs.Screen
+        name="library"
+        options={{
+          title: t('navigation:professional.library.title'),
+          tabBarButtonTestID: 'tab-library',
+        }}
+      />
       <Tabs.Screen
         name="settings"
-        options={{ title: t('navigation:professional.settings.title') }}
+        options={{
+          title: t('navigation:professional.settings.title'),
+          tabBarButtonTestID: 'tab-settings',
+        }}
       />
     </Tabs>
   );
@@ -53,11 +74,35 @@ export function ClientTabs() {
 
   return (
     <Tabs screenOptions={options}>
-      <Tabs.Screen name="index" options={{ title: t('navigation:client.today.title') }} />
-      <Tabs.Screen name="plan" options={{ title: t('navigation:client.plan.title') }} />
-      <Tabs.Screen name="progress" options={{ title: t('navigation:client.progress.title') }} />
-      <Tabs.Screen name="check-in" options={{ title: t('navigation:client.checkin.title') }} />
-      <Tabs.Screen name="settings" options={{ title: t('navigation:client.settings.title') }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: t('navigation:client.today.title'), tabBarButtonTestID: 'tab-today' }}
+      />
+      <Tabs.Screen
+        name="plan"
+        options={{ title: t('navigation:client.plan.title'), tabBarButtonTestID: 'tab-plan' }}
+      />
+      <Tabs.Screen
+        name="progress"
+        options={{
+          title: t('navigation:client.progress.title'),
+          tabBarButtonTestID: 'tab-progress',
+        }}
+      />
+      <Tabs.Screen
+        name="check-in"
+        options={{
+          title: t('navigation:client.checkin.title'),
+          tabBarButtonTestID: 'tab-check-in',
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: t('navigation:client.settings.title'),
+          tabBarButtonTestID: 'tab-settings',
+        }}
+      />
     </Tabs>
   );
 }

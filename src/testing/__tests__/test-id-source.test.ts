@@ -8,6 +8,17 @@ describe('búsqueda de un testID en el código', () => {
     expect(hasTestId('<A testID="x1" />', 'x')).toBe(false);
   });
 
+  it('reconoce el testID del botón de una pestaña (opción de pantalla, solo literal)', () => {
+    const source =
+      '<Tabs.Screen name="clients" options={{ tabBarButtonTestID: \'tab-clients\' }} />';
+    expect(hasTestId(source, 'tab-clients')).toBe(true);
+    expect(hasTestId('options={{ tabBarButtonTestID: "tab-plan" }}', 'tab-plan')).toBe(true);
+    expect(hasTestId(source, 'tab-client')).toBe(false);
+    expect(hasTestId(source, 'clients')).toBe(false);
+    // Una opción con otro nombre no vale: solo `tabBarButtonTestID` pone el id en el botón.
+    expect(hasTestId("options={{ tabBarTestID: 'tab-library' }}", 'tab-library')).toBe(false);
+  });
+
   it('reconoce un testID de plantilla con su parte fija y no otro id', () => {
     const source = "const PURPOSES = ['terms']; <A testID={`consent-${purpose}`} />";
     expect(hasTestId(source, 'consent-terms')).toBe(true);

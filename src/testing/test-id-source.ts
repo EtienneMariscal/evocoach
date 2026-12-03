@@ -81,7 +81,8 @@ function templateTestIds(source: string): string[] {
 }
 
 /**
- * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`).
+ * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`). También el
+ * de un botón de pestaña, que no es un atributo sino una opción de pantalla (`tabBarButtonTestID: 'tab-clients'`, solo literal).
  * Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids. Con VARIOS huecos basta con la parte fija.
  * Con UN solo hueco, su valor tiene que aparecer entre comillas en algún sitio de `source` (`'terms'`), así `consent-termz` no
  * vale; si el hueco parece un índice (`${index}`), vale también cualquier número (`fila-0`). Es aproximada: busca en todo
@@ -89,7 +90,13 @@ function templateTestIds(source: string): string[] {
  */
 export function hasTestId(source: string, id: string): boolean {
   if (
-    [`testID="${id}"`, `testID='${id}'`, `testID={'${id}'}`].some((form) => source.includes(form))
+    [
+      `testID="${id}"`,
+      `testID='${id}'`,
+      `testID={'${id}'}`,
+      `tabBarButtonTestID: '${id}'`,
+      `tabBarButtonTestID: "${id}"`,
+    ].some((form) => source.includes(form))
   ) {
     return true;
   }

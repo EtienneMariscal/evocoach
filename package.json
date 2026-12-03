@@ -17,7 +17,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "e2e": "maestro test e2e/smoke-login.yaml",
+    "e2e": "maestro test e2e",
     "prepare": "lefthook install || echo lefthook install omitido",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps && npm run i18n:check && npm run test"
   },

@@ -69,10 +69,38 @@ acceso. Al empezar, esto es lo que había y lo que no:
 - **Sin ejecución automática**: el CI solo corre la prueba estática. Los flujos E2E en CI (EAS Workflows o Maestro Cloud) y el
   modo avión para el flujo offline (T6.12) siguen pendientes de T10.4 y T6.12; para este último, `setAirplaneMode` existe solo
   en Android y su comportamiento en el móvil real está sin probar.
-- **`npm run e2e` lanza un solo flujo** (`e2e/smoke-login.yaml`): un flujo nuevo no se ejecuta con el script hasta que se
-  añada. Cuando haya varios (T3.6, T4.18) el script pasará a lanzar todos los de `e2e/`, sin los subflujos. La prueba estática
-  sí revisa todos los flujos de `e2e/` desde el primer día.
+- **`npm run e2e` lanza todos los flujos de `e2e/`** (`maestro test e2e`: los de esa carpeta, sin entrar en `subflows/`).
+  Con T2.13 lanzaba solo `smoke-login.yaml`; con el segundo flujo (T3.6) pasó a lanzar la carpeta, y la prueba estática exige
+  que el script siga lanzando todos los flujos de entrada. La prueba estática revisa todos los flujos desde el primer día.
 - **Coste de cambiar un texto o un `testID`**: ahora falla `npm test` si un flujo lo usa; hay que cambiar el flujo en el mismo
   PR. A cambio, no se descubre meses después en una ejecución en el móvil.
 - **Reversible**: si Maestro no sirve (p. ej. el cliente de desarrollo lo bloquea), los flujos son YAML pequeños y los
   `testID` siguen valiendo para cualquier otra herramienta (Detox, Appium).
+
+## Actualización (T3.6, 2026-12-03): el flujo de invitar y canjear
+
+T3.6 añade `e2e/invite-redeem.yaml` (plan §9.3, flujo 2) y dos subflujos (`subflows/sign-in.yaml` y `subflows/sign-out.yaml`).
+**Tampoco se ha ejecutado en un móvil** (sin Maestro ni dispositivo en la sesión): el criterio del plan, «Flujo E2E verde»,
+queda abierto igual que el de T2.13. Lo que se decidió:
+
+- **Parte de una base recién sembrada.** El rol se fija una sola vez, así que el flujo da de alta a `pro-a` y a `cli-a` (usuarios
+  sin rol de la semilla) por la propia interfaz, y antes de cada ejecución hay que hacer `npx supabase db reset`. Se descartó
+  poner roles y vínculos en `supabase/seed.sql`: el arnés pgTAP los crea por su cuenta y duplicaría filas, y el flujo dejaría de
+  probar el alta. Se descartó también crear usuarios nuevos en cada ejecución: exige leer el código del correo (Mailpit) desde el
+  flujo.
+- **Recorre los dos lados**: profesional (alta, crear invitación, copiar el código con `copyTextFrom`) → cliente (alta con ese
+  código, «Tu profesional») → profesional (ve al cliente en su lista). El canje ocurre al terminar el alta; el canje desde
+  «Introducir mi código» (`redeem_invitation` suelto) y desvincular (un `Alert` nativo) se dejan fuera: los cubren Jest y
+  pgTAP (`015_invitation_journey.test.sql`) y no se arriesga un selector del `Alert` sin poder ejecutarlo.
+- **`testID` nuevos**: `invitation-code` (el código de la tarjeta), `onboarding-full-name` y `onboarding-invite-code` (campos del
+  alta) y `tab-panel`, `tab-clients`, `tab-library`, `tab-today`, `tab-plan`, `tab-progress`, `tab-check-in` y `tab-settings`
+  (botones de pestaña, con `tabBarButtonTestID`: el título de la pestaña y el de la cabecera son el mismo texto y un selector por
+  texto sería ambiguo; Ajustes tiene el mismo id en las dos zonas porque solo hay una montada a la vez).
+- **La prueba estática se amplía**: revisa también los subflujos (todos menos el lanzador del cliente de desarrollo), el selector
+  de `copyTextFrom`, que cada variable `${…}` esté declarada en la cabecera, que a cada subflujo se le pasen las variables que usa
+  (una errata en un `env:` no da error: Maestro escribiría el texto `${EMAIL}`) y las credenciales de todos los flujos contra la
+  semilla. Un texto con `${…}` lo escribe el propio flujo (un nombre) y no se busca en i18n. El buscador de `testID` lee también
+  los `.ts` del código (el valor de `consent-${purpose}` sale de `CONSENT_PURPOSES`) y reconoce `tabBarButtonTestID: '…'`.
+- **Lo más probable que haya que ajustar al primer intento**: `copyTextFrom` sobre un `Text` `selectable`, tocar las tarjetas
+  de rol por su texto, los `testID` de las pestañas como `resource-id` en Android, `back` para salir de la pantalla de
+  invitaciones, `hideKeyboard` y los tiempos de espera tras el alta.
