@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { testRouter } from 'expo-router/testing-library';
 
@@ -195,6 +195,26 @@ describe('lista de clientes (T3.4)', () => {
 
     expect(await screen.findByText('Ana Pérez')).toBeOnTheScreen();
     expect(clients.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('un refresco que falla con la lista cargada la deja y avisa con el texto del código', async () => {
+    clients.list.mockResolvedValueOnce([client('1', 'Ana Pérez')]);
+    clients.list.mockRejectedValue(new AppError('forbidden'));
+    await openClients();
+    await screen.findByText('Ana Pérez');
+
+    // «Tirar para refrescar»: el RefreshControl de la lista (RNTL lo expone en `refreshControl`).
+    const { refreshControl } = screen.getByTestId('clients-list').props;
+    await act(async () => {
+      refreshControl.props.onRefresh();
+    });
+
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    // La lista (obsoleta) sigue ahí.
+    expect(screen.getByText('Ana Pérez')).toBeOnTheScreen();
   });
 
   it('con 200 clientes cuenta los 200 y solo pinta las filas que caben', async () => {

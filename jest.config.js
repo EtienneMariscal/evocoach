@@ -1,14 +1,15 @@
+const expoPreset = require('jest-expo/jest-preset');
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
   // FlashList mide sus filas con el diseño nativo, que Jest no tiene: su ayuda de pruebas fija tamaños para que pinte filas.
   setupFiles: ['@shopify/flash-list/jestSetup'],
-  // El `dist` de FlashList es ESM: se transforma como el resto de paquetes de React Native (lista de jest-expo + FlashList).
-  transformIgnorePatterns: [
-    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@shopify/flash-list))',
-    '/node_modules/react-native-reanimated/plugin/',
-    '/node_modules/@react-native/babel-preset/',
-  ],
+  // El `dist` de FlashList es ESM: se transforma como el resto de paquetes de React Native. Se parte de la lista de jest-expo (no
+  // se copia) y se le añade el paquete: si el formato de esa lista cambiara, la sustitución no encontraría nada y la prueba lo diría.
+  transformIgnorePatterns: expoPreset.transformIgnorePatterns.map((pattern) =>
+    pattern.replace('(?!(', '(?!(@shopify/flash-list|'),
+  ),
   // Mismos alias que tsconfig.json (el mas especifico primero).
   moduleNameMapper: {
     '^@/assets/(.*)$': '<rootDir>/assets/$1',

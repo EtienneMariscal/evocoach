@@ -1,12 +1,13 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
+import { useToast } from '@/features/feedback';
 import { Box, Button, Input, ListItem, Screen, Text } from '@/ui/primitives';
 import { createStyles, useTheme } from '@/ui/theme';
 
@@ -46,6 +47,21 @@ export function ClientsScreen() {
   const router = useRouter();
   const clients = useClients();
   const [query, setQuery] = useState('');
+  const { showError } = useToast();
+  const { refetch } = clients;
+
+  // Un refresco que falla con la lista ya cargada deja la lista (obsoleta) y avisa: sin esto, soltar el «tirar para refrescar»
+  // y que nada cambie parecería que todo está al día. Cada fallo nuevo es un error nuevo, y avisa una vez.
+  const refreshError = clients.isError && clients.data !== undefined ? clients.error : null;
+  useEffect(() => {
+    if (refreshError !== null) {
+      showError(refreshError, {
+        onRetry: () => {
+          void refetch();
+        },
+      });
+    }
+  }, [refreshError, showError, refetch]);
 
   const sorted = useMemo(
     () => (clients.data === undefined ? null : sortClients(clients.data)),
@@ -122,6 +138,7 @@ export function ClientsScreen() {
   return (
     <Screen scroll={false} padded={false} density="pro">
       <FlashList
+        testID="clients-list"
         data={visible}
         keyExtractor={(client) => client.linkId}
         renderItem={({ item }) => <Row client={item} />}
