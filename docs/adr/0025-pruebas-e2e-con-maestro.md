@@ -26,7 +26,8 @@ acceso. Al empezar, esto es lo que había y lo que no:
    reutilizables o específicos de un tipo de build en `e2e/subflows/`. Todos usan el `appId` de la variante `development`
    (`app.evocoach.dev`). `npm run e2e` lanza el flujo de humo; cuando haya más flujos pasará a lanzarlos todos.
 2. **Selectores por `id` (= `testID`) para campos y botones**, por texto para lo que lee la persona. Los `testID` del acceso
-   son `login-email`, `login-password` y `login-submit`. Un `testID` es un identificador, no texto visible: va como literal.
+   son `login-email`, `login-password` y `login-submit`. Un `testID` es un identificador, no texto visible: va como literal o
+   como plantilla (`consent-${purpose}`); la prueba estática no reconoce los que salen de una constante o de un spread.
 3. **El flujo de humo** (`smoke-login.yaml`) arranca con `clearState`, espera «Inicia sesión», entra con `cli-sin-rol` (de
    `supabase/seed.sql`, sin rol) y comprueba que llega al primer paso del alta («¿Cómo vas a usar evocoach?»). Contra Supabase
    LOCAL con la semilla; nunca contra staging con datos reales. Usuario y contraseña van en el `env` del flujo (valen solo en
