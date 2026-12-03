@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseAllDocuments } from 'yaml';
 
 import { BASE_APPLICATION_ID } from '../app.config';
+import { hasTestId } from '../src/testing/test-id-source';
 
 /**
  * Los flujos de Maestro (`e2e/`, ADR 0025) no se ejecutan en CI todavía: hacen falta un móvil o un emulador. Esta prueba
@@ -122,12 +123,6 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
   return texts.some((text) => pattern.test(text));
 }
 
-function isTestIdInSource(id: string): boolean {
-  return [`testID="${id}"`, `testID='${id}'`, `testID={'${id}'}`].some((form) =>
-    sourceText.includes(form),
-  );
-}
-
 describe('flujos de Maestro (e2e/)', () => {
   it('incluye el flujo de humo del acceso', () => {
     expect(entryFlows.map((flow) => flow.name)).toContain('smoke-login.yaml');
@@ -169,7 +164,7 @@ describe('flujos de Maestro (e2e/)', () => {
         .flatMap(selectorsOf)
         .filter((selector) => selector.kind === 'id')
         .map((selector) => selector.value);
-      expect(ids.filter((id) => !isTestIdInSource(id))).toEqual([]);
+      expect(ids.filter((id) => !hasTestId(sourceText, id))).toEqual([]);
     },
   );
 
