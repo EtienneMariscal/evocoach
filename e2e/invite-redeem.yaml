@@ -8,10 +8,11 @@
 appId: app.evocoach.dev
 env:
   # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y los nombres que se escriben en el alta.
+  # Los nombres, sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.
   PRO_EMAIL: pro-a@evocoach.test
   CLIENT_EMAIL: cli-a@evocoach.test
   E2E_PASSWORD: evocoach-local-2026
-  PRO_NAME: Lucía Gómez
+  PRO_NAME: Lucia Gomez
   CLIENT_NAME: Marcos Ruiz
 ---
 - launchApp:
