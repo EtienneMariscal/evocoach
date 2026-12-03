@@ -49,9 +49,10 @@ Cada ejecución empieza con `clearState` (borra la sesión del móvil). Usuario 
 
 - **Selecciona por `id`** (= `testID` de React Native) los campos y botones que lo necesiten, y por texto lo que el usuario
   lee. Un `testID` nuevo no es texto visible. La prueba estática reconoce el literal (`testID="x"`, `'x'`, `{'x'}`) y la plantilla
-  (`` testID={`fila-${id}`} ``): con un solo hueco, su valor tiene que aparecer entre comillas en el código (`'terms'`), así una
-  errata no pasa; con varios basta con la parte fija. Un id que salga de una constante o de un `{...props}` no lo reconoce y la
-  prueba lo dará por faltante.
+  (`` testID={`fila-${id}`} ``): con un solo hueco, su valor tiene que ser un número (`fila-0`) o aparecer entre comillas en el
+  código (`'terms'`), así una errata no pasa; se busca en todo `src`, no solo en el fichero del `testID`, así que reduce las
+  erratas pero no las descarta. Con varios huecos basta con la parte fija. No reconoce un id que salga de una constante o de
+  un `{...props}`, ni una plantilla con otra plantilla dentro de un `${…}`: la prueba lo dará por faltante.
 - Los selectores de texto son **expresiones regulares** y deben coincidir con el texto entero: `?`, `.`, `(`… se escapan
   (`'¿Cómo vas a usar evocoach\?'`). La prueba estática lo comprueba igual que Maestro.
 - Los textos buscados en un flujo de `e2e/` tienen que existir en i18n; los del lanzador del cliente de desarrollo (que no son

@@ -149,9 +149,11 @@ function fixedPartsOf(template: string): string[] {
 }
 
 /**
- * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`), donde
- * cada `${…}` casa con cualquier cosa. Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids. Con UN
- * solo hueco, además, su valor tiene que aparecer entre comillas en el código (`'terms'`): así `consent-termz` no vale.
+ * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`).
+ * Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids. Con VARIOS huecos basta con la parte fija.
+ * Con UN solo hueco, su valor tiene que ser un número (un índice: `fila-0`) o aparecer entre comillas en algún sitio de
+ * `source` (`'terms'`): así `consent-termz` no vale. Es una comprobación aproximada: busca en todo `source`, no en el fichero
+ * del `testID`, y una plantilla con otra plantilla dentro de un `${…}` no se interpreta (la prueba falla, no pasa en silencio).
  */
 function hasTestId(source: string, id: string): boolean {
   if (
@@ -169,7 +171,12 @@ function hasTestId(source: string, id: string): boolean {
       return false;
     }
     const [, hole = ''] = match;
-    return fixed.length !== 2 || source.includes(`'${hole}'`) || source.includes(`"${hole}"`);
+    return (
+      fixed.length !== 2 ||
+      /^\d+$/.test(hole) ||
+      source.includes(`'${hole}'`) ||
+      source.includes(`"${hole}"`)
+    );
   });
 }
 
@@ -259,6 +266,12 @@ describe('búsqueda de un testID en el código', () => {
     expect(hasTestId(`const P = "terms"; <A testID={\`consent-\${p}\`} />`, 'consent-terms')).toBe(
       true,
     );
+  });
+
+  it('un hueco numérico (un índice) vale aunque no aparezca entre comillas', () => {
+    const source = '<A testID={`client-row-${index}`} />';
+    expect(hasTestId(source, 'client-row-0')).toBe(true);
+    expect(hasTestId(source, 'client-row-x')).toBe(false);
   });
 
   it('un hueco con llaves dentro no rompe la plantilla', () => {
