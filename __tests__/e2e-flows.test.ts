@@ -148,12 +148,41 @@ function fixedPartsOf(template: string): string[] {
   return parts;
 }
 
+/** El contenido de cada `testID={`…`}` de `source`; un `${…}` puede llevar dentro otra plantilla con sus propias comillas. */
+function templateTestIds(source: string): string[] {
+  const opening = 'testID={`';
+  const templates: string[] = [];
+  let from = source.indexOf(opening);
+  while (from !== -1) {
+    const start = from + opening.length;
+    let depth = 0;
+    let end = start;
+    while (end < source.length && !(depth === 0 && source.charAt(end) === '`')) {
+      const char = source.charAt(end);
+      if (depth === 0 && char === '$' && source.charAt(end + 1) === '{') {
+        depth = 1;
+        end += 1;
+      } else if (depth > 0 && char === '{') {
+        depth += 1;
+      } else if (depth > 0 && char === '}') {
+        depth -= 1;
+      }
+      end += 1;
+    }
+    if (source.charAt(end + 1) === '}') {
+      templates.push(source.slice(start, end));
+    }
+    from = source.indexOf(opening, end);
+  }
+  return templates;
+}
+
 /**
  * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`).
  * Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids. Con VARIOS huecos basta con la parte fija.
  * Con UN solo hueco, su valor tiene que ser un número (un índice: `fila-0`) o aparecer entre comillas en algún sitio de
  * `source` (`'terms'`): así `consent-termz` no vale. Es una comprobación aproximada: busca en todo `source`, no en el fichero
- * del `testID`, y una plantilla con otra plantilla dentro de un `${…}` no se interpreta (la prueba falla, no pasa en silencio).
+ * del `testID`. Las plantillas pueden llevar otra plantilla dentro de un `${…}`.
  */
 function hasTestId(source: string, id: string): boolean {
   if (
@@ -161,7 +190,7 @@ function hasTestId(source: string, id: string): boolean {
   ) {
     return true;
   }
-  return [...source.matchAll(/testID=\{`([^`]*)`\}/g)].some(([, template = '']) => {
+  return templateTestIds(source).some((template) => {
     const fixed = fixedPartsOf(template);
     if (fixed.every((part) => part === '')) {
       return false;
@@ -272,6 +301,17 @@ describe('búsqueda de un testID en el código', () => {
     const source = '<A testID={`client-row-${index}`} />';
     expect(hasTestId(source, 'client-row-0')).toBe(true);
     expect(hasTestId(source, 'client-row-x')).toBe(false);
+  });
+
+  it('una plantilla dentro de un hueco no corta la captura', () => {
+    const source = "<A testID={`row-${a ? `x-${b}` : 'y'}`} /><B testID={`otro-${c}`} />";
+    expect(hasTestId(source, 'row-7')).toBe(true);
+    expect(hasTestId(source, 'fila-7')).toBe(false);
+    expect(hasTestId(source, 'otro-3')).toBe(true);
+  });
+
+  it('una plantilla que se transforma (`.toLowerCase()`) no es un id fijo y no se acepta', () => {
+    expect(hasTestId('<A testID={`row-${a}`.toLowerCase()} />', 'row-7')).toBe(false);
   });
 
   it('un hueco con llaves dentro no rompe la plantilla', () => {
