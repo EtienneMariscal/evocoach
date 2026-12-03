@@ -14,6 +14,8 @@
   "invitation_expired": "El código de invitación ha caducado.",
   "already_linked": "Ya estás vinculado con un profesional.",
   "not_linked": "No tienes un vínculo activo con este cliente.",
+  "too_many_invitations": "Ya tienes 50 invitaciones activas. Revoca alguna o espera a que caduquen.",
+  "invalid_invitation_state": "Esa invitación ya se ha canjeado y no se puede cambiar.",
   "underage": "Hay que ser mayor de 18 años para usar la app.",
   "plan_empty": "El plan no tiene contenido: añade comidas o ejercicios antes de publicarlo.",
   "plan_archived": "Este plan está archivado y ya no se puede cambiar.",

@@ -58,6 +58,9 @@ export const ERROR_CATALOG = {
   already_linked: fixed('conflict'),
   not_linked: fixed('forbidden'),
   underage: fixed('validation'),
+  // Invitaciones del profesional (`create_invitation` y `revoke_invitation`, migración 007).
+  too_many_invitations: fixed('conflict'),
+  invalid_invitation_state: fixed('conflict'),
   // Planes y check-ins.
   plan_empty: fixed('validation'),
   plan_archived: fixed('conflict'),
