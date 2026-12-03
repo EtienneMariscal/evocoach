@@ -124,9 +124,34 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Las partes fijas de una plantilla, separadas por sus `${…}` (que pueden llevar llaves dentro: `${fn({ a: 1 })}`). */
+function fixedPartsOf(template: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let depth = 0;
+  for (let index = 0; index < template.length; index += 1) {
+    const char = template.charAt(index);
+    if (depth === 0 && char === '$' && template.charAt(index + 1) === '{') {
+      parts.push(current);
+      current = '';
+      depth = 1;
+      index += 1;
+    } else if (depth === 0) {
+      current += char;
+    } else if (char === '{') {
+      depth += 1;
+    } else if (char === '}') {
+      depth -= 1;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
 /**
  * Si `source` declara un `testID` con ese `id`: literal (`"x"`, `'x'`, `{'x'}`) o plantilla (`{`consent-${purpose}`}`), donde
- * cada `${…}` casa con cualquier cosa. Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids.
+ * cada `${…}` casa con cualquier cosa. Una plantilla sin texto fijo (`{`${id}`}`) no cuenta: casaría con todos los ids. Con UN
+ * solo hueco, además, su valor tiene que aparecer entre comillas en el código (`'terms'`): así `consent-termz` no vale.
  */
 function hasTestId(source: string, id: string): boolean {
   if (
@@ -135,11 +160,16 @@ function hasTestId(source: string, id: string): boolean {
     return true;
   }
   return [...source.matchAll(/testID=\{`([^`]*)`\}/g)].some(([, template = '']) => {
-    const fixed = template.split(/\$\{[^}]*\}/);
-    return (
-      fixed.some((part) => part !== '') &&
-      new RegExp(`^${fixed.map(escapeRegExp).join('.+')}$`).test(id)
-    );
+    const fixed = fixedPartsOf(template);
+    if (fixed.every((part) => part === '')) {
+      return false;
+    }
+    const match = new RegExp(`^${fixed.map(escapeRegExp).join('(.+)')}$`).exec(id);
+    if (match === null) {
+      return false;
+    }
+    const [, hole = ''] = match;
+    return fixed.length !== 2 || source.includes(`'${hole}'`) || source.includes(`"${hole}"`);
   });
 }
 
@@ -217,10 +247,29 @@ describe('búsqueda de un testID en el código', () => {
   });
 
   it('reconoce un testID de plantilla con su parte fija y no otro id', () => {
-    const source = '<A testID={`consent-${purpose}`} />';
+    const source = "const PURPOSES = ['terms']; <A testID={`consent-${purpose}`} />";
     expect(hasTestId(source, 'consent-terms')).toBe(true);
     expect(hasTestId(source, 'consent-')).toBe(false);
     expect(hasTestId(source, 'row-1')).toBe(false);
+  });
+
+  it('el valor del hueco tiene que existir entre comillas en el código: una errata no vale', () => {
+    const source = "const PURPOSES = ['terms']; <A testID={`consent-${purpose}`} />";
+    expect(hasTestId(source, 'consent-termz')).toBe(false);
+    expect(hasTestId(`const P = "terms"; <A testID={\`consent-\${p}\`} />`, 'consent-terms')).toBe(
+      true,
+    );
+  });
+
+  it('un hueco con llaves dentro no rompe la plantilla', () => {
+    const source = "const K = ['uno']; <A testID={`row-${items.find((i) => ({ a: i }))?.key}`} />";
+    expect(hasTestId(source, 'row-uno')).toBe(true);
+    expect(hasTestId(source, 'row-dos')).toBe(false);
+  });
+
+  it('con varios huecos basta con la parte fija', () => {
+    expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'row-1-2')).toBe(true);
+    expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'fila-1-2')).toBe(false);
   });
 
   it('una plantilla sin texto fijo no hace que cualquier id valga', () => {
@@ -228,8 +277,9 @@ describe('búsqueda de un testID en el código', () => {
   });
 
   it('los signos de la parte fija no son una expresión regular', () => {
-    expect(hasTestId('<A testID={`a.b-${id}`} />', 'a.b-1')).toBe(true);
-    expect(hasTestId('<A testID={`a.b-${id}`} />', 'axb-1')).toBe(false);
+    const source = "const X = '1'; <A testID={`a.b-${id}`} />";
+    expect(hasTestId(source, 'a.b-1')).toBe(true);
+    expect(hasTestId(source, 'axb-1')).toBe(false);
   });
 });
 
