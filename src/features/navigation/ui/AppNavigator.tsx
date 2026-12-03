@@ -39,6 +39,8 @@ export function AppNavigator() {
       }}
     >
       <Stack.Screen name="index" />
+      {/* Enlace de invitación (T3.2): sin guarda, porque llega en frío con el acceso sin resolver; guarda el código y vuelve al ancla. */}
+      <Stack.Screen name="invite/[code]" />
       {/* Ruta de desarrollo (galería de componentes): con cabecera para poder volver; en producción se redirige sola. */}
       <Stack.Screen name="dev/gallery" options={{ headerShown: true }} />
       {/* Ruta de desarrollo (comprobación de Sentry, T2.10): igual que la galería. */}

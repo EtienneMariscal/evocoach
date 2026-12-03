@@ -3,8 +3,10 @@ import type { ConfigContext } from 'expo/config';
 import createConfig, {
   BASE_APPLICATION_ID,
   BASE_APPLICATION_ID_CONFIRMED,
+  resolveInviteLinkHost,
   resolveVariant,
 } from '../app.config';
+import { isInviteLinkHost } from '../src/core/config/invite-link-host';
 
 const context = {
   config: { name: 'evocoach', slug: 'evocoach', android: { allowBackup: false } },
@@ -121,6 +123,105 @@ describe('app.config', () => {
 
       expect(plugins?.[0]).toBe('expo-router');
     });
+  });
+
+  describe('enlaces de invitación (T3.2)', () => {
+    const originalHost = process.env.INVITE_LINK_HOST;
+
+    beforeEach(() => {
+      process.env.APP_VARIANT = 'staging';
+    });
+
+    afterEach(() => {
+      if (originalHost === undefined) {
+        delete process.env.INVITE_LINK_HOST;
+      } else {
+        process.env.INVITE_LINK_HOST = originalHost;
+      }
+    });
+
+    it.each([undefined, ''])(
+      'sin INVITE_LINK_HOST (%p) no abre App Links ni deja dominio en extra',
+      (value) => {
+        if (value === undefined) {
+          delete process.env.INVITE_LINK_HOST;
+        } else {
+          process.env.INVITE_LINK_HOST = value;
+        }
+        const config = createConfig(context);
+
+        expect(config.android).not.toHaveProperty('intentFilters');
+        expect(config.extra).not.toHaveProperty('inviteLinkHost');
+      },
+    );
+
+    it('con INVITE_LINK_HOST abre un App Link verificado solo para /invite/ de ese dominio', () => {
+      process.env.INVITE_LINK_HOST = 'invitar.evocoach.es';
+      const config = createConfig(context);
+
+      expect(config.android?.intentFilters).toEqual([
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: 'invitar.evocoach.es', pathPrefix: '/invite/' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ]);
+      expect(config.extra?.inviteLinkHost).toBe('invitar.evocoach.es');
+    });
+
+    it('conserva los intentFilters de app.json y no toca el resto de android', () => {
+      process.env.INVITE_LINK_HOST = 'evocoach.es';
+      const existing = { action: 'VIEW', data: [{ scheme: 'otro' }], category: ['DEFAULT'] };
+      const config = createConfig({
+        config: { ...context.config, android: { allowBackup: false, intentFilters: [existing] } },
+      } as ConfigContext);
+
+      expect(config.android?.intentFilters).toHaveLength(2);
+      expect(config.android?.intentFilters?.[0]).toEqual(existing);
+      expect(config.android?.allowBackup).toBe(false);
+      expect(config.android?.package).toBe(`${BASE_APPLICATION_ID}.staging`);
+    });
+
+    // `app.config.ts` lleva copia de la expresión de la app (el cargador de Expo no importa ficheros `.ts`): no pueden divergir.
+    it.each([
+      'evocoach.es',
+      'invitar.evocoach.es',
+      'a-b.example.com',
+      `${'a'.repeat(63)}.es`,
+      `${'a'.repeat(64)}.es`,
+      'https://evocoach.es',
+      'evocoach.es/invite',
+      'evocoach.es:8443',
+      '*.evocoach.es',
+      'Evocoach.es',
+      'localhost',
+      '192.168.0.1',
+      '-evocoach.es',
+      'evocoach-.es',
+      'evocoach..es',
+      'evocoach.es.',
+      ' evocoach.es',
+    ])('la copia de la expresión de la app opina igual de «%s»', (host) => {
+      const accepted = (() => {
+        try {
+          return resolveInviteLinkHost(host) === host;
+        } catch {
+          return false;
+        }
+      })();
+
+      expect(accepted).toBe(isInviteLinkHost(host));
+    });
+
+    it.each(['https://evocoach.es', 'evocoach.es/invite', 'Evocoach.es', '*.evocoach.es'])(
+      'rechaza INVITE_LINK_HOST "%s" en vez de ignorarlo',
+      (value) => {
+        process.env.INVITE_LINK_HOST = value;
+
+        expect(() => createConfig(context)).toThrow(/INVITE_LINK_HOST/);
+      },
+    );
   });
 
   it('bloquea la variante production hasta confirmar el applicationId', () => {

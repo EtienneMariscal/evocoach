@@ -21,6 +21,7 @@
   "role": {
     "title": "¿Cómo vas a usar evocoach?",
     "description": "Esta elección no se puede cambiar después.",
+    "pendingInvitation": "Has abierto una invitación. Elige «Soy cliente» y tendrás su código ya escrito.",
     "professional": {
       "title": "Soy profesional",
       "description": "Creo dietas y rutinas para mis clientes y sigo su progreso."

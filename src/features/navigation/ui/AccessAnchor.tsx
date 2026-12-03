@@ -56,7 +56,8 @@ function AccessFailed({ code, onRetry }: { code: AppErrorCode | null; onRetry: (
  * cierra la ruta en la que se estaba (al cerrar sesión, al completar el alta…) o cuando se abre un enlace a una zona ajena.
  * Mientras no se sabe la zona enseña la carga o el fallo; en cuanto se sabe, lleva a la pantalla de inicio de esa zona.
  * Límite conocido: un enlace en frío a una ruta interna (`/client/plan`) pierde su destino, porque llega con todas las zonas
- * cerradas. T3.2 (invitaciones) y T8.11 (notificaciones) guardarán el destino pendiente y lo reproducirán al saberse la zona.
+ * cerradas. El enlace de invitación (T3.2, ADR 0026) no lo necesita: su ruta `/invite/<código>` guarda el código y vuelve
+ * aquí, y el alta lo recoge. T8.11 (notificaciones) sí guardará el destino pendiente y lo reproducirá al saberse la zona.
  */
 export function AccessAnchor() {
   const { access, errorCode, retry } = useAppAccess();

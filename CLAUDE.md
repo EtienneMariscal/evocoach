@@ -78,8 +78,17 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   pestaña Clientes. La lista sale de `invitations` bajo RLS; una `pending` con `expires_at` pasado sigue `pending` en la base, así que el
   estado que se enseña lo calcula `invitationState(invitation, now)` (dominio), no la columna. El código se enseña `7K3M-9Q2X` (el
   servidor y `normalizeInvitationCode` ignoran el guion) y se deletrea para el lector de pantalla. Compartir es `Share.share` con solo el
-  código y la caducidad (sin datos del cliente; el enlace llega con T3.2); no hay portapapeles porque exigiría un módulo nativo. Los
-  códigos `too_many_invitations` e `invalid_invitation_state` son del catálogo de errores.
+  código y la caducidad (sin datos del cliente) y, si la compilación tiene dominio de enlaces, el enlace; no hay portapapeles porque
+  exigiría un módulo nativo. Los códigos `too_many_invitations` e `invalid_invitation_state` son del catálogo de errores.
+- Enlaces de invitación (T3.2, ADR 0026): la ruta pública `src/app/invite/[code].tsx` (fuera de toda guarda de `AppNavigator`) guarda el
+  código en `usePendingInvitation` (SOLO memoria: es una credencial; cerrar sesión no lo borra, completar el alta sí) y vuelve al ancla;
+  la elección del rol enseña un aviso y el campo del código del cliente sale ya escrito, sin comprobarse solo (no gasta intentos y el rol
+  lo elige la persona). Los App Links de Android se activan con la variable de EAS `INVITE_LINK_HOST` (`app.config.ts` añade el
+  `intentFilter` con `autoVerify` y `extra.inviteLinkHost`; el mensaje de compartir añade el enlace solo con ella). Su validador está
+  COPIADO en `app.config.ts` y en `src/core/config/invite-link-host.ts` (el cargador de Expo no importa `.ts`; una prueba los iguala).
+  Faltan, y son de fuera del código, el dominio (T0.1), `assetlinks.json`, la página `/invite/*` de la web y el _Install Referrer_
+  (ADR 0026, «Qué falta»). Hasta entonces se prueba con el esquema (`adb shell am start -W -a android.intent.action.VIEW -d
+  "evocoach-development://invite/7K3M9Q2X"`).
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA

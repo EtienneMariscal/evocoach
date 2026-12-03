@@ -22,7 +22,8 @@
   "share": {
     "action": "Compartir",
     "actionFor": "Compartir la invitación {{code}}",
-    "message": "Te invito a evocoach. Instala la app, crea tu cuenta y escribe este código de invitación cuando te lo pida: {{code}}. Caduca el {{date}}."
+    "message": "Te invito a evocoach. Instala la app, crea tu cuenta y escribe este código de invitación cuando te lo pida: {{code}}. Caduca el {{date}}.",
+    "messageWithLink": "Te invito a evocoach. Abre este enlace para crear tu cuenta: {{link}} Si la app te pide un código de invitación, escribe {{code}}. Caduca el {{date}}."
   },
   "revoke": {
     "action": "Revocar",

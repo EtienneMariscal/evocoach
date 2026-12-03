@@ -31,6 +31,12 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   },
 }));
 
+// El dominio de los enlaces lo fija cada compilación (`extra.inviteLinkHost`); aquí lo decide cada prueba.
+const mockInviteLinkHost = jest.fn<string | null, []>();
+jest.mock('@/core/config/invite-link', () => ({
+  readInviteLinkHost: () => mockInviteLinkHost(),
+}));
+
 const invitations = jest.mocked(invitationsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
@@ -72,6 +78,7 @@ beforeEach(() => {
   invitations.create.mockReset();
   invitations.revoke.mockReset();
   onboarding.readState.mockReset();
+  mockInviteLinkHost.mockReset().mockReturnValue(null);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useOnboardingDraft.getState().reset();
@@ -272,6 +279,27 @@ describe('invitaciones del profesional (T3.1)', () => {
         message:
           'Te invito a evocoach. Instala la app, crea tu cuenta y escribe este código de invitación ' +
           `cuando te lo pida: 7K3M-9Q2X. Caduca el ${formatLongDate(active.expiresAt)}.`,
+      });
+    });
+
+    it('con dominio de enlaces (T3.2) el mensaje lleva el enlace y sigue llevando el código', async () => {
+      mockInviteLinkHost.mockReturnValue('evocoach.es');
+      const share = jest
+        .spyOn(Share, 'share')
+        .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+      const active = invitation();
+      invitations.list.mockResolvedValue([active]);
+      await openInvitations();
+
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Compartir la invitación 7 K 3 M 9 Q 2 X' }),
+      );
+
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(share).toHaveBeenCalledWith({
+        message:
+          'Te invito a evocoach. Abre este enlace para crear tu cuenta: https://evocoach.es/invite/7K3M9Q2X ' +
+          `Si la app te pide un código de invitación, escribe 7K3M-9Q2X. Caduca el ${formatLongDate(active.expiresAt)}.`,
       });
     });
 

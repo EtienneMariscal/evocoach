@@ -54,8 +54,44 @@ export function resolveVariant(raw: string | undefined): AppVariant {
   return variant;
 }
 
+/**
+ * Enlaces de invitación (T3.2, ADR 0026). `INVITE_LINK_HOST` (variable de EAS por perfil, no secreta) es el dominio de los
+ * App Links `https://<dominio>/invite/<código>`. Sin ella no hay filtro de intents ni enlace en el mensaje de compartir: se
+ * pone solo cuando el dominio está confirmado (T0.1) y sirve su `/.well-known/assetlinks.json` con el applicationId de esa
+ * variante y la huella SHA-256 de su firma. Una variable mal escrita rompe la compilación, no se ignora.
+ *
+ * La expresión es COPIA de `src/core/config/invite-link-host.ts` (la app la usa al leer el dominio): el cargador de Expo
+ * evalúa este fichero con `require` de Node y no resuelve imports a ficheros `.ts`. `__tests__/app-config.test.ts` exige
+ * que las dos acepten y rechacen lo mismo.
+ */
+export const INVITE_LINK_HOST_PATTERN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+export function resolveInviteLinkHost(raw: string | undefined): string | null {
+  if (raw === undefined || raw === '') {
+    return null;
+  }
+  if (!INVITE_LINK_HOST_PATTERN.test(raw)) {
+    throw new Error(
+      `INVITE_LINK_HOST "${raw}" no es válido: debe ser un dominio en minúsculas, sin esquema, puerto ni ruta (p. ej. evocoach.es).`,
+    );
+  }
+  return raw;
+}
+
+/** App Link verificado (`autoVerify`) de las rutas `/invite/…` del dominio. Android lo comprueba al instalar contra `assetlinks.json`. */
+export function inviteLinkIntentFilter(host: string) {
+  return {
+    action: 'VIEW',
+    autoVerify: true,
+    data: [{ scheme: 'https', host, pathPrefix: '/invite/' }],
+    category: ['BROWSABLE', 'DEFAULT'],
+  };
+}
+
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
+  const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
 
   if (variant === 'production' && !BASE_APPLICATION_ID_CONFIRMED) {
     throw new Error(
@@ -74,6 +110,14 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     android: {
       ...config.android,
       package: `${BASE_APPLICATION_ID}${VARIANT_SUFFIX[variant]}`,
+      ...(inviteLinkHost === null
+        ? null
+        : {
+            intentFilters: [
+              ...(config.android?.intentFilters ?? []),
+              inviteLinkIntentFilter(inviteLinkHost),
+            ],
+          }),
     },
     plugins: [
       ...(config.plugins ?? []),
@@ -90,6 +134,7 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     extra: {
       ...config.extra,
       appVariant: variant,
+      ...(inviteLinkHost === null ? null : { inviteLinkHost }),
     },
   };
 }

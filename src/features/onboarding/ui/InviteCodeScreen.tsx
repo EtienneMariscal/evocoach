@@ -14,6 +14,7 @@ import {
   type ProfessionalPreview,
 } from '../domain/onboarding';
 import { useOnboardingDraft } from '../hooks/onboarding-draft-store';
+import { usePendingInvitation } from '../hooks/pending-invitation-store';
 import { usePreviewInvitation } from '../hooks/use-preview-invitation';
 import { FormField } from './FormField';
 import { OnboardingFormError, StepLayout } from './StepLayout';
@@ -51,6 +52,7 @@ export function InviteCodeScreen() {
   const role = useOnboardingDraft((state) => state.role);
   const saveInvitation = useOnboardingDraft((state) => state.saveInvitation);
   const clearInvitation = useOnboardingDraft((state) => state.clearInvitation);
+  const clearPendingLink = usePendingInvitation((state) => state.clear);
   const preview = usePreviewInvitation();
   const [found, setFound] = useState<Found | null>(() => {
     const { invitationCode, professional } = useOnboardingDraft.getState();
@@ -60,7 +62,8 @@ export function InviteCodeScreen() {
   });
   const { control, handleSubmit, reset } = useForm<InvitationCodeValues>({
     resolver: zodResolver(invitationCodeSchema),
-    defaultValues: { code: '' },
+    // El código de un enlace de invitación (T3.2) llega ya escrito; se comprueba como cualquier otro, al pulsar.
+    defaultValues: { code: usePendingInvitation.getState().code ?? '' },
   });
 
   if (role !== 'client') {
@@ -75,6 +78,8 @@ export function InviteCodeScreen() {
     const code = normalizeInvitationCode(values.code);
     const result = await preview.run(code);
     if (result.ok) {
+      // Ya se ha usado: si la persona elige «otro código», el campo no vuelve a salir con el del enlace.
+      clearPendingLink();
       setFound({ code, professional: result.professional });
     }
   });
