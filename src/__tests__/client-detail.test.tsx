@@ -13,12 +13,16 @@ import { clientsRepository } from '@/features/clients/data/clients-repository';
 import type { ClientSummary } from '@/features/clients/domain/client-list';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
+import { plansRepository } from '@/features/plans/data/plans-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
 jest.mock('@/features/clients/data/clients-repository', () => ({
   CLIENT_LIST_LIMIT: 500,
   clientsRepository: { list: jest.fn(), get: jest.fn() },
+}));
+jest.mock('@/features/plans/data/plans-repository', () => ({
+  plansRepository: { list: jest.fn(), create: jest.fn() },
 }));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
@@ -31,6 +35,7 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
 
 const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
+const plans = jest.mocked(plansRepository);
 
 const STARTED_AT = '2026-12-01T10:00:00Z';
 const ANA: ClientSummary = {
@@ -56,6 +61,7 @@ beforeEach(() => {
   mockNativeSettings();
   clients.list.mockReset().mockResolvedValue([ANA]);
   clients.get.mockReset().mockResolvedValue(ANA);
+  plans.list.mockReset().mockResolvedValue([]);
   onboarding.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
@@ -102,11 +108,8 @@ describe('ficha del cliente (T4.6)', () => {
     await screen.findByTestId('client-panel-summary');
 
     await fireEvent.press(screen.getByTestId('client-tab-plans'));
-    expect(
-      await screen.findByText(
-        'Aquí estarán las dietas y rutinas de Ana Pérez. Todavía no están disponibles.',
-      ),
-    ).toBeOnTheScreen();
+    expect(await screen.findByTestId('plans-panel')).toBeOnTheScreen();
+    expect(plans.list).toHaveBeenCalledWith('cli-1');
     expect(screen.queryByTestId('client-panel-summary')).toBeNull();
     expect(screen.getByRole('button', { name: 'Planes, pestaña seleccionada' })).toBeOnTheScreen();
 

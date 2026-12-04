@@ -1,4 +1,3 @@
-import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Alert } from 'react-native';
 
@@ -7,7 +6,7 @@ import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { useToast } from '@/features/feedback';
-import { Box, Button, Card, ListItem, Screen, Text } from '@/ui/primitives';
+import { Box, Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import {
@@ -166,16 +165,7 @@ export function InvitationsScreen() {
 
   return (
     <Screen density="pro">
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: t('invitations:title'),
-          headerStyle: { backgroundColor: theme.color.bg.surface },
-          headerTintColor: theme.color.text.primary,
-          headerTitleStyle: { ...theme.typography.heading, color: theme.color.text.primary },
-          contentStyle: { backgroundColor: theme.color.bg.canvas },
-        }}
-      />
+      <StackHeader title={t('invitations:title')} />
       <Text tone="secondary">{t('invitations:intro')}</Text>
       <Button
         label={t('invitations:create')}

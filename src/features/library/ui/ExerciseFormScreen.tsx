@@ -6,7 +6,7 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { useToast } from '@/features/feedback';
-import { Button, Input, Screen, Text, type InputProps } from '@/ui/primitives';
+import { Button, Input, Screen, StackHeader, Text, type InputProps } from '@/ui/primitives';
 
 import {
   EMPTY_EXERCISE_FORM,
@@ -22,7 +22,7 @@ import {
   type ExerciseFormValues,
 } from '../domain/exercise-form';
 import { useExercise, useSaveExercise } from '../hooks/use-exercise';
-import { EditLoading, EditStatus, FormHeader } from './FormParts';
+import { EditLoading, EditStatus } from './FormParts';
 
 type FieldProps = Omit<InputProps, 'value' | 'onChangeText' | 'error' | 'label'> & {
   control: Control<ExerciseFormValues>;
@@ -159,7 +159,7 @@ export function NewExerciseScreen() {
   const { t } = useTranslation(['library']);
   return (
     <>
-      <FormHeader title={t('library:exerciseForm.newTitle')} />
+      <StackHeader title={t('library:exerciseForm.newTitle')} />
       <ExerciseForm initial={EMPTY_EXERCISE_FORM} />
     </>
   );
@@ -172,7 +172,7 @@ export function EditExerciseScreen() {
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const exercise = useExercise(id);
 
-  const header = <FormHeader title={t('library:exerciseForm.editTitle')} />;
+  const header = <StackHeader title={t('library:exerciseForm.editTitle')} />;
 
   if (exercise.data === undefined) {
     const failure: AppErrorCode | null = exercise.isError

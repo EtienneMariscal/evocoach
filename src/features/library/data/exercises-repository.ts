@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
+import { execute } from '@/core/supabase/execute';
 
 import { EXERCISE_SEARCH_LIMIT, normalizeExerciseQuery, type Exercise } from '../domain/exercise';
 import type { ExerciseInput } from '../domain/exercise-form';
-import { execute } from './execute';
 
 // `muscle_group`, `equipment`, `instructions` y `video_url` pueden ser nulos aunque los tipos generados de la RPC (que no
 // distinguen la nulabilidad de las columnas devueltas) digan lo contrario.

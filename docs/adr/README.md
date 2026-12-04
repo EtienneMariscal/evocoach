@@ -38,3 +38,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0031 | [Importación del catálogo de alimentos: un script que genera SQL idempotente, solo Open Food Facts por ahora](0031-importacion-del-catalogo-de-alimentos.md) | Aceptada |
 | 0032 | [Catálogo de ejercicios: semilla propia, la misma búsqueda `DEFINER` que los alimentos y ejercicios propios con enlace `https`](0032-catalogo-de-ejercicios-semilla-y-busqueda.md) | Aceptada |
 | 0033 | [Ficha del cliente: una pantalla con cuatro pestañas, lectura bajo RLS y sin migración](0033-ficha-del-cliente-shell-y-pestanas.md) | Aceptada |
+| 0034 | [Lista de planes y plan vacío: consultas bajo RLS sin migración, borrador siempre y plantillas en la Biblioteca](0034-lista-de-planes-y-plan-vacio.md) | Aceptada |

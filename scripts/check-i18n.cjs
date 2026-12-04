@@ -27,6 +27,7 @@ const DEFAULTS = {
     'onboarding:consents.items.',
     'library:form.validation.',
     'library:exerciseForm.validation.',
+    'plans:form.validation.',
   ],
 };
 
