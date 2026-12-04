@@ -260,6 +260,35 @@ describe('pantalla Alimentos (T4.2)', () => {
     });
   });
 
+  describe('atribución de Open Food Facts (licencia ODbL)', () => {
+    const ATTRIBUTION =
+      'Parte de los alimentos proceden de Open Food Facts (© Open Food Facts contributors, licencia ODbL).';
+
+    it('si algún alimento de la lista es de Open Food Facts, lo cita', async () => {
+      foods.search.mockResolvedValue([
+        food('1', 'Manzana'),
+        food('2', 'Yogur natural', { source: 'off' }),
+      ]);
+
+      await openLibrary();
+
+      expect(await screen.findByText('Yogur natural')).toBeOnTheScreen();
+      expect(screen.getByText(ATTRIBUTION)).toBeOnTheScreen();
+    });
+
+    it('sin ninguno de esa fuente no la enseña', async () => {
+      foods.search.mockResolvedValue([
+        food('1', 'Manzana'),
+        food('2', 'Mi tortilla', { source: 'custom', isOwn: true }),
+      ]);
+
+      await openLibrary();
+
+      expect(await screen.findByText('Manzana')).toBeOnTheScreen();
+      expect(screen.queryByText(ATTRIBUTION)).toBeNull();
+    });
+  });
+
   describe('fallos', () => {
     it('si no se puede leer, dice por qué y «Reintentar» lo vuelve a pedir', async () => {
       foods.search.mockRejectedValueOnce(new AppError('forbidden'));

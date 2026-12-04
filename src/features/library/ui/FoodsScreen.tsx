@@ -23,7 +23,7 @@ import { useFoodSearch } from '../hooks/use-food-search';
 const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
   header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
-  footer: { paddingTop: theme.density.pro.cardGap },
+  footer: { paddingTop: theme.density.pro.cardGap, gap: theme.space[2] },
   separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
 }));
 
@@ -185,10 +185,16 @@ export function FoodsScreen() {
       </Text>
     );
 
+  // La licencia de Open Food Facts (ODbL) exige citar la fuente donde se usan sus datos: se dice mientras haya alguno en la lista.
+  const showMore = foods !== undefined && !searching && mayHaveMoreFoods(foods);
+  const showAttribution = foods?.some((food) => food.source === 'off') === true;
   const footer =
-    foods !== undefined && !searching && mayHaveMoreFoods(foods) ? (
+    showMore || showAttribution ? (
       <View style={styles.footer}>
-        <Text tone="secondary">{t('library:foods.more')}</Text>
+        {showMore ? <Text tone="secondary">{t('library:foods.more')}</Text> : null}
+        {showAttribution ? (
+          <Text tone="secondary">{t('library:foods.attribution.off')}</Text>
+        ) : null}
       </View>
     ) : null;
 

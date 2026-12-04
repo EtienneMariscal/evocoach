@@ -168,6 +168,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Alta y edición de alimento propio (T4.3, ADR 0030): sin migración, consultas directas bajo RLS; los números se leen con
   `parseDecimal` (`core/utils`: coma o punto, redondeo como `numeric(_, 2)`) y el esquema de `domain/food-form.ts` repite las
   restricciones de `foods` con códigos de error (suma de macros en centésimas, fibra vacía = `null`).
+  Catálogo (T4.4, ADR 0031): `npm run catalog:import -- --input <volcado OFF.jsonl[.gz]> --out <carpeta>` genera SQL idempotente
+  (`scripts/import-catalog/`); NO toca ninguna base ni descarga nada: se revisa y se ejecuta con permiso (staging: expreso). Solo
+  Open Food Facts (ODbL; la pantalla cita la fuente). BEDCA no se importa sin autorización de AESAN (`docs/legal/data-sources.md`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
