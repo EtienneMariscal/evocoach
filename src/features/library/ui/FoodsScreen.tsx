@@ -80,6 +80,11 @@ function Row({ food, onEdit }: RowProps) {
   );
 }
 
+type Props = {
+  /** El selector de sección de la Biblioteca (T4.5); sin él, la pantalla enseña su propio título. */
+  switcher?: ReactNode;
+};
+
 /**
  * Los alimentos del profesional (T4.2): el catálogo y los suyos, con búsqueda por nombre sin tildes ni mayúsculas (RPC
  * `search_foods`, ADR 0029) y retraso de 250 ms tras la última tecla (plan §8.1). Es una `FlashList` (plan §3.1). Sin texto lista
@@ -88,11 +93,6 @@ function Row({ food, onEdit }: RowProps) {
  * alimento» crea uno propio y tocar un alimento propio lo edita (T4.3, ADR 0030); los del catálogo no se editan. El catálogo
  * llega con T4.4: hasta entonces la lista solo tiene lo que cree el profesional.
  */
-type Props = {
-  /** El selector de sección de la Biblioteca (T4.5); sin él, la pantalla enseña su propio título. */
-  switcher?: ReactNode;
-};
-
 export function FoodsScreen({ switcher }: Props) {
   const { t } = useTranslation(['library', 'errors']);
   const theme = useTheme();
