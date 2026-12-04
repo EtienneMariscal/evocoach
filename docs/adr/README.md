@@ -34,3 +34,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0027 | [El profesional del cliente y el canje del código fuera del alta](0027-el-profesional-del-cliente-y-el-canje-fuera-del-alta.md) | Aceptada |
 | 0028 | [Terminar el vínculo desde las dos partes: un flujo, una confirmación y un solo envío a la vez](0028-terminar-el-vinculo-desde-las-dos-partes.md) | Aceptada |
 | 0029 | [Búsqueda de alimentos: una RPC `SECURITY DEFINER` para que el índice trabaje y una pantalla con retraso y tope](0029-busqueda-de-alimentos-rpc-definer.md) | Aceptada |
+| 0030 | [Alimentos propios: alta y edición con coma decimal, validación espejo de la base de datos y sin migración](0030-alimentos-propios-alta-y-edicion.md) | Aceptada |

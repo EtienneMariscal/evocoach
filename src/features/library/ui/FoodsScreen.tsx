@@ -1,4 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -31,22 +32,43 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
-function Row({ food }: { food: Food }) {
+type RowProps = {
+  food: Food;
+  /** Abre la edición. Solo se pasa en los alimentos propios: los del catálogo no se editan. */
+  onEdit?: (food: Food) => void;
+};
+
+function Row({ food, onEdit }: RowProps) {
   const { t } = useTranslation(['library']);
+  const title =
+    food.brand === null
+      ? food.name
+      : t('library:foods.row.titleWithBrand', { name: food.name, brand: food.brand });
+  const subtitle = t('library:foods.row.macros', {
+    kcal: formatDecimal(food.kcal, 0),
+    protein: formatDecimal(food.proteinG, 1),
+    carbs: formatDecimal(food.carbsG, 1),
+    fat: formatDecimal(food.fatG, 1),
+  });
   return (
     <ListItem
       testID={`food-${food.id}`}
-      title={
-        food.brand === null
-          ? food.name
-          : t('library:foods.row.titleWithBrand', { name: food.name, brand: food.brand })
+      title={title}
+      subtitle={subtitle}
+      onPress={
+        onEdit === undefined
+          ? undefined
+          : () => {
+              onEdit(food);
+            }
       }
-      subtitle={t('library:foods.row.macros', {
-        kcal: formatDecimal(food.kcal, 0),
-        protein: formatDecimal(food.proteinG, 1),
-        carbs: formatDecimal(food.carbsG, 1),
-        fat: formatDecimal(food.fatG, 1),
-      })}
+      // Pulsable, la fila se lee entera como un botón: sin esto se perdería la etiqueta «Propio».
+      accessibilityLabel={
+        onEdit === undefined
+          ? undefined
+          : t('library:foods.row.ownLabel', { title, details: subtitle })
+      }
+      accessibilityHint={onEdit === undefined ? undefined : t('library:foods.editHint')}
       trailing={
         food.isOwn ? (
           <Text variant="label" tone="brand">
@@ -62,13 +84,15 @@ function Row({ food }: { food: Food }) {
  * Los alimentos del profesional (T4.2): el catálogo y los suyos, con búsqueda por nombre sin tildes ni mayúsculas (RPC
  * `search_foods`, ADR 0029) y retraso de 250 ms tras la última tecla (plan §8.1). Es una `FlashList` (plan §3.1). Sin texto lista
  * los primeros por orden alfabético. La lista solo trae los primeros 50: si llena el tope, un aviso pide afinar el texto (no hay
- * paginación: con el catálogo completo, escribir más letras reduce los resultados mucho antes de que haga falta). Crear o editar
- * un alimento propio llega con T4.3 y el catálogo con T4.4: hasta entonces la lista suele estar vacía.
+ * paginación: con el catálogo completo, escribir más letras reduce los resultados mucho antes de que haga falta). «Nuevo
+ * alimento» crea uno propio y tocar un alimento propio lo edita (T4.3, ADR 0030); los del catálogo no se editan. El catálogo
+ * llega con T4.4: hasta entonces la lista solo tiene lo que cree el profesional.
  */
 export function FoodsScreen() {
   const { t } = useTranslation(['library', 'errors']);
   const theme = useTheme();
   const styles = useStyles();
+  const router = useRouter();
   const { showError } = useToast();
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text, FOOD_SEARCH_DEBOUNCE_MS);
@@ -105,6 +129,13 @@ export function FoodsScreen() {
   const header = (
     <View style={styles.header}>
       <Text variant="heading">{t('library:foods.title')}</Text>
+      <Button
+        label={t('library:foods.new')}
+        onPress={() => {
+          router.push('/professional/food/new');
+        }}
+        fullWidth
+      />
       <Input
         label={t('library:foods.search.label')}
         helper={t('library:foods.search.hint')}
@@ -167,7 +198,18 @@ export function FoodsScreen() {
         testID="foods-list"
         data={foods ?? []}
         keyExtractor={(food) => food.id}
-        renderItem={({ item }) => <Row food={item} />}
+        renderItem={({ item }) => (
+          <Row
+            food={item}
+            onEdit={
+              item.isOwn
+                ? (food) => {
+                    router.push(`/professional/food/${food.id}`);
+                  }
+                : undefined
+            }
+          />
+        )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}

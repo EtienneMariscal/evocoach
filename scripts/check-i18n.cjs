@@ -25,6 +25,7 @@ const DEFAULTS = {
     'onboarding:validation.',
     'onboarding:specialties.',
     'onboarding:consents.items.',
+    'library:form.validation.',
   ],
 };
 
