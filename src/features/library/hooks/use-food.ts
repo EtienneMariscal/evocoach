@@ -33,9 +33,12 @@ export function useSaveFood(id?: string) {
         ? foodsRepository.create(userId, input)
         : foodsRepository.update(id, input);
     },
-    onSettled: () =>
-      userId === undefined
-        ? Promise.resolve()
-        : queryClient.invalidateQueries({ queryKey: foodsKey(userId) }),
+    // Sin devolver la promesa: TanStack espera a `onSettled` antes de dar la mutación por hecha, y la pantalla no tiene que
+    // aguardar a que se refresque la lista para volver atrás.
+    onSettled: () => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: foodsKey(userId) });
+      }
+    },
   });
 }
