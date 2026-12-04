@@ -14,6 +14,7 @@
 | Evidencia de aceptación del DPA de Supabase (esta página)    | T0.3        | Pendiente |
 | Subencargados (esta página)                                  | T0.3 · T9.1 | Borrador  |
 | [Agenda y notas de la consulta con gestoría/abogado](t0-14-consulta-gestoria.md) | T0.14 | Borrador |
+| [Fuentes de datos de terceros (alimentos, ejercicios)](data-sources.md) | T4.4 · T4.5 | Borrador |
 | Política de privacidad y términos de uso                     | T9.1        | Pendiente |
 | Registro de actividades (RAT, art. 30), EIPD (art. 35)       | T0.14 · T9.1 | Pendiente |
 | Plantilla de DPA entre evocoach y cada profesional           | T0.14 · T9.1 | Pendiente |

@@ -20,7 +20,10 @@
       "ownLabel": "{{title}}, {{details}}. Alimento propio."
     },
     "new": "Nuevo alimento",
-    "editHint": "Toca para editar este alimento."
+    "editHint": "Toca para editar este alimento.",
+    "attribution": {
+      "off": "Parte de los alimentos proceden de Open Food Facts (© Open Food Facts contributors, licencia ODbL)."
+    }
   },
   "form": {
     "newTitle": "Nuevo alimento",

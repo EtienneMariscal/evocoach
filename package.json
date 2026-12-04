@@ -14,6 +14,7 @@
     "deps": "depcruise src shared web/src --config .dependency-cruiser.cjs",
     "db:types": "node scripts/gen-db-types.mjs",
     "i18n:check": "node scripts/check-i18n.cjs",
+    "catalog:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-catalog/index.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
