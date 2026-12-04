@@ -36,3 +36,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0029 | [Búsqueda de alimentos: una RPC `SECURITY DEFINER` para que el índice trabaje y una pantalla con retraso y tope](0029-busqueda-de-alimentos-rpc-definer.md) | Aceptada |
 | 0030 | [Alimentos propios: alta y edición con coma decimal, validación espejo de la base de datos y sin migración](0030-alimentos-propios-alta-y-edicion.md) | Aceptada |
 | 0031 | [Importación del catálogo de alimentos: un script que genera SQL idempotente, solo Open Food Facts por ahora](0031-importacion-del-catalogo-de-alimentos.md) | Aceptada |
+| 0032 | [Catálogo de ejercicios: semilla propia, la misma búsqueda `DEFINER` que los alimentos y ejercicios propios con enlace `https`](0032-catalogo-de-ejercicios-semilla-y-busqueda.md) | Aceptada |

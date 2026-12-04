@@ -18,6 +18,8 @@ select plan(336);
 
 -- Montaje (como postgres) -------------------------------------------------------------------------------------
 select pg_temp.setup_actors();
+-- La semilla de ejercicios (migración 016) no es parte de lo que prueba este fichero: se cuentan solo sus propios ejercicios.
+delete from public.exercises where source = 'seed';
 
 insert into public.foods (id, owner_id, name, kcal_100g, protein_100g, carbs_100g, fat_100g, fiber_100g, source, source_ref)
 values

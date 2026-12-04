@@ -56,5 +56,58 @@
       "fiberRange": "La fibra va de 0 a 100 g.",
       "macrosTooHigh": "Proteínas, carbohidratos y grasas suman más de 101 g en 100 g de alimento: revisa los valores."
     }
+  },
+  "sections": {
+    "foods": "Alimentos",
+    "exercises": "Ejercicios",
+    "selected": "{{name}}, seleccionado"
+  },
+  "exercises": {
+    "title": "Ejercicios",
+    "search": {
+      "label": "Buscar ejercicio",
+      "hint": "Escribe parte del nombre o del grupo muscular, con o sin tildes."
+    },
+    "loading": "Cargando ejercicios…",
+    "searching": "Buscando…",
+    "retry": "Reintentar",
+    "count_one": "{{count}} ejercicio",
+    "count_other": "{{count}} ejercicios",
+    "more": "Hay más ejercicios: escribe más letras para afinar la búsqueda.",
+    "empty": "Todavía no hay ejercicios en tu biblioteca.",
+    "noMatch": "Ningún ejercicio coincide con la búsqueda.",
+    "own": "Propio",
+    "row": {
+      "details": "{{group}} · {{equipment}}",
+      "ownLabel": "{{title}}, {{details}}. Ejercicio propio."
+    },
+    "new": "Nuevo ejercicio",
+    "editHint": "Toca para editar este ejercicio."
+  },
+  "exerciseForm": {
+    "newTitle": "Nuevo ejercicio",
+    "editTitle": "Editar ejercicio",
+    "intro": "Crea un ejercicio propio para tus rutinas. Solo el nombre es obligatorio.",
+    "fields": {
+      "name": "Nombre",
+      "muscleGroup": "Grupo muscular (opcional)",
+      "equipment": "Material (opcional)",
+      "instructions": "Instrucciones (opcional)",
+      "videoUrl": "Enlace a un vídeo (opcional)"
+    },
+    "videoUrlHint": "Un enlace que empiece por https://, por ejemplo de YouTube.",
+    "save": "Guardar ejercicio",
+    "saveChanges": "Guardar cambios",
+    "loading": "Cargando el ejercicio…",
+    "notFound": "No se encuentra este ejercicio. Puede que se haya borrado.",
+    "catalogReadonly": "Los ejercicios del catálogo no se pueden editar. Crea uno propio con tus datos.",
+    "validation": {
+      "nameRequired": "Escribe el nombre del ejercicio.",
+      "nameTooLong": "El nombre es demasiado largo (200 caracteres como máximo).",
+      "muscleGroupTooLong": "El grupo muscular es demasiado largo (60 caracteres como máximo).",
+      "equipmentTooLong": "El material es demasiado largo (60 caracteres como máximo).",
+      "instructionsTooLong": "Las instrucciones son demasiado largas (4000 caracteres como máximo).",
+      "videoUrlInvalid": "El enlace tiene que empezar por https:// y ser una dirección válida, sin espacios."
+    }
   }
 }

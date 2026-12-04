@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import { AppError, mapSupabaseError } from '@/core/errors';
+import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
 import { FOOD_SEARCH_LIMIT, normalizeFoodQuery, type Food } from '../domain/food';
 import type { FoodInput } from '../domain/food-form';
+import { execute } from './execute';
 
 // Los números son `numeric`, que PostgREST entrega como número JSON. `brand` y `fiber_100g` pueden ser nulos aunque los tipos
 // generados de la RPC (que no distinguen la nulabilidad de las columnas devueltas) digan lo contrario.
@@ -51,22 +52,6 @@ const toColumns = (input: FoodInput) => ({
   fat_100g: input.fatG,
   fiber_100g: input.fiberG,
 });
-
-/** Ejecuta una petición y devuelve sus datos, o lanza un `AppError` (nunca el mensaje del servidor). */
-async function execute(
-  request: () => PromiseLike<{ data: unknown; error: unknown }>,
-): Promise<unknown> {
-  let reply: { data: unknown; error: unknown };
-  try {
-    reply = await request();
-  } catch (error) {
-    throw mapSupabaseError(error);
-  }
-  if (reply.error !== null) {
-    throw mapSupabaseError(reply.error);
-  }
-  return reply.data;
-}
 
 function parseOwnRow(data: unknown): Food {
   const row = tableRow.safeParse(data);

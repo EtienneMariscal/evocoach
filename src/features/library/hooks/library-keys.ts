@@ -12,3 +12,10 @@ export const foodsKey = (userId: string) => libraryKeys.scoped(userId, 'foods');
 /** La clave de la ficha de un alimento. */
 export const foodKey = (userId: string, id: string) =>
   libraryKeys.scoped(userId, 'foods', 'detail', id);
+
+/** Todo lo de ejercicios de una cuenta (búsquedas y fichas): lo que hay que invalidar tras crear o editar uno. */
+export const exercisesKey = (userId: string) => libraryKeys.scoped(userId, 'exercises');
+
+/** La clave de la ficha de un ejercicio. */
+export const exerciseKey = (userId: string, id: string) =>
+  libraryKeys.scoped(userId, 'exercises', 'detail', id);
