@@ -40,6 +40,19 @@ const ITEM_ROW = {
   fiber_g: null,
 };
 
+const EXERCISE_ROW = {
+  id: 'e1',
+  position: 0,
+  exercise_id: 'x1',
+  exercise_name: 'Press banca',
+  sets: 4,
+  reps_min: 8,
+  reps_max: 12,
+  rest_seconds: 90,
+  target_rpe: 7.5,
+  notes: 'Controla la bajada',
+};
+
 const PLAN_ROW = {
   id: 'plan-1',
   kind: 'diet',
@@ -85,11 +98,13 @@ describe('structureRepository.read', () => {
               position: 1,
               name: null,
               diet_meals: [],
+              routine_exercises: [],
             },
             {
               id: 'd1',
               position: 0,
               name: 'Lunes',
+              routine_exercises: [],
               diet_meals: [
                 { id: 'm2', position: 1, meal_type: 'dinner', label: null, diet_meal_items: [] },
                 {
@@ -652,5 +667,290 @@ describe('structureRepository.updateDay / updateMeal (T4.11)', () => {
 
     expect(failure).toBeInstanceOf(AppError);
     expect(JSON.stringify(failure)).not.toContain('Ana');
+  });
+});
+
+describe('structureRepository.read: rutinas (T4.12)', () => {
+  it('pide los ejercicios de cada día en la MISMA consulta, con las columnas de la rutina', async () => {
+    replies = [{ data: { ...PLAN_ROW, kind: 'routine', plan_days: [] }, error: null }];
+
+    await structureRepository.read('plan-1');
+
+    expect(from).toHaveBeenCalledTimes(1);
+    const columns = String(select.mock.calls[0]?.[0]);
+    expect(columns).toContain(
+      'routine_exercises(id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes)',
+    );
+  });
+
+  it('devuelve los ejercicios de cada día por orden de posición, con sus detalles', async () => {
+    replies = [
+      {
+        data: {
+          ...PLAN_ROW,
+          kind: 'routine',
+          plan_days: [
+            {
+              id: 'd1',
+              position: 0,
+              name: 'Pecho',
+              diet_meals: [],
+              routine_exercises: [
+                { ...EXERCISE_ROW, id: 'e2', position: 2, exercise_id: null, rest_seconds: null },
+                EXERCISE_ROW,
+              ],
+            },
+          ],
+        },
+        error: null,
+      },
+    ];
+
+    const structure = await structureRepository.read('plan-1');
+
+    expect(structure?.plan.kind).toBe('routine');
+    expect(structure?.days[0]?.meals).toEqual([]);
+    expect(structure?.days[0]?.exercises).toEqual([
+      {
+        id: 'e1',
+        position: 0,
+        exerciseId: 'x1',
+        exerciseName: 'Press banca',
+        sets: 4,
+        repsMin: 8,
+        repsMax: 12,
+        restSeconds: 90,
+        targetRpe: 7.5,
+        notes: 'Controla la bajada',
+      },
+      {
+        id: 'e2',
+        position: 2,
+        // El ejercicio se borró del catálogo: queda su nombre, `exerciseId` es null y el descanso, si no se indicó, también.
+        exerciseId: null,
+        exerciseName: 'Press banca',
+        sets: 4,
+        repsMin: 8,
+        repsMax: 12,
+        restSeconds: null,
+        targetRpe: 7.5,
+        notes: 'Controla la bajada',
+      },
+    ]);
+  });
+
+  it('un día sin RPE ni nota los devuelve a null (sin dato, no cero)', async () => {
+    replies = [
+      {
+        data: {
+          ...PLAN_ROW,
+          kind: 'routine',
+          plan_days: [
+            {
+              id: 'd1',
+              position: 0,
+              name: null,
+              diet_meals: [],
+              routine_exercises: [{ ...EXERCISE_ROW, target_rpe: null, notes: null }],
+            },
+          ],
+        },
+        error: null,
+      },
+    ];
+
+    const structure = await structureRepository.read('plan-1');
+
+    expect(structure?.days[0]?.exercises[0]).toMatchObject({ targetRpe: null, notes: null });
+  });
+
+  it('un ejercicio con otra forma (o un día sin la lista de ejercicios) es un error, no datos a medias', async () => {
+    replies = [
+      {
+        data: {
+          ...PLAN_ROW,
+          plan_days: [
+            {
+              id: 'd1',
+              position: 0,
+              name: null,
+              diet_meals: [],
+              routine_exercises: [{ ...EXERCISE_ROW, sets: '4' }],
+            },
+          ],
+        },
+        error: null,
+      },
+    ];
+    await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
+
+    replies = [
+      {
+        data: { ...PLAN_ROW, plan_days: [{ id: 'd1', position: 0, name: null, diet_meals: [] }] },
+        error: null,
+      },
+    ];
+    await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('structureRepository.addExercise (T4.12)', () => {
+  const DETAILS = {
+    sets: 4,
+    repsMin: 8,
+    repsMax: 12,
+    restSeconds: 90,
+    targetRpe: 7.5,
+    notes: 'Controla la bajada',
+  };
+
+  it('añade al final del día y manda SOLO las columnas del GRANT (ni plan ni nombre: los pone el trigger)', async () => {
+    replies = [
+      { data: [{ position: 2 }], error: null },
+      { data: null, error: null },
+    ];
+
+    await structureRepository.addExercise('day-1', { exerciseId: 'x1', ...DETAILS });
+
+    expect(from).toHaveBeenNthCalledWith(1, 'routine_exercises');
+    expect(eq).toHaveBeenCalledWith('plan_day_id', 'day-1');
+    expect(order).toHaveBeenCalledWith('position', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(1);
+    expect(from).toHaveBeenNthCalledWith(2, 'routine_exercises');
+    // Un objeto EXACTO: el nombre y el plan los rellenan los triggers de la migración 005, la app no los escribe.
+    expect(insert).toHaveBeenCalledWith({
+      plan_day_id: 'day-1',
+      position: 3,
+      exercise_id: 'x1',
+      sets: 4,
+      reps_min: 8,
+      reps_max: 12,
+      rest_seconds: 90,
+      target_rpe: 7.5,
+      notes: 'Controla la bajada',
+    });
+  });
+
+  it('el primer ejercicio de un día es la posición 0, y el descanso, el RPE y la nota pueden faltar (null)', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: null },
+    ];
+
+    await structureRepository.addExercise('day-1', {
+      exerciseId: 'x1',
+      ...DETAILS,
+      restSeconds: null,
+      targetRpe: null,
+      notes: null,
+    });
+
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 0, rest_seconds: null, target_rpe: null, notes: null }),
+    );
+  });
+
+  it('si la lectura de la posición falla, o devuelve otra forma, no inserta nada', async () => {
+    replies = [{ data: null, error: { code: '42501' } }];
+    await expect(
+      structureRepository.addExercise('day-1', { exerciseId: 'x1', ...DETAILS }),
+    ).rejects.toBeInstanceOf(AppError);
+
+    replies = [{ data: [{ position: 'uno' }], error: null }];
+    await expect(
+      structureRepository.addExercise('day-1', { exerciseId: 'x1', ...DETAILS }),
+    ).rejects.toMatchObject({ code: 'unknown' });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('un ejercicio ajeno, un plan de dieta o un plan archivado lo rechaza la base y sale como AppError, sin su mensaje', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: { code: '42501', message: 'exercise not available de Ana' } },
+    ];
+
+    const failure = await structureRepository
+      .addExercise('day-1', { exerciseId: 'x1', ...DETAILS })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(JSON.stringify(failure)).not.toContain('Ana');
+  });
+});
+
+describe('structureRepository.updateExercise (T4.12)', () => {
+  it('cambia SOLO series, repeticiones, descanso, RPE y nota (no el ejercicio ni su posición)', async () => {
+    replies = [{ data: [{ id: 'e1' }], error: null }];
+
+    await structureRepository.updateExercise('e1', {
+      sets: 5,
+      repsMin: 5,
+      repsMax: 5,
+      restSeconds: null,
+      targetRpe: 9,
+      notes: null,
+    });
+
+    expect(from).toHaveBeenCalledWith('routine_exercises');
+    expect(update).toHaveBeenCalledWith({
+      sets: 5,
+      reps_min: 5,
+      reps_max: 5,
+      rest_seconds: null,
+      target_rpe: 9,
+      notes: null,
+    });
+    expect(updateEq).toHaveBeenCalledWith('id', 'e1');
+    expect(updateSelect).toHaveBeenCalledWith('id');
+  });
+
+  it('si no toca ninguna fila (plan archivado o ejercicio ya quitado) lanza not_found', async () => {
+    replies = [{ data: [], error: null }];
+
+    const failure = await structureRepository
+      .updateExercise('e1', {
+        sets: 3,
+        repsMin: 8,
+        repsMax: 12,
+        restSeconds: null,
+        targetRpe: null,
+        notes: null,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'not_found' });
+  });
+
+  it('un rechazo del servidor (restricción de rango) sale como AppError', async () => {
+    replies = [{ data: null, error: { code: '23514' } }];
+
+    await expect(
+      structureRepository.updateExercise('e1', {
+        sets: 3,
+        repsMin: 8,
+        repsMax: 12,
+        restSeconds: null,
+        targetRpe: null,
+        notes: null,
+      }),
+    ).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('structureRepository.removeExercise (T4.12)', () => {
+  it('borra el ejercicio por su id', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.removeExercise('e1');
+
+    expect(from).toHaveBeenCalledWith('routine_exercises');
+    expect(removeEq).toHaveBeenCalledWith('id', 'e1');
+  });
+
+  it('un fallo del servidor sale como AppError', async () => {
+    replies = [{ data: null, error: { code: '42501' } }];
+
+    await expect(structureRepository.removeExercise('e1')).rejects.toBeInstanceOf(AppError);
   });
 });

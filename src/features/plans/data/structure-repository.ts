@@ -7,6 +7,7 @@ import { execute } from '@/core/supabase/execute';
 import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
 import { MEAL_TYPES, nextPosition, sortDays, type PlanStructure } from '../domain/plan-structure';
+import type { RoutineDetails, RoutineExerciseInput } from '../domain/routine-form';
 import type { DayInput, MealInput } from '../domain/structure-forms';
 import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
 
@@ -31,16 +32,34 @@ const mealRow = z.object({
   diet_meal_items: z.array(itemRow),
 });
 
+const exerciseRow = z.object({
+  id: z.string(),
+  position: z.number(),
+  exercise_id: z.string().nullable(),
+  exercise_name: z.string(),
+  sets: z.number(),
+  reps_min: z.number(),
+  reps_max: z.number(),
+  rest_seconds: z.number().nullable(),
+  target_rpe: z.number().nullable(),
+  notes: z.string().nullable(),
+});
+
 const ITEM_COLUMNS =
   'id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g';
+const EXERCISE_COLUMNS =
+  'id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes';
 const TARGET_COLUMNS = 'kcal_target, protein_target_g, carbs_target_g, fat_target_g';
-const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})))`;
+// Los dos embebidos de cada día: un plan solo tiene lo de su tipo (comidas en una dieta, ejercicios en una rutina) y el otro
+// sale como lista vacía, así que una sola consulta vale para los dos.
+const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})), routine_exercises(${EXERCISE_COLUMNS}))`;
 
 const dayRow = z.object({
   id: z.string(),
   position: z.number(),
   name: z.string().nullable(),
   diet_meals: z.array(mealRow),
+  routine_exercises: z.array(exerciseRow),
 });
 
 const structureRow = planRow.extend({
@@ -53,15 +72,32 @@ const structureRow = planRow.extend({
 
 const positionRows = z.array(z.object({ position: z.number() }));
 
+/** Los detalles de un ejercicio de rutina con los nombres de las columnas (los mismos al insertar y al editar). */
+function toRoutineColumns(details: RoutineDetails) {
+  return {
+    sets: details.sets,
+    reps_min: details.repsMin,
+    reps_max: details.repsMax,
+    rest_seconds: details.restSeconds,
+    target_rpe: details.targetRpe,
+    notes: details.notes,
+  };
+}
+
 /**
- * La estructura de un plan de dieta (T4.8, ADR 0035; alimentos en T4.9, ADR 0036): el plan, sus días, las comidas de cada día y los
- * alimentos de cada comida, bajo RLS. Todo lanza `AppError` (nunca el mensaje del servidor).
+ * La estructura de un plan de dieta (T4.8, ADR 0035; alimentos en T4.9, ADR 0036) o de rutina (T4.12, ADR 0039): el plan, sus días
+ * y, de cada día, las comidas con sus alimentos (dieta) o los ejercicios (rutina), bajo RLS. Todo lanza `AppError` (nunca el
+ * mensaje del servidor).
  *   - `read(planId)`: una sola consulta con todo embebido; `null` si el plan no existe o no es suyo (la RLS no distingue los
- *     casos). Los macros de cada alimento son los que COPIÓ el trigger al guardarlo: la app no los calcula ni los escribe.
+ *     casos). Los macros de cada alimento y el nombre de cada ejercicio son los que COPIÓ el trigger al guardarlos: la app no los
+ *     calcula ni los escribe.
  *   - `addDay` / `addMeal` / `addItem`: añaden AL FINAL (posición = la mayor + 1, leída justo antes para no usar una caché vieja).
  *     El plan y el tipo de plan los comprueban la RLS y los triggers de la migración 005: una comida solo cuelga de un plan de
  *     dieta, y un alimento solo puede ser del catálogo o del dueño del plan.
  *   - `updateItemQuantity` / `removeItem`: cambian la cantidad (el trigger recalcula los macros) o quitan el alimento.
+ *   - `addExercise` / `updateExercise` / `removeExercise` (T4.12, ADR 0039): lo mismo con los ejercicios de un día de rutina. Al
+ *     añadir va al final del día. Editar cambia series, repeticiones, descanso, RPE y nota, no el ejercicio: para otro ejercicio
+ *     se quita y se añade el nuevo. Un ejercicio solo cuelga de una rutina y debe ser del catálogo o del dueño del plan.
  *   - `updateTargets` (T4.10, ADR 0037): fija los objetivos diarios del plan (kcal y macros, cada uno opcional). Un plan archivado
  *     o ajeno no se toca: la RLS lo deja en cero filas y sale `not_found`.
  *   - `reorderDays` / `reorderMeals` / `duplicateDay` / `duplicateMeal` (T4.11, ADR 0038): RPC atómicas de la migración 017. Reordenar
@@ -95,6 +131,18 @@ export const structureRepository = {
           id: day.id,
           position: day.position,
           name: day.name,
+          exercises: day.routine_exercises.map((exercise) => ({
+            id: exercise.id,
+            position: exercise.position,
+            exerciseId: exercise.exercise_id,
+            exerciseName: exercise.exercise_name,
+            sets: exercise.sets,
+            repsMin: exercise.reps_min,
+            repsMax: exercise.reps_max,
+            restSeconds: exercise.rest_seconds,
+            targetRpe: exercise.target_rpe,
+            notes: exercise.notes,
+          })),
           meals: day.diet_meals.map((meal) => ({
             id: meal.id,
             position: meal.position,
@@ -195,6 +243,53 @@ export const structureRepository = {
         // @ts-expect-error El tipo generado exige plan_id, food_name y los macros, pero los rellenan los triggers fill_diet_item_plan y snapshot_diet_item (no están en el GRANT de insert).
         .insert(item),
     );
+  },
+
+  async addExercise(dayId: string, input: RoutineExerciseInput): Promise<void> {
+    const last = await execute(() =>
+      getSupabase()
+        .from('routine_exercises')
+        .select('position')
+        .eq('plan_day_id', dayId)
+        .order('position', { ascending: false })
+        .limit(1),
+    );
+    const positions = positionRows.safeParse(last);
+    if (!positions.success) {
+      throw new AppError('unknown');
+    }
+    // Solo las columnas del GRANT de insert: el plan y el nombre los rellenan los triggers de la migración 005, y el trigger
+    // comprueba que el ejercicio sea del catálogo o del dueño del plan, y que el plan sea una rutina.
+    const exercise = {
+      plan_day_id: dayId,
+      position: nextPosition(positions.data.map((row) => row.position)),
+      exercise_id: input.exerciseId,
+      ...toRoutineColumns(input),
+    };
+    await execute(() =>
+      getSupabase()
+        .from('routine_exercises')
+        // @ts-expect-error El tipo generado exige plan_id y exercise_name, pero los rellenan los triggers fill_routine_exercise_plan y snapshot_routine_exercise (no están en el GRANT de insert).
+        .insert(exercise),
+    );
+  },
+
+  async updateExercise(exerciseRowId: string, details: RoutineDetails): Promise<void> {
+    const rows = await execute(() =>
+      getSupabase()
+        .from('routine_exercises')
+        .update(toRoutineColumns(details))
+        .eq('id', exerciseRowId)
+        .select('id'),
+    );
+    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new AppError('not_found');
+    }
+  },
+
+  async removeExercise(exerciseRowId: string): Promise<void> {
+    await execute(() => getSupabase().from('routine_exercises').delete().eq('id', exerciseRowId));
   },
 
   async updateItemQuantity(itemId: string, quantityG: number): Promise<void> {

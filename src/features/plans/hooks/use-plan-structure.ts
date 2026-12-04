@@ -6,6 +6,7 @@ import { useSessionUser } from '@/features/auth';
 import { structureRepository } from '../data/structure-repository';
 import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
+import type { RoutineDetails, RoutineExerciseInput } from '../domain/routine-form';
 import type { DayInput, MealInput } from '../domain/structure-forms';
 import { planDetailKey } from './use-plans';
 
@@ -73,6 +74,29 @@ export function useUpdateTargets(planId: string) {
 export function useRemoveItem(planId: string) {
   return useStructureMutation<{ itemId: string }>(planId, ({ itemId }) =>
     structureRepository.removeItem(itemId),
+  );
+}
+
+/** Añade un ejercicio con sus series y repeticiones al final de un día de rutina (T4.12). */
+export function useAddExercise(planId: string) {
+  return useStructureMutation<RoutineExerciseInput & { dayId: string }>(
+    planId,
+    ({ dayId, ...input }) => structureRepository.addExercise(dayId, input),
+  );
+}
+
+/** Cambia series, repeticiones, descanso, RPE y nota de un ejercicio de rutina (T4.12). */
+export function useUpdateExercise(planId: string) {
+  return useStructureMutation<RoutineDetails & { exerciseRowId: string }>(
+    planId,
+    ({ exerciseRowId, ...details }) => structureRepository.updateExercise(exerciseRowId, details),
+  );
+}
+
+/** Quita un ejercicio de un día de rutina (T4.12). */
+export function useRemoveExercise(planId: string) {
+  return useStructureMutation<{ exerciseRowId: string }>(planId, ({ exerciseRowId }) =>
+    structureRepository.removeExercise(exerciseRowId),
   );
 }
 

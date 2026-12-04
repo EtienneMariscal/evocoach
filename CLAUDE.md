@@ -188,15 +188,15 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   pestañas, usa esto en vez de copiar `Stack.Screen`) y `execute` (`@/core/supabase/execute`: traduce errores de una consulta).
 - Constructor de dieta (T4.8, ADR 0035): ruta `professional/plan/[id]` (las filas de `PlansPanel` la abren); `structureRepository.read`
   trae plan + días + comidas en UNA consulta embebida (ordena `sortDays`), `addDay`/`addMeal` añaden AL FINAL leyendo la mayor
-  `position` justo antes. Sin migración. Claves `['plans', cuenta, 'detail', planId]`. Solo dietas editables (rutina: marcador hasta
-  T4.12; archivado: solo lectura). OJO: el tipo generado de `diet_meals` exige `plan_id` aunque lo ponga el trigger (hay un
+  `position` justo antes. Sin migración. Claves `['plans', cuenta, 'detail', planId]`. Dietas y rutinas editables (rutina: T4.12;
+  archivado: solo lectura). OJO: el tipo generado de `diet_meals` exige `plan_id` aunque lo ponga el trigger (hay un
   `@ts-expect-error` en el repositorio). Editar/borrar/reordenar días y comidas: T4.11 (ver la viñeta de T4.11 más abajo).
 - Alimentos de una comida (T4.9, ADR 0036): `read` trae también `diet_meal_items`; `addItem` manda SOLO `meal_id, position, food_id,
   quantity_g` (el trigger `snapshot_diet_item` copia nombre y macros: la app no los escribe) y `updateItemQuantity`/`removeItem`
   cambian o quitan. Los totales (`mealTotals`/`dayTotals`) suman esa copia; la vista previa del campo de cantidad usa `itemMacros`
   (misma cuenta que el trigger). Cantidad: coma o punto, 0,01–5000 g (`item-form.ts`). CICLO a evitar: `library` importa de `plans`
   (pestaña «Plantillas»), así que `plans` NO importa de `library`: el selector (`FoodPicker`) lo une la ruta
-  `professional/plan/[id]/add-food.tsx` (`AddFoodScreen picker={FoodPicker}`); haz igual con el de ejercicios (T4.12).
+  `professional/plan/[id]/add-food.tsx` (`AddFoodScreen picker={FoodPicker}`); lo mismo con el de ejercicios (T4.12, ver su viñeta).
   `FoodSearchList` (library) es la lista con buscador que comparten la Biblioteca y el selector.
 - Objetivos de la dieta (T4.10, ADR 0037): son DIARIOS (`plans.kcal_target`, `protein_target_g`, `carbs_target_g`, `fat_target_g`, cada
   uno opcional) y valen para cada día. `read` los trae en `PlanStructure.targets` (`PlanSummary` no cambia) y
@@ -211,6 +211,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   sin filas = `not_found`); borrar pide `Alert.alert` con lo que se lleva. UI: botón «Opciones» por día y comida (`OptionsToggle`,
   `DayActions`/`MealActions` en `StructureActions.tsx`; `EditDayForm`/`EditMealForm` reutilizan `DayNameField`/`MealFields` con
   `testID` prefijado). `moveId` (dominio) mueve una posición; «Día N» cuenta por el lugar en la lista, no por `position`.
+- Rutina (T4.12, ADR 0039): sin migración. `PlanDay` lleva `meals` Y `exercises` (un día solo tiene lo de su tipo; la otra lista sale
+  vacía) y `read` pide los dos embebidos en UNA consulta. `addExercise` manda SOLO `plan_day_id, position, exercise_id, sets, reps_min,
+  reps_max, rest_seconds, target_rpe, notes` (el trigger `snapshot_routine_exercise` copia el nombre; `@ts-expect-error` por el tipo
+  generado, como en `addMeal`); `updateExercise` cambia series, repeticiones, descanso, RPE y nota (no el ejercicio: para otro se
+  quita y se añade). Formulario en `routine-form.ts`: series/repeticiones/descanso ENTEROS (`3,5` es error), RPE con coma o punto,
+  `reps_min ≤ reps_max` (`repsOrder`), máximo vacío = igual al mínimo, nota en caracteres. `DayHeader` (nombre + «Opciones») lo comparten
+  dieta y rutina; borrar un día dice cuántas comidas O ejercicios se lleva. El selector es `ExercisePicker` (library, sobre
+  `ExerciseSearchList`) y lo une la ruta `professional/plan/[id]/add-exercise.tsx` (`AddExerciseScreen picker={ExercisePicker}`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

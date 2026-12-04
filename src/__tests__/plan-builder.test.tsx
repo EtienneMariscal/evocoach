@@ -23,6 +23,7 @@ import {
   type PlanStructure,
 } from '@/features/plans/domain/plan-structure';
 import { QUANTITY_FORM_ERROR_CODES } from '@/features/plans/domain/item-form';
+import { ROUTINE_FORM_ERROR_CODES } from '@/features/plans/domain/routine-form';
 import { STRUCTURE_FORM_ERROR_CODES } from '@/features/plans/domain/structure-forms';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
@@ -91,8 +92,10 @@ const MONDAY: PlanDay = {
     { id: 'm1', position: 0, mealType: 'breakfast', label: null, items: [] },
     { id: 'm2', position: 1, mealType: 'snack', label: 'Pre-entreno', items: [] },
   ],
+  exercises: [],
 };
-const SECOND: PlanDay = { id: 'd2', position: 1, name: null, meals: [] };
+const SECOND: PlanDay = { id: 'd2', position: 1, name: null, meals: [], exercises: [] };
+const MONDAY_ROUTINE: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [], exercises: [] };
 
 async function openProfessional() {
   useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
@@ -377,14 +380,20 @@ describe('planes que no se editan aquí (T4.8)', () => {
     expect(screen.queryByTestId('add-meal-d1')).toBeNull();
   });
 
-  it('una rutina enseña que su constructor llegará y no ofrece días de dieta', async () => {
-    structure.read.mockResolvedValue(plan([], { kind: 'routine' }));
+  it('una rutina enseña su propio constructor: días para montar ejercicios, sin objetivo ni comidas de dieta', async () => {
+    structure.read.mockResolvedValue(plan([MONDAY_ROUTINE], { kind: 'routine' }));
 
     await openPlan();
 
-    expect(await screen.findByText(plansTexts.builder.routinePlaceholder)).toBeOnTheScreen();
-    expect(screen.getByTestId('plan-summary')).toHaveTextContent('Rutina · Borrador');
-    expect(screen.queryByTestId('add-day-form')).toBeNull();
+    expect(await screen.findByTestId('plan-summary')).toHaveTextContent('Rutina · Borrador');
+    const monday = screen.getByTestId('day-d1');
+    expect(within(monday).getByText('Sin ejercicios todavía.')).toBeOnTheScreen();
+    expect(
+      within(monday).getByRole('button', { name: 'Añadir ejercicio a Lunes' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('add-day-form')).toBeOnTheScreen();
+    expect(screen.queryByTestId('targets-card')).toBeNull();
+    expect(screen.queryByTestId('add-meal-d1')).toBeNull();
   });
 });
 
@@ -395,6 +404,7 @@ describe('textos de validación del constructor', () => {
         ...STRUCTURE_FORM_ERROR_CODES,
         ...QUANTITY_FORM_ERROR_CODES,
         ...TARGETS_FORM_ERROR_CODES,
+        ...ROUTINE_FORM_ERROR_CODES,
       ].sort(),
     );
   });
