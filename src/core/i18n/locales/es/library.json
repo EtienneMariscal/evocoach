@@ -85,10 +85,13 @@
     "own": "Propio",
     "row": {
       "details": "{{group}} · {{equipment}}",
+      "label": "{{title}}, {{details}}.",
       "ownLabel": "{{title}}, {{details}}. Ejercicio propio."
     },
     "new": "Nuevo ejercicio",
-    "editHint": "Toca para editar este ejercicio."
+    "editHint": "Toca para editar este ejercicio.",
+    "pickerTitle": "Elige un ejercicio",
+    "pickHint": "Toca para elegir este ejercicio."
   },
   "exerciseForm": {
     "newTitle": "Nuevo ejercicio",

@@ -133,7 +133,7 @@ function plan(
   meals: readonly DietMeal[],
   status: PlanStructure['plan']['status'] = 'draft',
 ): PlanStructure {
-  const day: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals };
+  const day: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals, exercises: [] };
   return {
     plan: {
       id: 'p1',

@@ -92,9 +92,9 @@ const M2: DietMeal = {
 const M3: DietMeal = { id: 'm3', position: 0, mealType: 'lunch', label: null, items: [] };
 
 /** Lunes (dos comidas, una con alimento), un día sin nombre ni comidas, y Miércoles (una sola comida). */
-const D1: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [M1, M2] };
-const D2: PlanDay = { id: 'd2', position: 1, name: null, meals: [] };
-const D3: PlanDay = { id: 'd3', position: 2, name: 'Miércoles', meals: [M3] };
+const D1: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [M1, M2], exercises: [] };
+const D2: PlanDay = { id: 'd2', position: 1, name: null, meals: [], exercises: [] };
+const D3: PlanDay = { id: 'd3', position: 2, name: 'Miércoles', meals: [M3], exercises: [] };
 
 function plan(
   days: readonly PlanDay[] = [D1, D2, D3],
@@ -253,8 +253,8 @@ describe('opciones de un día y de una comida (T4.11)', () => {
   it('«Día N» cuenta por el lugar en la lista, no por la posición: un hueco tras borrar no salta números', async () => {
     structure.read.mockResolvedValue(
       plan([
-        { id: 'd1', position: 0, name: null, meals: [] },
-        { id: 'd4', position: 3, name: null, meals: [] },
+        { id: 'd1', position: 0, name: null, meals: [], exercises: [] },
+        { id: 'd4', position: 3, name: null, meals: [], exercises: [] },
       ]),
     );
 

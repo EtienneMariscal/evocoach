@@ -43,12 +43,49 @@ export type DietMeal = {
   readonly items: readonly DietItem[];
 };
 
+/** Los límites de `routine_exercises` (migración 005): las comprobaciones `*_range` y `notes_length`. */
+export const SETS_MIN = 1;
+export const SETS_MAX = 20;
+export const REPS_MIN = 1;
+export const REPS_MAX = 100;
+export const REST_MAX_SECONDS = 3600;
+export const RPE_MIN = 1;
+export const RPE_MAX = 10;
+/** El RPE objetivo es `numeric(3, 1)`: un decimal como mucho. */
+export const RPE_DECIMALS = 1;
+export const EXERCISE_NOTES_MAX_LENGTH = 500;
+
+/**
+ * Un ejercicio de un día de rutina (T4.12): lo que se hace (series y repeticiones, de `repsMin` a `repsMax`), el descanso y el RPE
+ * objetivo, más una nota. El nombre es la COPIA que guardó el trigger `snapshot_routine_exercise` al elegir el ejercicio.
+ */
+export type RoutineExercise = {
+  readonly id: string;
+  readonly position: number;
+  /** `null` = el ejercicio se borró del catálogo: queda su nombre, pero las series y repeticiones siguen siendo editables. */
+  readonly exerciseId: string | null;
+  readonly exerciseName: string;
+  readonly sets: number;
+  readonly repsMin: number;
+  readonly repsMax: number;
+  /** `null` = sin descanso indicado (no es un cero). */
+  readonly restSeconds: number | null;
+  /** `null` = sin RPE objetivo. */
+  readonly targetRpe: number | null;
+  readonly notes: string | null;
+};
+
+/**
+ * Un día del plan. En una dieta lo que cuelga son las comidas (`meals`) y en una rutina, los ejercicios (`exercises`): la base de
+ * datos solo deja colgar de cada plan lo de su tipo (triggers de la migración 005), así que la otra lista sale vacía.
+ */
 export type PlanDay = {
   readonly id: string;
   readonly position: number;
   /** Sin nombre = «Día N», que pone la pantalla. */
   readonly name: string | null;
   readonly meals: readonly DietMeal[];
+  readonly exercises: readonly RoutineExercise[];
 };
 
 /** Un plan con sus objetivos diarios (T4.10; `NO_TARGETS` si no tiene), sus días, las comidas de cada día y los alimentos de cada comida. */
@@ -61,13 +98,17 @@ export type PlanStructure = {
 const byPosition = (a: { readonly position: number }, b: { readonly position: number }) =>
   a.position - b.position;
 
-/** Los días, las comidas de cada día y los alimentos de cada comida por su `position` (la base no garantiza el orden de lo que embebe). */
+/**
+ * Los días, las comidas de cada día, los alimentos de cada comida y los ejercicios de cada día por su `position` (la base no
+ * garantiza el orden de lo que embebe).
+ */
 export function sortDays(days: readonly PlanDay[]): readonly PlanDay[] {
   return [...days].sort(byPosition).map((day) => ({
     ...day,
     meals: [...day.meals]
       .sort(byPosition)
       .map((meal) => ({ ...meal, items: [...meal.items].sort(byPosition) })),
+    exercises: [...day.exercises].sort(byPosition),
   }));
 }
 

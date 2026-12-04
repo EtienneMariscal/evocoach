@@ -107,7 +107,13 @@ function plan({
   status = 'draft',
   kind = 'diet',
 }: Options = {}): PlanStructure {
-  const day: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [meal(items)] };
+  const day: PlanDay = {
+    id: 'd1',
+    position: 0,
+    name: 'Lunes',
+    meals: [meal(items)],
+    exercises: [],
+  };
   return {
     plan: {
       id: 'p1',

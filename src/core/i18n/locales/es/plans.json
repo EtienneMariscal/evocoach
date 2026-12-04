@@ -70,7 +70,6 @@
     "notFound": "Este plan no existe o no es tuyo.",
     "summary": "{{kind}} · {{status}}",
     "archivedNotice": "Este plan está archivado: solo se puede consultar.",
-    "routinePlaceholder": "El constructor de rutinas llegará pronto. Por ahora este plan solo existe vacío.",
     "days": {
       "empty": "Todavía no hay días. Añade el primero para empezar a montar las comidas.",
       "defaultName": "Día {{number}}",
@@ -83,7 +82,40 @@
       "deleteTitle": "¿Borrar el día?",
       "deleteEmpty": "Se borrará «{{name}}». No se puede deshacer.",
       "deleteMessage_one": "Se borrará «{{name}}» con su comida y los alimentos que tenga. No se puede deshacer.",
-      "deleteMessage_other": "Se borrará «{{name}}» con sus {{count}} comidas y los alimentos que tengan. No se puede deshacer."
+      "deleteMessage_other": "Se borrará «{{name}}» con sus {{count}} comidas y los alimentos que tengan. No se puede deshacer.",
+      "deleteExercises_one": "Se borrará «{{name}}» con su ejercicio. No se puede deshacer.",
+      "deleteExercises_other": "Se borrará «{{name}}» con sus {{count}} ejercicios. No se puede deshacer."
+    },
+    "routine": {
+      "daysEmpty": "Todavía no hay días. Añade el primero para empezar a montar los ejercicios.",
+      "noExercises": "Sin ejercicios todavía.",
+      "addExercise": "Añadir ejercicio",
+      "addTo": "Añadir ejercicio a {{day}}",
+      "addTitle": "Añadir ejercicio",
+      "add": "Añadir al día",
+      "addNamed": "Añadir {{exercise}} al día",
+      "chooseAnother": "Elegir otro ejercicio",
+      "pickedDetails": "{{group}} · {{equipment}}",
+      "volume_one": "{{count}} serie de {{reps}} reps",
+      "volume_other": "{{count}} series de {{reps}} reps",
+      "rest": "Descanso {{seconds}} s",
+      "rpe": "RPE {{rpe}}",
+      "saveEdit": "Guardar cambios",
+      "saveEditFor": "Guardar los cambios de {{exercise}}",
+      "cancel": "Cancelar",
+      "remove": "Quitar",
+      "removeFor": "Quitar {{exercise}} del día",
+      "fields": {
+        "sets": "Series",
+        "repsMin": "Repeticiones (mínimo)",
+        "repsMax": "Repeticiones (máximo)",
+        "rest": "Descanso (s)",
+        "restHint": "Segundos entre series. Opcional.",
+        "rpe": "RPE objetivo",
+        "rpeHint": "De 1 a 10, con coma o punto: 7,5. Opcional.",
+        "notes": "Notas",
+        "notesHint": "Opcional. Hasta 500 caracteres."
+      }
     },
     "meals": {
       "empty": "Sin comidas todavía.",
@@ -192,7 +224,19 @@
       "mealLabelTooLong": "El nombre de la comida es demasiado largo (máximo 80 caracteres).",
       "quantityRequired": "Escribe la cantidad en gramos.",
       "quantityInvalid": "Escribe un número, por ejemplo 150 o 72,5.",
-      "quantityRange": "La cantidad debe estar entre 0,01 y 5000 g."
+      "quantityRange": "La cantidad debe estar entre 0,01 y 5000 g.",
+      "setsRequired": "Escribe el número de series.",
+      "setsInvalid": "Escribe un número entero de series, por ejemplo 3.",
+      "setsRange": "Las series deben estar entre 1 y 20.",
+      "repsRequired": "Escribe las repeticiones, por ejemplo 10.",
+      "repsInvalid": "Escribe un número entero de repeticiones, por ejemplo 10.",
+      "repsRange": "Las repeticiones deben estar entre 1 y 100.",
+      "repsOrder": "El máximo de repeticiones no puede ser menor que el mínimo.",
+      "restInvalid": "Escribe los segundos como número entero, por ejemplo 90.",
+      "restRange": "El descanso debe estar entre 0 y 3600 segundos.",
+      "rpeInvalid": "Escribe un número, por ejemplo 7 o 7,5.",
+      "rpeRange": "El RPE debe estar entre 1 y 10.",
+      "notesTooLong": "La nota es demasiado larga (máximo 500 caracteres)."
     }
   }
 }

@@ -14,14 +14,10 @@ import { isPlanEditable, type DietMeal, type PlanDay } from '../domain/plan-stru
 import { usePlanStructure } from '../hooks/use-plan-structure';
 import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
-import { DayActions, MealActions, OptionsToggle, type PanelMode } from './StructureActions';
-import {
-  AddDayForm,
-  AddMealForm,
-  EditDayForm,
-  EditMealForm,
-  useMealTypeLabels,
-} from './StructureForms';
+import { DayHeader } from './DayHeader';
+import { RoutineBuilder } from './RoutineBuilder';
+import { MealActions, OptionsToggle, type PanelMode } from './StructureActions';
+import { AddDayForm, AddMealForm, EditMealForm, useMealTypeLabels } from './StructureForms';
 import { TargetNotice } from './TargetNotice';
 import { TargetsCard } from './TargetsCard';
 
@@ -156,7 +152,6 @@ function DayCard({
   onDone,
 }: DayCardProps) {
   const { t } = useTranslation(['plans']);
-  const [panel, setPanel] = useState<PanelMode>('closed');
   // «Día N» cuenta por el lugar en la lista, no por `position`: al borrar un día quedan huecos en las posiciones.
   const title = day.name ?? t('plans:builder.days.defaultName', { number });
   const hasItems = day.meals.some((meal) => meal.items.length > 0);
@@ -164,47 +159,7 @@ function DayCard({
   const mealIds = day.meals.map((meal) => meal.id);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
-      <Box row align="center" gap={2}>
-        <Box flex={1}>
-          <Text variant="heading" accessibilityRole="header">
-            {title}
-          </Text>
-        </Box>
-        {editable ? (
-          <OptionsToggle
-            testID={`day-options-${day.id}`}
-            name={title}
-            open={panel !== 'closed'}
-            onToggle={() => {
-              setPanel(panel === 'closed' ? 'actions' : 'closed');
-            }}
-          />
-        ) : null}
-      </Box>
-      {editable && panel === 'actions' ? (
-        <DayActions
-          planId={planId}
-          day={day}
-          title={title}
-          dayIds={dayIds}
-          onEdit={() => {
-            setPanel('edit');
-          }}
-          onDone={() => {
-            setPanel('closed');
-          }}
-        />
-      ) : null}
-      {editable && panel === 'edit' ? (
-        <EditDayForm
-          planId={planId}
-          day={day}
-          title={title}
-          onDone={() => {
-            setPanel('closed');
-          }}
-        />
-      ) : null}
+      <DayHeader planId={planId} day={day} title={title} dayIds={dayIds} editable={editable} />
       {day.meals.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.meals.empty')}</Text>
       ) : (
@@ -245,11 +200,12 @@ function DayCard({
 }
 
 /**
- * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y la estructura de una DIETA: los días,
+ * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y su estructura. Una DIETA: los días,
  * las comidas de cada día y los alimentos de cada comida (T4.9, ADR 0036) con los totales por comida y por día, con altas al final,
- * y los objetivos diarios con el aviso de cada día que se aparta (T4.10, ADR 0037).
- * Cada día y cada comida tienen sus «Opciones» para subirlos, bajarlos, duplicarlos, editarlos y borrarlos (T4.11, ADR 0038). Las rutinas
- * (T4.12) llegan con su tarea. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
+ * y los objetivos diarios con el aviso de cada día que se aparta (T4.10, ADR 0037). Una RUTINA (T4.12, ADR 0039): los días y los
+ * ejercicios de cada día con sus series, repeticiones, descanso y RPE (`RoutineBuilder`).
+ * Cada día y cada comida tienen sus «Opciones» para subirlos, bajarlos, duplicarlos, editarlos y borrarlos (T4.11, ADR 0038).
+ * Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
 export function PlanScreen() {
@@ -330,7 +286,7 @@ export function PlanScreen() {
         </Text>
         {!editable ? <Text tone="secondary">{t('plans:builder.archivedNotice')}</Text> : null}
         {plan.kind === 'routine' ? (
-          <Text tone="secondary">{t('plans:builder.routinePlaceholder')}</Text>
+          <RoutineBuilder planId={plan.id} days={days} editable={editable} />
         ) : (
           <>
             <TargetsCard planId={plan.id} targets={targets} editable={editable} />

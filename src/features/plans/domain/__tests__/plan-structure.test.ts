@@ -8,13 +8,33 @@ import {
   type DietItem,
   type DietMeal,
   type PlanDay,
+  type RoutineExercise,
 } from '../plan-structure';
 
-const day = (id: string, position: number, meals: PlanDay['meals'] = []): PlanDay => ({
+const day = (
+  id: string,
+  position: number,
+  meals: PlanDay['meals'] = [],
+  exercises: PlanDay['exercises'] = [],
+): PlanDay => ({
   id,
   position,
   name: null,
   meals,
+  exercises,
+});
+
+const exercise = (id: string, position: number): RoutineExercise => ({
+  id,
+  position,
+  exerciseId: 'x',
+  exerciseName: id,
+  sets: 3,
+  repsMin: 8,
+  repsMax: 12,
+  restSeconds: null,
+  targetRpe: null,
+  notes: null,
 });
 
 const item = (id: string, position: number): DietItem => ({
@@ -49,6 +69,17 @@ describe('sortDays', () => {
     expect(sorted.map((d) => d.id)).toEqual(['a', 'c', 'b']);
     expect(sorted[2]?.meals.map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);
     expect(sorted[2]?.meals[0]?.items.map((i) => i.id)).toEqual(['i1', 'i2']);
+  });
+
+  it('ordena también los ejercicios de cada día por su posición (T4.12)', () => {
+    const sorted = sortDays([
+      day('b', 1, [], [exercise('e3', 7), exercise('e1', 0), exercise('e2', 2)]),
+      day('a', 0, [], [exercise('e5', 1), exercise('e4', 0)]),
+    ]);
+
+    expect(sorted.map((d) => d.id)).toEqual(['a', 'b']);
+    expect(sorted[0]?.exercises.map((e) => e.id)).toEqual(['e4', 'e5']);
+    expect(sorted[1]?.exercises.map((e) => e.id)).toEqual(['e1', 'e2', 'e3']);
   });
 
   it('no modifica la lista de entrada', () => {

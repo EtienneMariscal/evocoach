@@ -127,7 +127,7 @@ type DayActionsProps = {
 
 /**
  * Las opciones de un día (T4.11, ADR 0038): subir o bajar una posición (manda la lista completa a la RPC atómica), duplicarlo con
- * sus comidas y alimentos, editar su nombre o borrarlo (con confirmación: se lleva todo lo que tiene dentro y no se puede
+ * sus comidas y alimentos o sus ejercicios, editar su nombre o borrarlo (con confirmación: se lleva todo lo que tiene dentro y no se puede
  * deshacer). Un error sale como aviso con su texto; si es de red, con «Reintentar». Tras escribir, la pantalla vuelve a leer el plan.
  */
 export function DayActions({ planId, day, title, dayIds, onEdit, onDone }: DayActionsProps) {
@@ -181,12 +181,16 @@ export function DayActions({ planId, day, title, dayIds, onEdit, onDone }: DayAc
   };
 
   const confirmDelete = () => {
+    // De un día cuelgan comidas (dieta) o ejercicios (rutina), nunca las dos: se dice lo que se va con él.
     const meals = day.meals.length;
+    const exercises = day.exercises.length;
     Alert.alert(
       t('plans:builder.days.deleteTitle'),
-      meals === 0
-        ? t('plans:builder.days.deleteEmpty', { name: title })
-        : t('plans:builder.days.deleteMessage', { name: title, count: meals }),
+      exercises > 0
+        ? t('plans:builder.days.deleteExercises', { name: title, count: exercises })
+        : meals === 0
+          ? t('plans:builder.days.deleteEmpty', { name: title })
+          : t('plans:builder.days.deleteMessage', { name: title, count: meals }),
       [
         { text: t('plans:builder.actions.cancel'), style: 'cancel' },
         { text: t('plans:builder.actions.delete'), style: 'destructive', onPress: deleteDay },
