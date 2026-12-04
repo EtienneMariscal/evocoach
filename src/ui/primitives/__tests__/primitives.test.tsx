@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import { Box, Button, Card, Checkbox, Input, ListItem, RadioOption, Screen, Text } from '..';
 import { flat, mockNativeSettings, renderThemed, themeFor } from '../../test-utils';
@@ -565,6 +565,41 @@ describe('ListItem', () => {
 
     expect(onPress).not.toHaveBeenCalled();
     expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('con un control aparte (`action`) y pulsable: el control es hermano del botón de la fila, no su hijo', async () => {
+    const onRow = jest.fn();
+    const onAction = jest.fn();
+    await renderThemed(
+      <ListItem
+        testID="fila"
+        title="Ana"
+        subtitle="Desde enero"
+        onPress={onRow}
+        action={<Button label="Quitar" variant="secondary" onPress={onAction} />}
+      />,
+    );
+    const row = screen.getByRole('button', { name: 'Ana, Desde enero' });
+    const action = screen.getByRole('button', { name: 'Quitar' });
+
+    await fireEvent.press(action);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onRow).not.toHaveBeenCalled();
+    await fireEvent.press(row);
+    expect(onRow).toHaveBeenCalledTimes(1);
+
+    // Ninguno contiene al otro, y la fila entera (con su control) lleva el testID.
+    expect(within(row).queryByRole('button', { name: 'Quitar' })).toBeNull();
+    expect(within(screen.getByTestId('fila')).getByRole('button', { name: 'Quitar' })).toBeTruthy();
+  });
+
+  it('con un control aparte y sin `onPress`: la fila es informativa y el control sigue ahí', async () => {
+    await renderThemed(
+      <ListItem title="Ana" action={<Button label="Quitar" onPress={() => undefined} />} />,
+    );
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Quitar' })).toBeTruthy();
   });
 });
 

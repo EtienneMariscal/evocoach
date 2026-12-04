@@ -10,6 +10,11 @@ export type ListItemProps = {
   /** Contenido a la izquierda (un icono, una foto) y a la derecha (una cifra, un estado). */
   leading?: ReactNode;
   trailing?: ReactNode;
+  /**
+   * Un control propio al final de la fila (un botón «Desvincular»). Con `onPress` va FUERA del botón de la fila, como hermano:
+   * un botón dentro de otro botón no se alcanza con un lector de pantalla. Sin `onPress` se pinta como `trailing`.
+   */
+  action?: ReactNode;
   /** Con `onPress` la fila entera es un botón. Sin él es solo informativa. */
   onPress?: () => void;
   disabled?: boolean;
@@ -31,6 +36,14 @@ const useStyles = createStyles((theme) => ({
     backgroundColor: theme.color.bg.surface,
   },
   text: { flex: 1, gap: theme.space[1] },
+  // Fila con un control aparte: el área pulsable ocupa lo que sobra y el control va a su lado, sin solaparse.
+  split: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.color.bg.surface,
+    paddingRight: theme.space[4],
+  },
+  main: { flex: 1 },
   // Diseño: una fila pulsada pasa al tono sutil, sin cambiar de opacidad.
   pressed: { backgroundColor: theme.color.bg.subtle },
   disabled: { opacity: theme.opacity.disabled },
@@ -42,6 +55,7 @@ export function ListItem({
   subtitle,
   leading,
   trailing,
+  action,
   onPress,
   disabled = false,
   accessibilityHint,
@@ -68,12 +82,13 @@ export function ListItem({
     return (
       <View testID={testID} style={styles.row}>
         {content}
+        {action}
       </View>
     );
   }
-  return (
+  const button = (
     <Pressable
-      testID={testID}
+      testID={action === undefined ? testID : undefined}
       accessibilityRole="button"
       accessibilityLabel={
         accessibilityLabel ?? (subtitle !== undefined ? `${title}, ${subtitle}` : title)
@@ -84,11 +99,21 @@ export function ListItem({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        action === undefined ? undefined : styles.main,
         pressed ? styles.pressed : undefined,
         disabled ? styles.disabled : undefined,
       ]}
     >
       {content}
     </Pressable>
+  );
+  if (action === undefined) {
+    return button;
+  }
+  return (
+    <View testID={testID} style={styles.split}>
+      {button}
+      {action}
+    </View>
   );
 }

@@ -15,5 +15,26 @@
   "unlink": {
     "action": "Desvincular",
     "actionFor": "Desvincular a {{name}}"
+  },
+  "openHint": "Abre la ficha del cliente.",
+  "detail": {
+    "title": "Ficha del cliente",
+    "loading": "Cargando al cliente…",
+    "notFound": "Este cliente no existe o ya no es tu cliente.",
+    "tabs": {
+      "summary": "Resumen",
+      "plans": "Planes",
+      "tracking": "Seguimiento",
+      "checkins": "Check-ins",
+      "selected": "{{name}}, pestaña seleccionada"
+    },
+    "summary": {
+      "hint": "En las otras pestañas verás sus planes, su seguimiento y sus check-ins."
+    },
+    "placeholder": {
+      "plans": "Aquí estarán las dietas y rutinas de {{name}}. Todavía no están disponibles.",
+      "tracking": "Aquí estarán el peso, las medidas y los entrenos de {{name}}. Todavía no están disponibles.",
+      "checkins": "Aquí estarán los check-ins de {{name}}. Todavía no están disponibles."
+    }
   }
 }
