@@ -184,7 +184,8 @@ describe('estructura de una dieta (T4.8)', () => {
   });
 
   it('enseña los días por orden, el nombre del día o «Día N», y las comidas con su tipo y nombre', async () => {
-    structure.read.mockResolvedValue(plan([SECOND, MONDAY]));
+    // El repositorio ya devuelve los días ordenados por posición (`sortDays`); «Día N» cuenta por el lugar en esa lista (T4.11).
+    structure.read.mockResolvedValue(plan([MONDAY, SECOND]));
 
     await openPlan();
 

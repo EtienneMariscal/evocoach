@@ -14,9 +14,17 @@ import {
   useAddDay,
   useAddItem,
   useAddMeal,
+  useDeleteDay,
+  useDeleteMeal,
+  useDuplicateDay,
+  useDuplicateMeal,
   usePlanStructure,
   useRemoveItem,
+  useReorderDays,
+  useReorderMeals,
+  useUpdateDay,
   useUpdateItemQuantity,
+  useUpdateMeal,
   useUpdateTargets,
 } from '../use-plan-structure';
 import { plansKey, planDetailKey } from '../use-plans';
@@ -30,6 +38,14 @@ jest.mock('../../data/structure-repository', () => ({
     updateItemQuantity: jest.fn(),
     removeItem: jest.fn(),
     updateTargets: jest.fn(),
+    reorderDays: jest.fn(),
+    reorderMeals: jest.fn(),
+    duplicateDay: jest.fn(),
+    duplicateMeal: jest.fn(),
+    deleteDay: jest.fn(),
+    deleteMeal: jest.fn(),
+    updateDay: jest.fn(),
+    updateMeal: jest.fn(),
   },
 }));
 
@@ -62,6 +78,14 @@ beforeEach(() => {
   repo.updateItemQuantity.mockReset().mockResolvedValue(undefined);
   repo.removeItem.mockReset().mockResolvedValue(undefined);
   repo.updateTargets.mockReset().mockResolvedValue(undefined);
+  repo.reorderDays.mockReset().mockResolvedValue(undefined);
+  repo.reorderMeals.mockReset().mockResolvedValue(undefined);
+  repo.duplicateDay.mockReset().mockResolvedValue(undefined);
+  repo.duplicateMeal.mockReset().mockResolvedValue(undefined);
+  repo.deleteDay.mockReset().mockResolvedValue(undefined);
+  repo.deleteMeal.mockReset().mockResolvedValue(undefined);
+  repo.updateDay.mockReset().mockResolvedValue(undefined);
+  repo.updateMeal.mockReset().mockResolvedValue(undefined);
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -257,5 +281,140 @@ describe('useUpdateTargets (T4.10)', () => {
       await anon.result.current.mutateAsync(TARGETS).catch(() => undefined);
     });
     expect(repo.updateTargets).not.toHaveBeenCalled();
+  });
+});
+
+describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
+  const invalidated = () => client.getQueryState(planDetailKey('pro-1', 'p1'))?.isInvalidated;
+
+  beforeEach(() => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    client.setQueryData(planDetailKey('pro-1', 'p1'), structure('p1'));
+  });
+
+  it('reordenar los días manda al plan dado la lista completa, e invalida su estructura', async () => {
+    const { result } = await renderHook(() => useReorderDays('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ dayIds: ['d2', 'd1'] });
+    });
+
+    expect(repo.reorderDays).toHaveBeenCalledWith('p1', ['d2', 'd1']);
+    expect(invalidated()).toBe(true);
+  });
+
+  it('reordenar las comidas las manda al día dado, sin el id del día dentro de la lista', async () => {
+    const { result } = await renderHook(() => useReorderMeals('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ dayId: 'd1', mealIds: ['m2', 'm1'] });
+    });
+
+    expect(repo.reorderMeals).toHaveBeenCalledWith('d1', ['m2', 'm1']);
+    expect(invalidated()).toBe(true);
+  });
+
+  it('duplicar un día y una comida manda su id e invalida la estructura', async () => {
+    const { result } = await renderHook(
+      () => ({ day: useDuplicateDay('p1'), meal: useDuplicateMeal('p1') }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.day.mutateAsync({ dayId: 'd1' });
+    });
+    expect(repo.duplicateDay).toHaveBeenCalledWith('d1');
+    expect(invalidated()).toBe(true);
+
+    await client.resetQueries({ queryKey: planDetailKey('pro-1', 'p1') });
+    client.setQueryData(planDetailKey('pro-1', 'p1'), structure('p1'));
+    await act(async () => {
+      await result.current.meal.mutateAsync({ mealId: 'm1' });
+    });
+    expect(repo.duplicateMeal).toHaveBeenCalledWith('m1');
+    expect(invalidated()).toBe(true);
+  });
+
+  it('borrar un día y una comida manda su id', async () => {
+    const { result } = await renderHook(
+      () => ({ day: useDeleteDay('p1'), meal: useDeleteMeal('p1') }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.day.mutateAsync({ dayId: 'd1' });
+      await result.current.meal.mutateAsync({ mealId: 'm1' });
+    });
+
+    expect(repo.deleteDay).toHaveBeenCalledWith('d1');
+    expect(repo.deleteMeal).toHaveBeenCalledWith('m1');
+    expect(invalidated()).toBe(true);
+  });
+
+  it('renombrar un día y editar una comida mandan el id aparte de los datos', async () => {
+    const { result } = await renderHook(
+      () => ({ day: useUpdateDay('p1'), meal: useUpdateMeal('p1') }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.day.mutateAsync({ dayId: 'd1', name: 'Lunes' });
+      await result.current.meal.mutateAsync({ mealId: 'm1', mealType: 'dinner', label: null });
+    });
+
+    expect(repo.updateDay).toHaveBeenCalledWith('d1', { name: 'Lunes' });
+    expect(repo.updateMeal).toHaveBeenCalledWith('m1', { mealType: 'dinner', label: null });
+    expect(invalidated()).toBe(true);
+  });
+
+  it('también invalidan si fallan (la lista pudo quedar vieja: hay que volver a leer)', async () => {
+    repo.reorderDays.mockRejectedValue(new Error('conflict'));
+    const { result } = await renderHook(() => useReorderDays('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ dayIds: ['d1'] }).catch(() => undefined);
+    });
+
+    expect(invalidated()).toBe(true);
+  });
+
+  it('sin sesión no escriben nada', async () => {
+    useSessionStore.getState().applySession(null);
+    const { result } = await renderHook(
+      () => ({
+        reorderDays: useReorderDays('p1'),
+        reorderMeals: useReorderMeals('p1'),
+        duplicateDay: useDuplicateDay('p1'),
+        duplicateMeal: useDuplicateMeal('p1'),
+        deleteDay: useDeleteDay('p1'),
+        deleteMeal: useDeleteMeal('p1'),
+        updateDay: useUpdateDay('p1'),
+        updateMeal: useUpdateMeal('p1'),
+      }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      const all = result.current;
+      await all.reorderDays.mutateAsync({ dayIds: ['d1'] }).catch(() => undefined);
+      await all.reorderMeals.mutateAsync({ dayId: 'd1', mealIds: ['m1'] }).catch(() => undefined);
+      await all.duplicateDay.mutateAsync({ dayId: 'd1' }).catch(() => undefined);
+      await all.duplicateMeal.mutateAsync({ mealId: 'm1' }).catch(() => undefined);
+      await all.deleteDay.mutateAsync({ dayId: 'd1' }).catch(() => undefined);
+      await all.deleteMeal.mutateAsync({ mealId: 'm1' }).catch(() => undefined);
+      await all.updateDay.mutateAsync({ dayId: 'd1', name: null }).catch(() => undefined);
+      await all.updateMeal
+        .mutateAsync({ mealId: 'm1', mealType: 'lunch', label: null })
+        .catch(() => undefined);
+    });
+
+    expect(repo.reorderDays).not.toHaveBeenCalled();
+    expect(repo.reorderMeals).not.toHaveBeenCalled();
+    expect(repo.duplicateDay).not.toHaveBeenCalled();
+    expect(repo.duplicateMeal).not.toHaveBeenCalled();
+    expect(repo.deleteDay).not.toHaveBeenCalled();
+    expect(repo.deleteMeal).not.toHaveBeenCalled();
+    expect(repo.updateDay).not.toHaveBeenCalled();
+    expect(repo.updateMeal).not.toHaveBeenCalled();
   });
 });

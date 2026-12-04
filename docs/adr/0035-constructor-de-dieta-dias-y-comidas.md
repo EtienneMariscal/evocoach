@@ -39,12 +39,14 @@ pantalla que las llena.
   contrato nuevo para algo que la restricción única ya protege. Se reconsiderará con la reordenación (T4.11), que sí necesita
   operaciones atómicas.
 - **Pantallas aparte para crear día y comida**: más rutas para un formulario de dos campos.
-- **Editar o borrar aquí**: es T4.11; un día mal nombrado no se puede corregir todavía.
+- **Editar o borrar aquí**: es T4.11 (hecho: ADR 0038, que también reordena y duplica con RPC atómicas); un día mal nombrado no se
+  podía corregir hasta entonces.
 
 ## Consecuencias y límites
 
 - **No se ha probado en un móvil** (fuente grande, TalkBack) ni contra un PostgREST real: la consulta embebida por la clave compuesta
   `(plan_day_id, plan_id)` de `diet_meals` se ha probado solo con el cliente simulado. Hay que comprobarla en staging antes de
   fiarse (si no resolviera, se leerían días y comidas en dos consultas).
-- No se pueden editar, borrar ni reordenar días ni comidas, ni elegir los días de la semana (`weekdays`) o la hora (`time_hint`).
+- No se pueden elegir los días de la semana (`weekdays`) ni la hora (`time_hint`). (Editar, borrar y reordenar días y comidas: T4.11,
+  ADR 0038.)
 - Una comida todavía no tiene alimentos: dice «Sin alimentos todavía» hasta T4.9.

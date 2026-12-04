@@ -23,6 +23,7 @@ let updateSelect: jest.Mock;
 let remove: jest.Mock;
 let removeEq: jest.Mock;
 let maybeSingle: jest.Mock;
+let rpc: jest.Mock;
 
 const next = () => Promise.resolve(replies.shift() ?? { data: null, error: null });
 
@@ -66,9 +67,10 @@ beforeEach(() => {
   removeEq = jest.fn(next);
   remove = jest.fn(() => ({ eq: removeEq }));
   from = jest.fn(() => ({ select, insert, update, delete: remove }));
+  rpc = jest.fn(next);
   mockGetSupabase
     .mockReset()
-    .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
+    .mockReturnValue({ from, rpc } as unknown as ReturnType<typeof getSupabase>);
 });
 
 describe('structureRepository.read', () => {
@@ -465,6 +467,187 @@ describe('structureRepository.updateTargets', () => {
 
     const failure = await structureRepository
       .updateTargets('plan-1', { kcal: 99999, proteinG: null, carbsG: null, fatG: null })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(JSON.stringify(failure)).not.toContain('Ana');
+  });
+});
+
+describe('structureRepository.reorderDays / reorderMeals (T4.11)', () => {
+  it('reordenar días manda la lista COMPLETA de ids en el orden pedido a la RPC atómica', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.reorderDays('plan-1', ['d2', 'd1', 'd3']);
+
+    expect(rpc).toHaveBeenCalledWith('reorder_plan_days', {
+      p_plan_id: 'plan-1',
+      p_day_ids: ['d2', 'd1', 'd3'],
+    });
+    // Ninguna escritura suelta: un intercambio por `update` chocaría con la restricción única de la posición.
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('reordenar comidas manda el día y la lista completa de sus comidas', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.reorderMeals('day-1', ['m2', 'm1']);
+
+    expect(rpc).toHaveBeenCalledWith('reorder_diet_meals', {
+      p_day_id: 'day-1',
+      p_meal_ids: ['m2', 'm1'],
+    });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('una lista que ya no es la del plan (se añadió o borró algo en otro dispositivo) sale como conflict', async () => {
+    replies = [{ data: null, error: { code: 'P0001', message: 'conflict' } }];
+
+    const failure = await structureRepository
+      .reorderDays('plan-1', ['d1'])
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'conflict' });
+  });
+
+  it('un plan archivado sale como plan_archived y uno ajeno, como forbidden', async () => {
+    replies = [
+      { data: null, error: { code: 'P0001', message: 'plan_archived' } },
+      { data: null, error: { code: '42501', message: 'forbidden' } },
+    ];
+
+    await expect(structureRepository.reorderMeals('day-1', ['m1'])).rejects.toMatchObject({
+      code: 'plan_archived',
+    });
+    await expect(structureRepository.reorderDays('plan-1', ['d1'])).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+  });
+
+  it('un fallo de red sale como AppError', async () => {
+    rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(structureRepository.reorderDays('plan-1', ['d1'])).rejects.toBeInstanceOf(
+      AppError,
+    );
+  });
+});
+
+describe('structureRepository.duplicateDay / duplicateMeal (T4.11)', () => {
+  it('duplicar un día llama a la RPC con su id (la copia, en el servidor, es atómica)', async () => {
+    replies = [{ data: 'new-day', error: null }];
+
+    await structureRepository.duplicateDay('day-1');
+
+    expect(rpc).toHaveBeenCalledWith('duplicate_plan_day', { p_day_id: 'day-1' });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('duplicar una comida llama a la RPC con su id', async () => {
+    replies = [{ data: 'new-meal', error: null }];
+
+    await structureRepository.duplicateMeal('meal-1');
+
+    expect(rpc).toHaveBeenCalledWith('duplicate_diet_meal', { p_meal_id: 'meal-1' });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('los rechazos de la base (archivado, sin vínculo, borrado entre medias) salen como su código', async () => {
+    replies = [
+      { data: null, error: { code: 'P0001', message: 'plan_archived' } },
+      { data: null, error: { code: '42501', message: 'not_linked' } },
+      { data: null, error: { code: 'P0002', message: 'not_found' } },
+    ];
+
+    await expect(structureRepository.duplicateDay('d')).rejects.toMatchObject({
+      code: 'plan_archived',
+    });
+    await expect(structureRepository.duplicateMeal('m')).rejects.toMatchObject({
+      code: 'not_linked',
+    });
+    await expect(structureRepository.duplicateMeal('m')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+});
+
+describe('structureRepository.deleteDay / deleteMeal (T4.11)', () => {
+  it('borrar un día lo borra por su id (sus comidas y alimentos caen en cascada)', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.deleteDay('day-1');
+
+    expect(from).toHaveBeenCalledWith('plan_days');
+    expect(removeEq).toHaveBeenCalledWith('id', 'day-1');
+  });
+
+  it('borrar una comida la borra por su id (sus alimentos caen en cascada)', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.deleteMeal('meal-1');
+
+    expect(from).toHaveBeenCalledWith('diet_meals');
+    expect(removeEq).toHaveBeenCalledWith('id', 'meal-1');
+  });
+
+  it('un fallo del servidor sale como AppError', async () => {
+    replies = [
+      { data: null, error: { code: '42501' } },
+      { data: null, error: { code: '42501' } },
+    ];
+
+    await expect(structureRepository.deleteDay('d')).rejects.toBeInstanceOf(AppError);
+    await expect(structureRepository.deleteMeal('m')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('structureRepository.updateDay / updateMeal (T4.11)', () => {
+  it('renombrar un día cambia SOLO su nombre (null = sin nombre)', async () => {
+    replies = [
+      { data: [{ id: 'd1' }], error: null },
+      { data: [{ id: 'd1' }], error: null },
+    ];
+
+    await structureRepository.updateDay('d1', { name: 'Lunes' });
+    await structureRepository.updateDay('d1', { name: null });
+
+    expect(from).toHaveBeenNthCalledWith(1, 'plan_days');
+    expect(update).toHaveBeenNthCalledWith(1, { name: 'Lunes' });
+    expect(update).toHaveBeenNthCalledWith(2, { name: null });
+    expect(updateEq).toHaveBeenCalledWith('id', 'd1');
+    expect(updateSelect).toHaveBeenCalledWith('id');
+  });
+
+  it('editar una comida cambia SOLO su tipo y su nombre', async () => {
+    replies = [{ data: [{ id: 'm1' }], error: null }];
+
+    await structureRepository.updateMeal('m1', { mealType: 'dinner', label: 'Ligera' });
+
+    expect(from).toHaveBeenCalledWith('diet_meals');
+    expect(update).toHaveBeenCalledWith({ meal_type: 'dinner', label: 'Ligera' });
+    expect(updateEq).toHaveBeenCalledWith('id', 'm1');
+  });
+
+  it('si no toca ninguna fila (plan archivado o ya borrado) lanza not_found', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: [], error: null },
+    ];
+
+    await expect(structureRepository.updateDay('d1', { name: 'x' })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(
+      structureRepository.updateMeal('m1', { mealType: 'lunch', label: null }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('un rechazo del servidor sale como AppError, sin su mensaje', async () => {
+    replies = [{ data: null, error: { code: '23514', message: 'nombre de Ana' } }];
+
+    const failure = await structureRepository
+      .updateDay('d1', { name: 'x' })
       .catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(AppError);

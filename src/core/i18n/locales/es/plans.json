@@ -76,7 +76,14 @@
       "defaultName": "Día {{number}}",
       "nameLabel": "Nombre del día (opcional)",
       "nameHint": "Por ejemplo, «Lunes» o «Día de entreno».",
-      "add": "Añadir día"
+      "add": "Añadir día",
+      "save": "Guardar nombre",
+      "saveFor": "Guardar el nombre de {{name}}",
+      "cancel": "Cancelar",
+      "deleteTitle": "¿Borrar el día?",
+      "deleteEmpty": "Se borrará «{{name}}». No se puede deshacer.",
+      "deleteMessage_one": "Se borrará «{{name}}» con su comida y los alimentos que tenga. No se puede deshacer.",
+      "deleteMessage_other": "Se borrará «{{name}}» con sus {{count}} comidas y los alimentos que tengan. No se puede deshacer."
     },
     "meals": {
       "empty": "Sin comidas todavía.",
@@ -89,6 +96,29 @@
       "labelHint": "Por ejemplo, «Pre-entreno».",
       "save": "Añadir comida",
       "saveFor": "Añadir comida a {{day}}",
+      "saveEdit": "Guardar comida",
+      "saveEditFor": "Guardar los cambios de {{name}}",
+      "cancel": "Cancelar",
+      "deleteTitle": "¿Borrar la comida?",
+      "deleteEmpty": "Se borrará «{{name}}». No se puede deshacer.",
+      "deleteMessage_one": "Se borrará «{{name}}» con su alimento. No se puede deshacer.",
+      "deleteMessage_other": "Se borrará «{{name}}» con sus {{count}} alimentos. No se puede deshacer."
+    },
+    "actions": {
+      "open": "Opciones",
+      "openFor": "Opciones de {{name}}",
+      "close": "Cerrar",
+      "closeFor": "Cerrar las opciones de {{name}}",
+      "up": "Subir",
+      "upFor": "Subir {{name}}",
+      "down": "Bajar",
+      "downFor": "Bajar {{name}}",
+      "duplicate": "Duplicar",
+      "duplicateFor": "Duplicar {{name}}",
+      "edit": "Editar",
+      "editFor": "Editar {{name}}",
+      "delete": "Borrar",
+      "deleteFor": "Borrar {{name}}",
       "cancel": "Cancelar"
     },
     "items": {

@@ -76,6 +76,29 @@ export function nextPosition(positions: readonly number[]): number {
   return positions.length === 0 ? 0 : Math.max(...positions) + 1;
 }
 
+export type MoveDirection = 'up' | 'down';
+
+/**
+ * El orden nuevo de una lista de ids al mover uno una posición (T4.11): intercambia con el vecino de arriba o de abajo. `null` si
+ * no hay a dónde moverlo (ya es el primero o el último) o si el id no está en la lista. Devuelve una lista nueva. Es lo que se
+ * manda a `reorder_plan_days` y `reorder_diet_meals`, que reciben la lista COMPLETA en el orden pedido.
+ */
+export function moveId(
+  ids: readonly string[],
+  id: string,
+  direction: MoveDirection,
+): readonly string[] | null {
+  const from = ids.indexOf(id);
+  const to = direction === 'up' ? from - 1 : from + 1;
+  if (from === -1 || to < 0 || to >= ids.length) {
+    return null;
+  }
+  const moved = [...ids];
+  moved[from] = ids[to] as string;
+  moved[to] = id;
+  return moved;
+}
+
 /** Un plan archivado es histórico: la RLS no deja escribirlo, y la pantalla tampoco lo ofrece. */
 export function isPlanEditable(plan: PlanSummary): boolean {
   return plan.status !== 'archived';
