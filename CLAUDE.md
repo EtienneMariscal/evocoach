@@ -160,6 +160,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base
   rechazaría (`isValidQuantityG`: 0,01–5000 g) y la fibra es opcional (`null` no es 0; el total avisa con `fiberIncomplete`).
+- Biblioteca (`src/features/library`, ADR 0029): los alimentos del profesional se buscan SOLO con la RPC `search_foods` (DEFINER en
+  `private`, sin tildes ni mayúsculas, por palabras, tope 50/100): una consulta directa a `foods` bajo RLS no usa el índice trigram.
+  La pantalla (`FoodsScreen`, pestaña Biblioteca) usa `useFoodSearch` con retraso de 250 ms (`useDebouncedValue`, `core/hooks`) y
+  `normalizeFoodQuery`; sin paginación (avisa «hay más» al llenar el tope). Los valores se pintan con `formatDecimal`
+  (`core/utils/format-number`, solo para mostrar). `Food` usa los nombres de macros de `plans/domain/nutrition`.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
