@@ -15,6 +15,7 @@ import type { Food } from '@/features/library/domain/food';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { plansRepository } from '@/features/plans/data/plans-repository';
 import { structureRepository } from '@/features/plans/data/structure-repository';
+import { NO_TARGETS } from '@/features/plans/domain/diet-targets';
 import { itemMacros } from '@/features/plans/domain/nutrition';
 import type {
   DietItem,
@@ -142,6 +143,7 @@ function plan(
       clientId: 'cli-1',
       updatedAt: '2026-12-04T10:00:00Z',
     },
+    targets: NO_TARGETS,
     days: [day],
   };
 }

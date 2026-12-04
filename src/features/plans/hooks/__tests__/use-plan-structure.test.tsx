@@ -8,6 +8,7 @@ import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { structureRepository } from '../../data/structure-repository';
+import { NO_TARGETS } from '../../domain/diet-targets';
 import type { PlanStructure } from '../../domain/plan-structure';
 import {
   useAddDay,
@@ -16,6 +17,7 @@ import {
   usePlanStructure,
   useRemoveItem,
   useUpdateItemQuantity,
+  useUpdateTargets,
 } from '../use-plan-structure';
 import { plansKey, planDetailKey } from '../use-plans';
 
@@ -27,6 +29,7 @@ jest.mock('../../data/structure-repository', () => ({
     addItem: jest.fn(),
     updateItemQuantity: jest.fn(),
     removeItem: jest.fn(),
+    updateTargets: jest.fn(),
   },
 }));
 
@@ -46,6 +49,7 @@ const structure = (id: string): PlanStructure => ({
     clientId: null,
     updatedAt: '2026-12-04T10:00:00Z',
   },
+  targets: NO_TARGETS,
   days: [],
 });
 
@@ -57,6 +61,7 @@ beforeEach(() => {
   repo.addItem.mockReset().mockResolvedValue(undefined);
   repo.updateItemQuantity.mockReset().mockResolvedValue(undefined);
   repo.removeItem.mockReset().mockResolvedValue(undefined);
+  repo.updateTargets.mockReset().mockResolvedValue(undefined);
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -214,5 +219,43 @@ describe('useAddItem / useUpdateItemQuantity / useRemoveItem (T4.9)', () => {
     });
     expect(repo.updateItemQuantity).not.toHaveBeenCalled();
     expect(repo.removeItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUpdateTargets (T4.10)', () => {
+  const TARGETS = { kcal: 2000, proteinG: 150, carbsG: null, fatG: 60.5 };
+  const invalidated = () => client.getQueryState(planDetailKey('pro-1', 'p1'))?.isInvalidated;
+
+  beforeEach(() => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    client.setQueryData(planDetailKey('pro-1', 'p1'), structure('p1'));
+  });
+
+  it('fija los objetivos del plan dado e invalida su estructura', async () => {
+    const { result } = await renderHook(() => useUpdateTargets('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(TARGETS);
+    });
+
+    expect(repo.updateTargets).toHaveBeenCalledWith('p1', TARGETS);
+    expect(invalidated()).toBe(true);
+  });
+
+  it('también invalida si falla, y sin sesión no escribe', async () => {
+    repo.updateTargets.mockRejectedValue(new Error('boom'));
+    const { result } = await renderHook(() => useUpdateTargets('p1'), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(TARGETS).catch(() => undefined);
+    });
+    expect(invalidated()).toBe(true);
+
+    useSessionStore.getState().applySession(null);
+    repo.updateTargets.mockClear();
+    const anon = await renderHook(() => useUpdateTargets('p1'), { wrapper });
+    await act(async () => {
+      await anon.result.current.mutateAsync(TARGETS).catch(() => undefined);
+    });
+    expect(repo.updateTargets).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import { AppError } from '@/core/errors';
 import { useSessionUser } from '@/features/auth';
 
 import { structureRepository } from '../data/structure-repository';
+import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
 import type { DayInput, MealInput } from '../domain/structure-forms';
 import { planDetailKey } from './use-plans';
@@ -58,6 +59,13 @@ export function useUpdateItemQuantity(planId: string) {
   return useStructureMutation<{ itemId: string; quantityG: number }>(
     planId,
     ({ itemId, quantityG }) => structureRepository.updateItemQuantity(itemId, quantityG),
+  );
+}
+
+/** Fija los objetivos diarios de la dieta (T4.10): un campo `null` quita ese objetivo. */
+export function useUpdateTargets(planId: string) {
+  return useStructureMutation<DietTargets>(planId, (targets) =>
+    structureRepository.updateTargets(planId, targets),
   );
 }
 
