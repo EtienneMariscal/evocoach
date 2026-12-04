@@ -9,7 +9,8 @@
     "archived": "Archivado"
   },
   "row": {
-    "subtitle": "{{kind}} · {{status}} · actualizado el {{date}}"
+    "subtitle": "{{kind}} · {{status}} · actualizado el {{date}}",
+    "openHint": "Abre el plan."
   },
   "panel": {
     "new": "Nuevo plan",
@@ -52,6 +53,48 @@
       "kindRequired": "Elige si es una dieta o una rutina.",
       "nameRequired": "Escribe un nombre.",
       "nameTooLong": "El nombre es demasiado largo (máximo 120 caracteres)."
+    }
+  },
+  "mealTypes": {
+    "breakfast": "Desayuno",
+    "mid_morning": "Media mañana",
+    "lunch": "Comida",
+    "snack": "Merienda",
+    "dinner": "Cena",
+    "other": "Otra"
+  },
+  "builder": {
+    "title": "Plan",
+    "loading": "Cargando el plan…",
+    "retry": "Reintentar",
+    "notFound": "Este plan no existe o no es tuyo.",
+    "summary": "{{kind}} · {{status}}",
+    "archivedNotice": "Este plan está archivado: solo se puede consultar.",
+    "routinePlaceholder": "El constructor de rutinas llegará pronto. Por ahora este plan solo existe vacío.",
+    "days": {
+      "empty": "Todavía no hay días. Añade el primero para empezar a montar las comidas.",
+      "defaultName": "Día {{number}}",
+      "nameLabel": "Nombre del día (opcional)",
+      "nameHint": "Por ejemplo, «Lunes» o «Día de entreno».",
+      "add": "Añadir día"
+    },
+    "meals": {
+      "empty": "Sin comidas todavía.",
+      "noItems": "Sin alimentos todavía",
+      "withLabel": "{{label}} · {{type}}",
+      "add": "Añadir comida",
+      "addFor": "Añadir comida a {{day}}",
+      "typeLabel": "Tipo de comida",
+      "labelLabel": "Nombre de la comida (opcional)",
+      "labelHint": "Por ejemplo, «Pre-entreno».",
+      "save": "Añadir comida",
+      "saveFor": "Añadir comida a {{day}}",
+      "cancel": "Cancelar"
+    },
+    "validation": {
+      "dayNameTooLong": "El nombre del día es demasiado largo (máximo 80 caracteres).",
+      "mealTypeRequired": "Elige el tipo de comida.",
+      "mealLabelTooLong": "El nombre de la comida es demasiado largo (máximo 80 caracteres)."
     }
   }
 }

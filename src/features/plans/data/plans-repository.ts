@@ -4,28 +4,9 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
-import { PLAN_KINDS, PLAN_LIST_LIMIT, PLAN_STATUSES, type PlanSummary } from '../domain/plan';
+import { PLAN_LIST_LIMIT, type PlanSummary } from '../domain/plan';
 import type { PlanInput } from '../domain/plan-form';
-
-const COLUMNS = 'id, kind, name, status, client_id, updated_at';
-
-const planRow = z.object({
-  id: z.string(),
-  kind: z.enum(PLAN_KINDS),
-  name: z.string(),
-  status: z.enum(PLAN_STATUSES),
-  client_id: z.string().nullable(),
-  updated_at: z.string(),
-});
-
-const toSummary = (row: z.infer<typeof planRow>): PlanSummary => ({
-  id: row.id,
-  kind: row.kind,
-  name: row.name,
-  status: row.status,
-  clientId: row.client_id,
-  updatedAt: row.updated_at,
-});
+import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
 
 /**
  * Los planes del profesional con sesión (T4.7, ADR 0034). Consultas bajo RLS (el profesional solo ve sus plantillas y los
@@ -37,7 +18,7 @@ const toSummary = (row: z.infer<typeof planRow>): PlanSummary => ({
 export const plansRepository = {
   async list(clientId: string | null): Promise<readonly PlanSummary[]> {
     const data = await execute(() => {
-      const query = getSupabase().from('plans').select(COLUMNS);
+      const query = getSupabase().from('plans').select(PLAN_COLUMNS);
       return (clientId === null ? query.is('client_id', null) : query.eq('client_id', clientId))
         .order('updated_at', { ascending: false })
         .limit(PLAN_LIST_LIMIT);
@@ -46,7 +27,7 @@ export const plansRepository = {
     if (!rows.success) {
       throw new AppError('unknown');
     }
-    return rows.data.map(toSummary);
+    return rows.data.map(toPlanSummary);
   },
 
   async create(ownerId: string, clientId: string | null, input: PlanInput): Promise<PlanSummary> {
@@ -59,13 +40,13 @@ export const plansRepository = {
           kind: input.kind,
           name: input.name,
         })
-        .select(COLUMNS)
+        .select(PLAN_COLUMNS)
         .single(),
     );
     const row = planRow.safeParse(data);
     if (!row.success) {
       throw new AppError('unknown');
     }
-    return toSummary(row.data);
+    return toPlanSummary(row.data);
   },
 };
