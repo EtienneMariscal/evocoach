@@ -42,7 +42,7 @@ transacciones distintas (si se corta la conexión a la mitad queda un orden a me
 - **No se ha probado en un móvil** (fuente grande, TalkBack) ni hay anuncio de TalkBack tras mover. Sin E2E (Maestro no se ha podido
   ejecutar aquí). Las RPC se probaron en pgTAP contra la base local y se aplicaron a staging con el permiso vigente (`--dry-run`
   antes); la app no se ha ejecutado contra el PostgREST de staging.
-- Reordenar se protege con `conflict`; duplicar un ejercicio que otro dispositivo acaba de quitar sale como `not_found`. Editar sigue
-  siendo «gana el último» hasta el control de concurrencia (`updated_at`) de T4.14.
+- Reordenar se protege con `conflict`; duplicar un ejercicio que otro dispositivo acaba de quitar sale como `not_found`. Editar se
+  protegió después con el control de concurrencia (`updated_at`) de T4.14 (ADR 0041).
 - No hay arrastrar y soltar: subir y bajar de uno en uno (decisión de accesibilidad y de coste, igual que en ADR 0038).
 - Editar o reordenar en un plan ACTIVO cambia lo que verá el cliente y no sube `plans.version` (llega con T4.17).

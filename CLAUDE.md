@@ -223,6 +223,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   no es la del día) y `duplicate_routine_exercise(id)` (copia justo después; el nombre lo vuelve a copiar el trigger del catálogo).
   Repositorio `reorderExercises`/`duplicateExercise`, hooks `useReorderExercises`/`useDuplicateExercise` y `ExerciseOrderActions` tras
   el botón «Opciones» de cada `ExerciseRow` (reutiliza `moveId`, `OptionsToggle` y los textos de `plans:builder.actions.*`).
+- Concurrencia de las ediciones (T4.14, ADR 0041, migración 019): `plan_days`, `diet_meals`, `diet_meal_items` y `routine_exercises` llevan
+  `updated_at` (el trigger `private.set_content_updated_at` solo la mueve si cambia el CONTENIDO, no `position`; el cliente no la escribe).
+  Las cinco ediciones en su sitio (`updateItemQuantity`, `updateExercise`, `updateTargets`, `updateDay`, `updateMeal`) reciben la marca
+  tal como se leyó (`updatedAt: string`, nunca `Date`: perdería microsegundos) y escriben con `.eq('id', …).eq('updated_at', marca)
+  .select('id')`; sin filas tocadas, `whyNoRows` da `conflict` (la fila sigue ahí) o `not_found`. `isStaleEdit` (dominio) reconoce el
+  `conflict` y la pantalla cierra el formulario, sin «Reintentar». La mutación no termina hasta releer el plan (así no se reedita con
+  la marca vieja). Una edición nueva de una fila lleva SU marca (`day.updatedAt`, `meal.updatedAt`…; la del plan para los objetivos).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

@@ -293,14 +293,14 @@ isOneToOne: false
                   ]
                 },"diet_meal_items": {
                   Row: {
-                    "carbs_g": number,"created_at": string,"fat_g": number,"fiber_g": number | null,"food_id": string | null,"food_name": string,"id": string,"kcal": number,"meal_id": string,"notes": string | null,"plan_id": string,"portion_id": string | null,"position": number,"protein_g": number,"quantity_g": number
+                    "carbs_g": number,"created_at": string,"fat_g": number,"fiber_g": number | null,"food_id": string | null,"food_name": string,"id": string,"kcal": number,"meal_id": string,"notes": string | null,"plan_id": string,"portion_id": string | null,"position": number,"protein_g": number,"quantity_g": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs_g": number,"created_at"?: string,"fat_g": number,"fiber_g"?: number | null,"food_id"?: string | null,"food_name": string,"id"?: string,"kcal": number,"meal_id": string,"notes"?: string | null,"plan_id": string,"portion_id"?: string | null,"position": number,"protein_g": number,"quantity_g": number
+                    "carbs_g": number,"created_at"?: string,"fat_g": number,"fiber_g"?: number | null,"food_id"?: string | null,"food_name": string,"id"?: string,"kcal": number,"meal_id": string,"notes"?: string | null,"plan_id": string,"portion_id"?: string | null,"position": number,"protein_g": number,"quantity_g": number,"updated_at"?: string
                   }
                   Update: {
-                    "carbs_g"?: number,"created_at"?: string,"fat_g"?: number,"fiber_g"?: number | null,"food_id"?: string | null,"food_name"?: string,"id"?: string,"kcal"?: number,"meal_id"?: string,"notes"?: string | null,"plan_id"?: string,"portion_id"?: string | null,"position"?: number,"protein_g"?: number,"quantity_g"?: number
+                    "carbs_g"?: number,"created_at"?: string,"fat_g"?: number,"fiber_g"?: number | null,"food_id"?: string | null,"food_name"?: string,"id"?: string,"kcal"?: number,"meal_id"?: string,"notes"?: string | null,"plan_id"?: string,"portion_id"?: string | null,"position"?: number,"protein_g"?: number,"quantity_g"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"diet_meals": {
                   Row: {
-                    "created_at": string,"id": string,"label": string | null,"meal_type": Database["public"]['Enums']["meal_type"],"notes": string | null,"plan_day_id": string,"plan_id": string,"position": number,"time_hint": string | null
+                    "created_at": string,"id": string,"label": string | null,"meal_type": Database["public"]['Enums']["meal_type"],"notes": string | null,"plan_day_id": string,"plan_id": string,"position": number,"time_hint": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"label"?: string | null,"meal_type": Database["public"]['Enums']["meal_type"],"notes"?: string | null,"plan_day_id": string,"plan_id": string,"position": number,"time_hint"?: string | null
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"meal_type": Database["public"]['Enums']["meal_type"],"notes"?: string | null,"plan_day_id": string,"plan_id": string,"position": number,"time_hint"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"label"?: string | null,"meal_type"?: Database["public"]['Enums']["meal_type"],"notes"?: string | null,"plan_day_id"?: string,"plan_id"?: string,"position"?: number,"time_hint"?: string | null
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"meal_type"?: Database["public"]['Enums']["meal_type"],"notes"?: string | null,"plan_day_id"?: string,"plan_id"?: string,"position"?: number,"time_hint"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -485,14 +485,14 @@ isOneToOne: false
                   ]
                 },"plan_days": {
                   Row: {
-                    "created_at": string,"id": string,"name": string | null,"plan_id": string,"position": number,"weekdays": (number)[] | null
+                    "created_at": string,"id": string,"name": string | null,"plan_id": string,"position": number,"updated_at": string,"weekdays": (number)[] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name"?: string | null,"plan_id": string,"position": number,"weekdays"?: (number)[] | null
+                    "created_at"?: string,"id"?: string,"name"?: string | null,"plan_id": string,"position": number,"updated_at"?: string,"weekdays"?: (number)[] | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string | null,"plan_id"?: string,"position"?: number,"weekdays"?: (number)[] | null
+                    "created_at"?: string,"id"?: string,"name"?: string | null,"plan_id"?: string,"position"?: number,"updated_at"?: string,"weekdays"?: (number)[] | null
                   }
                   Relationships: [
                     {
@@ -631,14 +631,14 @@ isOneToOne: false
                   ]
                 },"routine_exercises": {
                   Row: {
-                    "created_at": string,"exercise_id": string | null,"exercise_name": string,"id": string,"notes": string | null,"plan_day_id": string,"plan_id": string,"position": number,"reps_max": number,"reps_min": number,"rest_seconds": number | null,"sets": number,"target_rpe": number | null
+                    "created_at": string,"exercise_id": string | null,"exercise_name": string,"id": string,"notes": string | null,"plan_day_id": string,"plan_id": string,"position": number,"reps_max": number,"reps_min": number,"rest_seconds": number | null,"sets": number,"target_rpe": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"exercise_id"?: string | null,"exercise_name": string,"id"?: string,"notes"?: string | null,"plan_day_id": string,"plan_id": string,"position": number,"reps_max": number,"reps_min": number,"rest_seconds"?: number | null,"sets": number,"target_rpe"?: number | null
+                    "created_at"?: string,"exercise_id"?: string | null,"exercise_name": string,"id"?: string,"notes"?: string | null,"plan_day_id": string,"plan_id": string,"position": number,"reps_max": number,"reps_min": number,"rest_seconds"?: number | null,"sets": number,"target_rpe"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"exercise_id"?: string | null,"exercise_name"?: string,"id"?: string,"notes"?: string | null,"plan_day_id"?: string,"plan_id"?: string,"position"?: number,"reps_max"?: number,"reps_min"?: number,"rest_seconds"?: number | null,"sets"?: number,"target_rpe"?: number | null
+                    "created_at"?: string,"exercise_id"?: string | null,"exercise_name"?: string,"id"?: string,"notes"?: string | null,"plan_day_id"?: string,"plan_id"?: string,"position"?: number,"reps_max"?: number,"reps_min"?: number,"rest_seconds"?: number | null,"sets"?: number,"target_rpe"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

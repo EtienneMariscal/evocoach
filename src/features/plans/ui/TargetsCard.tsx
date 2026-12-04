@@ -16,13 +16,14 @@ import {
   type DietTargets,
   type TargetsFormValues,
 } from '../domain/diet-targets';
+import { isStaleEdit } from '../domain/stale-edit';
 import { useUpdateTargets } from '../hooks/use-plan-structure';
 import { formatMetricValue, useMetricLabels } from './target-labels';
 
-type FormProps = { planId: string; targets: DietTargets; onDone: () => void };
+type FormProps = { planId: string; targets: DietTargets; updatedAt: string; onDone: () => void };
 
 /** Los cuatro campos de los objetivos (kcal, proteínas, carbohidratos, grasas), cada uno opcional. */
-function TargetsForm({ planId, targets, onDone }: FormProps) {
+function TargetsForm({ planId, targets, updatedAt, onDone }: FormProps) {
   const { t } = useTranslation(['plans']);
   const { showError } = useToast();
   const updateTargets = useUpdateTargets(planId);
@@ -43,16 +44,23 @@ function TargetsForm({ planId, targets, onDone }: FormProps) {
     if (input === null) {
       return;
     }
-    updateTargets.mutate(input, {
-      onSuccess: onDone,
-      onError: (error) => {
-        showError(error, {
-          onRetry: () => {
-            void submit();
-          },
-        });
+    updateTargets.mutate(
+      { targets: input, updatedAt },
+      {
+        onSuccess: onDone,
+        onError: (error) => {
+          // Otro cambió los objetivos antes (T4.14): se cierra el formulario para ver lo que hay ahora.
+          if (isStaleEdit(error)) {
+            onDone();
+          }
+          showError(error, {
+            onRetry: () => {
+              void submit();
+            },
+          });
+        },
       },
-    });
+    );
   });
 
   return (
@@ -103,6 +111,8 @@ function TargetsForm({ planId, targets, onDone }: FormProps) {
 type Props = {
   planId: string;
   targets: DietTargets;
+  /** La marca del plan (`updated_at`) tal como se leyó: lo que la edición devuelve para no pisar un cambio ajeno (T4.14). */
+  updatedAt: string;
   /** El plan admite cambios (no está archivado): sin esto los objetivos solo se leen. */
   editable: boolean;
 };
@@ -112,7 +122,7 @@ type Props = {
  * objetivo» o «Cambiar objetivo» si el plan se puede editar. Con ellos fijados, cada día del plan avisa cuando se aparta
  * (`TargetNotice`).
  */
-export function TargetsCard({ planId, targets, editable }: Props) {
+export function TargetsCard({ planId, targets, updatedAt, editable }: Props) {
   const { t } = useTranslation(['plans']);
   const labels = useMetricLabels();
   const [editing, setEditing] = useState(false);
@@ -127,6 +137,7 @@ export function TargetsCard({ planId, targets, editable }: Props) {
         <TargetsForm
           planId={planId}
           targets={targets}
+          updatedAt={updatedAt}
           onDone={() => {
             setEditing(false);
           }}

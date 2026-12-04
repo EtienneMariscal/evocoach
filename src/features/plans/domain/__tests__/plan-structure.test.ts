@@ -11,6 +11,8 @@ import {
   type RoutineExercise,
 } from '../plan-structure';
 
+const STAMP = '2026-12-04T10:00:00.000000+00:00';
+
 const day = (
   id: string,
   position: number,
@@ -22,6 +24,7 @@ const day = (
   name: null,
   meals,
   exercises,
+  updatedAt: STAMP,
 });
 
 const exercise = (id: string, position: number): RoutineExercise => ({
@@ -35,6 +38,7 @@ const exercise = (id: string, position: number): RoutineExercise => ({
   restSeconds: null,
   targetRpe: null,
   notes: null,
+  updatedAt: STAMP,
 });
 
 const item = (id: string, position: number): DietItem => ({
@@ -48,6 +52,7 @@ const item = (id: string, position: number): DietItem => ({
   carbsG: 0,
   fatG: 0,
   fiberG: null,
+  updatedAt: STAMP,
 });
 
 const meal = (id: string, position: number, items: readonly DietItem[] = []): DietMeal => ({
@@ -56,6 +61,7 @@ const meal = (id: string, position: number, items: readonly DietItem[] = []): Di
   mealType: 'lunch',
   label: null,
   items,
+  updatedAt: STAMP,
 });
 
 describe('sortDays', () => {

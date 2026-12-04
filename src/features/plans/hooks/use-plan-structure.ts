@@ -19,18 +19,21 @@ export function usePlanStructure(planId: string) {
   });
 }
 
-/** Lo común de cada escritura de la estructura: al terminar, también si falla, se vuelve a leer la estructura del plan. */
+/**
+ * Lo común de cada escritura de la estructura: al terminar, también si falla, se vuelve a leer la estructura del plan. La
+ * escritura sigue «en curso» hasta que termina esa lectura (T4.14, ADR 0041): así no se puede volver a editar la misma fila con la
+ * marca (`updated_at`) de antes de guardar, que chocaría con el propio cambio.
+ */
 function useStructureMutation<Input>(planId: string, write: (input: Input) => Promise<void>) {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: Input) =>
       userId === undefined ? Promise.reject(new AppError('auth')) : write(input),
-    onSettled: () => {
-      if (userId !== undefined) {
-        void queryClient.invalidateQueries({ queryKey: planDetailKey(userId, planId) });
-      }
-    },
+    onSettled: () =>
+      userId === undefined
+        ? undefined
+        : queryClient.invalidateQueries({ queryKey: planDetailKey(userId, planId) }),
   });
 }
 
@@ -55,18 +58,26 @@ export function useAddItem(planId: string) {
   );
 }
 
-/** Cambia la cantidad de un alimento de una comida: la base de datos recalcula sus macros (T4.9). */
+/**
+ * Cambia la cantidad de un alimento de una comida: la base de datos recalcula sus macros (T4.9). `updatedAt` es la marca de la fila
+ * tal como se leyó: si otro la cambió, no se escribe y sale `conflict` (T4.14).
+ */
 export function useUpdateItemQuantity(planId: string) {
-  return useStructureMutation<{ itemId: string; quantityG: number }>(
+  return useStructureMutation<{ itemId: string; quantityG: number; updatedAt: string }>(
     planId,
-    ({ itemId, quantityG }) => structureRepository.updateItemQuantity(itemId, quantityG),
+    ({ itemId, quantityG, updatedAt }) =>
+      structureRepository.updateItemQuantity(itemId, quantityG, updatedAt),
   );
 }
 
-/** Fija los objetivos diarios de la dieta (T4.10): un campo `null` quita ese objetivo. */
+/**
+ * Fija los objetivos diarios de la dieta (T4.10): un campo `null` quita ese objetivo. `updatedAt` es la marca del plan tal como se
+ * leyó (T4.14).
+ */
 export function useUpdateTargets(planId: string) {
-  return useStructureMutation<DietTargets>(planId, (targets) =>
-    structureRepository.updateTargets(planId, targets),
+  return useStructureMutation<{ targets: DietTargets; updatedAt: string }>(
+    planId,
+    ({ targets, updatedAt }) => structureRepository.updateTargets(planId, targets, updatedAt),
   );
 }
 
@@ -85,11 +96,15 @@ export function useAddExercise(planId: string) {
   );
 }
 
-/** Cambia series, repeticiones, descanso, RPE y nota de un ejercicio de rutina (T4.12). */
+/**
+ * Cambia series, repeticiones, descanso, RPE y nota de un ejercicio de rutina (T4.12). `updatedAt` es la marca de la fila tal como
+ * se leyó (T4.14).
+ */
 export function useUpdateExercise(planId: string) {
-  return useStructureMutation<RoutineDetails & { exerciseRowId: string }>(
+  return useStructureMutation<RoutineDetails & { exerciseRowId: string; updatedAt: string }>(
     planId,
-    ({ exerciseRowId, ...details }) => structureRepository.updateExercise(exerciseRowId, details),
+    ({ exerciseRowId, updatedAt, ...details }) =>
+      structureRepository.updateExercise(exerciseRowId, details, updatedAt),
   );
 }
 
@@ -158,16 +173,18 @@ export function useDeleteMeal(planId: string) {
   );
 }
 
-/** Cambia el nombre de un día; `null` lo deja sin nombre (T4.11). */
+/** Cambia el nombre de un día; `null` lo deja sin nombre (T4.11). `updatedAt` es la marca del día tal como se leyó (T4.14). */
 export function useUpdateDay(planId: string) {
-  return useStructureMutation<DayInput & { dayId: string }>(planId, ({ dayId, ...input }) =>
-    structureRepository.updateDay(dayId, input),
+  return useStructureMutation<DayInput & { dayId: string; updatedAt: string }>(
+    planId,
+    ({ dayId, updatedAt, ...input }) => structureRepository.updateDay(dayId, input, updatedAt),
   );
 }
 
-/** Cambia el tipo y el nombre de una comida (T4.11). */
+/** Cambia el tipo y el nombre de una comida (T4.11). `updatedAt` es la marca de la comida tal como se leyó (T4.14). */
 export function useUpdateMeal(planId: string) {
-  return useStructureMutation<MealInput & { mealId: string }>(planId, ({ mealId, ...input }) =>
-    structureRepository.updateMeal(mealId, input),
+  return useStructureMutation<MealInput & { mealId: string; updatedAt: string }>(
+    planId,
+    ({ mealId, updatedAt, ...input }) => structureRepository.updateMeal(mealId, input, updatedAt),
   );
 }

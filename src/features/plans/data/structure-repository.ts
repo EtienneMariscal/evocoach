@@ -22,6 +22,7 @@ const itemRow = z.object({
   carbs_g: z.number(),
   fat_g: z.number(),
   fiber_g: z.number().nullable(),
+  updated_at: z.string(),
 });
 
 const mealRow = z.object({
@@ -29,6 +30,7 @@ const mealRow = z.object({
   position: z.number(),
   meal_type: z.enum(MEAL_TYPES),
   label: z.string().nullable(),
+  updated_at: z.string(),
   diet_meal_items: z.array(itemRow),
 });
 
@@ -43,21 +45,23 @@ const exerciseRow = z.object({
   rest_seconds: z.number().nullable(),
   target_rpe: z.number().nullable(),
   notes: z.string().nullable(),
+  updated_at: z.string(),
 });
 
 const ITEM_COLUMNS =
-  'id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g';
+  'id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g, updated_at';
 const EXERCISE_COLUMNS =
-  'id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes';
+  'id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes, updated_at';
 const TARGET_COLUMNS = 'kcal_target, protein_target_g, carbs_target_g, fat_target_g';
 // Los dos embebidos de cada día: un plan solo tiene lo de su tipo (comidas en una dieta, ejercicios en una rutina) y el otro
 // sale como lista vacía, así que una sola consulta vale para los dos.
-const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})), routine_exercises(${EXERCISE_COLUMNS}))`;
+const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, updated_at, diet_meals(id, position, meal_type, label, updated_at, diet_meal_items(${ITEM_COLUMNS})), routine_exercises(${EXERCISE_COLUMNS}))`;
 
 const dayRow = z.object({
   id: z.string(),
   position: z.number(),
   name: z.string().nullable(),
+  updated_at: z.string(),
   diet_meals: z.array(mealRow),
   routine_exercises: z.array(exerciseRow),
 });
@@ -71,6 +75,21 @@ const structureRow = planRow.extend({
 });
 
 const positionRows = z.array(z.object({ position: z.number() }));
+
+type EditableTable = 'plans' | 'plan_days' | 'diet_meals' | 'diet_meal_items' | 'routine_exercises';
+
+/**
+ * Una edición «condicionada» no tocó ninguna fila (T4.14, ADR 0041): o la fila ya no existe (`not_found`), o existe pero ya no es la
+ * que se leyó (otro cambió su `updated_at`, o el plan se archivó entretanto): `conflict`. La RLS no da error al editar lo que no se
+ * puede ni lo que no coincide, solo no toca nada, así que se mira si la fila sigue ahí. Dos consultas, sin atomicidad entre ellas: da
+ * igual, porque con cualquiera de los dos errores la pantalla vuelve a leer el plan.
+ */
+async function whyNoRows(table: EditableTable, id: string): Promise<AppError> {
+  const row = await execute(() =>
+    getSupabase().from(table).select('id').eq('id', id).maybeSingle(),
+  );
+  return new AppError(row === null ? 'not_found' : 'conflict');
+}
 
 /** Los detalles de un ejercicio de rutina con los nombres de las columnas (los mismos al insertar y al editar). */
 function toRoutineColumns(details: RoutineDetails) {
@@ -107,7 +126,11 @@ function toRoutineColumns(details: RoutineDetails) {
  *     manda la lista COMPLETA de ids en el orden nuevo (si ya no es la del plan, `conflict`); duplicar copia con sus alimentos justo
  *     después del original. No son escrituras sueltas: un intercambio de posiciones por `update` chocaría con la restricción única.
  *   - `deleteDay` / `deleteMeal`: borran por id (lo de dentro cae en cascada). `updateDay` / `updateMeal`: renombran (y cambian el tipo
- *     de la comida); sin filas tocadas (plan archivado o ya borrado) sale `not_found`.
+ *     de la comida).
+ *   - Control de concurrencia (T4.14, ADR 0041): las cinco ediciones en su sitio (`updateExercise`, `updateItemQuantity`,
+ *     `updateTargets`, `updateDay`, `updateMeal`) reciben la marca (`updated_at`) de la fila tal como se leyó y solo escriben si sigue
+ *     siendo esa (`... where id = x and updated_at = marca`). Sin filas tocadas, `conflict` si la fila sigue existiendo (otro cambió
+ *     antes, o el plan se archivó) y `not_found` si ya no existe.
  */
 export const structureRepository = {
   async read(planId: string): Promise<PlanStructure | null> {
@@ -134,6 +157,7 @@ export const structureRepository = {
           id: day.id,
           position: day.position,
           name: day.name,
+          updatedAt: day.updated_at,
           exercises: day.routine_exercises.map((exercise) => ({
             id: exercise.id,
             position: exercise.position,
@@ -145,12 +169,14 @@ export const structureRepository = {
             restSeconds: exercise.rest_seconds,
             targetRpe: exercise.target_rpe,
             notes: exercise.notes,
+            updatedAt: exercise.updated_at,
           })),
           meals: day.diet_meals.map((meal) => ({
             id: meal.id,
             position: meal.position,
             mealType: meal.meal_type,
             label: meal.label,
+            updatedAt: meal.updated_at,
             items: meal.diet_meal_items.map((item) => ({
               id: item.id,
               position: item.position,
@@ -162,6 +188,7 @@ export const structureRepository = {
               carbsG: item.carbs_g,
               fatG: item.fat_g,
               fiberG: item.fiber_g,
+              updatedAt: item.updated_at,
             })),
           })),
         })),
@@ -277,17 +304,21 @@ export const structureRepository = {
     );
   },
 
-  async updateExercise(exerciseRowId: string, details: RoutineDetails): Promise<void> {
+  async updateExercise(
+    exerciseRowId: string,
+    details: RoutineDetails,
+    updatedAt: string,
+  ): Promise<void> {
     const rows = await execute(() =>
       getSupabase()
         .from('routine_exercises')
         .update(toRoutineColumns(details))
         .eq('id', exerciseRowId)
+        .eq('updated_at', updatedAt)
         .select('id'),
     );
-    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new AppError('not_found');
+      throw await whyNoRows('routine_exercises', exerciseRowId);
     }
   },
 
@@ -295,17 +326,17 @@ export const structureRepository = {
     await execute(() => getSupabase().from('routine_exercises').delete().eq('id', exerciseRowId));
   },
 
-  async updateItemQuantity(itemId: string, quantityG: number): Promise<void> {
+  async updateItemQuantity(itemId: string, quantityG: number, updatedAt: string): Promise<void> {
     const rows = await execute(() =>
       getSupabase()
         .from('diet_meal_items')
         .update({ quantity_g: quantityG })
         .eq('id', itemId)
+        .eq('updated_at', updatedAt)
         .select('id'),
     );
-    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new AppError('not_found');
+      throw await whyNoRows('diet_meal_items', itemId);
     }
   },
 
@@ -313,7 +344,7 @@ export const structureRepository = {
     await execute(() => getSupabase().from('diet_meal_items').delete().eq('id', itemId));
   },
 
-  async updateTargets(planId: string, targets: DietTargets): Promise<void> {
+  async updateTargets(planId: string, targets: DietTargets, updatedAt: string): Promise<void> {
     // Las cuatro columnas a la vez: un campo vacío es `null` (sin objetivo), no «no tocar». El estado y la versión del plan no
     // cambian (un plan activo admite cambiar el objetivo; publicar de nuevo es cosa de T4.17).
     const rows = await execute(() =>
@@ -326,11 +357,11 @@ export const structureRepository = {
           fat_target_g: targets.fatG,
         })
         .eq('id', planId)
+        .eq('updated_at', updatedAt)
         .select('id'),
     );
-    // La RLS no da error al editar lo que no se puede (plan archivado o ajeno): solo no toca ninguna fila.
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new AppError('not_found');
+      throw await whyNoRows('plans', planId);
     }
   },
 
@@ -377,26 +408,31 @@ export const structureRepository = {
     await execute(() => getSupabase().from('diet_meals').delete().eq('id', mealId));
   },
 
-  async updateDay(dayId: string, input: DayInput): Promise<void> {
+  async updateDay(dayId: string, input: DayInput, updatedAt: string): Promise<void> {
     const rows = await execute(() =>
-      getSupabase().from('plan_days').update({ name: input.name }).eq('id', dayId).select('id'),
+      getSupabase()
+        .from('plan_days')
+        .update({ name: input.name })
+        .eq('id', dayId)
+        .eq('updated_at', updatedAt)
+        .select('id'),
     );
-    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new AppError('not_found');
+      throw await whyNoRows('plan_days', dayId);
     }
   },
 
-  async updateMeal(mealId: string, input: MealInput): Promise<void> {
+  async updateMeal(mealId: string, input: MealInput, updatedAt: string): Promise<void> {
     const rows = await execute(() =>
       getSupabase()
         .from('diet_meals')
         .update({ meal_type: input.mealType, label: input.label })
         .eq('id', mealId)
+        .eq('updated_at', updatedAt)
         .select('id'),
     );
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new AppError('not_found');
+      throw await whyNoRows('diet_meals', mealId);
     }
   },
 };

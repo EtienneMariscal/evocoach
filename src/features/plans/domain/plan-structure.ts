@@ -33,11 +33,14 @@ export type DietItem = {
   readonly fatG: number;
   /** `null` = el alimento no tiene el dato (no es un cero). */
   readonly fiberG: number | null;
+  /** La marca de la fila (`updated_at`, tal cual la devuelve la base: no se convierte en fecha, perdería microsegundos). */
+  readonly updatedAt: string;
 };
 
 export type DietMeal = {
   readonly id: string;
   readonly position: number;
+  readonly updatedAt: string;
   readonly mealType: MealType;
   readonly label: string | null;
   readonly items: readonly DietItem[];
@@ -73,6 +76,8 @@ export type RoutineExercise = {
   /** `null` = sin RPE objetivo. */
   readonly targetRpe: number | null;
   readonly notes: string | null;
+  /** La marca de la fila (`updated_at`): lo que la edición devuelve para no pisar un cambio ajeno (T4.14, ADR 0041). */
+  readonly updatedAt: string;
 };
 
 /**
@@ -84,6 +89,7 @@ export type PlanDay = {
   readonly position: number;
   /** Sin nombre = «Día N», que pone la pantalla. */
   readonly name: string | null;
+  readonly updatedAt: string;
   readonly meals: readonly DietMeal[];
   readonly exercises: readonly RoutineExercise[];
 };

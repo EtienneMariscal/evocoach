@@ -56,6 +56,14 @@ const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
+const CONFLICT_TEXT = 'Esto ya ha cambiado. Actualiza e inténtalo de nuevo.';
+
+const ITEM_STAMP = '2026-12-04T10:00:00.111111+00:00';
+const MEAL_STAMP = '2026-12-04T10:00:00.222222+00:00';
+const DAY_STAMP = '2026-12-04T10:00:00.333333+00:00';
+/** La marca del plan al leerlo, y la que deja otro dispositivo al guardar antes (T4.14). */
+const PLAN_STAMP = '2026-12-04T09:00:00.555555+00:00';
+const NEWER_STAMP = '2026-12-04T10:05:00.444444+00:00';
 
 const item = (overrides: Partial<DietItem> & Pick<DietItem, 'id'>): DietItem => ({
   position: 0,
@@ -67,6 +75,7 @@ const item = (overrides: Partial<DietItem> & Pick<DietItem, 'id'>): DietItem => 
   carbsG: 0,
   fatG: 5.4,
   fiberG: null,
+  updatedAt: ITEM_STAMP,
   ...overrides,
 });
 
@@ -92,6 +101,7 @@ const meal = (items: readonly DietItem[]): DietMeal => ({
   mealType: 'breakfast',
   label: null,
   items,
+  updatedAt: MEAL_STAMP,
 });
 
 type Options = {
@@ -99,6 +109,7 @@ type Options = {
   targets?: DietTargets;
   status?: PlanStructure['plan']['status'];
   kind?: PlanStructure['plan']['kind'];
+  updatedAt?: string;
 };
 
 function plan({
@@ -106,6 +117,7 @@ function plan({
   targets = NO_TARGETS,
   status = 'draft',
   kind = 'diet',
+  updatedAt = PLAN_STAMP,
 }: Options = {}): PlanStructure {
   const day: PlanDay = {
     id: 'd1',
@@ -113,6 +125,7 @@ function plan({
     name: 'Lunes',
     meals: [meal(items)],
     exercises: [],
+    updatedAt: DAY_STAMP,
   };
   return {
     plan: {
@@ -121,7 +134,7 @@ function plan({
       name: 'Definición',
       status,
       clientId: 'cli-1',
-      updatedAt: '2026-12-04T10:00:00Z',
+      updatedAt,
     },
     targets,
     days: [day],
@@ -322,12 +335,11 @@ describe('fijar y cambiar los objetivos (T4.10)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar objetivo' }));
 
     await waitFor(() => {
-      expect(structure.updateTargets).toHaveBeenCalledWith('p1', {
-        kcal: 2000,
-        proteinG: 150.5,
-        carbsG: null,
-        fatG: null,
-      });
+      expect(structure.updateTargets).toHaveBeenCalledWith(
+        'p1',
+        { kcal: 2000, proteinG: 150.5, carbsG: null, fatG: null },
+        PLAN_STAMP,
+      );
     });
     expect(await screen.findByTestId('targets-value-kcal')).toHaveTextContent(
       'Calorías: 2000 kcal',
@@ -353,12 +365,11 @@ describe('fijar y cambiar los objetivos (T4.10)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar objetivo' }));
 
     await waitFor(() => {
-      expect(structure.updateTargets).toHaveBeenCalledWith('p1', {
-        kcal: 2000,
-        proteinG: 150.5,
-        carbsG: null,
-        fatG: null,
-      });
+      expect(structure.updateTargets).toHaveBeenCalledWith(
+        'p1',
+        { kcal: 2000, proteinG: 150.5, carbsG: null, fatG: null },
+        PLAN_STAMP,
+      );
     });
   });
 
@@ -368,7 +379,7 @@ describe('fijar y cambiar los objetivos (T4.10)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar objetivo' }));
 
     await waitFor(() => {
-      expect(structure.updateTargets).toHaveBeenCalledWith('p1', NO_TARGETS);
+      expect(structure.updateTargets).toHaveBeenCalledWith('p1', NO_TARGETS, PLAN_STAMP);
     });
   });
 
@@ -415,9 +426,47 @@ describe('fijar y cambiar los objetivos (T4.10)', () => {
     await waitFor(() => {
       expect(structure.updateTargets).toHaveBeenCalledTimes(2);
     });
-    expect(structure.updateTargets).toHaveBeenLastCalledWith('p1', {
-      ...NO_TARGETS,
-      kcal: 1800,
+    expect(structure.updateTargets).toHaveBeenLastCalledWith(
+      'p1',
+      { ...NO_TARGETS, kcal: 1800 },
+      PLAN_STAMP,
+    );
+  });
+
+  it('si otro cambió los objetivos antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña lo de ahora; editar de nuevo manda la marca nueva del PLAN', async () => {
+    structure.updateTargets.mockRejectedValueOnce(new AppError('conflict'));
+    structure.read.mockResolvedValueOnce(plan()).mockResolvedValue(
+      plan({
+        targets: { ...NO_TARGETS, kcal: 2500 },
+        updatedAt: NEWER_STAMP,
+      }),
+    );
+    await openForm();
+    await fireEvent.changeText(screen.getByLabelText('Calorías (kcal)'), '1800');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar objetivo' }));
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    // Se cierra el formulario y se ve lo que fijó el otro (2500), no lo que se estaba escribiendo (1800).
+    expect(await screen.findByTestId('targets-value-kcal')).toHaveTextContent(
+      'Calorías: 2500 kcal',
+    );
+    expect(screen.queryByTestId('targets-form')).toBeNull();
+    expect(structure.updateTargets).toHaveBeenCalledTimes(1);
+
+    // Editar de nuevo parte de lo de ahora y manda la marca nueva del plan.
+    await fireEvent.press(screen.getByTestId('targets-edit'));
+    expect(await screen.findByLabelText('Calorías (kcal)')).toHaveDisplayValue('2500');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar objetivo' }));
+    await waitFor(() => {
+      expect(structure.updateTargets).toHaveBeenLastCalledWith(
+        'p1',
+        { ...NO_TARGETS, kcal: 2500 },
+        NEWER_STAMP,
+      );
     });
   });
 });
