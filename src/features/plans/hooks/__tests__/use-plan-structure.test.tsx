@@ -7,6 +7,8 @@ import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
+import { AppError } from '@/core/errors';
+
 import { structureRepository } from '../../data/structure-repository';
 import { NO_TARGETS } from '../../domain/diet-targets';
 import type { PlanStructure } from '../../domain/plan-structure';
@@ -23,6 +25,7 @@ import {
   useReorderDays,
   useReorderMeals,
   useUpdateDay,
+  useUpdateExercise,
   useUpdateItemQuantity,
   useUpdateMeal,
   useUpdateTargets,
@@ -46,10 +49,14 @@ jest.mock('../../data/structure-repository', () => ({
     deleteMeal: jest.fn(),
     updateDay: jest.fn(),
     updateMeal: jest.fn(),
+    updateExercise: jest.fn(),
   },
 }));
 
 const repo = jest.mocked(structureRepository);
+
+/** La marca de una fila tal como se leyó (T4.14); con microsegundos, que no se pierden. */
+const STAMP = '2026-12-04T10:00:00.123456+00:00';
 let client: QueryClient;
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -86,6 +93,7 @@ beforeEach(() => {
   repo.deleteMeal.mockReset().mockResolvedValue(undefined);
   repo.updateDay.mockReset().mockResolvedValue(undefined);
   repo.updateMeal.mockReset().mockResolvedValue(undefined);
+  repo.updateExercise.mockReset().mockResolvedValue(undefined);
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -202,10 +210,10 @@ describe('useAddItem / useUpdateItemQuantity / useRemoveItem (T4.9)', () => {
     const { result } = await renderHook(() => useUpdateItemQuantity('p1'), { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync({ itemId: 'i1', quantityG: 80 });
+      await result.current.mutateAsync({ itemId: 'i1', quantityG: 80, updatedAt: STAMP });
     });
 
-    expect(repo.updateItemQuantity).toHaveBeenCalledWith('i1', 80);
+    expect(repo.updateItemQuantity).toHaveBeenCalledWith('i1', 80, STAMP);
     expect(invalidated()).toBe(true);
   });
 
@@ -237,7 +245,7 @@ describe('useAddItem / useUpdateItemQuantity / useRemoveItem (T4.9)', () => {
     );
     await act(async () => {
       await anon.result.current.update
-        .mutateAsync({ itemId: 'i1', quantityG: 5 })
+        .mutateAsync({ itemId: 'i1', quantityG: 5, updatedAt: STAMP })
         .catch(() => undefined);
       await anon.result.current.remove.mutateAsync({ itemId: 'i1' }).catch(() => undefined);
     });
@@ -259,10 +267,10 @@ describe('useUpdateTargets (T4.10)', () => {
     const { result } = await renderHook(() => useUpdateTargets('p1'), { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync(TARGETS);
+      await result.current.mutateAsync({ targets: TARGETS, updatedAt: STAMP });
     });
 
-    expect(repo.updateTargets).toHaveBeenCalledWith('p1', TARGETS);
+    expect(repo.updateTargets).toHaveBeenCalledWith('p1', TARGETS, STAMP);
     expect(invalidated()).toBe(true);
   });
 
@@ -270,7 +278,9 @@ describe('useUpdateTargets (T4.10)', () => {
     repo.updateTargets.mockRejectedValue(new Error('boom'));
     const { result } = await renderHook(() => useUpdateTargets('p1'), { wrapper });
     await act(async () => {
-      await result.current.mutateAsync(TARGETS).catch(() => undefined);
+      await result.current
+        .mutateAsync({ targets: TARGETS, updatedAt: STAMP })
+        .catch(() => undefined);
     });
     expect(invalidated()).toBe(true);
 
@@ -278,7 +288,9 @@ describe('useUpdateTargets (T4.10)', () => {
     repo.updateTargets.mockClear();
     const anon = await renderHook(() => useUpdateTargets('p1'), { wrapper });
     await act(async () => {
-      await anon.result.current.mutateAsync(TARGETS).catch(() => undefined);
+      await anon.result.current
+        .mutateAsync({ targets: TARGETS, updatedAt: STAMP })
+        .catch(() => undefined);
     });
     expect(repo.updateTargets).not.toHaveBeenCalled();
   });
@@ -358,12 +370,17 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
     );
 
     await act(async () => {
-      await result.current.day.mutateAsync({ dayId: 'd1', name: 'Lunes' });
-      await result.current.meal.mutateAsync({ mealId: 'm1', mealType: 'dinner', label: null });
+      await result.current.day.mutateAsync({ dayId: 'd1', name: 'Lunes', updatedAt: STAMP });
+      await result.current.meal.mutateAsync({
+        mealId: 'm1',
+        mealType: 'dinner',
+        label: null,
+        updatedAt: STAMP,
+      });
     });
 
-    expect(repo.updateDay).toHaveBeenCalledWith('d1', { name: 'Lunes' });
-    expect(repo.updateMeal).toHaveBeenCalledWith('m1', { mealType: 'dinner', label: null });
+    expect(repo.updateDay).toHaveBeenCalledWith('d1', { name: 'Lunes' }, STAMP);
+    expect(repo.updateMeal).toHaveBeenCalledWith('m1', { mealType: 'dinner', label: null }, STAMP);
     expect(invalidated()).toBe(true);
   });
 
@@ -402,9 +419,11 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
       await all.duplicateMeal.mutateAsync({ mealId: 'm1' }).catch(() => undefined);
       await all.deleteDay.mutateAsync({ dayId: 'd1' }).catch(() => undefined);
       await all.deleteMeal.mutateAsync({ mealId: 'm1' }).catch(() => undefined);
-      await all.updateDay.mutateAsync({ dayId: 'd1', name: null }).catch(() => undefined);
+      await all.updateDay
+        .mutateAsync({ dayId: 'd1', name: null, updatedAt: STAMP })
+        .catch(() => undefined);
       await all.updateMeal
-        .mutateAsync({ mealId: 'm1', mealType: 'lunch', label: null })
+        .mutateAsync({ mealId: 'm1', mealType: 'lunch', label: null, updatedAt: STAMP })
         .catch(() => undefined);
     });
 
@@ -416,5 +435,104 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
     expect(repo.deleteMeal).not.toHaveBeenCalled();
     expect(repo.updateDay).not.toHaveBeenCalled();
     expect(repo.updateMeal).not.toHaveBeenCalled();
+  });
+});
+
+describe('las ediciones llevan la marca de la fila y esperan a la nueva lectura (T4.14, ADR 0041)', () => {
+  const DETAILS = {
+    sets: 3,
+    repsMin: 8,
+    repsMax: 12,
+    restSeconds: null,
+    targetRpe: null,
+    notes: null,
+  };
+
+  beforeEach(() => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    client.setQueryData(planDetailKey('pro-1', 'p1'), structure('p1'));
+  });
+
+  it('editar un ejercicio manda el id, los detalles y la marca, cada cosa en su sitio', async () => {
+    const { result } = await renderHook(() => useUpdateExercise('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ exerciseRowId: 'e1', ...DETAILS, updatedAt: STAMP });
+    });
+
+    expect(repo.updateExercise).toHaveBeenCalledWith('e1', DETAILS, STAMP);
+    expect(client.getQueryState(planDetailKey('pro-1', 'p1'))?.isInvalidated).toBe(true);
+  });
+
+  it('sin sesión no edita el ejercicio', async () => {
+    useSessionStore.getState().applySession(null);
+    const { result } = await renderHook(() => useUpdateExercise('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({ exerciseRowId: 'e1', ...DETAILS, updatedAt: STAMP })
+        .catch(() => undefined);
+    });
+
+    expect(repo.updateExercise).not.toHaveBeenCalled();
+  });
+
+  it('un conflicto llega tal cual a quien llamó (la pantalla lo reconoce), y también se vuelve a leer', async () => {
+    repo.updateDay.mockRejectedValue(new AppError('conflict'));
+    const { result } = await renderHook(() => useUpdateDay('p1'), { wrapper });
+
+    let failure: unknown;
+    await act(async () => {
+      failure = await result.current
+        .mutateAsync({ dayId: 'd1', name: 'x', updatedAt: STAMP })
+        .catch((error: unknown) => error);
+    });
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'conflict' });
+    expect(client.getQueryState(planDetailKey('pro-1', 'p1'))?.isInvalidated).toBe(true);
+  });
+
+  it('la escritura sigue en curso hasta que termina la nueva lectura: no se puede reeditar con la marca vieja', async () => {
+    let release: (value: PlanStructure) => void = () => undefined;
+    repo.read.mockResolvedValueOnce(structure('p1')).mockImplementationOnce(
+      () =>
+        new Promise<PlanStructure>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result } = await renderHook(
+      () => ({ plan: usePlanStructure('p1'), update: useUpdateItemQuantity('p1') }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.plan.isSuccess).toBe(true);
+    });
+
+    let finished = false;
+    await act(async () => {
+      void result.current.update
+        .mutateAsync({ itemId: 'i1', quantityG: 80, updatedAt: STAMP })
+        .then(() => {
+          finished = true;
+        });
+    });
+
+    // La escritura ya terminó, pero la lectura que la sigue no: sigue pendiente.
+    await waitFor(() => {
+      expect(repo.read).toHaveBeenCalledTimes(2);
+    });
+    expect(repo.updateItemQuantity).toHaveBeenCalledTimes(1);
+    expect(result.current.update.isPending).toBe(true);
+    expect(finished).toBe(false);
+
+    await act(async () => {
+      release(structure('p1'));
+    });
+
+    await waitFor(() => {
+      expect(result.current.update.isPending).toBe(false);
+    });
+    expect(finished).toBe(true);
   });
 });

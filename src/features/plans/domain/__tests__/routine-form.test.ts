@@ -247,6 +247,7 @@ describe('routineToFormValues', () => {
     restSeconds: 90,
     targetRpe: 7.5,
     notes: 'Controla la bajada',
+    updatedAt: '2026-12-04T10:00:00.000000+00:00',
   };
 
   it('pone cada detalle en su campo, con coma decimal en el RPE', () => {

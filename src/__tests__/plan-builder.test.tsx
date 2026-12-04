@@ -84,18 +84,42 @@ function plan(days: readonly PlanDay[] = [], overrides: Partial<PlanSummary> = {
   return { plan: summary(overrides), targets: NO_TARGETS, days };
 }
 
+const STAMP = '2026-12-04T10:00:00.000000+00:00';
+
 const MONDAY: PlanDay = {
   id: 'd1',
   position: 0,
   name: 'Lunes',
   meals: [
-    { id: 'm1', position: 0, mealType: 'breakfast', label: null, items: [] },
-    { id: 'm2', position: 1, mealType: 'snack', label: 'Pre-entreno', items: [] },
+    { id: 'm1', position: 0, mealType: 'breakfast', label: null, items: [], updatedAt: STAMP },
+    {
+      id: 'm2',
+      position: 1,
+      mealType: 'snack',
+      label: 'Pre-entreno',
+      items: [],
+      updatedAt: STAMP,
+    },
   ],
   exercises: [],
+  updatedAt: STAMP,
 };
-const SECOND: PlanDay = { id: 'd2', position: 1, name: null, meals: [], exercises: [] };
-const MONDAY_ROUTINE: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [], exercises: [] };
+const SECOND: PlanDay = {
+  id: 'd2',
+  position: 1,
+  name: null,
+  meals: [],
+  exercises: [],
+  updatedAt: STAMP,
+};
+const MONDAY_ROUTINE: PlanDay = {
+  id: 'd1',
+  position: 0,
+  name: 'Lunes',
+  meals: [],
+  exercises: [],
+  updatedAt: STAMP,
+};
 
 async function openProfessional() {
   useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
@@ -291,7 +315,7 @@ describe('añadir una comida (T4.8)', () => {
           ...MONDAY,
           meals: [
             ...MONDAY.meals,
-            { id: 'm3', position: 2, mealType: 'dinner', label: null, items: [] },
+            { id: 'm3', position: 2, mealType: 'dinner', label: null, items: [], updatedAt: STAMP },
           ],
         },
         SECOND,

@@ -24,6 +24,7 @@ import {
   type DayFormValues,
   type MealFormValues,
 } from '../domain/structure-forms';
+import { isStaleEdit } from '../domain/stale-edit';
 import { useAddDay, useAddMeal, useUpdateDay, useUpdateMeal } from '../hooks/use-plan-structure';
 
 /** Los nombres de los tipos de comida. Un mapa literal: el comprobador de claves no ve las compuestas. */
@@ -194,10 +195,14 @@ export function EditDayForm({ planId, day, title, onDone }: EditDayProps) {
       return;
     }
     updateDay.mutate(
-      { ...input, dayId: day.id },
+      { ...input, dayId: day.id, updatedAt: day.updatedAt },
       {
         onSuccess: onDone,
         onError: (error) => {
+          // Otro cambió el día antes (T4.14): se cierra el formulario para ver lo que hay ahora.
+          if (isStaleEdit(error)) {
+            onDone();
+          }
           showError(error, {
             onRetry: () => {
               void submit();
@@ -303,10 +308,14 @@ export function EditMealForm({ planId, meal, title, onDone }: EditMealProps) {
       return;
     }
     updateMeal.mutate(
-      { ...input, mealId: meal.id },
+      { ...input, mealId: meal.id, updatedAt: meal.updatedAt },
       {
         onSuccess: onDone,
         onError: (error) => {
+          // Otra persona cambió la comida antes (T4.14): se cierra el formulario para ver lo que hay ahora.
+          if (isStaleEdit(error)) {
+            onDone();
+          }
           showError(error, {
             onRetry: () => {
               void submit();

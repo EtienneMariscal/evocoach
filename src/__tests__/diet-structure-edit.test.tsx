@@ -68,6 +68,12 @@ const onboarding = jest.mocked(onboardingRepository);
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
 const CONFLICT_TEXT = 'Esto ya ha cambiado. Actualiza e inténtalo de nuevo.';
 
+const ITEM_STAMP = '2026-12-04T10:00:00.111111+00:00';
+const MEAL_STAMP = '2026-12-04T10:00:00.222222+00:00';
+const DAY_STAMP = '2026-12-04T10:00:00.333333+00:00';
+/** La marca que deja otro dispositivo al guardar antes (T4.14). */
+const NEWER_STAMP = '2026-12-04T10:05:00.444444+00:00';
+
 const ITEM: DietItem = {
   id: 'i1',
   position: 0,
@@ -79,22 +85,59 @@ const ITEM: DietItem = {
   carbsG: 0,
   fatG: 5.4,
   fiberG: null,
+  updatedAt: ITEM_STAMP,
 };
 
-const M1: DietMeal = { id: 'm1', position: 0, mealType: 'breakfast', label: null, items: [ITEM] };
+const M1: DietMeal = {
+  id: 'm1',
+  position: 0,
+  mealType: 'breakfast',
+  label: null,
+  items: [ITEM],
+  updatedAt: MEAL_STAMP,
+};
 const M2: DietMeal = {
   id: 'm2',
   position: 1,
   mealType: 'snack',
   label: 'Pre-entreno',
   items: [],
+  updatedAt: MEAL_STAMP,
 };
-const M3: DietMeal = { id: 'm3', position: 0, mealType: 'lunch', label: null, items: [] };
+const M3: DietMeal = {
+  id: 'm3',
+  position: 0,
+  mealType: 'lunch',
+  label: null,
+  items: [],
+  updatedAt: MEAL_STAMP,
+};
 
 /** Lunes (dos comidas, una con alimento), un día sin nombre ni comidas, y Miércoles (una sola comida). */
-const D1: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals: [M1, M2], exercises: [] };
-const D2: PlanDay = { id: 'd2', position: 1, name: null, meals: [], exercises: [] };
-const D3: PlanDay = { id: 'd3', position: 2, name: 'Miércoles', meals: [M3], exercises: [] };
+const D1: PlanDay = {
+  id: 'd1',
+  position: 0,
+  name: 'Lunes',
+  meals: [M1, M2],
+  exercises: [],
+  updatedAt: DAY_STAMP,
+};
+const D2: PlanDay = {
+  id: 'd2',
+  position: 1,
+  name: null,
+  meals: [],
+  exercises: [],
+  updatedAt: DAY_STAMP,
+};
+const D3: PlanDay = {
+  id: 'd3',
+  position: 2,
+  name: 'Miércoles',
+  meals: [M3],
+  exercises: [],
+  updatedAt: DAY_STAMP,
+};
 
 function plan(
   days: readonly PlanDay[] = [D1, D2, D3],
@@ -128,6 +171,11 @@ async function openPlan() {
 /** Abre el plan y las opciones de un día o de una comida (por el `testID` de su botón «Opciones»). */
 async function openOptions(optionsTestId: string) {
   await openPlan();
+  await fireEvent.press(await screen.findByTestId(optionsTestId));
+}
+
+/** Abre las opciones de un día o de una comida con el plan YA abierto (`openOptions` abre el plan primero). */
+async function openOptionsOf(optionsTestId: string) {
   await fireEvent.press(await screen.findByTestId(optionsTestId));
 }
 
@@ -253,8 +301,8 @@ describe('opciones de un día y de una comida (T4.11)', () => {
   it('«Día N» cuenta por el lugar en la lista, no por la posición: un hueco tras borrar no salta números', async () => {
     structure.read.mockResolvedValue(
       plan([
-        { id: 'd1', position: 0, name: null, meals: [], exercises: [] },
-        { id: 'd4', position: 3, name: null, meals: [], exercises: [] },
+        { id: 'd1', position: 0, name: null, meals: [], exercises: [], updatedAt: DAY_STAMP },
+        { id: 'd4', position: 3, name: null, meals: [], exercises: [], updatedAt: DAY_STAMP },
       ]),
     );
 
@@ -558,7 +606,7 @@ describe('editar el nombre de un día (T4.11)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
 
     await waitFor(() => {
-      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: 'Martes' });
+      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: 'Martes' }, DAY_STAMP);
     });
     await waitFor(() => {
       expect(screen.queryByTestId('edit-day-form-d1')).toBeNull();
@@ -572,7 +620,7 @@ describe('editar el nombre de un día (T4.11)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
 
     await waitFor(() => {
-      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: null });
+      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: null }, DAY_STAMP);
     });
   });
 
@@ -618,7 +666,43 @@ describe('editar el nombre de un día (T4.11)', () => {
     await waitFor(() => {
       expect(structure.updateDay).toHaveBeenCalledTimes(2);
     });
-    expect(structure.updateDay).toHaveBeenLastCalledWith('d1', { name: 'Martes' });
+    expect(structure.updateDay).toHaveBeenLastCalledWith('d1', { name: 'Martes' }, DAY_STAMP);
+  });
+
+  it('si otro cambió el día antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña el nombre de ahora; editar de nuevo manda la marca nueva', async () => {
+    structure.updateDay.mockRejectedValueOnce(new AppError('conflict'));
+    structure.read
+      .mockResolvedValueOnce(plan())
+      .mockResolvedValue(plan([{ ...D1, name: 'Cambiado fuera', updatedAt: NEWER_STAMP }, D2, D3]));
+    await openEditDay();
+    await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), 'Martes');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('edit-day-form-d1')).toBeNull();
+    });
+    expect(await screen.findByText('Cambiado fuera')).toBeOnTheScreen();
+    expect(structure.updateDay).toHaveBeenCalledTimes(1);
+
+    // Editar de nuevo parte del nombre de ahora y manda la marca nueva.
+    await openOptionsOf('day-options-d1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Cambiado fuera' }));
+    expect(await screen.findByTestId('edit-day-name-d1')).toHaveDisplayValue('Cambiado fuera');
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Guardar el nombre de Cambiado fuera' }),
+    );
+    await waitFor(() => {
+      expect(structure.updateDay).toHaveBeenLastCalledWith(
+        'd1',
+        { name: 'Cambiado fuera' },
+        NEWER_STAMP,
+      );
+    });
   });
 });
 
@@ -655,10 +739,11 @@ describe('editar una comida (T4.11)', () => {
     );
 
     await waitFor(() => {
-      expect(structure.updateMeal).toHaveBeenCalledWith('m2', {
-        mealType: 'dinner',
-        label: 'Ligera',
-      });
+      expect(structure.updateMeal).toHaveBeenCalledWith(
+        'm2',
+        { mealType: 'dinner', label: 'Ligera' },
+        MEAL_STAMP,
+      );
     });
     await waitFor(() => {
       expect(screen.queryByTestId('edit-meal-form-m2')).toBeNull();
@@ -674,7 +759,11 @@ describe('editar una comida (T4.11)', () => {
     );
 
     await waitFor(() => {
-      expect(structure.updateMeal).toHaveBeenCalledWith('m2', { mealType: 'snack', label: null });
+      expect(structure.updateMeal).toHaveBeenCalledWith(
+        'm2',
+        { mealType: 'snack', label: null },
+        MEAL_STAMP,
+      );
     });
   });
 
@@ -712,6 +801,50 @@ describe('editar una comida (T4.11)', () => {
     );
     await waitFor(() => {
       expect(structure.updateMeal).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('si otro cambió la comida antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña lo de ahora; editar de nuevo manda la marca nueva', async () => {
+    structure.updateMeal.mockRejectedValueOnce(new AppError('conflict'));
+    structure.read
+      .mockResolvedValueOnce(plan())
+      .mockResolvedValue(
+        plan([
+          { ...D1, meals: [M1, { ...M2, label: 'Cambiada fuera', updatedAt: NEWER_STAMP }] },
+          D2,
+          D3,
+        ]),
+      );
+    await openEditMeal();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Guardar los cambios de Pre-entreno · Merienda' }),
+    );
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('edit-meal-form-m2')).toBeNull();
+    });
+    expect(await screen.findByText(/Cambiada fuera/)).toBeOnTheScreen();
+    expect(structure.updateMeal).toHaveBeenCalledTimes(1);
+
+    // Editar de nuevo parte de lo de ahora y manda la marca nueva.
+    await openOptionsOf('meal-options-m2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Cambiada fuera · Merienda' }));
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Guardar los cambios de Cambiada fuera · Merienda',
+      }),
+    );
+    await waitFor(() => {
+      expect(structure.updateMeal).toHaveBeenLastCalledWith(
+        'm2',
+        { mealType: 'snack', label: 'Cambiada fuera' },
+        NEWER_STAMP,
+      );
     });
   });
 });

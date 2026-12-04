@@ -25,6 +25,11 @@ let removeEq: jest.Mock;
 let maybeSingle: jest.Mock;
 let rpc: jest.Mock;
 
+/** Marcas con microsegundos, tal como las devuelve Postgres: nunca se convierten en fecha (se perderían). */
+const STAMP = '2026-12-04T10:00:00.123456+00:00';
+const DAY_STAMP = '2026-12-04T10:00:01.234567+00:00';
+const MEAL_STAMP = '2026-12-04T10:00:02.345678+00:00';
+
 const next = () => Promise.resolve(replies.shift() ?? { data: null, error: null });
 
 const ITEM_ROW = {
@@ -38,6 +43,7 @@ const ITEM_ROW = {
   carbs_g: 0,
   fat_g: 5.4,
   fiber_g: null,
+  updated_at: STAMP,
 };
 
 const EXERCISE_ROW = {
@@ -51,6 +57,7 @@ const EXERCISE_ROW = {
   rest_seconds: 90,
   target_rpe: 7.5,
   notes: 'Controla la bajada',
+  updated_at: STAMP,
 };
 
 const PLAN_ROW = {
@@ -75,7 +82,7 @@ beforeEach(() => {
   select = jest.fn(() => ({ eq }));
   insert = jest.fn(next);
   updateSelect = jest.fn(next);
-  updateEq = jest.fn(() => ({ select: updateSelect }));
+  updateEq = jest.fn(() => ({ eq: updateEq, select: updateSelect }));
   update = jest.fn(() => ({ eq: updateEq }));
   removeEq = jest.fn(next);
   remove = jest.fn(() => ({ eq: removeEq }));
@@ -97,6 +104,7 @@ describe('structureRepository.read', () => {
               id: 'd2',
               position: 1,
               name: null,
+              updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [],
             },
@@ -104,14 +112,23 @@ describe('structureRepository.read', () => {
               id: 'd1',
               position: 0,
               name: 'Lunes',
+              updated_at: DAY_STAMP,
               routine_exercises: [],
               diet_meals: [
-                { id: 'm2', position: 1, meal_type: 'dinner', label: null, diet_meal_items: [] },
+                {
+                  id: 'm2',
+                  position: 1,
+                  meal_type: 'dinner',
+                  label: null,
+                  updated_at: MEAL_STAMP,
+                  diet_meal_items: [],
+                },
                 {
                   id: 'm1',
                   position: 0,
                   meal_type: 'breakfast',
                   label: 'Pronto',
+                  updated_at: MEAL_STAMP,
                   diet_meal_items: [
                     { ...ITEM_ROW, id: 'i2', position: 3, food_id: null, fiber_g: 1.25 },
                     ITEM_ROW,
@@ -130,9 +147,11 @@ describe('structureRepository.read', () => {
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('plans');
     const columns = String(select.mock.calls[0]?.[0]);
-    expect(columns).toContain('plan_days(id, position, name, diet_meals(');
+    expect(columns).toContain('plan_days(id, position, name, updated_at, diet_meals(');
+    expect(columns).toContain('label, updated_at, diet_meal_items(');
+    // Cada alimento pide también su marca (T4.14): sin ella la edición no tendría con qué condicionarse.
     expect(columns).toContain(
-      'diet_meal_items(id, position, food_id, food_name, quantity_g, kcal,',
+      'diet_meal_items(id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g, updated_at)',
     );
     expect(eq).toHaveBeenCalledWith('id', 'plan-1');
     expect(structure?.plan).toMatchObject({ id: 'plan-1', kind: 'diet', status: 'draft' });
@@ -142,6 +161,9 @@ describe('structureRepository.read', () => {
       mealType: 'breakfast',
       label: 'Pronto',
     });
+    // Cada nivel trae SU marca (T4.14), tal cual la devolvió la base (con microsegundos).
+    expect(structure?.days.map((d) => d.updatedAt)).toEqual([DAY_STAMP, DAY_STAMP]);
+    expect(structure?.days[0]?.meals.map((m) => m.updatedAt)).toEqual([MEAL_STAMP, MEAL_STAMP]);
     // Los macros son los que copió la base de datos (con la fibra `null` = sin dato), por orden de posición.
     expect(structure?.days[0]?.meals[0]?.items).toEqual([
       {
@@ -155,6 +177,7 @@ describe('structureRepository.read', () => {
         carbsG: 0,
         fatG: 5.4,
         fiberG: null,
+        updatedAt: STAMP,
       },
       {
         id: 'i2',
@@ -167,6 +190,7 @@ describe('structureRepository.read', () => {
         carbsG: 0,
         fatG: 5.4,
         fiberG: 1.25,
+        updatedAt: STAMP,
       },
     ]);
   });
@@ -204,6 +228,42 @@ describe('structureRepository.read', () => {
     replies = [{ data: { ...PLAN_ROW, kcal_target: '2000', plan_days: [] }, error: null }];
 
     await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
+  });
+
+  it('una fila sin su marca `updated_at` (día, comida, alimento o ejercicio) es un error, no datos a medias', async () => {
+    const meal = {
+      id: 'm1',
+      position: 0,
+      meal_type: 'lunch',
+      label: null,
+      updated_at: MEAL_STAMP,
+      diet_meal_items: [ITEM_ROW],
+    };
+    const day = {
+      id: 'd1',
+      position: 0,
+      name: null,
+      updated_at: DAY_STAMP,
+      diet_meals: [meal],
+      routine_exercises: [EXERCISE_ROW],
+    };
+    const variants = [
+      day, // control: con todas las marcas se lee bien
+      { ...day, updated_at: undefined },
+      { ...day, diet_meals: [{ ...meal, updated_at: undefined }] },
+      {
+        ...day,
+        diet_meals: [{ ...meal, diet_meal_items: [{ ...ITEM_ROW, updated_at: undefined }] }],
+      },
+      { ...day, routine_exercises: [{ ...EXERCISE_ROW, updated_at: undefined }] },
+    ];
+
+    replies = [{ data: { ...PLAN_ROW, plan_days: [variants[0]] }, error: null }];
+    await expect(structureRepository.read('plan-1')).resolves.not.toBeNull();
+    for (const variant of variants.slice(1)) {
+      replies = [{ data: { ...PLAN_ROW, plan_days: [variant] }, error: null }];
+      await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
+    }
   });
 
   it('un plan que no existe o no es suyo es null (la RLS no distingue los casos)', async () => {
@@ -378,32 +438,22 @@ describe('structureRepository.addItem', () => {
 });
 
 describe('structureRepository.updateItemQuantity', () => {
-  it('cambia SOLO la cantidad del alimento (el trigger recalcula los macros)', async () => {
+  it('cambia SOLO la cantidad del alimento (el trigger recalcula los macros), con la marca leída', async () => {
     replies = [{ data: [{ id: 'i1' }], error: null }];
 
-    await structureRepository.updateItemQuantity('i1', 250);
+    await structureRepository.updateItemQuantity('i1', 250, STAMP);
 
     expect(from).toHaveBeenCalledWith('diet_meal_items');
     expect(update).toHaveBeenCalledWith({ quantity_g: 250 });
     expect(updateEq).toHaveBeenCalledWith('id', 'i1');
+    expect(updateEq).toHaveBeenCalledWith('updated_at', STAMP);
     expect(updateSelect).toHaveBeenCalledWith('id');
-  });
-
-  it('si no toca ninguna fila (plan archivado o alimento ya quitado) lanza not_found', async () => {
-    replies = [{ data: [], error: null }];
-
-    const failure = await structureRepository
-      .updateItemQuantity('i1', 250)
-      .catch((error: unknown) => error);
-
-    expect(failure).toBeInstanceOf(AppError);
-    expect(failure).toMatchObject({ code: 'not_found' });
   });
 
   it('un alimento sin catálogo (23514) o cualquier fallo sale como AppError', async () => {
     replies = [{ data: null, error: { code: '23514' } }];
 
-    await expect(structureRepository.updateItemQuantity('i1', 250)).rejects.toBeInstanceOf(
+    await expect(structureRepository.updateItemQuantity('i1', 250, STAMP)).rejects.toBeInstanceOf(
       AppError,
     );
   });
@@ -427,15 +477,14 @@ describe('structureRepository.removeItem', () => {
 });
 
 describe('structureRepository.updateTargets', () => {
-  it('escribe las CUATRO columnas del plan dado, con null donde no hay objetivo', async () => {
+  it('escribe las CUATRO columnas del plan dado, con null donde no hay objetivo, y con la marca leída', async () => {
     replies = [{ data: [{ id: 'plan-1' }], error: null }];
 
-    await structureRepository.updateTargets('plan-1', {
-      kcal: 2000,
-      proteinG: null,
-      carbsG: 250.5,
-      fatG: null,
-    });
+    await structureRepository.updateTargets(
+      'plan-1',
+      { kcal: 2000, proteinG: null, carbsG: 250.5, fatG: null },
+      STAMP,
+    );
 
     expect(from).toHaveBeenCalledWith('plans');
     expect(update).toHaveBeenCalledWith({
@@ -445,18 +494,18 @@ describe('structureRepository.updateTargets', () => {
       fat_target_g: null,
     });
     expect(updateEq).toHaveBeenCalledWith('id', 'plan-1');
+    expect(updateEq).toHaveBeenCalledWith('updated_at', STAMP);
     expect(updateSelect).toHaveBeenCalledWith('id');
   });
 
   it('un cero es un objetivo y se guarda como 0: solo null quita el objetivo', async () => {
     replies = [{ data: [{ id: 'plan-1' }], error: null }];
 
-    await structureRepository.updateTargets('plan-1', {
-      kcal: 0,
-      proteinG: 0,
-      carbsG: 0,
-      fatG: 0,
-    });
+    await structureRepository.updateTargets(
+      'plan-1',
+      { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+      STAMP,
+    );
 
     expect(update).toHaveBeenCalledWith({
       kcal_target: 0,
@@ -466,22 +515,11 @@ describe('structureRepository.updateTargets', () => {
     });
   });
 
-  it('si no toca ninguna fila (plan archivado o ajeno) lanza not_found', async () => {
-    replies = [{ data: [], error: null }];
-
-    const failure = await structureRepository
-      .updateTargets('plan-1', { kcal: 1, proteinG: null, carbsG: null, fatG: null })
-      .catch((error: unknown) => error);
-
-    expect(failure).toBeInstanceOf(AppError);
-    expect(failure).toMatchObject({ code: 'not_found' });
-  });
-
   it('un rechazo del servidor (restricción de rango, plan archivado) sale como AppError, sin su mensaje', async () => {
     replies = [{ data: null, error: { code: '23514', message: 'plan de Ana' } }];
 
     const failure = await structureRepository
-      .updateTargets('plan-1', { kcal: 99999, proteinG: null, carbsG: null, fatG: null })
+      .updateTargets('plan-1', { kcal: 99999, proteinG: null, carbsG: null, fatG: null }, STAMP)
       .catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(AppError);
@@ -673,51 +711,40 @@ describe('structureRepository.deleteDay / deleteMeal (T4.11)', () => {
 });
 
 describe('structureRepository.updateDay / updateMeal (T4.11)', () => {
-  it('renombrar un día cambia SOLO su nombre (null = sin nombre)', async () => {
+  it('renombrar un día cambia SOLO su nombre (null = sin nombre), con la marca leída', async () => {
     replies = [
       { data: [{ id: 'd1' }], error: null },
       { data: [{ id: 'd1' }], error: null },
     ];
 
-    await structureRepository.updateDay('d1', { name: 'Lunes' });
-    await structureRepository.updateDay('d1', { name: null });
+    await structureRepository.updateDay('d1', { name: 'Lunes' }, STAMP);
+    await structureRepository.updateDay('d1', { name: null }, DAY_STAMP);
 
     expect(from).toHaveBeenNthCalledWith(1, 'plan_days');
     expect(update).toHaveBeenNthCalledWith(1, { name: 'Lunes' });
     expect(update).toHaveBeenNthCalledWith(2, { name: null });
     expect(updateEq).toHaveBeenCalledWith('id', 'd1');
+    expect(updateEq).toHaveBeenCalledWith('updated_at', STAMP);
+    expect(updateEq).toHaveBeenCalledWith('updated_at', DAY_STAMP);
     expect(updateSelect).toHaveBeenCalledWith('id');
   });
 
-  it('editar una comida cambia SOLO su tipo y su nombre', async () => {
+  it('editar una comida cambia SOLO su tipo y su nombre, con la marca leída', async () => {
     replies = [{ data: [{ id: 'm1' }], error: null }];
 
-    await structureRepository.updateMeal('m1', { mealType: 'dinner', label: 'Ligera' });
+    await structureRepository.updateMeal('m1', { mealType: 'dinner', label: 'Ligera' }, MEAL_STAMP);
 
     expect(from).toHaveBeenCalledWith('diet_meals');
     expect(update).toHaveBeenCalledWith({ meal_type: 'dinner', label: 'Ligera' });
     expect(updateEq).toHaveBeenCalledWith('id', 'm1');
-  });
-
-  it('si no toca ninguna fila (plan archivado o ya borrado) lanza not_found', async () => {
-    replies = [
-      { data: [], error: null },
-      { data: [], error: null },
-    ];
-
-    await expect(structureRepository.updateDay('d1', { name: 'x' })).rejects.toMatchObject({
-      code: 'not_found',
-    });
-    await expect(
-      structureRepository.updateMeal('m1', { mealType: 'lunch', label: null }),
-    ).rejects.toMatchObject({ code: 'not_found' });
+    expect(updateEq).toHaveBeenCalledWith('updated_at', MEAL_STAMP);
   });
 
   it('un rechazo del servidor sale como AppError, sin su mensaje', async () => {
     replies = [{ data: null, error: { code: '23514', message: 'nombre de Ana' } }];
 
     const failure = await structureRepository
-      .updateDay('d1', { name: 'x' })
+      .updateDay('d1', { name: 'x' }, STAMP)
       .catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(AppError);
@@ -734,7 +761,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
     expect(from).toHaveBeenCalledTimes(1);
     const columns = String(select.mock.calls[0]?.[0]);
     expect(columns).toContain(
-      'routine_exercises(id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes)',
+      'routine_exercises(id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes, updated_at)',
     );
   });
 
@@ -749,6 +776,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: 'Pecho',
+              updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [
                 { ...EXERCISE_ROW, id: 'e2', position: 2, exercise_id: null, rest_seconds: null },
@@ -777,6 +805,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
         restSeconds: 90,
         targetRpe: 7.5,
         notes: 'Controla la bajada',
+        updatedAt: STAMP,
       },
       {
         id: 'e2',
@@ -790,6 +819,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
         restSeconds: null,
         targetRpe: 7.5,
         notes: 'Controla la bajada',
+        updatedAt: STAMP,
       },
     ]);
   });
@@ -805,6 +835,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: null,
+              updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [{ ...EXERCISE_ROW, target_rpe: null, notes: null }],
             },
@@ -829,6 +860,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: null,
+              updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [{ ...EXERCISE_ROW, sets: '4' }],
             },
@@ -841,7 +873,10 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
 
     replies = [
       {
-        data: { ...PLAN_ROW, plan_days: [{ id: 'd1', position: 0, name: null, diet_meals: [] }] },
+        data: {
+          ...PLAN_ROW,
+          plan_days: [{ id: 'd1', position: 0, name: null, updated_at: DAY_STAMP, diet_meals: [] }],
+        },
         error: null,
       },
     ];
@@ -934,17 +969,14 @@ describe('structureRepository.addExercise (T4.12)', () => {
 });
 
 describe('structureRepository.updateExercise (T4.12)', () => {
-  it('cambia SOLO series, repeticiones, descanso, RPE y nota (no el ejercicio ni su posición)', async () => {
+  it('cambia SOLO series, repeticiones, descanso, RPE y nota (no el ejercicio ni su posición), con la marca leída', async () => {
     replies = [{ data: [{ id: 'e1' }], error: null }];
 
-    await structureRepository.updateExercise('e1', {
-      sets: 5,
-      repsMin: 5,
-      repsMax: 5,
-      restSeconds: null,
-      targetRpe: 9,
-      notes: null,
-    });
+    await structureRepository.updateExercise(
+      'e1',
+      { sets: 5, repsMin: 5, repsMax: 5, restSeconds: null, targetRpe: 9, notes: null },
+      STAMP,
+    );
 
     expect(from).toHaveBeenCalledWith('routine_exercises');
     expect(update).toHaveBeenCalledWith({
@@ -956,39 +988,19 @@ describe('structureRepository.updateExercise (T4.12)', () => {
       notes: null,
     });
     expect(updateEq).toHaveBeenCalledWith('id', 'e1');
+    expect(updateEq).toHaveBeenCalledWith('updated_at', STAMP);
     expect(updateSelect).toHaveBeenCalledWith('id');
-  });
-
-  it('si no toca ninguna fila (plan archivado o ejercicio ya quitado) lanza not_found', async () => {
-    replies = [{ data: [], error: null }];
-
-    const failure = await structureRepository
-      .updateExercise('e1', {
-        sets: 3,
-        repsMin: 8,
-        repsMax: 12,
-        restSeconds: null,
-        targetRpe: null,
-        notes: null,
-      })
-      .catch((error: unknown) => error);
-
-    expect(failure).toBeInstanceOf(AppError);
-    expect(failure).toMatchObject({ code: 'not_found' });
   });
 
   it('un rechazo del servidor (restricción de rango) sale como AppError', async () => {
     replies = [{ data: null, error: { code: '23514' } }];
 
     await expect(
-      structureRepository.updateExercise('e1', {
-        sets: 3,
-        repsMin: 8,
-        repsMax: 12,
-        restSeconds: null,
-        targetRpe: null,
-        notes: null,
-      }),
+      structureRepository.updateExercise(
+        'e1',
+        { sets: 3, repsMin: 8, repsMax: 12, restSeconds: null, targetRpe: null, notes: null },
+        STAMP,
+      ),
     ).rejects.toBeInstanceOf(AppError);
   });
 });
@@ -1007,5 +1019,133 @@ describe('structureRepository.removeExercise (T4.12)', () => {
     replies = [{ data: null, error: { code: '42501' } }];
 
     await expect(structureRepository.removeExercise('e1')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+const EDIT_DETAILS = {
+  sets: 3,
+  repsMin: 8,
+  repsMax: 12,
+  restSeconds: null,
+  targetRpe: null,
+  notes: null,
+};
+
+/** Las cinco ediciones «en su sitio»: cada una condiciona la escritura a la marca que se leyó (T4.14, ADR 0041). */
+const EDITS: readonly {
+  name: string;
+  table: string;
+  id: string;
+  run: (stamp: string) => Promise<void>;
+}[] = [
+  {
+    name: 'updateItemQuantity',
+    table: 'diet_meal_items',
+    id: 'i1',
+    run: (stamp) => structureRepository.updateItemQuantity('i1', 250, stamp),
+  },
+  {
+    name: 'updateExercise',
+    table: 'routine_exercises',
+    id: 'e1',
+    run: (stamp) => structureRepository.updateExercise('e1', EDIT_DETAILS, stamp),
+  },
+  {
+    name: 'updateTargets',
+    table: 'plans',
+    id: 'plan-1',
+    run: (stamp) =>
+      structureRepository.updateTargets(
+        'plan-1',
+        { kcal: 1, proteinG: null, carbsG: null, fatG: null },
+        stamp,
+      ),
+  },
+  {
+    name: 'updateDay',
+    table: 'plan_days',
+    id: 'd1',
+    run: (stamp) => structureRepository.updateDay('d1', { name: 'x' }, stamp),
+  },
+  {
+    name: 'updateMeal',
+    table: 'diet_meals',
+    id: 'm1',
+    run: (stamp) => structureRepository.updateMeal('m1', { mealType: 'lunch', label: null }, stamp),
+  },
+];
+
+describe.each(EDITS)('structureRepository.$name: control de concurrencia (T4.14)', (edit) => {
+  it('condiciona la escritura a la fila Y a la marca que se leyó, tal cual (sin convertirla)', async () => {
+    replies = [{ data: [{ id: edit.id }], error: null }];
+
+    await edit.run(STAMP);
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith(edit.table);
+    expect(updateEq).toHaveBeenCalledTimes(2);
+    expect(updateEq).toHaveBeenNthCalledWith(1, 'id', edit.id);
+    expect(updateEq).toHaveBeenNthCalledWith(2, 'updated_at', STAMP);
+    // Con filas tocadas no hay nada que averiguar.
+    expect(maybeSingle).not.toHaveBeenCalled();
+  });
+
+  it('sin filas tocadas y con la fila todavía ahí: conflict (otro la cambió, o el plan se archivó)', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: { id: edit.id }, error: null },
+    ];
+
+    const failure = await edit.run(STAMP).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'conflict' });
+    // La comprobación mira la MISMA fila de la MISMA tabla, sin la marca.
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(from).toHaveBeenNthCalledWith(2, edit.table);
+    expect(select).toHaveBeenCalledWith('id');
+    expect(eq).toHaveBeenCalledWith('id', edit.id);
+  });
+
+  it('sin filas tocadas y la fila ya no existe (o no es suya): not_found', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: null },
+    ];
+
+    const failure = await edit.run(STAMP).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'not_found' });
+  });
+
+  it('una respuesta sin lista de filas cuenta como sin filas tocadas', async () => {
+    replies = [
+      { data: null, error: null },
+      { data: { id: edit.id }, error: null },
+    ];
+
+    await expect(edit.run(STAMP)).rejects.toMatchObject({ code: 'conflict' });
+  });
+
+  it('si falla la comprobación, sale su error (sin mensaje del servidor) y no se disfraza de conflicto', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: { code: '42501', message: 'fila de Ana' } },
+    ];
+
+    const failure = await edit.run(STAMP).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).not.toMatchObject({ code: 'conflict' });
+    expect(JSON.stringify(failure)).not.toContain('Ana');
+  });
+
+  it('si falla la propia escritura no se hace la comprobación', async () => {
+    replies = [{ data: null, error: { code: '23514' } }];
+
+    await expect(edit.run(STAMP)).rejects.toBeInstanceOf(AppError);
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(maybeSingle).not.toHaveBeenCalled();
   });
 });

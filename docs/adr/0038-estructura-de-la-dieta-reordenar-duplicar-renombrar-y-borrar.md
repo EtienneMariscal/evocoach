@@ -73,7 +73,7 @@ cómo se hace:
 - TalkBack no anuncia la nueva posición tras mover: el elemento cambia de sitio y hay que explorar para encontrarlo.
 - No se reordenan los alimentos dentro de una comida (se añaden al final y se quitan); no hay arrastrar.
 - Editar o borrar en un plan ACTIVO cambia lo que ve el cliente y no sube la versión: hasta T4.17 el cliente no lee planes.
-- El control de concurrencia general (`updated_at`, «dos pestañas no se pisan») es T4.14; la reordenación ya se protege con `conflict`,
-  pero renombrar sigue siendo «gana el último».
+- El control de concurrencia general (`updated_at`, «dos pestañas no se pisan») se hizo en T4.14 (ADR 0041): renombrar un día y editar
+  una comida ya no pisan un cambio ajeno (`conflict`); la reordenación ya se protegía así.
 - Reordenar y duplicar los ejercicios de una rutina, y su interfaz, son T4.13 (la RPC de duplicar un día ya los copia).
 - La migración 017 está aplicada en la base local y se aplica a staging con el permiso vigente, tras `--dry-run`.

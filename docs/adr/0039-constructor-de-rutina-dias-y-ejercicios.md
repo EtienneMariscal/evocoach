@@ -74,7 +74,8 @@ RPC `duplicate_plan_day` ya copia los ejercicios.
   PostgREST local, y las pantallas con el cliente simulado. Sin E2E (Maestro no se ha podido ejecutar aquí).
 - Reordenar y duplicar ejercicios dentro de un día se hicieron en T4.13 (ADR 0040); aquí los ejercicios se añaden siempre al final
   del día. Duplicar un DÍA ya copiaba sus ejercicios.
-- No hay autoguardado ni control de concurrencia (T4.14): cada ejercicio se guarda al pulsar el botón y «gana el último».
+- No hay autoguardado: cada ejercicio se guarda al pulsar el botón. El control de concurrencia (`updated_at`) llegó en T4.14
+  (ADR 0041): editar un ejercicio que otro cambió antes da `conflict` en vez de pisarlo.
 - No hay agrupación en superseries, ni series con peso o tempo, ni descansos por serie: el modelo de datos (005) es una fila por
   ejercicio con series y repeticiones iguales.
 - Editar un plan ACTIVO cambia lo que verá el cliente y no sube `plans.version` (llega con T4.17).

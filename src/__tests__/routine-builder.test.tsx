@@ -89,6 +89,11 @@ const CUSTOM: Exercise = {
   isOwn: true,
 };
 
+const EXERCISE_STAMP = '2026-12-04T10:00:00.111111+00:00';
+const DAY_STAMP = '2026-12-04T10:00:00.333333+00:00';
+/** La marca que deja otro dispositivo al guardar antes (T4.14). */
+const NEWER_STAMP = '2026-12-04T10:05:00.444444+00:00';
+
 const exercise = (
   overrides: Partial<RoutineExercise> & Pick<RoutineExercise, 'id'>,
 ): RoutineExercise => ({
@@ -101,6 +106,7 @@ const exercise = (
   restSeconds: 90,
   targetRpe: 7.5,
   notes: 'Controla la bajada',
+  updatedAt: EXERCISE_STAMP,
   ...overrides,
 });
 
@@ -122,7 +128,7 @@ const day = (
   position: number,
   name: string | null,
   exercises: readonly RoutineExercise[] = [],
-): PlanDay => ({ id, position, name, meals: [], exercises });
+): PlanDay => ({ id, position, name, meals: [], exercises, updatedAt: DAY_STAMP });
 
 function plan(
   days: readonly PlanDay[] = [day('d1', 0, 'Lunes', [PRESS, SQUAT]), day('d2', 1, null)],
@@ -404,7 +410,11 @@ describe('opciones de un día de rutina (T4.11 en una rutina)', () => {
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), 'Pecho y tríceps');
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
     await waitFor(() => {
-      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: 'Pecho y tríceps' });
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Pecho y tríceps' },
+        DAY_STAMP,
+      );
     });
   });
 });
@@ -681,14 +691,11 @@ describe('editar y quitar un ejercicio (T4.12)', () => {
     );
 
     await waitFor(() => {
-      expect(structure.updateExercise).toHaveBeenCalledWith('e1', {
-        sets: 5,
-        repsMin: 8,
-        repsMax: 12,
-        restSeconds: 90,
-        targetRpe: 7.5,
-        notes: null,
-      });
+      expect(structure.updateExercise).toHaveBeenCalledWith(
+        'e1',
+        { sets: 5, repsMin: 8, repsMax: 12, restSeconds: 90, targetRpe: 7.5, notes: null },
+        EXERCISE_STAMP,
+      );
     });
     // Se cierra el formulario y se ve lo que devuelve la lectura.
     expect(await screen.findByText('5 series de 8–12 reps')).toBeOnTheScreen();
@@ -768,7 +775,48 @@ describe('editar y quitar un ejercicio (T4.12)', () => {
     expect(structure.updateExercise).toHaveBeenLastCalledWith(
       'e1',
       expect.objectContaining({ sets: 6 }),
+      EXERCISE_STAMP,
     );
+  });
+
+  it('si otro cambió el ejercicio antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña lo de ahora; editar de nuevo manda la marca nueva', async () => {
+    structure.updateExercise.mockRejectedValueOnce(new AppError('conflict'));
+    structure.read
+      .mockResolvedValueOnce(plan())
+      .mockResolvedValue(
+        plan([
+          day('d1', 0, 'Lunes', [exercise({ id: 'e1', sets: 7, updatedAt: NEWER_STAMP }), SQUAT]),
+          day('d2', 1, null),
+        ]),
+      );
+    const form = await openEdit();
+    await fireEvent.changeText(within(form).getByTestId('edit-exercise-e1-sets'), '6');
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Guardar los cambios de Press banca' }),
+    );
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    // Se cierra el formulario y se ve lo que guardó el otro (7 series), no lo que se estaba escribiendo (6).
+    expect(await screen.findByText('7 series de 8–12 reps')).toBeOnTheScreen();
+    expect(screen.queryByTestId('edit-exercise-e1')).toBeNull();
+    expect(structure.updateExercise).toHaveBeenCalledTimes(1);
+
+    // Editar de nuevo parte de lo de ahora y manda la marca nueva.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar Press banca' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Guardar los cambios de Press banca' }),
+    );
+    await waitFor(() => {
+      expect(structure.updateExercise).toHaveBeenLastCalledWith(
+        'e1',
+        expect.objectContaining({ sets: 7 }),
+        NEWER_STAMP,
+      );
+    });
   });
 
   it('«Quitar» borra ese ejercicio y solo ese', async () => {

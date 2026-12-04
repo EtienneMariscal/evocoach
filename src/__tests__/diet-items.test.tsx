@@ -62,6 +62,7 @@ const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
+const CONFLICT_TEXT = 'Esto ya ha cambiado. Actualiza e inténtalo de nuevo.';
 
 const CHICKEN: Food = {
   id: 'f1',
@@ -88,6 +89,12 @@ const OATS: Food = {
   isOwn: true,
 };
 
+const ITEM_STAMP = '2026-12-04T10:00:00.111111+00:00';
+const MEAL_STAMP = '2026-12-04T10:00:00.222222+00:00';
+const DAY_STAMP = '2026-12-04T10:00:00.333333+00:00';
+/** La marca que deja otro dispositivo al guardar antes (T4.14). */
+const NEWER_STAMP = '2026-12-04T10:05:00.444444+00:00';
+
 const item = (overrides: Partial<DietItem> & Pick<DietItem, 'id'>): DietItem => ({
   position: 0,
   foodId: 'f1',
@@ -98,6 +105,7 @@ const item = (overrides: Partial<DietItem> & Pick<DietItem, 'id'>): DietItem => 
   carbsG: 0,
   fatG: 5.4,
   fiberG: null,
+  updatedAt: ITEM_STAMP,
   ...overrides,
 });
 
@@ -120,6 +128,7 @@ const breakfast = (items: readonly DietItem[]): DietMeal => ({
   mealType: 'breakfast',
   label: null,
   items,
+  updatedAt: MEAL_STAMP,
 });
 const SNACK: DietMeal = {
   id: 'm2',
@@ -127,13 +136,21 @@ const SNACK: DietMeal = {
   mealType: 'snack',
   label: null,
   items: [],
+  updatedAt: MEAL_STAMP,
 };
 
 function plan(
   meals: readonly DietMeal[],
   status: PlanStructure['plan']['status'] = 'draft',
 ): PlanStructure {
-  const day: PlanDay = { id: 'd1', position: 0, name: 'Lunes', meals, exercises: [] };
+  const day: PlanDay = {
+    id: 'd1',
+    position: 0,
+    name: 'Lunes',
+    meals,
+    exercises: [],
+    updatedAt: DAY_STAMP,
+  };
   return {
     plan: {
       id: 'p1',
@@ -230,6 +247,7 @@ describe('alimentos y totales en el plan (T4.9)', () => {
       position: 1,
       mealType: 'lunch',
       label: null,
+      updatedAt: MEAL_STAMP,
       items: [
         item({
           id: 'i3',
@@ -456,7 +474,7 @@ describe('cambiar la cantidad y quitar un alimento (T4.9)', () => {
     );
 
     await waitFor(() => {
-      expect(structure.updateItemQuantity).toHaveBeenCalledWith('i1', 200);
+      expect(structure.updateItemQuantity).toHaveBeenCalledWith('i1', 200, ITEM_STAMP);
     });
     // Se cierra el formulario y se ven los macros nuevos que devuelve la base de datos.
     expect(await screen.findByText('200 g · 330 kcal')).toBeOnTheScreen();
@@ -514,7 +532,58 @@ describe('cambiar la cantidad y quitar un alimento (T4.9)', () => {
     await waitFor(() => {
       expect(structure.updateItemQuantity).toHaveBeenCalledTimes(2);
     });
-    expect(structure.updateItemQuantity).toHaveBeenLastCalledWith('i1', 180);
+    expect(structure.updateItemQuantity).toHaveBeenLastCalledWith('i1', 180, ITEM_STAMP);
+  });
+
+  it('si otro cambió el alimento antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña lo que hay ahora; editar de nuevo manda la marca nueva', async () => {
+    structure.updateItemQuantity.mockRejectedValueOnce(new AppError('conflict'));
+    structure.read
+      .mockResolvedValueOnce(plan([breakfast([CHICKEN_ITEM, RICE_ITEM]), SNACK]))
+      .mockResolvedValue(
+        plan([
+          breakfast([
+            { ...CHICKEN_ITEM, quantityG: 300, kcal: 495, updatedAt: NEWER_STAMP },
+            RICE_ITEM,
+          ]),
+          SNACK,
+        ]),
+      );
+    await openPlan();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Cambiar la cantidad de Pollo a la plancha' }),
+    );
+    await fireEvent.changeText(
+      within(screen.getByTestId('edit-item-i1')).getByLabelText('Cantidad (g)'),
+      '180',
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Guardar la cantidad de Pollo a la plancha' }),
+    );
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    // Sin «Reintentar»: repetir lo mismo con la marca vieja volvería a chocar.
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    // El formulario se cierra y se ve lo que guardó el otro (300 g), no lo que se estaba escribiendo.
+    expect(await screen.findByText('300 g · 495 kcal')).toBeOnTheScreen();
+    expect(screen.queryByTestId('edit-item-i1')).toBeNull();
+    expect(structure.updateItemQuantity).toHaveBeenCalledTimes(1);
+
+    // Editar de nuevo parte de lo que hay ahora y manda la marca nueva.
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Cambiar la cantidad de Pollo a la plancha' }),
+    );
+    expect(
+      within(screen.getByTestId('edit-item-i1')).getByLabelText('Cantidad (g)'),
+    ).toHaveDisplayValue('300');
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Guardar la cantidad de Pollo a la plancha' }),
+    );
+    await waitFor(() => {
+      expect(structure.updateItemQuantity).toHaveBeenLastCalledWith('i1', 300, NEWER_STAMP);
+    });
   });
 
   it('«Quitar» borra ese alimento y los totales se recalculan con lo que queda', async () => {

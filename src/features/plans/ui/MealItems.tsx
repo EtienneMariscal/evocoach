@@ -7,6 +7,7 @@ import { Box, Button, Text } from '@/ui/primitives';
 
 import { quantityToText } from '../domain/item-form';
 import type { DietItem } from '../domain/plan-structure';
+import { isStaleEdit } from '../domain/stale-edit';
 import { useRemoveItem, useUpdateItemQuantity } from '../hooks/use-plan-structure';
 import { QuantityForm } from './QuantityForm';
 
@@ -42,12 +43,16 @@ export function ItemRow({ planId, item, editable }: ItemRowProps) {
 
   const save = (quantityG: number) => {
     updateQuantity.mutate(
-      { itemId: item.id, quantityG },
+      { itemId: item.id, quantityG, updatedAt: item.updatedAt },
       {
         onSuccess: () => {
           setEditing(false);
         },
         onError: (error) => {
+          // Otro cambió el alimento antes (T4.14): se cierra el formulario para ver lo que hay ahora.
+          if (isStaleEdit(error)) {
+            setEditing(false);
+          }
           showError(error, {
             onRetry: () => {
               save(quantityG);

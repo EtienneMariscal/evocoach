@@ -289,7 +289,12 @@ export function PlanScreen() {
           <RoutineBuilder planId={plan.id} days={days} editable={editable} />
         ) : (
           <>
-            <TargetsCard planId={plan.id} targets={targets} editable={editable} />
+            <TargetsCard
+              planId={plan.id}
+              targets={targets}
+              updatedAt={plan.updatedAt}
+              editable={editable}
+            />
             {days.length === 0 ? (
               <Text tone="secondary">{t('plans:builder.days.empty')}</Text>
             ) : null}

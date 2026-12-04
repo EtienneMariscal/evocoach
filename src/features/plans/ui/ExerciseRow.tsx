@@ -7,6 +7,7 @@ import { Box, Button, Text } from '@/ui/primitives';
 
 import { RPE_DECIMALS, type RoutineExercise } from '../domain/plan-structure';
 import { formatReps, routineToFormValues, type RoutineDetails } from '../domain/routine-form';
+import { isStaleEdit } from '../domain/stale-edit';
 import { useRemoveExercise, useUpdateExercise } from '../hooks/use-plan-structure';
 import { ExerciseDetailsForm } from './ExerciseDetailsForm';
 import { ExerciseOrderActions } from './ExerciseOrderActions';
@@ -51,12 +52,16 @@ export function ExerciseRow({ planId, dayId, exercise, exerciseIds, editable }: 
 
   const save = (details: RoutineDetails) => {
     update.mutate(
-      { ...details, exerciseRowId: exercise.id },
+      { ...details, exerciseRowId: exercise.id, updatedAt: exercise.updatedAt },
       {
         onSuccess: () => {
           setEditing(false);
         },
         onError: (error) => {
+          // Otro cambió el ejercicio antes (T4.14): se cierra el formulario para ver lo que hay ahora, no se deja volver a guardar a ciegas.
+          if (isStaleEdit(error)) {
+            setEditing(false);
+          }
           showError(error, {
             onRetry: () => {
               save(details);
