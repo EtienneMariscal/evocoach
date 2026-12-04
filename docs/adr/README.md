@@ -44,3 +44,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0037 | [Constructor de dieta III: objetivos diarios de kcal y macros, y aviso por día cuando se apartan](0037-constructor-de-dieta-objetivos-y-avisos.md) | Aceptada |
 | 0038 | [Estructura de la dieta: reordenar y duplicar por RPC atómica, renombrar y borrar con confirmación](0038-estructura-de-la-dieta-reordenar-duplicar-renombrar-y-borrar.md) | Aceptada |
 | 0039 | [Constructor de rutina I: días y ejercicios con series, repeticiones, descanso, RPE y nota](0039-constructor-de-rutina-dias-y-ejercicios.md) | Aceptada |
+| 0040 | [Constructor de rutina II: subir, bajar y duplicar ejercicios por RPC atómica](0040-constructor-de-rutina-reordenar-y-duplicar-ejercicios.md) | Aceptada |

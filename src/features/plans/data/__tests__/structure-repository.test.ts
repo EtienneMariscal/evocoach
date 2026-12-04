@@ -587,6 +587,61 @@ describe('structureRepository.duplicateDay / duplicateMeal (T4.11)', () => {
   });
 });
 
+describe('structureRepository.reorderExercises / duplicateExercise (T4.13)', () => {
+  it('reordenar manda el día y la lista COMPLETA de sus ejercicios a la RPC atómica, sin escrituras sueltas', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.reorderExercises('day-1', ['x2', 'x1', 'x3']);
+
+    expect(rpc).toHaveBeenCalledWith('reorder_routine_exercises', {
+      p_day_id: 'day-1',
+      p_exercise_ids: ['x2', 'x1', 'x3'],
+    });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('duplicar llama a la RPC con el id del ejercicio (la copia, en el servidor, es atómica)', async () => {
+    replies = [{ data: 'new-exercise', error: null }];
+
+    await structureRepository.duplicateExercise('x1');
+
+    expect(rpc).toHaveBeenCalledWith('duplicate_routine_exercise', { p_exercise_id: 'x1' });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('los rechazos de la base salen como su código (conflicto, archivado, sin vínculo, borrado entre medias, ajeno)', async () => {
+    replies = [
+      { data: null, error: { code: 'P0001', message: 'conflict' } },
+      { data: null, error: { code: 'P0001', message: 'plan_archived' } },
+      { data: null, error: { code: '42501', message: 'not_linked' } },
+      { data: null, error: { code: 'P0002', message: 'not_found' } },
+      { data: null, error: { code: '42501', message: 'forbidden' } },
+    ];
+
+    await expect(structureRepository.reorderExercises('d', ['x'])).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    await expect(structureRepository.duplicateExercise('x')).rejects.toMatchObject({
+      code: 'plan_archived',
+    });
+    await expect(structureRepository.duplicateExercise('x')).rejects.toMatchObject({
+      code: 'not_linked',
+    });
+    await expect(structureRepository.duplicateExercise('x')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(structureRepository.reorderExercises('d', ['x'])).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+  });
+
+  it('un fallo de red sale como AppError', async () => {
+    rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(structureRepository.duplicateExercise('x')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
 describe('structureRepository.deleteDay / deleteMeal (T4.11)', () => {
   it('borrar un día lo borra por su id (sus comidas y alimentos caen en cascada)', async () => {
     replies = [{ data: null, error: null }];

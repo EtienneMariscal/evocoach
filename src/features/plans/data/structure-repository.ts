@@ -98,6 +98,9 @@ function toRoutineColumns(details: RoutineDetails) {
  *   - `addExercise` / `updateExercise` / `removeExercise` (T4.12, ADR 0039): lo mismo con los ejercicios de un día de rutina. Al
  *     añadir va al final del día. Editar cambia series, repeticiones, descanso, RPE y nota, no el ejercicio: para otro ejercicio
  *     se quita y se añade el nuevo. Un ejercicio solo cuelga de una rutina y debe ser del catálogo o del dueño del plan.
+ *   - `reorderExercises` / `duplicateExercise` (T4.13, ADR 0040): RPC atómicas de la migración 018, como las de las comidas: reordenar
+ *     manda la lista COMPLETA de ids del día en el orden nuevo (si ya no es la del día, `conflict`); duplicar copia el ejercicio con
+ *     sus detalles justo después del original.
  *   - `updateTargets` (T4.10, ADR 0037): fija los objetivos diarios del plan (kcal y macros, cada uno opcional). Un plan archivado
  *     o ajeno no se toca: la RLS lo deja en cero filas y sale `not_found`.
  *   - `reorderDays` / `reorderMeals` / `duplicateDay` / `duplicateMeal` (T4.11, ADR 0038): RPC atómicas de la migración 017. Reordenar
@@ -340,6 +343,21 @@ export const structureRepository = {
   async reorderMeals(dayId: string, mealIds: readonly string[]): Promise<void> {
     await execute(() =>
       getSupabase().rpc('reorder_diet_meals', { p_day_id: dayId, p_meal_ids: [...mealIds] }),
+    );
+  },
+
+  async reorderExercises(dayId: string, exerciseIds: readonly string[]): Promise<void> {
+    await execute(() =>
+      getSupabase().rpc('reorder_routine_exercises', {
+        p_day_id: dayId,
+        p_exercise_ids: [...exerciseIds],
+      }),
+    );
+  },
+
+  async duplicateExercise(exerciseRowId: string): Promise<void> {
+    await execute(() =>
+      getSupabase().rpc('duplicate_routine_exercise', { p_exercise_id: exerciseRowId }),
     );
   },
 

@@ -115,6 +115,21 @@ export function useReorderMeals(planId: string) {
   );
 }
 
+/** Pone los ejercicios de un día de rutina en el orden de la lista (los ids de TODOS, en el orden nuevo; T4.13). */
+export function useReorderExercises(planId: string) {
+  return useStructureMutation<{ dayId: string; exerciseIds: readonly string[] }>(
+    planId,
+    ({ dayId, exerciseIds }) => structureRepository.reorderExercises(dayId, exerciseIds),
+  );
+}
+
+/** Duplica un ejercicio de rutina con sus detalles, justo después del original (T4.13). */
+export function useDuplicateExercise(planId: string) {
+  return useStructureMutation<{ exerciseRowId: string }>(planId, ({ exerciseRowId }) =>
+    structureRepository.duplicateExercise(exerciseRowId),
+  );
+}
+
 /** Duplica un día con sus comidas y alimentos, justo después del original (T4.11). */
 export function useDuplicateDay(planId: string) {
   return useStructureMutation<{ dayId: string }>(planId, ({ dayId }) =>

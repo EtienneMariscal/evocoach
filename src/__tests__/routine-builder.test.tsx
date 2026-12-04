@@ -35,6 +35,8 @@ jest.mock('@/features/plans/data/structure-repository', () => ({
     addExercise: jest.fn(),
     updateExercise: jest.fn(),
     removeExercise: jest.fn(),
+    reorderExercises: jest.fn(),
+    duplicateExercise: jest.fn(),
     reorderDays: jest.fn(),
     duplicateDay: jest.fn(),
     deleteDay: jest.fn(),
@@ -64,6 +66,7 @@ const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
+const CONFLICT_TEXT = 'Esto ya ha cambiado. Actualiza e inténtalo de nuevo.';
 
 const BENCH: Exercise = {
   id: 'x1',
@@ -199,6 +202,8 @@ beforeEach(() => {
     structure.addExercise,
     structure.updateExercise,
     structure.removeExercise,
+    structure.reorderExercises,
+    structure.duplicateExercise,
     structure.reorderDays,
     structure.duplicateDay,
     structure.deleteDay,
@@ -822,5 +827,276 @@ describe('editar y quitar un ejercicio (T4.12)', () => {
       expect(structure.removeExercise).toHaveBeenCalledTimes(2);
     });
     expect(structure.removeExercise).toHaveBeenLastCalledWith('e1');
+  });
+});
+
+describe('subir, bajar y duplicar ejercicios (T4.13)', () => {
+  /** Abre el plan y las «Opciones» de un ejercicio. */
+  async function openExerciseOptions(exerciseRowId: string) {
+    await openPlan();
+    await fireEvent.press(await screen.findByTestId(`exercise-options-${exerciseRowId}`));
+  }
+
+  /** Tres ejercicios en un día (e1, e5 «Remo», e2): e5 es el de en medio, que se puede subir y bajar. */
+  const THREE = (status?: PlanStructure['plan']['status']) =>
+    plan(
+      [
+        day('d1', 0, 'Lunes', [
+          exercise({ id: 'e1' }),
+          exercise({ id: 'e5', position: 1, exerciseName: 'Remo' }),
+          SQUAT,
+        ]),
+      ],
+      status,
+    );
+
+  it('cada ejercicio tiene su botón «Opciones», con su nombre, y las acciones empiezan cerradas', async () => {
+    await openPlan();
+
+    expect(
+      await screen.findByRole('button', { name: 'Opciones de Press banca' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Opciones de Sentadilla' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('exercise-actions-e1')).toBeNull();
+  });
+
+  it('abrir las opciones enseña subir, bajar y duplicar, y el botón pasa a «Cerrar» (texto visible y etiqueta)', async () => {
+    await openExerciseOptions('e2');
+
+    const actions = await screen.findByTestId('exercise-actions-e2');
+    for (const name of ['Subir Sentadilla', 'Bajar Sentadilla', 'Duplicar Sentadilla']) {
+      expect(within(actions).getByRole('button', { name })).toBeOnTheScreen();
+    }
+    for (const label of ['Subir', 'Bajar', 'Duplicar']) {
+      expect(within(actions).getByText(label)).toBeOnTheScreen();
+    }
+    const toggle = screen.getByTestId('exercise-options-e2');
+    expect(within(toggle).getByText('Cerrar')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Cerrar las opciones de Sentadilla' }),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(toggle);
+
+    expect(screen.queryByTestId('exercise-actions-e2')).toBeNull();
+    expect(
+      within(screen.getByTestId('exercise-options-e2')).getByText('Opciones'),
+    ).toBeOnTheScreen();
+  });
+
+  it('subir el primero y bajar el último están desactivados y no escriben nada', async () => {
+    await openExerciseOptions('e1');
+
+    expect(screen.getByRole('button', { name: 'Subir Press banca' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Bajar Press banca' })).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('exercise-options-e2'));
+    expect(screen.getByRole('button', { name: 'Bajar Sentadilla' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Subir Sentadilla' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Subir Press banca' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Sentadilla' }));
+
+    expect(structure.reorderExercises).not.toHaveBeenCalled();
+  });
+
+  it('un ejercicio único en su día no se puede subir ni bajar, pero sí duplicar', async () => {
+    structure.read.mockResolvedValue(plan([day('d1', 0, 'Lunes', [PRESS])]));
+    await openExerciseOptions('e1');
+
+    expect(screen.getByRole('button', { name: 'Subir Press banca' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Bajar Press banca' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Duplicar Press banca' })).toBeEnabled();
+  });
+
+  it('«Bajar» manda el día y la lista COMPLETA de sus ejercicios con ese movido', async () => {
+    structure.read.mockResolvedValue(THREE());
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Press banca' }));
+
+    await waitFor(() => {
+      expect(structure.reorderExercises).toHaveBeenCalledWith('d1', ['e5', 'e1', 'e2']);
+    });
+  });
+
+  it('«Subir» manda su posición anterior y no toca los demás días', async () => {
+    structure.read.mockResolvedValue(THREE());
+    await openExerciseOptions('e2');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Subir Sentadilla' }));
+
+    await waitFor(() => {
+      expect(structure.reorderExercises).toHaveBeenCalledWith('d1', ['e1', 'e2', 'e5']);
+    });
+    expect(structure.reorderDays).not.toHaveBeenCalled();
+  });
+
+  it('tras mover, la pantalla enseña el orden que se lee de la base de datos', async () => {
+    structure.read.mockResolvedValue(THREE());
+    structure.reorderExercises.mockImplementation(() => {
+      structure.read.mockResolvedValue(
+        plan([
+          day('d1', 0, 'Lunes', [
+            exercise({ id: 'e5', exerciseName: 'Remo' }),
+            exercise({ id: 'e1', position: 1 }),
+            { ...SQUAT, position: 2 },
+          ]),
+        ]),
+      );
+      return Promise.resolve();
+    });
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Press banca' }));
+
+    await waitFor(() => {
+      const ids = within(screen.getByTestId('day-d1'))
+        .getAllByTestId(/^exercise-row-/)
+        .map((node) => String(node.props.testID));
+      expect(ids).toEqual(['exercise-row-e5', 'exercise-row-e1', 'exercise-row-e2']);
+    });
+  });
+
+  it('mientras se mueve, subir, bajar y duplicar de ese ejercicio no se pueden volver a pulsar', async () => {
+    const pending = deferred();
+    structure.read.mockResolvedValue(THREE());
+    structure.reorderExercises.mockReturnValue(pending.promise);
+    // El de en medio: sin una escritura en curso se puede subir y bajar.
+    await openExerciseOptions('e5');
+    expect(screen.getByRole('button', { name: 'Subir Remo' })).toBeEnabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Remo' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Bajar Remo' })).toBeDisabled();
+    });
+    expect(screen.getByRole('button', { name: 'Subir Remo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Duplicar Remo' })).toBeDisabled();
+    await act(async () => {
+      pending.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Duplicar Remo' })).toBeEnabled();
+    });
+    expect(screen.getByRole('button', { name: 'Subir Remo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Bajar Remo' })).toBeEnabled();
+  });
+
+  it('si la lista ya no es la del día (conflict) avisa sin «Reintentar» y vuelve a leer el plan', async () => {
+    structure.reorderExercises.mockRejectedValueOnce(new AppError('conflict'));
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Press banca' }));
+
+    expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    await waitFor(() => {
+      expect(structure.read).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('un fallo de red al mover avisa con «Reintentar» y repite el mismo movimiento', async () => {
+    structure.reorderExercises.mockRejectedValueOnce(new AppError('network'));
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Press banca' }));
+
+    expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
+    await fireEvent.press(
+      within(screen.getByTestId('toast')).getByRole('button', { name: 'Reintentar' }),
+    );
+    await waitFor(() => {
+      expect(structure.reorderExercises).toHaveBeenCalledTimes(2);
+    });
+    expect(structure.reorderExercises).toHaveBeenLastCalledWith('d1', ['e2', 'e1']);
+  });
+
+  it('duplicar manda el id de ese ejercicio y cierra las opciones', async () => {
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Duplicar Press banca' }));
+
+    await waitFor(() => {
+      expect(structure.duplicateExercise).toHaveBeenCalledWith('e1');
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('exercise-actions-e1')).toBeNull();
+    });
+    expect(structure.duplicateDay).not.toHaveBeenCalled();
+  });
+
+  it('mientras se duplica, «Duplicar» aparece ocupado y subir y bajar no se pueden pulsar', async () => {
+    const pending = deferred();
+    structure.read.mockResolvedValue(THREE());
+    structure.duplicateExercise.mockReturnValue(pending.promise);
+    await openExerciseOptions('e5');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Duplicar Remo' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Duplicar Remo' })).toBeBusy();
+    });
+    expect(screen.getByRole('button', { name: 'Subir Remo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Bajar Remo' })).toBeDisabled();
+    await act(async () => {
+      pending.resolve();
+    });
+  });
+
+  it('si falla duplicar avisa y deja las opciones abiertas; «Reintentar» duplica el mismo ejercicio', async () => {
+    structure.duplicateExercise.mockRejectedValueOnce(new AppError('network'));
+    await openExerciseOptions('e1');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Duplicar Press banca' }));
+
+    expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
+    expect(screen.getByTestId('exercise-actions-e1')).toBeOnTheScreen();
+    await fireEvent.press(
+      within(screen.getByTestId('toast')).getByRole('button', { name: 'Reintentar' }),
+    );
+    await waitFor(() => {
+      expect(structure.duplicateExercise).toHaveBeenCalledTimes(2);
+    });
+    expect(structure.duplicateExercise).toHaveBeenLastCalledWith('e1');
+  });
+
+  it('las opciones de cada ejercicio se abren por separado y «Editar» las esconde mientras dura el formulario', async () => {
+    await openExerciseOptions('e1');
+    await fireEvent.press(screen.getByTestId('exercise-options-e2'));
+    expect(screen.getByTestId('exercise-actions-e1')).toBeOnTheScreen();
+    expect(screen.getByTestId('exercise-actions-e2')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('change-exercise-e1'));
+
+    expect(screen.queryByTestId('exercise-actions-e1')).toBeNull();
+    expect(screen.getByTestId('exercise-actions-e2')).toBeOnTheScreen();
+  });
+
+  it('si el plan se archiva con las opciones abiertas, ni el botón ni las acciones siguen cuando se vuelve a leer', async () => {
+    structure.read.mockResolvedValue(THREE());
+    structure.reorderExercises.mockImplementation(() => {
+      structure.read.mockResolvedValue(THREE('archived'));
+      return Promise.resolve();
+    });
+    await openExerciseOptions('e1');
+    expect(screen.getByTestId('exercise-actions-e1')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Bajar Press banca' }));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('exercise-options-e1')).toBeNull();
+    });
+    expect(screen.queryByTestId('exercise-actions-e1')).toBeNull();
+    expect(screen.getByTestId('exercise-row-e1')).toBeOnTheScreen();
+  });
+
+  it('un plan archivado no ofrece opciones de ejercicio: solo se consulta', async () => {
+    structure.read.mockResolvedValue(plan([day('d1', 0, 'Lunes', [PRESS, SQUAT])], 'archived'));
+
+    await openPlan();
+
+    expect(await screen.findByTestId('exercise-row-e1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('exercise-options-e1')).toBeNull();
   });
 });

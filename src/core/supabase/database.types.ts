@@ -747,6 +747,9 @@ isOneToOne: false
 "duplicate_plan_day":
 { Args: { "p_day_id": string }; Returns: string
                            },
+"duplicate_routine_exercise":
+{ Args: { "p_exercise_id": string }; Returns: string
+                           },
 "end_link":
 { Args: { "p_link_id": string }; Returns: {
               "checkin_template_id": string | null,
@@ -826,6 +829,9 @@ isOneToOne: false
                            },
 "reorder_plan_days":
 { Args: { "p_day_ids": (string)[],"p_plan_id": string }; Returns: undefined
+                           },
+"reorder_routine_exercises":
+{ Args: { "p_day_id": string,"p_exercise_ids": (string)[] }; Returns: undefined
                            },
 "revoke_invitation":
 { Args: { "p_id": string }; Returns: {
