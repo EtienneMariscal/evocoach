@@ -165,6 +165,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   La pantalla (`FoodsScreen`, pestaña Biblioteca) usa `useFoodSearch` con retraso de 250 ms (`useDebouncedValue`, `core/hooks`) y
   `normalizeFoodQuery`; sin paginación (avisa «hay más» al llenar el tope). Los valores se pintan con `formatDecimal`
   (`core/utils/format-number`, solo para mostrar). `Food` usa los nombres de macros de `plans/domain/nutrition`.
+  Alta y edición de alimento propio (T4.3, ADR 0030): sin migración, consultas directas bajo RLS; los números se leen con
+  `parseDecimal` (`core/utils`: coma o punto, redondeo como `numeric(_, 2)`) y el esquema de `domain/food-form.ts` repite las
+  restricciones de `foods` con códigos de error (suma de macros en centésimas, fibra vacía = `null`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

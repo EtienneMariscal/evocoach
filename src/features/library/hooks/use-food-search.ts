@@ -1,14 +1,12 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 
-import { userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { foodsRepository } from '../data/foods-repository';
 import { normalizeFoodQuery } from '../domain/food';
+import { libraryKeys } from './library-keys';
 
-const libraryKeys = userQueryKeys('library');
-
-/** Cuánto vale una búsqueda ya hecha antes de repetirla: el catálogo casi no cambia (los propios invalidarán su familia al editarse). */
+/** Cuánto vale una búsqueda ya hecha antes de repetirla: el catálogo casi no cambia, y crear o editar un alimento propio invalida su familia (`foodsKey`). */
 const FOOD_SEARCH_STALE_MS = 5 * 60 * 1000;
 
 /** La clave de una búsqueda de alimentos (por cuenta y por texto normalizado: «pollo » y «pollo» comparten caché). */

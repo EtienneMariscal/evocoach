@@ -16,7 +16,42 @@
     "own": "Propio",
     "row": {
       "titleWithBrand": "{{name}} · {{brand}}",
-      "macros": "{{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g"
+      "macros": "{{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g",
+      "ownLabel": "{{title}}, {{details}}. Alimento propio."
+    },
+    "new": "Nuevo alimento",
+    "editHint": "Toca para editar este alimento."
+  },
+  "form": {
+    "newTitle": "Nuevo alimento",
+    "editTitle": "Editar alimento",
+    "intro": "Los valores son por 100 g del alimento. Puedes escribir coma o punto: 72,5.",
+    "fields": {
+      "name": "Nombre",
+      "brand": "Marca (opcional)",
+      "kcal": "Energía (kcal)",
+      "proteinG": "Proteínas (g)",
+      "carbsG": "Carbohidratos (g)",
+      "fatG": "Grasas (g)",
+      "fiberG": "Fibra (g, opcional)"
+    },
+    "fiberHint": "Déjalo vacío si no lo sabes: vacío no es lo mismo que 0.",
+    "save": "Guardar alimento",
+    "saveChanges": "Guardar cambios",
+    "loading": "Cargando el alimento…",
+    "retry": "Reintentar",
+    "notFound": "Este alimento no existe o no es tuyo.",
+    "catalogReadonly": "Los alimentos del catálogo no se pueden editar. Crea uno propio con tus valores.",
+    "validation": {
+      "nameRequired": "Escribe el nombre del alimento.",
+      "nameTooLong": "El nombre es demasiado largo (máximo 200 caracteres).",
+      "brandTooLong": "La marca es demasiado larga (máximo 100 caracteres).",
+      "required": "Escribe un valor (0 si no tiene).",
+      "numberInvalid": "Escribe un número, por ejemplo 72,5.",
+      "kcalRange": "Las kcal van de 0 a 1000.",
+      "macroRange": "Debe estar entre 0 y 100 g.",
+      "fiberRange": "La fibra va de 0 a 100 g.",
+      "macrosTooHigh": "Proteínas, carbohidratos y grasas suman más de 101 g en 100 g de alimento: revisa los valores."
     }
   }
 }
