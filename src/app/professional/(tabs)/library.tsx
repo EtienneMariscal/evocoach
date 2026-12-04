@@ -1,1 +1,1 @@
-export { ProfessionalLibraryScreen as default } from '@/features/navigation';
+export { FoodsScreen as default } from '@/features/library';

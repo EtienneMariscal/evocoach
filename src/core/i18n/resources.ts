@@ -4,6 +4,7 @@ import common from './locales/es/common.json';
 import errors from './locales/es/errors.json';
 import feedback from './locales/es/feedback.json';
 import invitations from './locales/es/invitations.json';
+import library from './locales/es/library.json';
 import links from './locales/es/links.json';
 import navigation from './locales/es/navigation.json';
 import onboarding from './locales/es/onboarding.json';
@@ -29,6 +30,7 @@ export const resources = {
     invitations,
     clients,
     links,
+    library,
   },
 } as const;
 

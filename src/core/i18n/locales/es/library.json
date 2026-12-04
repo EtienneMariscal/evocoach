@@ -1,0 +1,22 @@
+{
+  "foods": {
+    "title": "Alimentos",
+    "search": {
+      "label": "Buscar alimento",
+      "hint": "Escribe parte del nombre, con o sin tildes. Los valores son por 100 g."
+    },
+    "loading": "Cargando alimentos…",
+    "searching": "Buscando…",
+    "retry": "Reintentar",
+    "count_one": "{{count}} alimento",
+    "count_other": "{{count}} alimentos",
+    "more": "Hay más alimentos: escribe más letras para afinar la búsqueda.",
+    "empty": "Todavía no hay alimentos en tu biblioteca.",
+    "noMatch": "Ningún alimento coincide con la búsqueda.",
+    "own": "Propio",
+    "row": {
+      "titleWithBrand": "{{name}} · {{brand}}",
+      "macros": "{{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g"
+    }
+  }
+}

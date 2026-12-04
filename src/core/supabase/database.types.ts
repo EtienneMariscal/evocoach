@@ -831,7 +831,12 @@ isOneToOne: false
         to: "invitations"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"search_foods":
+{ Args: { "p_limit"?: number,"p_query"?: string }; Returns: {
+              "brand": string,"carbs_100g": number,"fat_100g": number,"fiber_100g": number,"id": string,"is_own": boolean,"kcal_100g": number,"name": string,"protein_100g": number,"source": string
+            }[]
+                           }
           }
           Enums: {
             "access_action": "view_client"|"view_photo"|"view_measurements"|"view_checkin"|"export_data","checkin_status": "pending"|"submitted"|"reviewed","completion_status": "done"|"skipped","consent_purpose": "terms"|"privacy_policy"|"health_data"|"progress_photos"|"analytics","invitation_status": "pending"|"redeemed"|"expired"|"revoked","link_status": "pending"|"active"|"ended","meal_type": "breakfast"|"mid_morning"|"lunch"|"snack"|"dinner"|"other","measure_type": "weight"|"waist"|"hip"|"chest"|"arm"|"thigh"|"body_fat_pct","notification_kind": "checkin_due"|"plan_published"|"client_inactive"|"invitation_redeemed"|"reminder","notification_status": "queued"|"sent"|"failed"|"cancelled","photo_pose": "front"|"side"|"back","plan_kind": "diet"|"routine","plan_status": "draft"|"active"|"archived","question_type": "scale"|"number"|"yes_no"|"single_choice"|"multi_choice"|"text","sex": "female"|"male"|"other"|"unspecified","specialty": "nutrition"|"training","user_role": "professional"|"client","workout_status": "in_progress"|"completed"|"skipped"
