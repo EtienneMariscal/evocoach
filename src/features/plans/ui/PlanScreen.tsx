@@ -8,12 +8,15 @@ import { isWaitingForNetwork } from '@/core/query';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
+import { hasTargets, type DietTargets } from '../domain/diet-targets';
 import { dayTotals, mealTotals } from '../domain/nutrition';
 import { isPlanEditable, type DietMeal, type PlanDay } from '../domain/plan-structure';
 import { usePlanStructure } from '../hooks/use-plan-structure';
 import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
 import { AddDayForm, AddMealForm, useMealTypeLabels } from './StructureForms';
+import { TargetNotice } from './TargetNotice';
+import { TargetsCard } from './TargetsCard';
 
 /** Un mensaje de estado de la pantalla del plan (cargando, error con «Reintentar», no encontrado). */
 function Status({ children }: { children: React.ReactNode }) {
@@ -23,6 +26,7 @@ function Status({ children }: { children: React.ReactNode }) {
 type DayCardProps = {
   planId: string;
   day: PlanDay;
+  targets: DietTargets;
   editable: boolean;
   adding: boolean;
   onAddMeal: () => void;
@@ -77,13 +81,14 @@ function MealRow({ planId, meal, editable }: MealRowProps) {
 }
 
 /**
- * Un día: su nombre, sus comidas por orden, el total del día (`dayTotals`: la suma de todos sus alimentos) y, si el plan se
- * puede editar, el formulario para añadir otra comida.
+ * Un día: su nombre, sus comidas por orden, el total del día (`dayTotals`: la suma de todos sus alimentos), el aviso si se
+ * aparta de los objetivos del plan (T4.10) y, si el plan se puede editar, el formulario para añadir otra comida.
  */
-function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardProps) {
+function DayCard({ planId, day, targets, editable, adding, onAddMeal, onDone }: DayCardProps) {
   const { t } = useTranslation(['plans']);
   const title = day.name ?? t('plans:builder.days.defaultName', { number: day.position + 1 });
   const hasItems = day.meals.some((meal) => meal.items.length > 0);
+  const totals = dayTotals(day);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
       <Text variant="heading" accessibilityRole="header">
@@ -100,8 +105,11 @@ function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardPr
         <MacroLine
           testID={`day-total-${day.id}`}
           label={t('plans:builder.totals.day')}
-          macros={dayTotals(day)}
+          macros={totals}
         />
+      ) : null}
+      {hasItems && hasTargets(targets) ? (
+        <TargetNotice testID={`day-target-${day.id}`} totals={totals} targets={targets} />
       ) : null}
       {!editable ? null : adding ? (
         <AddMealForm planId={planId} dayId={day.id} dayTitle={title} onDone={onDone} />
@@ -120,7 +128,8 @@ function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardPr
 
 /**
  * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y la estructura de una DIETA: los días,
- * las comidas de cada día y los alimentos de cada comida (T4.9, ADR 0036) con los totales por comida y por día, con altas al final.
+ * las comidas de cada día y los alimentos de cada comida (T4.9, ADR 0036) con los totales por comida y por día, con altas al final,
+ * y los objetivos diarios con el aviso de cada día que se aparta (T4.10, ADR 0037).
  * Reordenar y borrar comidas y días (T4.11) y las rutinas (T4.12) llegan con sus tareas. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
@@ -190,7 +199,7 @@ export function PlanScreen() {
     );
   }
 
-  const { plan, days } = structure.data;
+  const { plan, targets, days } = structure.data;
   const editable = isPlanEditable(plan);
   return (
     <>
@@ -204,6 +213,7 @@ export function PlanScreen() {
           <Text tone="secondary">{t('plans:builder.routinePlaceholder')}</Text>
         ) : (
           <>
+            <TargetsCard planId={plan.id} targets={targets} editable={editable} />
             {days.length === 0 ? (
               <Text tone="secondary">{t('plans:builder.days.empty')}</Text>
             ) : null}
@@ -212,6 +222,7 @@ export function PlanScreen() {
                 key={day.id}
                 planId={plan.id}
                 day={day}
+                targets={targets}
                 editable={editable}
                 adding={addingTo === day.id}
                 onAddMeal={() => {

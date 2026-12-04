@@ -48,7 +48,7 @@ const PRODUCT_DIVISOR = 10_000;
  * Mueve la coma sobre el TEXTO decimal (`1.005` → `1.005e2` = 100,5) en vez de multiplicar: `1.005 * 100` da 100.49999999999999
  * y perdería el empate. Un número tan pequeño que JavaScript lo escribe con exponente (< 1e-6) se redondea a cero.
  */
-function toCents(value: number): number {
+export function toCents(value: number): number {
   const text = String(value);
   return Math.round(text.includes('e') ? value * CENTS : Number(`${text}e2`));
 }

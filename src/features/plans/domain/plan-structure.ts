@@ -1,3 +1,4 @@
+import type { DietTargets } from './diet-targets';
 import type { PlanSummary } from './plan';
 
 /** Los tipos de comida de la base de datos (enum `meal_type`). El orden es el del día. */
@@ -50,9 +51,10 @@ export type PlanDay = {
   readonly meals: readonly DietMeal[];
 };
 
-/** Un plan con sus días, las comidas de cada día y los alimentos de cada comida. */
+/** Un plan con sus objetivos diarios (T4.10; `NO_TARGETS` si no tiene), sus días, las comidas de cada día y los alimentos de cada comida. */
 export type PlanStructure = {
   readonly plan: PlanSummary;
+  readonly targets: DietTargets;
   readonly days: readonly PlanDay[];
 };
 

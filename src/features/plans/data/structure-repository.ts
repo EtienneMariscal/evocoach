@@ -4,6 +4,7 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
+import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
 import { MEAL_TYPES, nextPosition, sortDays, type PlanStructure } from '../domain/plan-structure';
 import type { DayInput, MealInput } from '../domain/structure-forms';
@@ -32,7 +33,8 @@ const mealRow = z.object({
 
 const ITEM_COLUMNS =
   'id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g';
-const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})))`;
+const TARGET_COLUMNS = 'kcal_target, protein_target_g, carbs_target_g, fat_target_g';
+const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})))`;
 
 const dayRow = z.object({
   id: z.string(),
@@ -41,7 +43,13 @@ const dayRow = z.object({
   diet_meals: z.array(mealRow),
 });
 
-const structureRow = planRow.extend({ plan_days: z.array(dayRow) });
+const structureRow = planRow.extend({
+  kcal_target: z.number().nullable(),
+  protein_target_g: z.number().nullable(),
+  carbs_target_g: z.number().nullable(),
+  fat_target_g: z.number().nullable(),
+  plan_days: z.array(dayRow),
+});
 
 const positionRows = z.array(z.object({ position: z.number() }));
 
@@ -54,6 +62,8 @@ const positionRows = z.array(z.object({ position: z.number() }));
  *     El plan y el tipo de plan los comprueban la RLS y los triggers de la migración 005: una comida solo cuelga de un plan de
  *     dieta, y un alimento solo puede ser del catálogo o del dueño del plan.
  *   - `updateItemQuantity` / `removeItem`: cambian la cantidad (el trigger recalcula los macros) o quitan el alimento.
+ *   - `updateTargets` (T4.10, ADR 0037): fija los objetivos diarios del plan (kcal y macros, cada uno opcional). Un plan archivado
+ *     o ajeno no se toca: la RLS lo deja en cero filas y sale `not_found`.
  */
 export const structureRepository = {
   async read(planId: string): Promise<PlanStructure | null> {
@@ -69,6 +79,12 @@ export const structureRepository = {
     }
     return {
       plan: toPlanSummary(row.data),
+      targets: {
+        kcal: row.data.kcal_target,
+        proteinG: row.data.protein_target_g,
+        carbsG: row.data.carbs_target_g,
+        fatG: row.data.fat_target_g,
+      },
       days: sortDays(
         row.data.plan_days.map((day) => ({
           id: day.id,
@@ -192,5 +208,26 @@ export const structureRepository = {
 
   async removeItem(itemId: string): Promise<void> {
     await execute(() => getSupabase().from('diet_meal_items').delete().eq('id', itemId));
+  },
+
+  async updateTargets(planId: string, targets: DietTargets): Promise<void> {
+    // Las cuatro columnas a la vez: un campo vacío es `null` (sin objetivo), no «no tocar». El estado y la versión del plan no
+    // cambian (un plan activo admite cambiar el objetivo; publicar de nuevo es cosa de T4.17).
+    const rows = await execute(() =>
+      getSupabase()
+        .from('plans')
+        .update({
+          kcal_target: targets.kcal,
+          protein_target_g: targets.proteinG,
+          carbs_target_g: targets.carbsG,
+          fat_target_g: targets.fatG,
+        })
+        .eq('id', planId)
+        .select('id'),
+    );
+    // La RLS no da error al editar lo que no se puede (plan archivado o ajeno): solo no toca ninguna fila.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new AppError('not_found');
+    }
   },
 };

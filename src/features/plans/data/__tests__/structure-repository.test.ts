@@ -46,6 +46,10 @@ const PLAN_ROW = {
   status: 'draft',
   client_id: 'cli-1',
   updated_at: '2026-12-04T10:00:00Z',
+  kcal_target: null,
+  protein_target_g: null,
+  carbs_target_g: null,
+  fat_target_g: null,
 };
 
 beforeEach(() => {
@@ -148,6 +152,41 @@ describe('structureRepository.read', () => {
         fiberG: 1.25,
       },
     ]);
+  });
+
+  it('pide y devuelve los objetivos diarios del plan (T4.10): los fijados con su valor y el resto, null', async () => {
+    replies = [
+      {
+        data: {
+          ...PLAN_ROW,
+          kcal_target: 2000.5,
+          protein_target_g: 150,
+          fat_target_g: 60.5,
+          plan_days: [],
+        },
+        error: null,
+      },
+    ];
+
+    const structure = await structureRepository.read('plan-1');
+
+    const columns = String(select.mock.calls[0]?.[0]);
+    expect(columns).toContain('kcal_target, protein_target_g, carbs_target_g, fat_target_g');
+    expect(structure?.targets).toEqual({ kcal: 2000.5, proteinG: 150, carbsG: null, fatG: 60.5 });
+  });
+
+  it('un plan sin objetivos devuelve los cuatro a null', async () => {
+    replies = [{ data: { ...PLAN_ROW, plan_days: [] }, error: null }];
+
+    const structure = await structureRepository.read('plan-1');
+
+    expect(structure?.targets).toEqual({ kcal: null, proteinG: null, carbsG: null, fatG: null });
+  });
+
+  it('un objetivo que no es un número (o falta la columna) es un error, no datos a medias', async () => {
+    replies = [{ data: { ...PLAN_ROW, kcal_target: '2000', plan_days: [] }, error: null }];
+
+    await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
   });
 
   it('un plan que no existe o no es suyo es null (la RLS no distingue los casos)', async () => {
@@ -367,5 +406,68 @@ describe('structureRepository.removeItem', () => {
     replies = [{ data: null, error: { code: '42501' } }];
 
     await expect(structureRepository.removeItem('i1')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('structureRepository.updateTargets', () => {
+  it('escribe las CUATRO columnas del plan dado, con null donde no hay objetivo', async () => {
+    replies = [{ data: [{ id: 'plan-1' }], error: null }];
+
+    await structureRepository.updateTargets('plan-1', {
+      kcal: 2000,
+      proteinG: null,
+      carbsG: 250.5,
+      fatG: null,
+    });
+
+    expect(from).toHaveBeenCalledWith('plans');
+    expect(update).toHaveBeenCalledWith({
+      kcal_target: 2000,
+      protein_target_g: null,
+      carbs_target_g: 250.5,
+      fat_target_g: null,
+    });
+    expect(updateEq).toHaveBeenCalledWith('id', 'plan-1');
+    expect(updateSelect).toHaveBeenCalledWith('id');
+  });
+
+  it('un cero es un objetivo y se guarda como 0: solo null quita el objetivo', async () => {
+    replies = [{ data: [{ id: 'plan-1' }], error: null }];
+
+    await structureRepository.updateTargets('plan-1', {
+      kcal: 0,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+    });
+
+    expect(update).toHaveBeenCalledWith({
+      kcal_target: 0,
+      protein_target_g: 0,
+      carbs_target_g: 0,
+      fat_target_g: 0,
+    });
+  });
+
+  it('si no toca ninguna fila (plan archivado o ajeno) lanza not_found', async () => {
+    replies = [{ data: [], error: null }];
+
+    const failure = await structureRepository
+      .updateTargets('plan-1', { kcal: 1, proteinG: null, carbsG: null, fatG: null })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'not_found' });
+  });
+
+  it('un rechazo del servidor (restricción de rango, plan archivado) sale como AppError, sin su mensaje', async () => {
+    replies = [{ data: null, error: { code: '23514', message: 'plan de Ana' } }];
+
+    const failure = await structureRepository
+      .updateTargets('plan-1', { kcal: 99999, proteinG: null, carbsG: null, fatG: null })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(JSON.stringify(failure)).not.toContain('Ana');
   });
 });

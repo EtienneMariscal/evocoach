@@ -15,6 +15,7 @@ import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { plansRepository } from '@/features/plans/data/plans-repository';
 import { structureRepository } from '@/features/plans/data/structure-repository';
+import { NO_TARGETS, TARGETS_FORM_ERROR_CODES } from '@/features/plans/domain/diet-targets';
 import type { PlanSummary } from '@/features/plans/domain/plan';
 import {
   DAY_NAME_MAX_LENGTH,
@@ -79,7 +80,7 @@ function summary(overrides: Partial<PlanSummary> = {}): PlanSummary {
 }
 
 function plan(days: readonly PlanDay[] = [], overrides: Partial<PlanSummary> = {}): PlanStructure {
-  return { plan: summary(overrides), days };
+  return { plan: summary(overrides), targets: NO_TARGETS, days };
 }
 
 const MONDAY: PlanDay = {
@@ -389,7 +390,11 @@ describe('planes que no se editan aquí (T4.8)', () => {
 describe('textos de validación del constructor', () => {
   it('cada código tiene su texto, y no sobra ninguno (el comprobador de claves no ve las compuestas)', () => {
     expect(Object.keys(plansTexts.builder.validation).sort()).toEqual(
-      [...STRUCTURE_FORM_ERROR_CODES, ...QUANTITY_FORM_ERROR_CODES].sort(),
+      [
+        ...STRUCTURE_FORM_ERROR_CODES,
+        ...QUANTITY_FORM_ERROR_CODES,
+        ...TARGETS_FORM_ERROR_CODES,
+      ].sort(),
     );
   });
 });
