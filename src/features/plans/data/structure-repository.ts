@@ -64,6 +64,11 @@ const positionRows = z.array(z.object({ position: z.number() }));
  *   - `updateItemQuantity` / `removeItem`: cambian la cantidad (el trigger recalcula los macros) o quitan el alimento.
  *   - `updateTargets` (T4.10, ADR 0037): fija los objetivos diarios del plan (kcal y macros, cada uno opcional). Un plan archivado
  *     o ajeno no se toca: la RLS lo deja en cero filas y sale `not_found`.
+ *   - `reorderDays` / `reorderMeals` / `duplicateDay` / `duplicateMeal` (T4.11, ADR 0038): RPC atómicas de la migración 017. Reordenar
+ *     manda la lista COMPLETA de ids en el orden nuevo (si ya no es la del plan, `conflict`); duplicar copia con sus alimentos justo
+ *     después del original. No son escrituras sueltas: un intercambio de posiciones por `update` chocaría con la restricción única.
+ *   - `deleteDay` / `deleteMeal`: borran por id (lo de dentro cae en cascada). `updateDay` / `updateMeal`: renombran (y cambian el tipo
+ *     de la comida); sin filas tocadas (plan archivado o ya borrado) sale `not_found`.
  */
 export const structureRepository = {
   async read(planId: string): Promise<PlanStructure | null> {
@@ -226,6 +231,57 @@ export const structureRepository = {
         .select('id'),
     );
     // La RLS no da error al editar lo que no se puede (plan archivado o ajeno): solo no toca ninguna fila.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new AppError('not_found');
+    }
+  },
+
+  async reorderDays(planId: string, dayIds: readonly string[]): Promise<void> {
+    await execute(() =>
+      getSupabase().rpc('reorder_plan_days', { p_plan_id: planId, p_day_ids: [...dayIds] }),
+    );
+  },
+
+  async reorderMeals(dayId: string, mealIds: readonly string[]): Promise<void> {
+    await execute(() =>
+      getSupabase().rpc('reorder_diet_meals', { p_day_id: dayId, p_meal_ids: [...mealIds] }),
+    );
+  },
+
+  async duplicateDay(dayId: string): Promise<void> {
+    await execute(() => getSupabase().rpc('duplicate_plan_day', { p_day_id: dayId }));
+  },
+
+  async duplicateMeal(mealId: string): Promise<void> {
+    await execute(() => getSupabase().rpc('duplicate_diet_meal', { p_meal_id: mealId }));
+  },
+
+  async deleteDay(dayId: string): Promise<void> {
+    await execute(() => getSupabase().from('plan_days').delete().eq('id', dayId));
+  },
+
+  async deleteMeal(mealId: string): Promise<void> {
+    await execute(() => getSupabase().from('diet_meals').delete().eq('id', mealId));
+  },
+
+  async updateDay(dayId: string, input: DayInput): Promise<void> {
+    const rows = await execute(() =>
+      getSupabase().from('plan_days').update({ name: input.name }).eq('id', dayId).select('id'),
+    );
+    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new AppError('not_found');
+    }
+  },
+
+  async updateMeal(mealId: string, input: MealInput): Promise<void> {
+    const rows = await execute(() =>
+      getSupabase()
+        .from('diet_meals')
+        .update({ meal_type: input.mealType, label: input.label })
+        .eq('id', mealId)
+        .select('id'),
+    );
     if (!Array.isArray(rows) || rows.length === 0) {
       throw new AppError('not_found');
     }

@@ -75,3 +75,60 @@ export function useRemoveItem(planId: string) {
     structureRepository.removeItem(itemId),
   );
 }
+
+/** Pone los días del plan en el orden de la lista (los ids de TODOS, en el orden nuevo; T4.11). */
+export function useReorderDays(planId: string) {
+  return useStructureMutation<{ dayIds: readonly string[] }>(planId, ({ dayIds }) =>
+    structureRepository.reorderDays(planId, dayIds),
+  );
+}
+
+/** Pone las comidas de un día en el orden de la lista (los ids de TODAS, en el orden nuevo; T4.11). */
+export function useReorderMeals(planId: string) {
+  return useStructureMutation<{ dayId: string; mealIds: readonly string[] }>(
+    planId,
+    ({ dayId, mealIds }) => structureRepository.reorderMeals(dayId, mealIds),
+  );
+}
+
+/** Duplica un día con sus comidas y alimentos, justo después del original (T4.11). */
+export function useDuplicateDay(planId: string) {
+  return useStructureMutation<{ dayId: string }>(planId, ({ dayId }) =>
+    structureRepository.duplicateDay(dayId),
+  );
+}
+
+/** Duplica una comida con sus alimentos, justo después de la original (T4.11). */
+export function useDuplicateMeal(planId: string) {
+  return useStructureMutation<{ mealId: string }>(planId, ({ mealId }) =>
+    structureRepository.duplicateMeal(mealId),
+  );
+}
+
+/** Borra un día con todo lo que tiene dentro (T4.11). */
+export function useDeleteDay(planId: string) {
+  return useStructureMutation<{ dayId: string }>(planId, ({ dayId }) =>
+    structureRepository.deleteDay(dayId),
+  );
+}
+
+/** Borra una comida con sus alimentos (T4.11). */
+export function useDeleteMeal(planId: string) {
+  return useStructureMutation<{ mealId: string }>(planId, ({ mealId }) =>
+    structureRepository.deleteMeal(mealId),
+  );
+}
+
+/** Cambia el nombre de un día; `null` lo deja sin nombre (T4.11). */
+export function useUpdateDay(planId: string) {
+  return useStructureMutation<DayInput & { dayId: string }>(planId, ({ dayId, ...input }) =>
+    structureRepository.updateDay(dayId, input),
+  );
+}
+
+/** Cambia el tipo y el nombre de una comida (T4.11). */
+export function useUpdateMeal(planId: string) {
+  return useStructureMutation<MealInput & { mealId: string }>(planId, ({ mealId, ...input }) =>
+    structureRepository.updateMeal(mealId, input),
+  );
+}

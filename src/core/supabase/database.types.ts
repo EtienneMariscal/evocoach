@@ -738,8 +738,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"duplicate_diet_meal":
+{ Args: { "p_meal_id": string }; Returns: string
+                           },
 "duplicate_plan":
 { Args: { "p_name"?: string,"p_plan_id": string }; Returns: string
+                           },
+"duplicate_plan_day":
+{ Args: { "p_day_id": string }; Returns: string
                            },
 "end_link":
 { Args: { "p_link_id": string }; Returns: {
@@ -814,6 +820,12 @@ isOneToOne: false
       } },
 "redeem_invitation":
 { Args: { "p_code": string }; Returns: Json
+                           },
+"reorder_diet_meals":
+{ Args: { "p_day_id": string,"p_meal_ids": (string)[] }; Returns: undefined
+                           },
+"reorder_plan_days":
+{ Args: { "p_day_ids": (string)[],"p_plan_id": string }; Returns: undefined
                            },
 "revoke_invitation":
 { Args: { "p_id": string }; Returns: {

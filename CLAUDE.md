@@ -190,7 +190,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   trae plan + días + comidas en UNA consulta embebida (ordena `sortDays`), `addDay`/`addMeal` añaden AL FINAL leyendo la mayor
   `position` justo antes. Sin migración. Claves `['plans', cuenta, 'detail', planId]`. Solo dietas editables (rutina: marcador hasta
   T4.12; archivado: solo lectura). OJO: el tipo generado de `diet_meals` exige `plan_id` aunque lo ponga el trigger (hay un
-  `@ts-expect-error` en el repositorio). Editar/borrar/reordenar días y comidas: T4.11.
+  `@ts-expect-error` en el repositorio). Editar/borrar/reordenar días y comidas: T4.11 (ver la viñeta de T4.11 más abajo).
 - Alimentos de una comida (T4.9, ADR 0036): `read` trae también `diet_meal_items`; `addItem` manda SOLO `meal_id, position, food_id,
   quantity_g` (el trigger `snapshot_diet_item` copia nombre y macros: la app no los escribe) y `updateItemQuantity`/`removeItem`
   cambian o quitan. Los totales (`mealTotals`/`dayTotals`) suman esa copia; la vista previa del campo de cantidad usa `itemMacros`
@@ -203,6 +203,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `updateTargets` escribe las cuatro a la vez (`null` = sin objetivo; sin migración). `targetDeviations` (dominio, centésimas enteras)
   compara el total de un día con ±5 % del objetivo y `TargetNotice` lo enseña con flecha de texto + tono, nunca solo color. Es un AVISO:
   no bloquea nada. En los campos del formulario usa `targetToText`, NO `formatDecimal` («10.000» se releería como 10).
+- Estructura de la dieta (T4.11, ADR 0038): migración 017 con RPC `reorder_plan_days`, `reorder_diet_meals`, `duplicate_plan_day` y
+  `duplicate_diet_meal` (INVOKER en `public`, lógica DEFINER en `private`, errores `forbidden`/`not_linked`/`plan_archived`/`conflict`/
+  `not_found`). Reordenar manda la lista COMPLETA de ids (otra lista = `conflict`: la pantalla vuelve a leer); duplicar copia justo
+  después con los macros del original (`app.copying_plan`); `plan_days` tiene `unique (plan_id, position)` aplazada, por eso un
+  intercambio solo funciona dentro de UNA transacción. Borrar y renombrar son escrituras simples bajo RLS (`deleteDay`, `updateMeal`…;
+  sin filas = `not_found`); borrar pide `Alert.alert` con lo que se lleva. UI: botón «Opciones» por día y comida (`OptionsToggle`,
+  `DayActions`/`MealActions` en `StructureActions.tsx`; `EditDayForm`/`EditMealForm` reutilizan `DayNameField`/`MealFields` con
+  `testID` prefijado). `moveId` (dominio) mueve una posición; «Día N» cuenta por el lugar en la lista, no por `position`.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

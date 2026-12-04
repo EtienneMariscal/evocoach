@@ -14,7 +14,14 @@ import { isPlanEditable, type DietMeal, type PlanDay } from '../domain/plan-stru
 import { usePlanStructure } from '../hooks/use-plan-structure';
 import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
-import { AddDayForm, AddMealForm, useMealTypeLabels } from './StructureForms';
+import { DayActions, MealActions, OptionsToggle, type PanelMode } from './StructureActions';
+import {
+  AddDayForm,
+  AddMealForm,
+  EditDayForm,
+  EditMealForm,
+  useMealTypeLabels,
+} from './StructureForms';
 import { TargetNotice } from './TargetNotice';
 import { TargetsCard } from './TargetsCard';
 
@@ -26,6 +33,10 @@ function Status({ children }: { children: React.ReactNode }) {
 type DayCardProps = {
   planId: string;
   day: PlanDay;
+  /** Su lugar en el plan (1 = el primero): el nombre que se enseña si no tiene uno («Día N»). */
+  number: number;
+  /** Los ids de todos los días del plan, por orden (lo que se manda a reordenar). */
+  dayIds: readonly string[];
   targets: DietTargets;
   editable: boolean;
   adding: boolean;
@@ -33,22 +44,70 @@ type DayCardProps = {
   onDone: () => void;
 };
 
-type MealRowProps = { planId: string; meal: DietMeal; editable: boolean };
+type MealRowProps = {
+  planId: string;
+  dayId: string;
+  meal: DietMeal;
+  /** Los ids de todas las comidas del día, por orden (lo que se manda a reordenar). */
+  mealIds: readonly string[];
+  editable: boolean;
+};
 
 /**
  * Una comida: su nombre, sus alimentos con la cantidad, el total de la comida (la suma de lo que copió la base de datos en
- * cada alimento, `mealTotals`) y, si el plan se puede editar, «Añadir alimento» (abre el selector).
+ * cada alimento, `mealTotals`) y, si el plan se puede editar, «Añadir alimento» (abre el selector) y «Opciones» (subir, bajar,
+ * duplicar, editar y borrar la comida, T4.11).
  */
-function MealRow({ planId, meal, editable }: MealRowProps) {
+function MealRow({ planId, dayId, meal, mealIds, editable }: MealRowProps) {
   const { t } = useTranslation(['plans']);
   const router = useRouter();
   const labels = useMealTypeLabels();
+  const [panel, setPanel] = useState<PanelMode>('closed');
   const type = labels[meal.mealType];
   const title =
     meal.label === null ? type : t('plans:builder.meals.withLabel', { label: meal.label, type });
   return (
     <Box testID={`meal-${meal.id}`} gap={2}>
-      <Text variant="bodyStrong">{title}</Text>
+      <Box row align="center" gap={2}>
+        <Box flex={1}>
+          <Text variant="bodyStrong">{title}</Text>
+        </Box>
+        {editable ? (
+          <OptionsToggle
+            testID={`meal-options-${meal.id}`}
+            name={title}
+            open={panel !== 'closed'}
+            onToggle={() => {
+              setPanel(panel === 'closed' ? 'actions' : 'closed');
+            }}
+          />
+        ) : null}
+      </Box>
+      {editable && panel === 'actions' ? (
+        <MealActions
+          planId={planId}
+          dayId={dayId}
+          meal={meal}
+          title={title}
+          mealIds={mealIds}
+          onEdit={() => {
+            setPanel('edit');
+          }}
+          onDone={() => {
+            setPanel('closed');
+          }}
+        />
+      ) : null}
+      {editable && panel === 'edit' ? (
+        <EditMealForm
+          planId={planId}
+          meal={meal}
+          title={title}
+          onDone={() => {
+            setPanel('closed');
+          }}
+        />
+      ) : null}
       {meal.items.length === 0 ? (
         <Text variant="secondary" tone="secondary">
           {t('plans:builder.meals.noItems')}
@@ -82,23 +141,82 @@ function MealRow({ planId, meal, editable }: MealRowProps) {
 
 /**
  * Un día: su nombre, sus comidas por orden, el total del día (`dayTotals`: la suma de todos sus alimentos), el aviso si se
- * aparta de los objetivos del plan (T4.10) y, si el plan se puede editar, el formulario para añadir otra comida.
+ * aparta de los objetivos del plan (T4.10) y, si el plan se puede editar, sus «Opciones» (subir, bajar, duplicar, editar el
+ * nombre y borrar el día, T4.11) y el formulario para añadir otra comida.
  */
-function DayCard({ planId, day, targets, editable, adding, onAddMeal, onDone }: DayCardProps) {
+function DayCard({
+  planId,
+  day,
+  number,
+  dayIds,
+  targets,
+  editable,
+  adding,
+  onAddMeal,
+  onDone,
+}: DayCardProps) {
   const { t } = useTranslation(['plans']);
-  const title = day.name ?? t('plans:builder.days.defaultName', { number: day.position + 1 });
+  const [panel, setPanel] = useState<PanelMode>('closed');
+  // «Día N» cuenta por el lugar en la lista, no por `position`: al borrar un día quedan huecos en las posiciones.
+  const title = day.name ?? t('plans:builder.days.defaultName', { number });
   const hasItems = day.meals.some((meal) => meal.items.length > 0);
   const totals = dayTotals(day);
+  const mealIds = day.meals.map((meal) => meal.id);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
-      <Text variant="heading" accessibilityRole="header">
-        {title}
-      </Text>
+      <Box row align="center" gap={2}>
+        <Box flex={1}>
+          <Text variant="heading" accessibilityRole="header">
+            {title}
+          </Text>
+        </Box>
+        {editable ? (
+          <OptionsToggle
+            testID={`day-options-${day.id}`}
+            name={title}
+            open={panel !== 'closed'}
+            onToggle={() => {
+              setPanel(panel === 'closed' ? 'actions' : 'closed');
+            }}
+          />
+        ) : null}
+      </Box>
+      {editable && panel === 'actions' ? (
+        <DayActions
+          planId={planId}
+          day={day}
+          title={title}
+          dayIds={dayIds}
+          onEdit={() => {
+            setPanel('edit');
+          }}
+          onDone={() => {
+            setPanel('closed');
+          }}
+        />
+      ) : null}
+      {editable && panel === 'edit' ? (
+        <EditDayForm
+          planId={planId}
+          day={day}
+          title={title}
+          onDone={() => {
+            setPanel('closed');
+          }}
+        />
+      ) : null}
       {day.meals.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.meals.empty')}</Text>
       ) : (
         day.meals.map((meal) => (
-          <MealRow key={meal.id} planId={planId} meal={meal} editable={editable} />
+          <MealRow
+            key={meal.id}
+            planId={planId}
+            dayId={day.id}
+            meal={meal}
+            mealIds={mealIds}
+            editable={editable}
+          />
         ))
       )}
       {hasItems ? (
@@ -130,7 +248,8 @@ function DayCard({ planId, day, targets, editable, adding, onAddMeal, onDone }: 
  * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y la estructura de una DIETA: los días,
  * las comidas de cada día y los alimentos de cada comida (T4.9, ADR 0036) con los totales por comida y por día, con altas al final,
  * y los objetivos diarios con el aviso de cada día que se aparta (T4.10, ADR 0037).
- * Reordenar y borrar comidas y días (T4.11) y las rutinas (T4.12) llegan con sus tareas. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
+ * Cada día y cada comida tienen sus «Opciones» para subirlos, bajarlos, duplicarlos, editarlos y borrarlos (T4.11, ADR 0038). Las rutinas
+ * (T4.12) llegan con su tarea. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
 export function PlanScreen() {
@@ -201,6 +320,7 @@ export function PlanScreen() {
 
   const { plan, targets, days } = structure.data;
   const editable = isPlanEditable(plan);
+  const dayIds = days.map((day) => day.id);
   return (
     <>
       {header}
@@ -217,11 +337,13 @@ export function PlanScreen() {
             {days.length === 0 ? (
               <Text tone="secondary">{t('plans:builder.days.empty')}</Text>
             ) : null}
-            {days.map((day) => (
+            {days.map((day, index) => (
               <DayCard
                 key={day.id}
                 planId={plan.id}
                 day={day}
+                number={index + 1}
+                dayIds={dayIds}
                 targets={targets}
                 editable={editable}
                 adding={addingTo === day.id}

@@ -2,6 +2,7 @@ import type { PlanSummary } from '../plan';
 import {
   MEAL_TYPES,
   isPlanEditable,
+  moveId,
   nextPosition,
   sortDays,
   type DietItem,
@@ -67,6 +68,50 @@ describe('nextPosition', () => {
   it('es una más que la mayor, aunque haya huecos o llegue desordenada', () => {
     expect(nextPosition([0, 1, 2])).toBe(3);
     expect(nextPosition([4, 0, 9, 2])).toBe(10);
+  });
+});
+
+describe('moveId', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+
+  it('sube un elemento una posición (intercambia con el anterior)', () => {
+    expect(moveId(ids, 'c', 'up')).toEqual(['a', 'c', 'b', 'd']);
+    expect(moveId(ids, 'b', 'up')).toEqual(['b', 'a', 'c', 'd']);
+  });
+
+  it('baja un elemento una posición (intercambia con el siguiente)', () => {
+    expect(moveId(ids, 'b', 'down')).toEqual(['a', 'c', 'b', 'd']);
+    expect(moveId(ids, 'c', 'down')).toEqual(['a', 'b', 'd', 'c']);
+  });
+
+  it('no mueve el primero hacia arriba ni el último hacia abajo', () => {
+    expect(moveId(ids, 'a', 'up')).toBeNull();
+    expect(moveId(ids, 'd', 'down')).toBeNull();
+  });
+
+  it('sí mueve el primero hacia abajo y el último hacia arriba', () => {
+    expect(moveId(ids, 'a', 'down')).toEqual(['b', 'a', 'c', 'd']);
+    expect(moveId(ids, 'd', 'up')).toEqual(['a', 'b', 'd', 'c']);
+  });
+
+  it('con un solo elemento no hay a dónde moverlo', () => {
+    expect(moveId(['a'], 'a', 'up')).toBeNull();
+    expect(moveId(['a'], 'a', 'down')).toBeNull();
+  });
+
+  it('un id que no está en la lista no se mueve', () => {
+    expect(moveId(ids, 'z', 'up')).toBeNull();
+    expect(moveId(ids, 'z', 'down')).toBeNull();
+    expect(moveId([], 'a', 'down')).toBeNull();
+  });
+
+  it('devuelve una lista nueva y no modifica la de entrada', () => {
+    const input = ['a', 'b'];
+
+    const moved = moveId(input, 'a', 'down');
+
+    expect(moved).not.toBe(input);
+    expect(input).toEqual(['a', 'b']);
   });
 });
 
