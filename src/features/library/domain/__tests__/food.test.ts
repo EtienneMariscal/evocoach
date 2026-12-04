@@ -51,6 +51,14 @@ describe('normalizeFoodQuery', () => {
   });
 });
 
+describe('normalizeFoodQuery y los emojis', () => {
+  it('no parte un carácter fuera del plano básico en el límite', () => {
+    const result = normalizeFoodQuery(`${'a'.repeat(FOOD_QUERY_MAX_LENGTH - 1)}😀bbb`);
+    expect(Array.from(result)).toHaveLength(FOOD_QUERY_MAX_LENGTH);
+    expect(result.endsWith('😀')).toBe(true);
+  });
+});
+
 describe('mayHaveMoreFoods', () => {
   it('con menos del tope, no hay más', () => {
     expect(mayHaveMoreFoods([])).toBe(false);

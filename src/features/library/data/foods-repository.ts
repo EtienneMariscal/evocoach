@@ -23,7 +23,7 @@ const foodRow = z.object({
 const toFood = (row: z.infer<typeof foodRow>): Food => ({
   id: row.id,
   name: row.name,
-  brand: row.brand,
+  brand: row.brand?.trim() ? row.brand : null,
   kcal: row.kcal_100g,
   proteinG: row.protein_100g,
   carbsG: row.carbs_100g,

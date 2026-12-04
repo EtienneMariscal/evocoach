@@ -107,6 +107,20 @@ describe('foodsRepository.search', () => {
     ]);
   });
 
+  it('una marca vacía o de espacios es como no tenerla', async () => {
+    reply = {
+      data: [
+        { ...ROW, brand: '' },
+        { ...ROW, id: 'b', brand: '  ' },
+      ],
+      error: null,
+    };
+
+    const result = await foodsRepository.search('');
+
+    expect(result.map((f) => f.brand)).toEqual([null, null]);
+  });
+
   it('sin resultados devuelve una lista vacía', async () => {
     reply = { data: [], error: null };
 

@@ -36,7 +36,11 @@ export const FOOD_QUERY_MAX_LENGTH = 100;
  * las resuelve la base de datos.
  */
 export function normalizeFoodQuery(text: string): string {
-  return text.replace(/\s+/g, ' ').trim().slice(0, FOOD_QUERY_MAX_LENGTH).trim();
+  // Se corta por caracteres (no por unidades UTF-16): un emoji en el límite no deja medio par suplente.
+  return Array.from(text.replace(/\s+/g, ' ').trim())
+    .slice(0, FOOD_QUERY_MAX_LENGTH)
+    .join('')
+    .trim();
 }
 
 /** ¿Puede haber más alimentos que los que llegaron? Si la lista llena el tope, sí: hay que afinar el texto. */
