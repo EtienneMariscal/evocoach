@@ -156,6 +156,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   se enseña como error `network` con «Reintentar», NUNCA como «cargando»: se reanuda sola al volver la red. Un fallo definitivo se
   registra solo (`logQueryError`: código y tipo; `network` solo en consola); avisar con un toast lo decide la pantalla y solo en
   un refresco fallido que no sea de red.
+- Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
+  `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
+  a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base
+  rechazaría (`isValidQuantityG`: 0,01–5000 g) y la fibra es opcional (`null` no es 0; el total avisa con `fiberIncomplete`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
