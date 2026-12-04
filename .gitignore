@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# salida de `npm run catalog:import` (SQL generado a partir de un volcado de terceros, miles de filas)
+catalog-out/
