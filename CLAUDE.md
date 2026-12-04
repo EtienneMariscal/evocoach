@@ -186,6 +186,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   sin él, plantilla). Claves `['plans', cuenta, 'list', clientId | 'templates']`; crear invalida toda la familia. Las filas aún no
   se pulsan (constructor: T4.8). Compartidos de paso: `StackHeader` (`@/ui/primitives`: cabecera de pantallas fuera de las
   pestañas, usa esto en vez de copiar `Stack.Screen`) y `execute` (`@/core/supabase/execute`: traduce errores de una consulta).
+- Constructor de dieta (T4.8, ADR 0035): ruta `professional/plan/[id]` (las filas de `PlansPanel` la abren); `structureRepository.read`
+  trae plan + días + comidas en UNA consulta embebida (ordena `sortDays`), `addDay`/`addMeal` añaden AL FINAL leyendo la mayor
+  `position` justo antes. Sin migración. Claves `['plans', cuenta, 'detail', planId]`. Solo dietas editables (rutina: marcador hasta
+  T4.12; archivado: solo lectura). OJO: el tipo generado de `diet_meals` exige `plan_id` aunque lo ponga el trigger (hay un
+  `@ts-expect-error` en el repositorio). Alimentos y totales: T4.9; editar/borrar/reordenar: T4.11.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

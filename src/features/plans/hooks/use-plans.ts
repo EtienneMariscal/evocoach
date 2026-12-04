@@ -16,6 +16,10 @@ export const plansKey = (userId: string) => plansKeys.user(userId);
 export const plansListKey = (userId: string, clientId: string | null) =>
   plansKeys.scoped(userId, 'list', clientId ?? 'templates');
 
+/** Un plan con su estructura (T4.8). Cuelga de la familia de la cuenta, así que `plansKey` también la invalida. */
+export const planDetailKey = (userId: string, planId: string) =>
+  plansKeys.scoped(userId, 'detail', planId);
+
 /** Los planes de un cliente (`clientId`) o las plantillas del profesional (`null`). */
 export function usePlans(clientId: string | null) {
   const userId = useSessionUser()?.id;

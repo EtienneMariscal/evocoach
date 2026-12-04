@@ -21,9 +21,10 @@ type RowProps = {
   plan: PlanSummary;
 };
 
-/** Una fila de plan. Por ahora solo informativa: el constructor (T4.8) la hará pulsable. El estado va en texto, no solo en color. */
+/** Una fila de plan: abre su estructura (T4.8). El estado va en texto, no solo en color. */
 function PlanRow({ plan }: RowProps) {
   const { t } = useTranslation(['plans']);
+  const router = useRouter();
   const kinds: Record<PlanKind, string> = {
     diet: t('plans:kinds.diet'),
     routine: t('plans:kinds.routine'),
@@ -42,6 +43,10 @@ function PlanRow({ plan }: RowProps) {
         status: statuses[plan.status],
         date: formatLongDate(plan.updatedAt),
       })}
+      onPress={() => {
+        router.push(`/professional/plan/${plan.id}`);
+      }}
+      accessibilityHint={t('plans:row.openHint')}
     />
   );
 }
