@@ -6,7 +6,7 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { useToast } from '@/features/feedback';
-import { Button, Input, Screen, Text, type InputProps } from '@/ui/primitives';
+import { Button, Input, Screen, StackHeader, Text, type InputProps } from '@/ui/primitives';
 
 import {
   EMPTY_FOOD_FORM,
@@ -19,7 +19,7 @@ import {
   type FoodFormValues,
 } from '../domain/food-form';
 import { useFood, useSaveFood } from '../hooks/use-food';
-import { EditLoading, EditStatus, FormHeader } from './FormParts';
+import { EditLoading, EditStatus } from './FormParts';
 
 type FieldProps = Omit<InputProps, 'value' | 'onChangeText' | 'error' | 'label'> & {
   control: Control<FoodFormValues>;
@@ -157,7 +157,7 @@ export function NewFoodScreen() {
   const { t } = useTranslation(['library']);
   return (
     <>
-      <FormHeader title={t('library:form.newTitle')} />
+      <StackHeader title={t('library:form.newTitle')} />
       <FoodForm initial={EMPTY_FOOD_FORM} />
     </>
   );
@@ -170,7 +170,7 @@ export function EditFoodScreen() {
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const food = useFood(id);
 
-  const header = <FormHeader title={t('library:form.editTitle')} />;
+  const header = <StackHeader title={t('library:form.editTitle')} />;
 
   if (food.data === undefined) {
     const failure: AppErrorCode | null = food.isError

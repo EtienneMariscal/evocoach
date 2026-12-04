@@ -5,7 +5,7 @@ import { getSupabase } from '@/core/supabase';
 
 import { FOOD_SEARCH_LIMIT, normalizeFoodQuery, type Food } from '../domain/food';
 import type { FoodInput } from '../domain/food-form';
-import { execute } from './execute';
+import { execute } from '@/core/supabase/execute';
 
 // Los números son `numeric`, que PostgREST entrega como número JSON. `brand` y `fiber_100g` pueden ser nulos aunque los tipos
 // generados de la RPC (que no distinguen la nulabilidad de las columnas devueltas) digan lo contrario.

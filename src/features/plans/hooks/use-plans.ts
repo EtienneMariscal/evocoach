@@ -1,0 +1,49 @@
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { AppError } from '@/core/errors';
+import { userQueryKeys } from '@/core/query';
+import { useSessionUser } from '@/features/auth';
+
+import { plansRepository } from '../data/plans-repository';
+import type { PlanInput } from '../domain/plan-form';
+
+const plansKeys = userQueryKeys('plans');
+
+/** Todo lo de planes de una cuenta: lo que hay que invalidar al crear uno (cualquier lista puede cambiar). */
+export const plansKey = (userId: string) => plansKeys.user(userId);
+
+/** La lista de planes de un cliente, o de las plantillas con `null`. */
+export const plansListKey = (userId: string, clientId: string | null) =>
+  plansKeys.scoped(userId, 'list', clientId ?? 'templates');
+
+/** Los planes de un cliente (`clientId`) o las plantillas del profesional (`null`). */
+export function usePlans(clientId: string | null) {
+  const userId = useSessionUser()?.id;
+  return useQuery({
+    queryKey: plansListKey(userId ?? '', clientId),
+    queryFn: userId === undefined ? skipToken : () => plansRepository.list(clientId),
+  });
+}
+
+/**
+ * Crea un plan vacío (borrador) para un cliente o, con `null`, una plantilla. Al terminar, también si falla, se invalida todo lo de
+ * planes de la cuenta. No se devuelve la promesa de la invalidación (TanStack la esperaría antes de dar la mutación por hecha: la
+ * pantalla no tiene que aguardar a que se refresque la lista para volver atrás). Los fallos los muestra quien llama.
+ */
+export function useCreatePlan(clientId: string | null) {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PlanInput) => {
+      if (userId === undefined) {
+        return Promise.reject(new AppError('auth'));
+      }
+      return plansRepository.create(userId, clientId, input);
+    },
+    onSettled: () => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: plansKey(userId) });
+      }
+    },
+  });
+}

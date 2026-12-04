@@ -60,6 +60,7 @@
   "sections": {
     "foods": "Alimentos",
     "exercises": "Ejercicios",
+    "templates": "Plantillas",
     "selected": "{{name}}, seleccionado"
   },
   "exercises": {

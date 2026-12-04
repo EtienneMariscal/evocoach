@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
@@ -6,28 +6,12 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
-import { Box, Button, Card, Screen, Text } from '@/ui/primitives';
+import { PlansPanel } from '@/features/plans';
+import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import { CLIENT_TABS, DEFAULT_CLIENT_TAB, type ClientTab } from '../domain/client-tabs';
 import { useClient } from '../hooks/use-clients';
-
-/** La cabecera de la ficha, que está fuera de las pestañas de la zona del profesional. */
-function ClientHeader({ title }: { title: string }) {
-  const theme = useTheme();
-  return (
-    <Stack.Screen
-      options={{
-        headerShown: true,
-        title,
-        headerStyle: { backgroundColor: theme.color.bg.surface },
-        headerTintColor: theme.color.text.primary,
-        headerTitleStyle: { ...theme.typography.heading, color: theme.color.text.primary },
-        contentStyle: { backgroundColor: theme.color.bg.canvas },
-      }}
-    />
-  );
-}
 
 type TabsProps = {
   tab: ClientTab;
@@ -68,12 +52,13 @@ function ClientTabs({ tab, onChange }: TabsProps) {
 
 type PanelProps = {
   tab: ClientTab;
+  clientId: string;
   name: string;
   startedAt: string;
 };
 
-/** Lo que enseña cada pestaña. Planes, seguimiento y check-ins se llenan en sus tareas: hasta entonces lo dicen. */
-function ClientPanel({ tab, name, startedAt }: PanelProps) {
+/** Lo que enseña cada pestaña. Seguimiento y check-ins se llenan en sus tareas: hasta entonces lo dicen. */
+function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   const { t } = useTranslation(['clients']);
   if (tab === 'summary') {
     return (
@@ -84,8 +69,10 @@ function ClientPanel({ tab, name, startedAt }: PanelProps) {
       </Card>
     );
   }
-  const messages: Record<Exclude<ClientTab, 'summary'>, string> = {
-    plans: t('clients:detail.placeholder.plans', { name }),
+  if (tab === 'plans') {
+    return <PlansPanel clientId={clientId} />;
+  }
+  const messages: Record<Exclude<ClientTab, 'summary' | 'plans'>, string> = {
     tracking: t('clients:detail.placeholder.tracking', { name }),
     checkins: t('clients:detail.placeholder.checkins', { name }),
   };
@@ -110,7 +97,7 @@ export function ClientScreen() {
   const client = useClient(id);
   const [tab, setTab] = useState<ClientTab>(DEFAULT_CLIENT_TAB);
 
-  const header = <ClientHeader title={t('clients:detail.title')} />;
+  const header = <StackHeader title={t('clients:detail.title')} />;
 
   if (client.data === undefined) {
     const failure: AppErrorCode | null = client.isError
@@ -164,10 +151,15 @@ export function ClientScreen() {
   const name = client.data.fullName ?? t('clients:unnamed');
   return (
     <>
-      <ClientHeader title={name} />
+      <StackHeader title={name} />
       <Screen density="pro">
         <ClientTabs tab={tab} onChange={setTab} />
-        <ClientPanel tab={tab} name={name} startedAt={client.data.startedAt} />
+        <ClientPanel
+          tab={tab}
+          clientId={client.data.clientId}
+          name={name}
+          startedAt={client.data.startedAt}
+        />
       </Screen>
     </>
   );

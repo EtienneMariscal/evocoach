@@ -1,28 +1,30 @@
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { TemplatesScreen } from '@/features/plans';
 import { Box, Button } from '@/ui/primitives';
 
 import { ExercisesScreen } from './ExercisesScreen';
 import { FoodsScreen } from './FoodsScreen';
 
-export type LibrarySection = 'foods' | 'exercises';
+export type LibrarySection = 'foods' | 'exercises' | 'templates';
 
 type SwitcherProps = {
   section: LibrarySection;
   onChange: (section: LibrarySection) => void;
 };
 
-/** Dos botones, uno por sección: el de la sección actual va relleno y además dice «seleccionado» (el estado no va solo por color). */
+/** Un botón por sección: el de la sección actual va relleno y además dice «seleccionado» (el estado no va solo por color). */
 function LibrarySwitcher({ section, onChange }: SwitcherProps) {
   const { t } = useTranslation(['library']);
-  const sections: readonly LibrarySection[] = ['foods', 'exercises'];
+  const sections: readonly LibrarySection[] = ['foods', 'exercises', 'templates'];
   const labels: Record<LibrarySection, string> = {
     foods: t('library:sections.foods'),
     exercises: t('library:sections.exercises'),
+    templates: t('library:sections.templates'),
   };
   return (
-    <Box row gap={2}>
+    <Box row wrap gap={2}>
       {sections.map((item) => {
         const selected = item === section;
         const label = labels[item];
@@ -43,13 +45,16 @@ function LibrarySwitcher({ section, onChange }: SwitcherProps) {
   );
 }
 
-/** La pestaña Biblioteca del profesional: los alimentos y los ejercicios, con un selector arriba (T4.5). */
+/** La pestaña Biblioteca del profesional: alimentos, ejercicios y plantillas, con un selector arriba (T4.5, T4.7). */
 export function LibraryScreen() {
   const [section, setSection] = useState<LibrarySection>('foods');
   const switcher = <LibrarySwitcher section={section} onChange={setSection} />;
-  return section === 'foods' ? (
-    <FoodsScreen switcher={switcher} />
-  ) : (
+  if (section === 'foods') {
+    return <FoodsScreen switcher={switcher} />;
+  }
+  return section === 'exercises' ? (
     <ExercisesScreen switcher={switcher} />
+  ) : (
+    <TemplatesScreen switcher={switcher} />
   );
 }

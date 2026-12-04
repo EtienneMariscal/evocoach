@@ -1,0 +1,57 @@
+{
+  "kinds": {
+    "diet": "Dieta",
+    "routine": "Rutina"
+  },
+  "statuses": {
+    "draft": "Borrador",
+    "active": "Activo",
+    "archived": "Archivado"
+  },
+  "row": {
+    "subtitle": "{{kind}} · {{status}} · actualizado el {{date}}"
+  },
+  "panel": {
+    "new": "Nuevo plan",
+    "newTemplate": "Nueva plantilla",
+    "loading": "Cargando los planes…",
+    "retry": "Reintentar",
+    "count_one": "{{count}} plan",
+    "count_other": "{{count}} planes",
+    "empty": {
+      "client": "Este cliente todavía no tiene planes. Crea el primero y quedará como borrador.",
+      "templates": "Todavía no tienes plantillas. Crea una y podrás asignarla a tus clientes."
+    }
+  },
+  "templates": {
+    "intro": "Las plantillas son planes que no son de ningún cliente: sirven para reutilizarlos."
+  },
+  "form": {
+    "newTitle": {
+      "client": "Nuevo plan",
+      "template": "Nueva plantilla"
+    },
+    "intro": {
+      "client": "Crea un plan vacío para este cliente. Después podrás añadirle el contenido.",
+      "template": "Crea una plantilla vacía. Después podrás añadirle el contenido y asignarla a un cliente."
+    },
+    "fields": {
+      "kind": "Tipo de plan",
+      "name": "Nombre"
+    },
+    "kindDescription": {
+      "diet": "Comidas con sus alimentos, cantidades y macros.",
+      "routine": "Entrenos con sus ejercicios, series y repeticiones."
+    },
+    "draftHint": "Se crea como borrador: solo lo ves tú hasta que lo publiques.",
+    "save": {
+      "client": "Crear plan",
+      "template": "Crear plantilla"
+    },
+    "validation": {
+      "kindRequired": "Elige si es una dieta o una rutina.",
+      "nameRequired": "Escribe un nombre.",
+      "nameTooLong": "El nombre es demasiado largo (máximo 120 caracteres)."
+    }
+  }
+}

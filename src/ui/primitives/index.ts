@@ -6,4 +6,5 @@ export { Input, type InputProps } from './Input';
 export { ListItem, type ListItemProps } from './ListItem';
 export { RadioOption, type RadioOptionProps } from './RadioOption';
 export { Screen, type ScreenProps } from './Screen';
+export { StackHeader } from './StackHeader';
 export { Text, type TextProps, type TextTone } from './Text';

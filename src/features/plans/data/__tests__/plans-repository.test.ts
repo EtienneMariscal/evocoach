@@ -1,0 +1,160 @@
+import { AppError } from '@/core/errors';
+import { getSupabase } from '@/core/supabase';
+
+import { PLAN_LIST_LIMIT } from '../../domain/plan';
+import { plansRepository } from '../plans-repository';
+
+jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
+
+const mockGetSupabase = jest.mocked(getSupabase);
+
+type Reply = { data: unknown; error: { code?: string; message?: string } | null };
+
+let reply: Reply;
+let from: jest.Mock;
+let select: jest.Mock;
+let isNull: jest.Mock;
+let eq: jest.Mock;
+let order: jest.Mock;
+let limit: jest.Mock;
+let insert: jest.Mock;
+let insertSelect: jest.Mock;
+let single: jest.Mock;
+
+const COLUMNS = 'id, kind, name, status, client_id, updated_at';
+
+const ROW = {
+  id: 'plan-1',
+  kind: 'diet',
+  name: 'Definición',
+  status: 'draft',
+  client_id: 'cli-1',
+  updated_at: '2026-12-04T10:00:00Z',
+};
+
+beforeEach(() => {
+  reply = { data: [ROW], error: null };
+  limit = jest.fn(() => Promise.resolve(reply));
+  order = jest.fn(() => ({ limit }));
+  isNull = jest.fn(() => ({ order }));
+  eq = jest.fn(() => ({ order }));
+  select = jest.fn(() => ({ is: isNull, eq }));
+  single = jest.fn(() => Promise.resolve(reply));
+  insertSelect = jest.fn(() => ({ single }));
+  insert = jest.fn(() => ({ select: insertSelect }));
+  from = jest.fn(() => ({ select, insert }));
+  mockGetSupabase
+    .mockReset()
+    .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
+});
+
+describe('plansRepository.list', () => {
+  it('pide los planes de un cliente, del más reciente al más antiguo y con tope', async () => {
+    const plans = await plansRepository.list('cli-1');
+
+    expect(from).toHaveBeenCalledWith('plans');
+    expect(select).toHaveBeenCalledWith(COLUMNS);
+    expect(eq).toHaveBeenCalledWith('client_id', 'cli-1');
+    expect(isNull).not.toHaveBeenCalled();
+    expect(order).toHaveBeenCalledWith('updated_at', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(PLAN_LIST_LIMIT);
+    expect(plans).toEqual([
+      {
+        id: 'plan-1',
+        kind: 'diet',
+        name: 'Definición',
+        status: 'draft',
+        clientId: 'cli-1',
+        updatedAt: '2026-12-04T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('con null pide las plantillas (sin cliente), no un cliente que no existe', async () => {
+    reply = { data: [{ ...ROW, client_id: null }], error: null };
+
+    const plans = await plansRepository.list(null);
+
+    expect(isNull).toHaveBeenCalledWith('client_id', null);
+    expect(eq).not.toHaveBeenCalled();
+    expect(plans[0]?.clientId).toBeNull();
+  });
+
+  it('una lista vacía es una lista vacía', async () => {
+    reply = { data: [], error: null };
+
+    await expect(plansRepository.list('cli-1')).resolves.toEqual([]);
+  });
+
+  it('traduce el fallo del servidor a AppError, sin su mensaje', async () => {
+    reply = { data: null, error: { code: '42501', message: 'row-level security: datos de Ana' } };
+
+    const failure = await plansRepository.list('cli-1').catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(JSON.stringify(failure)).not.toContain('datos de Ana');
+  });
+
+  it('una respuesta con otra forma es un error, no datos a medias', async () => {
+    reply = { data: [{ ...ROW, status: 'publicado' }], error: null };
+
+    await expect(plansRepository.list('cli-1')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('plansRepository.create', () => {
+  beforeEach(() => {
+    reply = { data: ROW, error: null };
+  });
+
+  it('inserta un plan vacío de un cliente con su dueño, solo con las columnas permitidas', async () => {
+    const plan = await plansRepository.create('pro-1', 'cli-1', {
+      kind: 'diet',
+      name: 'Definición',
+    });
+
+    expect(from).toHaveBeenCalledWith('plans');
+    expect(insert).toHaveBeenCalledWith({
+      professional_id: 'pro-1',
+      client_id: 'cli-1',
+      kind: 'diet',
+      name: 'Definición',
+    });
+    expect(insertSelect).toHaveBeenCalledWith(COLUMNS);
+    expect(plan).toMatchObject({ id: 'plan-1', status: 'draft', clientId: 'cli-1' });
+  });
+
+  it('nunca escribe el estado, la versión ni la publicación (los fijan las RPC)', async () => {
+    await plansRepository.create('pro-1', 'cli-1', { kind: 'routine', name: 'Fuerza' });
+
+    const written = insert.mock.calls[0]?.[0] as Record<string, unknown>;
+    for (const column of ['status', 'version', 'published_at', 'id']) {
+      expect(written).not.toHaveProperty(column);
+    }
+  });
+
+  it('una plantilla se inserta con client_id nulo', async () => {
+    reply = { data: { ...ROW, client_id: null }, error: null };
+
+    const plan = await plansRepository.create('pro-1', null, { kind: 'routine', name: 'Fuerza' });
+
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ client_id: null }));
+    expect(plan.clientId).toBeNull();
+  });
+
+  it('si el servidor lo rechaza (RLS) lanza AppError', async () => {
+    reply = { data: null, error: { code: '42501', message: 'nope' } };
+
+    await expect(
+      plansRepository.create('pro-1', 'ajeno', { kind: 'diet', name: 'X' }),
+    ).rejects.toBeInstanceOf(AppError);
+  });
+
+  it('una respuesta con otra forma es un error', async () => {
+    reply = { data: { id: 'plan-1' }, error: null };
+
+    await expect(
+      plansRepository.create('pro-1', 'cli-1', { kind: 'diet', name: 'X' }),
+    ).rejects.toBeInstanceOf(AppError);
+  });
+});
