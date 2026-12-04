@@ -72,8 +72,8 @@ RPC `duplicate_plan_day` ya copia los ejercicios.
 
 - **No se ha probado en un móvil** (fuente grande, TalkBack) ni contra staging: la consulta anidada se ha comprobado contra el
   PostgREST local, y las pantallas con el cliente simulado. Sin E2E (Maestro no se ha podido ejecutar aquí).
-- Reordenar y duplicar ejercicios dentro de un día son T4.13; hasta entonces un ejercicio mal colocado se quita y se vuelve a añadir
-  (se añaden siempre al final del día). Duplicar un DÍA sí copia sus ejercicios.
+- Reordenar y duplicar ejercicios dentro de un día se hicieron en T4.13 (ADR 0040); aquí los ejercicios se añaden siempre al final
+  del día. Duplicar un DÍA ya copiaba sus ejercicios.
 - No hay autoguardado ni control de concurrencia (T4.14): cada ejercicio se guarda al pulsar el botón y «gana el último».
 - No hay agrupación en superseries, ni series con peso o tempo, ni descansos por serie: el modelo de datos (005) es una fila por
   ejercicio con series y repeticiones iguales.

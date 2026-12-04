@@ -27,6 +27,7 @@ function RoutineDayCard({ planId, day, number, dayIds, editable }: DayCardProps)
   const router = useRouter();
   // «Día N» cuenta por el lugar en la lista, no por `position`: al borrar un día quedan huecos en las posiciones.
   const title = day.name ?? t('plans:builder.days.defaultName', { number });
+  const exerciseIds = day.exercises.map((exercise) => exercise.id);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
       <DayHeader planId={planId} day={day} title={title} dayIds={dayIds} editable={editable} />
@@ -34,7 +35,14 @@ function RoutineDayCard({ planId, day, number, dayIds, editable }: DayCardProps)
         <Text tone="secondary">{t('plans:builder.routine.noExercises')}</Text>
       ) : (
         day.exercises.map((exercise) => (
-          <ExerciseRow key={exercise.id} planId={planId} exercise={exercise} editable={editable} />
+          <ExerciseRow
+            key={exercise.id}
+            planId={planId}
+            dayId={day.id}
+            exercise={exercise}
+            exerciseIds={exerciseIds}
+            editable={editable}
+          />
         ))
       )}
       {editable ? (
@@ -60,7 +68,8 @@ type Props = {
 
 /**
  * La estructura de una RUTINA (T4.12, ADR 0039): los días y los ejercicios de cada día con sus series, repeticiones, descanso y
- * RPE objetivo, con altas al final. Sin objetivos ni totales: eso es de la dieta.
+ * RPE objetivo, con altas al final, y con «Opciones» en cada ejercicio para subirlo, bajarlo y duplicarlo (T4.13, ADR 0040). Sin
+ * objetivos ni totales: eso es de la dieta.
  */
 export function RoutineBuilder({ planId, days, editable }: Props) {
   const { t } = useTranslation(['plans']);

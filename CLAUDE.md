@@ -219,6 +219,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `reps_min ≤ reps_max` (`repsOrder`), máximo vacío = igual al mínimo, nota en caracteres. `DayHeader` (nombre + «Opciones») lo comparten
   dieta y rutina; borrar un día dice cuántas comidas O ejercicios se lleva. El selector es `ExercisePicker` (library, sobre
   `ExerciseSearchList`) y lo une la ruta `professional/plan/[id]/add-exercise.tsx` (`AddExerciseScreen picker={ExercisePicker}`).
+- Orden y copia de ejercicios (T4.13, ADR 0040, migración 018): RPC `reorder_routine_exercises(day, ids)` (lista COMPLETA, `conflict` si ya
+  no es la del día) y `duplicate_routine_exercise(id)` (copia justo después; el nombre lo vuelve a copiar el trigger del catálogo).
+  Repositorio `reorderExercises`/`duplicateExercise`, hooks `useReorderExercises`/`useDuplicateExercise` y `ExerciseOrderActions` tras
+  el botón «Opciones» de cada `ExerciseRow` (reutiliza `moveId`, `OptionsToggle` y los textos de `plans:builder.actions.*`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

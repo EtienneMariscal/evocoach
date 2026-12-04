@@ -9,10 +9,16 @@ import { RPE_DECIMALS, type RoutineExercise } from '../domain/plan-structure';
 import { formatReps, routineToFormValues, type RoutineDetails } from '../domain/routine-form';
 import { useRemoveExercise, useUpdateExercise } from '../hooks/use-plan-structure';
 import { ExerciseDetailsForm } from './ExerciseDetailsForm';
+import { ExerciseOrderActions } from './ExerciseOrderActions';
+import { OptionsToggle } from './StructureActions';
 
 type Props = {
   planId: string;
+  /** El día al que pertenece (lo que se manda a reordenar). */
+  dayId: string;
   exercise: RoutineExercise;
+  /** Los ids de TODOS los ejercicios del día, por orden. */
+  exerciseIds: readonly string[];
   /** El plan admite cambios (no está archivado): sin esto el ejercicio solo se lee. */
   editable: boolean;
 };
@@ -20,12 +26,14 @@ type Props = {
 /**
  * Un ejercicio de un día de rutina: su nombre (la copia que guardó la base de datos), las series y repeticiones, el descanso y el RPE
  * si los tiene y la nota. Si el plan se puede editar, «Editar» (series, repeticiones, descanso, RPE y nota; el ejercicio no cambia)
- * y «Quitar». Un ejercicio que se borró del catálogo conserva su nombre y también se puede editar.
+ * y «Quitar», y «Opciones» para subirlo, bajarlo y duplicarlo (T4.13, ADR 0040). Un ejercicio que se borró del catálogo conserva su
+ * nombre y también se puede editar.
  */
-export function ExerciseRow({ planId, exercise, editable }: Props) {
+export function ExerciseRow({ planId, dayId, exercise, exerciseIds, editable }: Props) {
   const { t } = useTranslation(['plans']);
   const { showError } = useToast();
   const [editing, setEditing] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const update = useUpdateExercise(planId);
   const remove = useRemoveExercise(planId);
   const name = exercise.exerciseName;
@@ -122,8 +130,28 @@ export function ExerciseRow({ planId, exercise, editable }: Props) {
             onPress={removeExercise}
             loading={remove.isPending}
           />
+          <OptionsToggle
+            testID={`exercise-options-${exercise.id}`}
+            name={name}
+            open={optionsOpen}
+            onToggle={() => {
+              setOptionsOpen(!optionsOpen);
+            }}
+          />
         </Box>
       )}
+      {editable && !editing && optionsOpen ? (
+        <ExerciseOrderActions
+          planId={planId}
+          dayId={dayId}
+          exerciseRowId={exercise.id}
+          name={name}
+          exerciseIds={exerciseIds}
+          onDone={() => {
+            setOptionsOpen(false);
+          }}
+        />
+      ) : null}
     </Box>
   );
 }
