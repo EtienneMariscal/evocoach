@@ -519,11 +519,12 @@ describe('las ediciones llevan la marca de la fila y esperan a la nueva lectura 
     });
 
     // La escritura ya terminó, pero la lectura que la sigue no: sigue pendiente.
+    // TanStack Query avisa a React en un `setTimeout(0)`: se espera a ver el estado en lugar de leerlo justo tras la llamada.
     await waitFor(() => {
       expect(repo.read).toHaveBeenCalledTimes(2);
+      expect(result.current.update.isPending).toBe(true);
     });
     expect(repo.updateItemQuantity).toHaveBeenCalledTimes(1);
-    expect(result.current.update.isPending).toBe(true);
     expect(finished).toBe(false);
 
     await act(async () => {
