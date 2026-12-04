@@ -17,13 +17,18 @@
     "row": {
       "titleWithBrand": "{{name}} · {{brand}}",
       "macros": "{{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g",
+      "label": "{{title}}, {{details}}.",
       "ownLabel": "{{title}}, {{details}}. Alimento propio."
     },
     "new": "Nuevo alimento",
     "editHint": "Toca para editar este alimento.",
+    "pickHint": "Toca para elegir este alimento.",
     "attribution": {
       "off": "Parte de los alimentos proceden de Open Food Facts (© Open Food Facts contributors, licencia ODbL)."
     }
+  },
+  "picker": {
+    "title": "Elige un alimento"
   },
   "form": {
     "newTitle": "Nuevo alimento",

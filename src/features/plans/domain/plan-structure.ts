@@ -15,11 +15,31 @@ export type MealType = (typeof MEAL_TYPES)[number];
 export const DAY_NAME_MAX_LENGTH = 80;
 export const MEAL_LABEL_MAX_LENGTH = 80;
 
+/**
+ * Un alimento de una comida (T4.9): la COPIA que guarda la base de datos (nombre y macros de esa cantidad, que calcula el trigger
+ * `snapshot_diet_item`). Tiene los mismos campos que `Macros`, así que una lista de ítems vale directamente para `mealTotals`.
+ */
+export type DietItem = {
+  readonly id: string;
+  readonly position: number;
+  /** `null` = el alimento se borró del catálogo: el ítem conserva su copia pero ya no admite cambiar la cantidad. */
+  readonly foodId: string | null;
+  readonly foodName: string;
+  readonly quantityG: number;
+  readonly kcal: number;
+  readonly proteinG: number;
+  readonly carbsG: number;
+  readonly fatG: number;
+  /** `null` = el alimento no tiene el dato (no es un cero). */
+  readonly fiberG: number | null;
+};
+
 export type DietMeal = {
   readonly id: string;
   readonly position: number;
   readonly mealType: MealType;
   readonly label: string | null;
+  readonly items: readonly DietItem[];
 };
 
 export type PlanDay = {
@@ -30,17 +50,23 @@ export type PlanDay = {
   readonly meals: readonly DietMeal[];
 };
 
-/** Un plan con sus días y las comidas de cada día (los alimentos de cada comida llegan con T4.9). */
+/** Un plan con sus días, las comidas de cada día y los alimentos de cada comida. */
 export type PlanStructure = {
   readonly plan: PlanSummary;
   readonly days: readonly PlanDay[];
 };
 
-/** Los días y las comidas de cada día por su `position` (la base no garantiza el orden de lo que embebe). */
+const byPosition = (a: { readonly position: number }, b: { readonly position: number }) =>
+  a.position - b.position;
+
+/** Los días, las comidas de cada día y los alimentos de cada comida por su `position` (la base no garantiza el orden de lo que embebe). */
 export function sortDays(days: readonly PlanDay[]): readonly PlanDay[] {
-  return [...days]
-    .sort((a, b) => a.position - b.position)
-    .map((day) => ({ ...day, meals: [...day.meals].sort((a, b) => a.position - b.position) }));
+  return [...days].sort(byPosition).map((day) => ({
+    ...day,
+    meals: [...day.meals]
+      .sort(byPosition)
+      .map((meal) => ({ ...meal, items: [...meal.items].sort(byPosition) })),
+  }));
 }
 
 /** La posición siguiente a las que hay: una más que la mayor, o 0 si no hay ninguna. */

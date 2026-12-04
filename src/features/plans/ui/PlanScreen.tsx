@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
@@ -8,8 +8,11 @@ import { isWaitingForNetwork } from '@/core/query';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
+import { dayTotals, mealTotals } from '../domain/nutrition';
 import { isPlanEditable, type DietMeal, type PlanDay } from '../domain/plan-structure';
 import { usePlanStructure } from '../hooks/use-plan-structure';
+import { MacroLine } from './MacroLine';
+import { ItemRow } from './MealItems';
 import { AddDayForm, AddMealForm, useMealTypeLabels } from './StructureForms';
 
 /** Un mensaje de estado de la pantalla del plan (cargando, error con «Reintentar», no encontrado). */
@@ -26,28 +29,61 @@ type DayCardProps = {
   onDone: () => void;
 };
 
-function MealRow({ meal }: { meal: DietMeal }) {
+type MealRowProps = { planId: string; meal: DietMeal; editable: boolean };
+
+/**
+ * Una comida: su nombre, sus alimentos con la cantidad, el total de la comida (la suma de lo que copió la base de datos en
+ * cada alimento, `mealTotals`) y, si el plan se puede editar, «Añadir alimento» (abre el selector).
+ */
+function MealRow({ planId, meal, editable }: MealRowProps) {
   const { t } = useTranslation(['plans']);
+  const router = useRouter();
   const labels = useMealTypeLabels();
   const type = labels[meal.mealType];
+  const title =
+    meal.label === null ? type : t('plans:builder.meals.withLabel', { label: meal.label, type });
   return (
-    <Box testID={`meal-${meal.id}`}>
-      <Text variant="bodyStrong">
-        {meal.label === null
-          ? type
-          : t('plans:builder.meals.withLabel', { label: meal.label, type })}
-      </Text>
-      <Text variant="secondary" tone="secondary">
-        {t('plans:builder.meals.noItems')}
-      </Text>
+    <Box testID={`meal-${meal.id}`} gap={2}>
+      <Text variant="bodyStrong">{title}</Text>
+      {meal.items.length === 0 ? (
+        <Text variant="secondary" tone="secondary">
+          {t('plans:builder.meals.noItems')}
+        </Text>
+      ) : (
+        <>
+          {meal.items.map((item) => (
+            <ItemRow key={item.id} planId={planId} item={item} editable={editable} />
+          ))}
+          <MacroLine
+            testID={`meal-total-${meal.id}`}
+            label={t('plans:builder.totals.meal')}
+            macros={mealTotals(meal)}
+          />
+        </>
+      )}
+      {editable ? (
+        <Button
+          testID={`add-item-${meal.id}`}
+          variant="secondary"
+          label={t('plans:builder.items.addFood')}
+          accessibilityLabel={t('plans:builder.items.addTo', { meal: title })}
+          onPress={() => {
+            router.push(`/professional/plan/${planId}/add-food?meal=${meal.id}`);
+          }}
+        />
+      ) : null}
     </Box>
   );
 }
 
-/** Un día: su nombre, sus comidas por orden y, si el plan se puede editar, el formulario para añadir otra. */
+/**
+ * Un día: su nombre, sus comidas por orden, el total del día (`dayTotals`: la suma de todos sus alimentos) y, si el plan se
+ * puede editar, el formulario para añadir otra comida.
+ */
 function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardProps) {
   const { t } = useTranslation(['plans']);
   const title = day.name ?? t('plans:builder.days.defaultName', { number: day.position + 1 });
+  const hasItems = day.meals.some((meal) => meal.items.length > 0);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
       <Text variant="heading" accessibilityRole="header">
@@ -56,8 +92,17 @@ function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardPr
       {day.meals.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.meals.empty')}</Text>
       ) : (
-        day.meals.map((meal) => <MealRow key={meal.id} meal={meal} />)
+        day.meals.map((meal) => (
+          <MealRow key={meal.id} planId={planId} meal={meal} editable={editable} />
+        ))
       )}
+      {hasItems ? (
+        <MacroLine
+          testID={`day-total-${day.id}`}
+          label={t('plans:builder.totals.day')}
+          macros={dayTotals(day)}
+        />
+      ) : null}
       {!editable ? null : adding ? (
         <AddMealForm planId={planId} dayId={day.id} dayTitle={title} onDone={onDone} />
       ) : (
@@ -74,9 +119,9 @@ function DayCard({ planId, day, editable, adding, onAddMeal, onDone }: DayCardPr
 }
 
 /**
- * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y la estructura de una DIETA: los días
- * y las comidas de cada día, con altas al final. Los alimentos de cada comida (T4.9), reordenar y borrar (T4.11) y las rutinas
- * (T4.12) llegan con sus tareas. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
+ * El plan de un profesional (T4.8, ADR 0035): su nombre en la cabecera, el tipo y el estado, y la estructura de una DIETA: los días,
+ * las comidas de cada día y los alimentos de cada comida (T4.9, ADR 0036) con los totales por comida y por día, con altas al final.
+ * Reordenar y borrar comidas y días (T4.11) y las rutinas (T4.12) llegan con sus tareas. Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
 export function PlanScreen() {

@@ -21,6 +21,7 @@ import {
   type PlanDay,
   type PlanStructure,
 } from '@/features/plans/domain/plan-structure';
+import { QUANTITY_FORM_ERROR_CODES } from '@/features/plans/domain/item-form';
 import { STRUCTURE_FORM_ERROR_CODES } from '@/features/plans/domain/structure-forms';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
@@ -29,7 +30,14 @@ jest.mock('@/features/plans/data/plans-repository', () => ({
   plansRepository: { list: jest.fn(), create: jest.fn() },
 }));
 jest.mock('@/features/plans/data/structure-repository', () => ({
-  structureRepository: { read: jest.fn(), addDay: jest.fn(), addMeal: jest.fn() },
+  structureRepository: {
+    read: jest.fn(),
+    addDay: jest.fn(),
+    addMeal: jest.fn(),
+    addItem: jest.fn(),
+    updateItemQuantity: jest.fn(),
+    removeItem: jest.fn(),
+  },
 }));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
@@ -79,8 +87,8 @@ const MONDAY: PlanDay = {
   position: 0,
   name: 'Lunes',
   meals: [
-    { id: 'm1', position: 0, mealType: 'breakfast', label: null },
-    { id: 'm2', position: 1, mealType: 'snack', label: 'Pre-entreno' },
+    { id: 'm1', position: 0, mealType: 'breakfast', label: null, items: [] },
+    { id: 'm2', position: 1, mealType: 'snack', label: 'Pre-entreno', items: [] },
   ],
 };
 const SECOND: PlanDay = { id: 'd2', position: 1, name: null, meals: [] };
@@ -276,7 +284,10 @@ describe('añadir una comida (T4.8)', () => {
       plan([
         {
           ...MONDAY,
-          meals: [...MONDAY.meals, { id: 'm3', position: 2, mealType: 'dinner', label: null }],
+          meals: [
+            ...MONDAY.meals,
+            { id: 'm3', position: 2, mealType: 'dinner', label: null, items: [] },
+          ],
         },
         SECOND,
       ]),
@@ -378,7 +389,7 @@ describe('planes que no se editan aquí (T4.8)', () => {
 describe('textos de validación del constructor', () => {
   it('cada código tiene su texto, y no sobra ninguno (el comprobador de claves no ve las compuestas)', () => {
     expect(Object.keys(plansTexts.builder.validation).sort()).toEqual(
-      [...STRUCTURE_FORM_ERROR_CODES].sort(),
+      [...STRUCTURE_FORM_ERROR_CODES, ...QUANTITY_FORM_ERROR_CODES].sort(),
     );
   });
 });

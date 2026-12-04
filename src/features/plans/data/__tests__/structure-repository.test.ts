@@ -17,9 +17,27 @@ let eq: jest.Mock;
 let order: jest.Mock;
 let limit: jest.Mock;
 let insert: jest.Mock;
+let update: jest.Mock;
+let updateEq: jest.Mock;
+let updateSelect: jest.Mock;
+let remove: jest.Mock;
+let removeEq: jest.Mock;
 let maybeSingle: jest.Mock;
 
 const next = () => Promise.resolve(replies.shift() ?? { data: null, error: null });
+
+const ITEM_ROW = {
+  id: 'i1',
+  position: 0,
+  food_id: 'f1',
+  food_name: 'Pollo',
+  quantity_g: 150,
+  kcal: 247.5,
+  protein_g: 46.5,
+  carbs_g: 0,
+  fat_g: 5.4,
+  fiber_g: null,
+};
 
 const PLAN_ROW = {
   id: 'plan-1',
@@ -38,14 +56,19 @@ beforeEach(() => {
   eq = jest.fn(() => ({ maybeSingle, order }));
   select = jest.fn(() => ({ eq }));
   insert = jest.fn(next);
-  from = jest.fn(() => ({ select, insert }));
+  updateSelect = jest.fn(next);
+  updateEq = jest.fn(() => ({ select: updateSelect }));
+  update = jest.fn(() => ({ eq: updateEq }));
+  removeEq = jest.fn(next);
+  remove = jest.fn(() => ({ eq: removeEq }));
+  from = jest.fn(() => ({ select, insert, update, delete: remove }));
   mockGetSupabase
     .mockReset()
     .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
 });
 
 describe('structureRepository.read', () => {
-  it('lee el plan con sus días y comidas en UNA consulta y los devuelve por orden', async () => {
+  it('lee el plan con sus días, comidas y alimentos en UNA consulta y los devuelve por orden', async () => {
     replies = [
       {
         data: {
@@ -62,8 +85,17 @@ describe('structureRepository.read', () => {
               position: 0,
               name: 'Lunes',
               diet_meals: [
-                { id: 'm2', position: 1, meal_type: 'dinner', label: null },
-                { id: 'm1', position: 0, meal_type: 'breakfast', label: 'Pronto' },
+                { id: 'm2', position: 1, meal_type: 'dinner', label: null, diet_meal_items: [] },
+                {
+                  id: 'm1',
+                  position: 0,
+                  meal_type: 'breakfast',
+                  label: 'Pronto',
+                  diet_meal_items: [
+                    { ...ITEM_ROW, id: 'i2', position: 3, food_id: null, fiber_g: 1.25 },
+                    ITEM_ROW,
+                  ],
+                },
               ],
             },
           ],
@@ -76,13 +108,45 @@ describe('structureRepository.read', () => {
 
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('plans');
-    expect(select.mock.calls[0]?.[0]).toContain('plan_days(id, position, name, diet_meals(');
+    const columns = String(select.mock.calls[0]?.[0]);
+    expect(columns).toContain('plan_days(id, position, name, diet_meals(');
+    expect(columns).toContain(
+      'diet_meal_items(id, position, food_id, food_name, quantity_g, kcal,',
+    );
     expect(eq).toHaveBeenCalledWith('id', 'plan-1');
     expect(structure?.plan).toMatchObject({ id: 'plan-1', kind: 'diet', status: 'draft' });
     expect(structure?.days.map((d) => d.id)).toEqual(['d1', 'd2']);
-    expect(structure?.days[0]?.meals).toEqual([
-      { id: 'm1', position: 0, mealType: 'breakfast', label: 'Pronto' },
-      { id: 'm2', position: 1, mealType: 'dinner', label: null },
+    expect(structure?.days[0]?.meals.map((m) => m.id)).toEqual(['m1', 'm2']);
+    expect(structure?.days[0]?.meals[0]).toMatchObject({
+      mealType: 'breakfast',
+      label: 'Pronto',
+    });
+    // Los macros son los que copió la base de datos (con la fibra `null` = sin dato), por orden de posición.
+    expect(structure?.days[0]?.meals[0]?.items).toEqual([
+      {
+        id: 'i1',
+        position: 0,
+        foodId: 'f1',
+        foodName: 'Pollo',
+        quantityG: 150,
+        kcal: 247.5,
+        proteinG: 46.5,
+        carbsG: 0,
+        fatG: 5.4,
+        fiberG: null,
+      },
+      {
+        id: 'i2',
+        position: 3,
+        foodId: null,
+        foodName: 'Pollo',
+        quantityG: 150,
+        kcal: 247.5,
+        proteinG: 46.5,
+        carbsG: 0,
+        fatG: 5.4,
+        fiberG: 1.25,
+      },
     ]);
   });
 
@@ -197,5 +261,111 @@ describe('structureRepository.addMeal', () => {
     await expect(
       structureRepository.addMeal('day-1', { mealType: 'lunch', label: null }),
     ).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('structureRepository.addItem', () => {
+  it('añade al final de la comida y manda SOLO las columnas del GRANT (ni plan, ni nombre, ni macros)', async () => {
+    replies = [
+      { data: [{ position: 2 }], error: null },
+      { data: null, error: null },
+    ];
+
+    await structureRepository.addItem('meal-1', { foodId: 'f1', quantityG: 72.5 });
+
+    expect(from).toHaveBeenNthCalledWith(1, 'diet_meal_items');
+    expect(eq).toHaveBeenCalledWith('meal_id', 'meal-1');
+    expect(order).toHaveBeenCalledWith('position', { ascending: false });
+    expect(from).toHaveBeenNthCalledWith(2, 'diet_meal_items');
+    // Un objeto EXACTO: los macros los calcula el trigger `snapshot_diet_item`, la app no los escribe.
+    expect(insert).toHaveBeenCalledWith({
+      meal_id: 'meal-1',
+      position: 3,
+      food_id: 'f1',
+      quantity_g: 72.5,
+    });
+  });
+
+  it('el primer alimento de una comida es la posición 0', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: null },
+    ];
+
+    await structureRepository.addItem('meal-1', { foodId: 'f1', quantityG: 100 });
+
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ position: 0 }));
+  });
+
+  it('si la lectura de la posición falla, no inserta nada', async () => {
+    replies = [{ data: null, error: { code: '42501' } }];
+
+    await expect(
+      structureRepository.addItem('meal-1', { foodId: 'f1', quantityG: 100 }),
+    ).rejects.toBeInstanceOf(AppError);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('un alimento ajeno o un plan archivado lo rechaza la base y sale como AppError, sin su mensaje', async () => {
+    replies = [
+      { data: [], error: null },
+      { data: null, error: { code: '42501', message: 'food not available: Pollo de Ana' } },
+    ];
+
+    const failure = await structureRepository
+      .addItem('meal-1', { foodId: 'ajeno', quantityG: 100 })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(JSON.stringify(failure)).not.toContain('Ana');
+  });
+});
+
+describe('structureRepository.updateItemQuantity', () => {
+  it('cambia SOLO la cantidad del alimento (el trigger recalcula los macros)', async () => {
+    replies = [{ data: [{ id: 'i1' }], error: null }];
+
+    await structureRepository.updateItemQuantity('i1', 250);
+
+    expect(from).toHaveBeenCalledWith('diet_meal_items');
+    expect(update).toHaveBeenCalledWith({ quantity_g: 250 });
+    expect(updateEq).toHaveBeenCalledWith('id', 'i1');
+    expect(updateSelect).toHaveBeenCalledWith('id');
+  });
+
+  it('si no toca ninguna fila (plan archivado o alimento ya quitado) lanza not_found', async () => {
+    replies = [{ data: [], error: null }];
+
+    const failure = await structureRepository
+      .updateItemQuantity('i1', 250)
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'not_found' });
+  });
+
+  it('un alimento sin catálogo (23514) o cualquier fallo sale como AppError', async () => {
+    replies = [{ data: null, error: { code: '23514' } }];
+
+    await expect(structureRepository.updateItemQuantity('i1', 250)).rejects.toBeInstanceOf(
+      AppError,
+    );
+  });
+});
+
+describe('structureRepository.removeItem', () => {
+  it('borra el alimento por su id', async () => {
+    replies = [{ data: null, error: null }];
+
+    await structureRepository.removeItem('i1');
+
+    expect(from).toHaveBeenCalledWith('diet_meal_items');
+    expect(removeEq).toHaveBeenCalledWith('id', 'i1');
+  });
+
+  it('un fallo del servidor sale como AppError', async () => {
+    replies = [{ data: null, error: { code: '42501' } }];
+
+    await expect(structureRepository.removeItem('i1')).rejects.toBeInstanceOf(AppError);
   });
 });

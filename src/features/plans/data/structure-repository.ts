@@ -4,16 +4,35 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
+import type { ItemInput } from '../domain/item-form';
 import { MEAL_TYPES, nextPosition, sortDays, type PlanStructure } from '../domain/plan-structure';
 import type { DayInput, MealInput } from '../domain/structure-forms';
 import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
+
+const itemRow = z.object({
+  id: z.string(),
+  position: z.number(),
+  food_id: z.string().nullable(),
+  food_name: z.string(),
+  quantity_g: z.number(),
+  kcal: z.number(),
+  protein_g: z.number(),
+  carbs_g: z.number(),
+  fat_g: z.number(),
+  fiber_g: z.number().nullable(),
+});
 
 const mealRow = z.object({
   id: z.string(),
   position: z.number(),
   meal_type: z.enum(MEAL_TYPES),
   label: z.string().nullable(),
+  diet_meal_items: z.array(itemRow),
 });
+
+const ITEM_COLUMNS =
+  'id, position, food_id, food_name, quantity_g, kcal, protein_g, carbs_g, fat_g, fiber_g';
+const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label, diet_meal_items(${ITEM_COLUMNS})))`;
 
 const dayRow = z.object({
   id: z.string(),
@@ -27,23 +46,19 @@ const structureRow = planRow.extend({ plan_days: z.array(dayRow) });
 const positionRows = z.array(z.object({ position: z.number() }));
 
 /**
- * La estructura de un plan de dieta (T4.8, ADR 0035): el plan, sus días y las comidas de cada día, bajo RLS. Todo lanza `AppError`
- * (nunca el mensaje del servidor).
- *   - `read(planId)`: una sola consulta con los días y las comidas embebidos; `null` si el plan no existe o no es suyo (la RLS no
- *     distingue los casos).
- *   - `addDay` / `addMeal`: añaden AL FINAL (posición = la mayor + 1, leída justo antes para no usar una caché vieja). El plan y el
- *     tipo de plan los comprueban la RLS y el trigger de la migración 005: una comida solo cuelga de un plan de dieta.
+ * La estructura de un plan de dieta (T4.8, ADR 0035; alimentos en T4.9, ADR 0036): el plan, sus días, las comidas de cada día y los
+ * alimentos de cada comida, bajo RLS. Todo lanza `AppError` (nunca el mensaje del servidor).
+ *   - `read(planId)`: una sola consulta con todo embebido; `null` si el plan no existe o no es suyo (la RLS no distingue los
+ *     casos). Los macros de cada alimento son los que COPIÓ el trigger al guardarlo: la app no los calcula ni los escribe.
+ *   - `addDay` / `addMeal` / `addItem`: añaden AL FINAL (posición = la mayor + 1, leída justo antes para no usar una caché vieja).
+ *     El plan y el tipo de plan los comprueban la RLS y los triggers de la migración 005: una comida solo cuelga de un plan de
+ *     dieta, y un alimento solo puede ser del catálogo o del dueño del plan.
+ *   - `updateItemQuantity` / `removeItem`: cambian la cantidad (el trigger recalcula los macros) o quitan el alimento.
  */
 export const structureRepository = {
   async read(planId: string): Promise<PlanStructure | null> {
     const data = await execute(() =>
-      getSupabase()
-        .from('plans')
-        .select(
-          `${PLAN_COLUMNS}, plan_days(id, position, name, diet_meals(id, position, meal_type, label))`,
-        )
-        .eq('id', planId)
-        .maybeSingle(),
+      getSupabase().from('plans').select(STRUCTURE_COLUMNS).eq('id', planId).maybeSingle(),
     );
     if (data === null) {
       return null;
@@ -64,6 +79,18 @@ export const structureRepository = {
             position: meal.position,
             mealType: meal.meal_type,
             label: meal.label,
+            items: meal.diet_meal_items.map((item) => ({
+              id: item.id,
+              position: item.position,
+              foodId: item.food_id,
+              foodName: item.food_name,
+              quantityG: item.quantity_g,
+              kcal: item.kcal,
+              proteinG: item.protein_g,
+              carbsG: item.carbs_g,
+              fatG: item.fat_g,
+              fiberG: item.fiber_g,
+            })),
           })),
         })),
       ),
@@ -119,5 +146,51 @@ export const structureRepository = {
         // @ts-expect-error El tipo generado exige `plan_id`, pero lo rellena el trigger fill_diet_meal_plan (no está en el GRANT de insert).
         .insert(meal),
     );
+  },
+
+  async addItem(mealId: string, input: ItemInput): Promise<void> {
+    const last = await execute(() =>
+      getSupabase()
+        .from('diet_meal_items')
+        .select('position')
+        .eq('meal_id', mealId)
+        .order('position', { ascending: false })
+        .limit(1),
+    );
+    const positions = positionRows.safeParse(last);
+    if (!positions.success) {
+      throw new AppError('unknown');
+    }
+    // Solo las columnas del GRANT de insert: el plan, el nombre y los macros los rellenan los triggers de la migración 005.
+    const item = {
+      meal_id: mealId,
+      position: nextPosition(positions.data.map((row) => row.position)),
+      food_id: input.foodId,
+      quantity_g: input.quantityG,
+    };
+    await execute(() =>
+      getSupabase()
+        .from('diet_meal_items')
+        // @ts-expect-error El tipo generado exige plan_id, food_name y los macros, pero los rellenan los triggers fill_diet_item_plan y snapshot_diet_item (no están en el GRANT de insert).
+        .insert(item),
+    );
+  },
+
+  async updateItemQuantity(itemId: string, quantityG: number): Promise<void> {
+    const rows = await execute(() =>
+      getSupabase()
+        .from('diet_meal_items')
+        .update({ quantity_g: quantityG })
+        .eq('id', itemId)
+        .select('id'),
+    );
+    // La RLS no da error al editar lo que no se puede (plan archivado) ni lo que ya no existe: solo no toca ninguna fila.
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new AppError('not_found');
+    }
+  },
+
+  async removeItem(itemId: string): Promise<void> {
+    await execute(() => getSupabase().from('diet_meal_items').delete().eq('id', itemId));
   },
 };
