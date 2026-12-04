@@ -19,6 +19,19 @@ export function useClients() {
   });
 }
 
+/** La clave de la ficha de un cliente (por cuenta del profesional y por id de la cuenta del cliente). */
+export const clientKey = (userId: string, clientId: string) =>
+  clientsKeys.scoped(userId, 'detail', clientId);
+
+/** Un cliente con vínculo activo del profesional con sesión (`null` si no existe o ya no es suyo). */
+export function useClient(clientId: string) {
+  const userId = useSessionUser()?.id;
+  return useQuery({
+    queryKey: clientKey(userId ?? '', clientId),
+    queryFn: userId === undefined ? skipToken : () => clientsRepository.get(clientId),
+  });
+}
+
 /**
  * Vuelve a leer lo de los clientes (la lista y lo que cuelgue de la cuenta). Devolver la promesa deja quien la espera «en
  * curso» hasta que la lista está al día: tras desvincular, la fila no vuelve a verse activa por un instante.

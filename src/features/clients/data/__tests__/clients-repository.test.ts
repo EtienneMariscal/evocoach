@@ -119,3 +119,78 @@ describe('clientsRepository.list', () => {
     await expect(rejection(clientsRepository.list())).resolves.toMatchObject({ code: 'network' });
   });
 });
+
+describe('clientsRepository.get', () => {
+  let eqClient: jest.Mock;
+  let eqStatus: jest.Mock;
+  let maybeSingle: jest.Mock;
+
+  beforeEach(() => {
+    reply = { data: ROW, error: null };
+    maybeSingle = jest.fn(() => Promise.resolve(reply));
+    eqStatus = jest.fn(() => ({ maybeSingle }));
+    eqClient = jest.fn(() => ({ eq: eqStatus }));
+    select = jest.fn(() => ({ eq: eqClient }));
+    from = jest.fn(() => ({ select }));
+    mockGetSupabase
+      .mockReset()
+      .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
+  });
+
+  it('pide el vínculo ACTIVO de esa cuenta de cliente (no por el id del vínculo)', async () => {
+    await clientsRepository.get('cli-1');
+
+    expect(from).toHaveBeenCalledWith('client_links');
+    expect(select).toHaveBeenCalledWith(
+      'id, client_id, started_at, profiles!client_links_client_fkey(full_name)',
+    );
+    expect(eqClient).toHaveBeenCalledWith('client_id', 'cli-1');
+    expect(eqStatus).toHaveBeenCalledWith('status', 'active');
+  });
+
+  it('devuelve el cliente con el nombre, el id de su cuenta y el de su vínculo', async () => {
+    await expect(clientsRepository.get('cli-1')).resolves.toEqual({
+      linkId: 'link-1',
+      clientId: 'cli-1',
+      fullName: 'Ana Pérez',
+      startedAt: '2026-12-01T10:00:00+00:00',
+    });
+  });
+
+  it('un perfil sin nombre o que no se ve llega con nombre nulo', async () => {
+    reply = { data: { ...ROW, profiles: null }, error: null };
+
+    await expect(clientsRepository.get('cli-1')).resolves.toMatchObject({ fullName: null });
+  });
+
+  it('si no hay vínculo activo (no existe, terminó o es de otro profesional) devuelve null', async () => {
+    reply = { data: null, error: null };
+
+    await expect(clientsRepository.get('nadie')).resolves.toBeNull();
+  });
+
+  it('una forma inesperada es un AppError «unknown»', async () => {
+    reply = { data: { id: 'solo-el-id' }, error: null };
+
+    await expect(rejection(clientsRepository.get('cli-1'))).resolves.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('un fallo es un AppError sin el mensaje del servidor', async () => {
+    reply = { data: null, error: LEAKY_ERROR };
+
+    const error = await rejection(clientsRepository.get('cli-1'));
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(JSON.stringify(error)).not.toContain('Ana');
+  });
+
+  it('sin red es un AppError «network»', async () => {
+    maybeSingle.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(rejection(clientsRepository.get('cli-1'))).resolves.toMatchObject({
+      code: 'network',
+    });
+  });
+});

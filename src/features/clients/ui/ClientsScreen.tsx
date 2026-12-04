@@ -32,17 +32,23 @@ type RowProps = {
   unlinking: boolean;
   /** Otro se está desvinculando: hasta que acabe no se pide otro (un segundo envío taparía el aviso del primero). */
   blocked: boolean;
+  onOpen: (client: ClientSummary) => void;
   onUnlink: (client: ClientSummary) => void;
 };
 
-function Row({ client, unlinking, blocked, onUnlink }: RowProps) {
+/** La fila abre la ficha (T4.6); «Desvincular» es un control aparte al lado, no un botón dentro del botón de la fila. */
+function Row({ client, unlinking, blocked, onOpen, onUnlink }: RowProps) {
   const { t } = useTranslation(['clients']);
   const name = client.fullName ?? t('clients:unnamed');
   return (
     <ListItem
       title={name}
       subtitle={t('clients:since', { date: formatLongDate(client.startedAt) })}
-      trailing={
+      accessibilityHint={t('clients:openHint')}
+      onPress={() => {
+        onOpen(client);
+      }}
+      action={
         <Button
           variant="secondary"
           label={t('clients:unlink.action')}
@@ -175,6 +181,9 @@ export function ClientsScreen() {
             client={item}
             unlinking={unlink.pendingLinkId === item.linkId}
             blocked={unlink.pendingLinkId !== null && unlink.pendingLinkId !== item.linkId}
+            onOpen={(target) => {
+              router.push(`/professional/client/${target.clientId}`);
+            }}
             onUnlink={(target) => {
               unlink.confirm({
                 side: 'professional',

@@ -1,0 +1,13 @@
+/**
+ * Las pestañas de la ficha de un cliente (plan §5.1, T4.6), en el orden en que se enseñan. TypeScript puro.
+ *   - `summary`: quién es y desde cuándo es cliente.
+ *   - `plans`: sus dietas y rutinas (T4.7 en adelante).
+ *   - `tracking`: su peso, medidas y entrenos (T5.10).
+ *   - `checkins`: lo que responde cada semana (T7.10).
+ */
+export const CLIENT_TABS = ['summary', 'plans', 'tracking', 'checkins'] as const;
+
+export type ClientTab = (typeof CLIENT_TABS)[number];
+
+/** La pestaña con la que se abre la ficha. */
+export const DEFAULT_CLIENT_TAB: ClientTab = 'summary';

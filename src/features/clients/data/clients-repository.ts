@@ -53,4 +53,33 @@ export const clientsRepository = {
     }
     return rows.data.map(toSummary);
   },
+
+  /**
+   * Un cliente con vínculo activo por el id de la CUENTA del cliente (no el del vínculo), o `null` si no hay ninguno: no existe,
+   * el vínculo terminó o es de otro profesional (la RLS no distingue esos casos y aquí tampoco).
+   */
+  async get(clientId: string): Promise<ClientSummary | null> {
+    let reply: { data: unknown; error: unknown };
+    try {
+      reply = await getSupabase()
+        .from('client_links')
+        .select(COLUMNS)
+        .eq('client_id', clientId)
+        .eq('status', 'active')
+        .maybeSingle();
+    } catch (error) {
+      throw mapSupabaseError(error);
+    }
+    if (reply.error !== null) {
+      throw mapSupabaseError(reply.error);
+    }
+    if (reply.data === null) {
+      return null;
+    }
+    const row = clientRow.safeParse(reply.data);
+    if (!row.success) {
+      throw new AppError('unknown');
+    }
+    return toSummary(row.data);
+  },
 };
