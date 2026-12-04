@@ -51,6 +51,7 @@ function ActiveInvitationCard({
       <Text
         variant="title"
         selectable
+        testID="invitation-code"
         accessibilityLabel={`${t('invitations:codeLabel')}: ${spelled}`}
       >
         {formatInvitationCode(invitation.code)}

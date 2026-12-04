@@ -46,6 +46,7 @@ export function ProfessionalProfileScreen() {
       <FormField
         control={control}
         name="fullName"
+        testID="onboarding-full-name"
         label={t('onboarding:fields.fullName')}
         helper={t('onboarding:fields.fullNameHint')}
         autoCapitalize="words"

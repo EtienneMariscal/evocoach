@@ -135,6 +135,7 @@ export function InvitationCodeStep({
         <FormField
           control={control}
           name="code"
+          testID="onboarding-invite-code"
           label={t('onboarding:fields.inviteCode')}
           helper={t('onboarding:fields.inviteCodeHint')}
           autoCapitalize="characters"

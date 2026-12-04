@@ -1,0 +1,21 @@
+# Subflujo (T3.6): inicia sesión con un usuario. Quien lo llama pasa EMAIL y PASSWORD con `env:`:
+#   - runFlow:
+#       file: subflows/sign-in.yaml
+#       env:
+#         EMAIL: pro-a@evocoach.test
+#         PASSWORD: evocoach-local-2026
+# Lo que busca lo vigila `__tests__/e2e-flows.test.ts`, igual que en los flujos de `e2e/`.
+appId: app.evocoach.dev
+---
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 20000
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: login-submit

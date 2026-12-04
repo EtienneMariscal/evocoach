@@ -1,0 +1,11 @@
+# Subflujo (T3.6): cierra la sesión desde la pestaña Ajustes (la del profesional y la del cliente comparten el id `tab-settings`;
+# solo una zona está montada a la vez). Hay que estar en una pantalla con la barra de pestañas a la vista (no encima de otra
+# pantalla de la pila: antes, `back`).
+appId: app.evocoach.dev
+---
+- tapOn:
+    id: tab-settings
+- tapOn: 'Cerrar sesión'
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 20000

@@ -49,6 +49,10 @@ function loadFlow(file: string): Flow {
 const flows = listFiles(E2E_DIR, (file) => file.endsWith('.yaml')).map(loadFlow);
 /** Los flujos que se lanzan con `maestro test`; los de `subflows/` solo los llaman estos. */
 const entryFlows = flows.filter((flow) => !flow.file.startsWith(SUBFLOWS_DIR + path.sep));
+/** El lanzador del cliente de desarrollo: sus textos y sus ids son de Expo, no de evocoach, y no se buscan en i18n ni en `src`. */
+const LAUNCHER_SUBFLOW = 'subflows/open-dev-client.yaml';
+/** Todos los flujos que tocan pantallas de evocoach: los de entrada y los subflujos propios (todos menos el lanzador). */
+const appFlows = flows.filter((flow) => flow.name !== LAUNCHER_SUBFLOW);
 
 type Selector = { kind: 'text' | 'id'; value: string };
 
@@ -75,7 +79,12 @@ function selectorsOf(step: unknown): Selector[] {
     return [];
   }
   return Object.entries(step).flatMap(([command, argument]) => {
-    if (command === 'tapOn' || command === 'assertVisible' || command === 'assertNotVisible') {
+    if (
+      command === 'tapOn' ||
+      command === 'assertVisible' ||
+      command === 'assertNotVisible' ||
+      command === 'copyTextFrom'
+    ) {
       return selectorOf(argument);
     }
     if (command === 'extendedWaitUntil' && isRecord(argument)) {
@@ -104,16 +113,65 @@ function stringLeaves(value: unknown): string[] {
   if (typeof value === 'string') {
     return [value];
   }
+  if (Array.isArray(value)) {
+    return value.flatMap(stringLeaves);
+  }
   return isRecord(value) ? Object.values(value).flatMap(stringLeaves) : [];
+}
+
+/** Variables de entorno `${NOMBRE}` que usa un trozo de flujo (`${maestro.copiedText}` no cuenta: no es del entorno del flujo). */
+function variablesUsedBy(value: unknown): string[] {
+  return stringLeaves(value).flatMap((text) =>
+    [...text.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].flatMap((match) =>
+      match[1] === undefined ? [] : [match[1]],
+    ),
+  );
+}
+
+function envKeysOf(flow: Flow): string[] {
+  return isRecord(flow.header.env) ? Object.keys(flow.header.env) : [];
+}
+
+/** Las llamadas a otro flujo de un paso, con el `env` que pasa (`runFlow: { file, env }`). */
+function callsOf(flow: Flow): { callee: Flow; passed: string[] }[] {
+  return flow.steps.flatMap((step) => {
+    if (!isRecord(step) || !('runFlow' in step)) {
+      return [];
+    }
+    const argument = step.runFlow;
+    const file =
+      typeof argument === 'string'
+        ? argument
+        : isRecord(argument) && typeof argument.file === 'string'
+          ? argument.file
+          : null;
+    const callee = flows.find(
+      (candidate) =>
+        file !== null && candidate.file === path.resolve(path.dirname(flow.file), file),
+    );
+    if (callee === undefined) {
+      return [];
+    }
+    const passed = isRecord(argument) && isRecord(argument.env) ? Object.keys(argument.env) : [];
+    return [{ callee, passed }];
+  });
 }
 
 const uiTexts = listFiles(LOCALES_DIR, (file) => file.endsWith('.json')).flatMap((file) =>
   stringLeaves(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown),
 );
 
+// El código de la app, sin pruebas: los `testID` están en `.tsx`, pero el valor de un hueco (`consent-${purpose}`) suele salir de
+// una lista de un `.ts` del dominio (`CONSENT_PURPOSES`), así que se leen los dos. `src/testing` (el buscador de `testID` y el
+// montaje de las pruebas) no es la app: sus ejemplos en comentarios darían ids que no existen por buenos.
+const TESTING_DIR = path.join(ROOT, 'src', 'testing') + path.sep;
 const sourceFiles = listFiles(
   path.join(ROOT, 'src'),
-  (file) => file.endsWith('.tsx') && !file.includes(`${path.sep}__tests__${path.sep}`),
+  (file) =>
+    /\.tsx?$/.test(file) &&
+    !/\.test\.tsx?$/.test(file) &&
+    !file.startsWith(TESTING_DIR) &&
+    !file.includes(`${path.sep}__tests__${path.sep}`),
 );
 const sourceText = sourceFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 
@@ -124,8 +182,10 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso', () => {
-    expect(entryFlows.map((flow) => flow.name)).toContain('smoke-login.yaml');
+  it('incluye el flujo de humo del acceso y el de invitar y canjear', () => {
+    const names = entryFlows.map((flow) => flow.name);
+    expect(names).toContain('smoke-login.yaml');
+    expect(names).toContain('invite-redeem.yaml');
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -145,19 +205,21 @@ describe('flujos de Maestro (e2e/)', () => {
     },
   );
 
-  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
+  // Un texto con `${NOMBRE}` lo ha escrito el propio flujo (un nombre que teclea en el alta): no es un texto de la app.
+  it.each(appFlows.map((flow) => [flow.name, flow] as const))(
     '%s: cada texto buscado existe en los textos de la app',
     (_name, flow) => {
       const texts = flow.steps
         .flatMap(selectorsOf)
         .filter((selector) => selector.kind === 'text')
-        .map((selector) => selector.value);
+        .map((selector) => selector.value)
+        .filter((text) => !text.includes('${'));
       const missing = texts.filter((text) => !matchesSomeText(text, uiTexts));
       expect(missing).toEqual([]);
     },
   );
 
-  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
+  it.each(appFlows.map((flow) => [flow.name, flow] as const))(
     '%s: cada id buscado es un testID del código',
     (_name, flow) => {
       const ids = flow.steps
@@ -168,23 +230,95 @@ describe('flujos de Maestro (e2e/)', () => {
     },
   );
 
-  it('el flujo de humo busca textos e ids (la extracción de selectores no queda vacía)', () => {
-    const smoke = entryFlows.find((flow) => flow.name === 'smoke-login.yaml');
-    const kinds = new Set(
-      (smoke?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
-    );
-    expect([...kinds].sort()).toEqual(['id', 'text']);
+  it('los flujos de evocoach buscan textos e ids (la extracción de selectores no queda vacía)', () => {
+    for (const name of ['smoke-login.yaml', 'invite-redeem.yaml']) {
+      const flow = entryFlows.find((candidate) => candidate.name === name);
+      const kinds = new Set(
+        (flow?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
+      );
+      expect([...kinds].sort()).toEqual(['id', 'text']);
+    }
   });
 
-  it('el usuario y la contraseña de smoke-login.yaml son los de la semilla local', () => {
-    const smoke = entryFlows.find((flow) => flow.name === 'smoke-login.yaml');
-    const env = smoke?.header.env;
-    if (!isRecord(env)) {
-      throw new Error('smoke-login.yaml no declara `env` en su cabecera.');
-    }
-    const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
-    expect(seed).toContain(`'${String(env.E2E_EMAIL)}'`);
-    expect(seed).toContain(`crypt('${String(env.E2E_PASSWORD)}'`);
+  it('el id del código copiado (`copyTextFrom`) también se vigila', () => {
+    const invite = entryFlows.find((flow) => flow.name === 'invite-redeem.yaml');
+    const ids = (invite?.steps ?? [])
+      .flatMap(selectorsOf)
+      .filter((selector) => selector.kind === 'id')
+      .map((selector) => selector.value);
+    expect(ids).toContain('invitation-code');
+    expect(
+      selectorsOf({ copyTextFrom: { id: 'no-existe' } }).filter(
+        (selector) => selector.kind === 'id',
+      ),
+    ).toEqual([{ kind: 'id', value: 'no-existe' }]);
+  });
+
+  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
+    '%s: el usuario y la contraseña de su cabecera son los de la semilla local',
+    (_name, flow) => {
+      const env = flow.header.env;
+      if (!isRecord(env)) {
+        throw new Error(`${flow.name} no declara \`env\` en su cabecera.`);
+      }
+      const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
+      const emails = Object.entries(env).filter(([key]) => key.endsWith('_EMAIL'));
+      const passwords = Object.entries(env).filter(([key]) => key.endsWith('PASSWORD'));
+      expect(emails.length).toBeGreaterThan(0);
+      expect(passwords.length).toBeGreaterThan(0);
+      for (const [, email] of emails) {
+        expect(seed).toContain(`'${String(email)}'`);
+      }
+      for (const [, password] of passwords) {
+        expect(seed).toContain(`crypt('${String(password)}'`);
+      }
+    },
+  );
+
+  // Una variable mal escrita en un `env:` o una que falta no da error al leer el YAML: Maestro teclea el texto `${EMAIL}` tal cual.
+  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
+    '%s: cada variable que usa está declarada en su cabecera',
+    (_name, flow) => {
+      const declared = new Set(envKeysOf(flow));
+      expect(variablesUsedBy(flow.steps).filter((name) => !declared.has(name))).toEqual([]);
+    },
+  );
+
+  it.each(flows.map((flow) => [flow.name, flow] as const))(
+    '%s: a cada subflujo le pasa las variables que ese subflujo usa',
+    (_name, flow) => {
+      for (const { callee, passed } of callsOf(flow)) {
+        const needed = variablesUsedBy(callee.steps).filter(
+          (name) => !envKeysOf(callee).includes(name),
+        );
+        expect(needed.filter((name) => !passed.includes(name))).toEqual([]);
+      }
+    },
+  );
+
+  it('el flujo de invitar y canjear usa el código después de copiarlo', () => {
+    const invite = entryFlows.find((flow) => flow.name === 'invite-redeem.yaml');
+    const steps = invite?.steps ?? [];
+    const copied = steps.findIndex((step) => isRecord(step) && 'copyTextFrom' in step);
+    const typed = steps.findIndex(
+      (step) =>
+        isRecord(step) &&
+        typeof step.inputText === 'string' &&
+        step.inputText.includes('${maestro.copiedText}'),
+    );
+    expect(copied).toBeGreaterThanOrEqual(0);
+    expect(typed).toBeGreaterThan(copied);
+  });
+
+  it('`npm run e2e` lanza todos los flujos de entrada (y no los subflujos)', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
+    const script = pkg.scripts?.e2e ?? '';
+    // `maestro test e2e` lanza los flujos de esa carpeta y no entra en `subflows/`; si no, cada flujo tiene que estar nombrado.
+    const runsFolder = /\bmaestro test e2e\/?$/.test(script);
+    const missing = entryFlows.filter((flow) => !runsFolder && !script.includes(flow.name));
+    expect(missing.map((flow) => flow.name)).toEqual([]);
   });
 });
 

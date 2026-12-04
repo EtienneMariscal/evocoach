@@ -1,12 +1,16 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay uno, el **flujo de humo del acceso**: la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra.
+Hoy hay dos: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra) y el
+de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista).
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `smoke-login.yaml`               | Arranque limpio → «Inicia sesión» → entra `cli-sin-rol` → llega al primer paso del alta.       |
+| `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
+| `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
+| `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
 
 `npm test` comprueba, sin móvil, que los textos, los `testID` y las credenciales de los flujos siguen existiendo en el código,
 en `src/core/i18n/locales/es` y en `supabase/seed.sql` (`__tests__/e2e-flows.test.ts`). Eso NO sustituye a ejecutarlos.
@@ -24,7 +28,7 @@ Maestro no es una dependencia del proyecto (no se instala con `npm`): es una her
 
 La documentación oficial describe la instalación en Windows sin WSL y desaconseja WSL salvo necesidad.
 
-## Ejecutar el flujo de humo
+## Ejecutar los flujos
 
 Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falta «Instalar vía USB» y, si los toques no llegan,
 «Depuración USB (ajustes de seguridad)»):
@@ -39,11 +43,14 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
      tiene que corresponder a las librerías nativas actuales (Sentry, `expo-network`); si es anterior, hay que reconstruirlo
      (consume cuota de EAS, ADR 0013).
    - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
-4. Lanza: `npm run e2e`. Con varios dispositivos conectados: `maestro --device=<id> test e2e/smoke-login.yaml` (los ids, con
-   `maestro list-devices` o `adb devices`).
+4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
+   vez y `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, así que no se puede repetir sin reiniciarla), lanza:
+   `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos) o uno solo: `maestro test e2e/invite-redeem.yaml`. Con varios
+   dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
 
-Cada ejecución empieza con `clearState` (borra la sesión del móvil). Usuario y contraseña se pueden cambiar con
-`maestro test -e E2E_EMAIL=… -e E2E_PASSWORD=… e2e/smoke-login.yaml`.
+Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y contraseña se pueden cambiar con
+`maestro test -e E2E_EMAIL=… -e E2E_PASSWORD=… e2e/smoke-login.yaml`; en `invite-redeem.yaml` son `PRO_EMAIL`, `CLIENT_EMAIL`,
+`E2E_PASSWORD`, `PRO_NAME` y `CLIENT_NAME`.
 
 ## Escribir flujos nuevos
 
@@ -51,9 +58,16 @@ Cada ejecución empieza con `clearState` (borra la sesión del móvil). Usuario 
   lee. Un `testID` nuevo no es texto visible. La prueba estática reconoce el literal (`testID="x"`, `'x'`, `{'x'}`) y la plantilla
   (`` testID={`fila-${id}`} ``): con un solo hueco, su valor tiene que aparecer entre comillas en el código (`'terms'`), o ser un
   número si el hueco parece un índice (`${index}`, `${i}`: `fila-0`), así una errata no pasa; se busca en todo `src`, no solo
-  en el fichero del `testID`, así que reduce las erratas pero no las descarta. Con varios huecos basta con la parte fija. No
+  en el fichero del `testID` (y se leen los `.ts` y `.tsx` de la app, no los de `src/testing` ni las pruebas), así que reduce las
+  erratas pero no las descarta. Con varios huecos basta con la parte fija. No
   reconoce un id que salga de una constante o de un `{...props}`: la prueba lo dará por faltante. El buscador vive en
   `src/testing/test-id-source.ts`, con sus pruebas.
+- **Pestañas por `id`** (`tab-clients`, `tab-settings`…, de `tabBarButtonTestID` en `RoleTabs.tsx`): el título de la pestaña y el de la
+  cabecera son el mismo texto y un selector por texto sería ambiguo. La prueba estática reconoce `tabBarButtonTestID: '…'` literal.
+- **Variables**: las que usa un flujo (`${NOMBRE}`) se declaran en su `env:` de cabecera con un valor por defecto, y a un subflujo se le
+  pasan con `runFlow: { file, env: { … } }` todas las que usa; una errata no da error al leer el YAML (Maestro escribiría el texto
+  `${EMAIL}`), así que la prueba estática lo comprueba. Un texto con `${…}` es lo que el flujo escribió (un nombre) y no se busca en
+  i18n. `${maestro.copiedText}` es la variable de Maestro de `copyTextFrom`.
 - Los selectores de texto son **expresiones regulares** y deben coincidir con el texto entero: `?`, `.`, `(`… se escapan
   (`'¿Cómo vas a usar evocoach\?'`). La prueba estática lo comprueba igual que Maestro.
 - Los textos buscados en un flujo de `e2e/` tienen que existir en i18n; los del lanzador del cliente de desarrollo (que no son
@@ -68,3 +82,10 @@ móvil** (T2.13 queda abierta hasta que se haga). Lo más probable que haya que 
 (`maestro studio`): el título «Development servers» con el que el flujo reconoce el lanzador (va tras `when:` y la prueba
 estática no lo mira), el enlace que abre el paquete de Metro en el cliente de desarrollo, el botón «Continue» del aviso del
 menú del cliente, `hideKeyboard` antes de pulsar «Entrar» y los tiempos de espera del arranque en frío.
+
+`invite-redeem.yaml` (T3.6) está en el mismo punto: escrito con la documentación y comprobado de forma estática, **sin ejecutar** (sin
+Maestro ni móvil en la sesión que lo escribió), así que «Flujo E2E verde» sigue pendiente. Lo más probable que haya que ajustar:
+`copyTextFrom` sobre el código (un `Text` `selectable`), tocar las tarjetas «Soy profesional»/«Soy cliente» por su texto, que los
+`testID` de pestaña lleguen como `resource-id` en Android, `back` para salir de la pantalla de invitaciones, `hideKeyboard` y los
+tiempos de espera tras «Completar el alta». Lo que NO recorre: canjear desde «Introducir mi código» y desvincular (un `Alert`
+nativo); los cubren Jest y `supabase/tests/database/015_invitation_journey.test.sql`.
