@@ -9,11 +9,25 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { structureRepository } from '../../data/structure-repository';
 import type { PlanStructure } from '../../domain/plan-structure';
-import { useAddDay, useAddMeal, usePlanStructure } from '../use-plan-structure';
+import {
+  useAddDay,
+  useAddItem,
+  useAddMeal,
+  usePlanStructure,
+  useRemoveItem,
+  useUpdateItemQuantity,
+} from '../use-plan-structure';
 import { plansKey, planDetailKey } from '../use-plans';
 
 jest.mock('../../data/structure-repository', () => ({
-  structureRepository: { read: jest.fn(), addDay: jest.fn(), addMeal: jest.fn() },
+  structureRepository: {
+    read: jest.fn(),
+    addDay: jest.fn(),
+    addMeal: jest.fn(),
+    addItem: jest.fn(),
+    updateItemQuantity: jest.fn(),
+    removeItem: jest.fn(),
+  },
 }));
 
 const repo = jest.mocked(structureRepository);
@@ -40,6 +54,9 @@ beforeEach(() => {
   repo.read.mockReset();
   repo.addDay.mockReset().mockResolvedValue(undefined);
   repo.addMeal.mockReset().mockResolvedValue(undefined);
+  repo.addItem.mockReset().mockResolvedValue(undefined);
+  repo.updateItemQuantity.mockReset().mockResolvedValue(undefined);
+  repo.removeItem.mockReset().mockResolvedValue(undefined);
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -130,5 +147,72 @@ describe('useAddDay / useAddMeal', () => {
       await anon.result.current.mutateAsync({ name: null }).catch(() => undefined);
     });
     expect(repo.addDay).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAddItem / useUpdateItemQuantity / useRemoveItem (T4.9)', () => {
+  beforeEach(() => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    client.setQueryData(planDetailKey('pro-1', 'p1'), structure('p1'));
+  });
+
+  const invalidated = () => client.getQueryState(planDetailKey('pro-1', 'p1'))?.isInvalidated;
+
+  it('añadir un alimento lo manda a la comida dada, sin el id de la comida dentro de los datos', async () => {
+    const { result } = await renderHook(() => useAddItem('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ mealId: 'm1', foodId: 'f1', quantityG: 150 });
+    });
+
+    expect(repo.addItem).toHaveBeenCalledWith('m1', { foodId: 'f1', quantityG: 150 });
+    expect(invalidated()).toBe(true);
+  });
+
+  it('cambiar la cantidad escribe en el alimento dado e invalida la estructura', async () => {
+    const { result } = await renderHook(() => useUpdateItemQuantity('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ itemId: 'i1', quantityG: 80 });
+    });
+
+    expect(repo.updateItemQuantity).toHaveBeenCalledWith('i1', 80);
+    expect(invalidated()).toBe(true);
+  });
+
+  it('quitar un alimento borra el dado e invalida la estructura', async () => {
+    const { result } = await renderHook(() => useRemoveItem('p1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ itemId: 'i1' });
+    });
+
+    expect(repo.removeItem).toHaveBeenCalledWith('i1');
+    expect(invalidated()).toBe(true);
+  });
+
+  it('también invalidan si fallan, y sin sesión no escriben', async () => {
+    repo.addItem.mockRejectedValue(new Error('boom'));
+    const { result } = await renderHook(() => useAddItem('p1'), { wrapper });
+    await act(async () => {
+      await result.current
+        .mutateAsync({ mealId: 'm1', foodId: 'f1', quantityG: 1 })
+        .catch(() => undefined);
+    });
+    expect(invalidated()).toBe(true);
+
+    useSessionStore.getState().applySession(null);
+    const anon = await renderHook(
+      () => ({ update: useUpdateItemQuantity('p1'), remove: useRemoveItem('p1') }),
+      { wrapper },
+    );
+    await act(async () => {
+      await anon.result.current.update
+        .mutateAsync({ itemId: 'i1', quantityG: 5 })
+        .catch(() => undefined);
+      await anon.result.current.remove.mutateAsync({ itemId: 'i1' }).catch(() => undefined);
+    });
+    expect(repo.updateItemQuantity).not.toHaveBeenCalled();
+    expect(repo.removeItem).not.toHaveBeenCalled();
   });
 });

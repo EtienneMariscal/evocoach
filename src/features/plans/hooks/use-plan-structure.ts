@@ -4,6 +4,7 @@ import { AppError } from '@/core/errors';
 import { useSessionUser } from '@/features/auth';
 
 import { structureRepository } from '../data/structure-repository';
+import type { ItemInput } from '../domain/item-form';
 import type { DayInput, MealInput } from '../domain/structure-forms';
 import { planDetailKey } from './use-plans';
 
@@ -16,7 +17,7 @@ export function usePlanStructure(planId: string) {
   });
 }
 
-/** Lo común de añadir un día o una comida: al terminar, también si falla, se vuelve a leer la estructura del plan. */
+/** Lo común de cada escritura de la estructura: al terminar, también si falla, se vuelve a leer la estructura del plan. */
 function useStructureMutation<Input>(planId: string, write: (input: Input) => Promise<void>) {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
@@ -42,5 +43,27 @@ export function useAddDay(planId: string) {
 export function useAddMeal(planId: string) {
   return useStructureMutation<MealInput & { dayId: string }>(planId, ({ dayId, ...input }) =>
     structureRepository.addMeal(dayId, input),
+  );
+}
+
+/** Añade un alimento con su cantidad al final de una comida (T4.9). */
+export function useAddItem(planId: string) {
+  return useStructureMutation<ItemInput & { mealId: string }>(planId, ({ mealId, ...input }) =>
+    structureRepository.addItem(mealId, input),
+  );
+}
+
+/** Cambia la cantidad de un alimento de una comida: la base de datos recalcula sus macros (T4.9). */
+export function useUpdateItemQuantity(planId: string) {
+  return useStructureMutation<{ itemId: string; quantityG: number }>(
+    planId,
+    ({ itemId, quantityG }) => structureRepository.updateItemQuantity(itemId, quantityG),
+  );
+}
+
+/** Quita un alimento de una comida (T4.9). */
+export function useRemoveItem(planId: string) {
+  return useStructureMutation<{ itemId: string }>(planId, ({ itemId }) =>
+    structureRepository.removeItem(itemId),
   );
 }

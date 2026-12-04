@@ -40,3 +40,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0033 | [Ficha del cliente: una pantalla con cuatro pestañas, lectura bajo RLS y sin migración](0033-ficha-del-cliente-shell-y-pestanas.md) | Aceptada |
 | 0034 | [Lista de planes y plan vacío: consultas bajo RLS sin migración, borrador siempre y plantillas en la Biblioteca](0034-lista-de-planes-y-plan-vacio.md) | Aceptada |
 | 0035 | [Constructor de dieta I: días y comidas con altas al final, una sola lectura y sin migración](0035-constructor-de-dieta-dias-y-comidas.md) | Aceptada |
+| 0036 | [Constructor de dieta II: alimentos con cantidad, totales de la comida y del día, y el selector unido por la ruta](0036-constructor-de-dieta-alimentos-y-totales.md) | Aceptada |

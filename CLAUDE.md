@@ -190,7 +190,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   trae plan + días + comidas en UNA consulta embebida (ordena `sortDays`), `addDay`/`addMeal` añaden AL FINAL leyendo la mayor
   `position` justo antes. Sin migración. Claves `['plans', cuenta, 'detail', planId]`. Solo dietas editables (rutina: marcador hasta
   T4.12; archivado: solo lectura). OJO: el tipo generado de `diet_meals` exige `plan_id` aunque lo ponga el trigger (hay un
-  `@ts-expect-error` en el repositorio). Alimentos y totales: T4.9; editar/borrar/reordenar: T4.11.
+  `@ts-expect-error` en el repositorio). Editar/borrar/reordenar días y comidas: T4.11.
+- Alimentos de una comida (T4.9, ADR 0036): `read` trae también `diet_meal_items`; `addItem` manda SOLO `meal_id, position, food_id,
+  quantity_g` (el trigger `snapshot_diet_item` copia nombre y macros: la app no los escribe) y `updateItemQuantity`/`removeItem`
+  cambian o quitan. Los totales (`mealTotals`/`dayTotals`) suman esa copia; la vista previa del campo de cantidad usa `itemMacros`
+  (misma cuenta que el trigger). Cantidad: coma o punto, 0,01–5000 g (`item-form.ts`). CICLO a evitar: `library` importa de `plans`
+  (pestaña «Plantillas»), así que `plans` NO importa de `library`: el selector (`FoodPicker`) lo une la ruta
+  `professional/plan/[id]/add-food.tsx` (`AddFoodScreen picker={FoodPicker}`); haz igual con el de ejercicios (T4.12).
+  `FoodSearchList` (library) es la lista con buscador que comparten la Biblioteca y el selector.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

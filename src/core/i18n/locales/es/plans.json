@@ -91,10 +91,43 @@
       "saveFor": "Añadir comida a {{day}}",
       "cancel": "Cancelar"
     },
+    "items": {
+      "addTitle": "Añadir alimento",
+      "addFood": "Añadir alimento",
+      "addTo": "Añadir alimento a {{meal}}",
+      "add": "Añadir a la comida",
+      "addNamed": "Añadir {{food}} a la comida",
+      "chooseAnother": "Elegir otro alimento",
+      "per100g": "Por 100 g: {{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g",
+      "quantityLabel": "Cantidad (g)",
+      "quantityHint": "Puedes escribir coma o punto: 150 o 72,5. De 0,01 a 5000 g.",
+      "preview": "{{quantity}} g",
+      "row": "{{quantity}} g · {{kcal}} kcal",
+      "change": "Cambiar cantidad",
+      "changeFor": "Cambiar la cantidad de {{food}}",
+      "saveQuantity": "Guardar cantidad",
+      "saveQuantityFor": "Guardar la cantidad de {{food}}",
+      "cancel": "Cancelar",
+      "remove": "Quitar",
+      "removeFor": "Quitar {{food}} de la comida"
+    },
+    "macros": {
+      "line": "{{label}}: {{kcal}} kcal · Proteínas {{protein}} g · Carbohidratos {{carbs}} g · Grasas {{fat}} g",
+      "fiber": "Fibra: {{fiber}} g",
+      "fiberIncomplete": "Fibra: {{fiber}} g (incompleta: a algún alimento le falta el dato)",
+      "fiberNone": "Fibra: sin datos"
+    },
+    "totals": {
+      "meal": "Total de la comida",
+      "day": "Total del día"
+    },
     "validation": {
       "dayNameTooLong": "El nombre del día es demasiado largo (máximo 80 caracteres).",
       "mealTypeRequired": "Elige el tipo de comida.",
-      "mealLabelTooLong": "El nombre de la comida es demasiado largo (máximo 80 caracteres)."
+      "mealLabelTooLong": "El nombre de la comida es demasiado largo (máximo 80 caracteres).",
+      "quantityRequired": "Escribe la cantidad en gramos.",
+      "quantityInvalid": "Escribe un número, por ejemplo 150 o 72,5.",
+      "quantityRange": "La cantidad debe estar entre 0,01 y 5000 g."
     }
   }
 }
