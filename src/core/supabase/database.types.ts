@@ -832,6 +832,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"search_exercises":
+{ Args: { "p_limit"?: number,"p_query"?: string }; Returns: {
+              "equipment": string,"id": string,"instructions": string,"is_own": boolean,"muscle_group": string,"name": string,"source": string,"video_url": string
+            }[]
+                           },
 "search_foods":
 { Args: { "p_limit"?: number,"p_query"?: string }; Returns: {
               "brand": string,"carbs_100g": number,"fat_100g": number,"fiber_100g": number,"id": string,"is_own": boolean,"kcal_100g": number,"name": string,"protein_100g": number,"source": string

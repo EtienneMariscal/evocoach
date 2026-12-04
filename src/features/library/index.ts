@@ -1,2 +1,3 @@
+export { EditExerciseScreen, NewExerciseScreen } from './ui/ExerciseFormScreen';
 export { EditFoodScreen, NewFoodScreen } from './ui/FoodFormScreen';
-export { FoodsScreen } from './ui/FoodsScreen';
+export { LibraryScreen } from './ui/LibrarySections';

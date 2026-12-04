@@ -46,4 +46,12 @@ adaptador de BEDCA: la columna `source` ya admite `bedca`, y añadirlo será otr
 
 ## Ejercicios
 
-Sin verificar: la semilla de T4.5 y su licencia se revisan al hacer esa tarea.
+**Sin fuente de terceros (ADR 0032).** La semilla de 62 ejercicios (migración 016) está escrita para este proyecto: nombre,
+grupo muscular y material de ejercicios habituales, sin copiar ninguna base de datos de ejercicios, sus descripciones, imágenes ni
+vídeos. No hay licencia que cumplir ni atribución que mostrar. Cada fila lleva `source = 'seed'` y `source_ref = 'seed-NNN'`, así
+que se puede retirar o reemplazar entera (`delete from public.exercises where source = 'seed'`) sin tocar lo que crean los
+profesionales (`custom`). **No lleva instrucciones de ejecución ni enlaces a vídeo**: es contenido de salud que no se inventa;
+el profesional enlaza el suyo (solo `https`).
+
+Si algún día se importa un catálogo de ejercicios de terceros, se hace como el de alimentos: script reproducible y decisión de
+licencia por escrito en este documento antes de cargar nada.
