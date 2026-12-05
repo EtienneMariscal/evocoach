@@ -12,6 +12,7 @@ import { hasTargets, type DietTargets } from '../domain/diet-targets';
 import { dayTotals, mealTotals } from '../domain/nutrition';
 import { isPlanEditable, type DietMeal, type PlanDay } from '../domain/plan-structure';
 import { usePlanStructure } from '../hooks/use-plan-structure';
+import { AssignToClient } from './AssignToClient';
 import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
 import { DayHeader } from './DayHeader';
@@ -287,7 +288,11 @@ export function PlanScreen() {
           {t('plans:builder.summary', { kind: kinds[plan.kind], status: statuses[plan.status] })}
         </Text>
         {!editable ? <Text tone="secondary">{t('plans:builder.archivedNotice')}</Text> : null}
-        {plan.clientId !== null ? <SaveAsTemplate planId={plan.id} planName={plan.name} /> : null}
+        {plan.clientId !== null ? (
+          <SaveAsTemplate planId={plan.id} planName={plan.name} />
+        ) : (
+          <AssignToClient templateId={plan.id} />
+        )}
         {plan.kind === 'routine' ? (
           <RoutineBuilder planId={plan.id} days={days} editable={editable} />
         ) : (

@@ -5,6 +5,7 @@ import { userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { plansRepository } from '../data/plans-repository';
+import type { AssignInput } from '../domain/assign-form';
 import type { PlanInput } from '../domain/plan-form';
 
 const plansKeys = userQueryKeys('plans');
@@ -47,6 +48,30 @@ export function useSaveAsTemplate(planId: string) {
     onSettled: () => {
       if (userId !== undefined) {
         void queryClient.invalidateQueries({ queryKey: plansListKey(userId, null) });
+      }
+    },
+  });
+}
+
+/**
+ * Asigna una plantilla a un cliente (T4.16, ADR 0043): copia la plantilla como borrador del cliente y devuelve el id del plan nuevo.
+ * Al terminar, también si falla, se invalida la lista de planes de ESE cliente (la única que cambia: la plantilla no se toca). Como
+ * en `useCreatePlan`, no se devuelve la promesa de la invalidación: la pantalla abre el plan nuevo sin esperar a la lista. Los
+ * fallos los muestra quien llama.
+ */
+export function useAssignTemplate(templateId: string) {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ clientId, startsOn }: AssignInput & { clientId: string }) => {
+      if (userId === undefined) {
+        return Promise.reject(new AppError('auth'));
+      }
+      return plansRepository.assignTemplate(templateId, clientId, startsOn);
+    },
+    onSettled: (_plan, _error, { clientId }) => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: plansListKey(userId, clientId) });
       }
     },
   });

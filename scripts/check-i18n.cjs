@@ -29,6 +29,7 @@ const DEFAULTS = {
     'library:exerciseForm.validation.',
     'plans:form.validation.',
     'plans:builder.validation.',
+    'plans:assign.validation.',
   ],
 };
 

@@ -53,13 +53,40 @@ export const plansRepository = {
 
   /** Copia un plan propio como plantilla nueva en borrador (RPC `save_as_template`, T4.15) y devuelve el id de la plantilla. */
   async saveAsTemplate(planId: string, name: string): Promise<string> {
-    const data = await execute(() =>
-      getSupabase().rpc('save_as_template', { p_plan_id: planId, p_name: name }),
+    return parseId(
+      await execute(() =>
+        getSupabase().rpc('save_as_template', { p_plan_id: planId, p_name: name }),
+      ),
     );
-    const id = z.string().min(1).safeParse(data);
-    if (!id.success) {
-      throw new AppError('unknown');
-    }
-    return id.data;
+  },
+
+  /**
+   * Copia una plantilla propia como borrador de un cliente con vínculo activo (RPC `assign_template`, T4.16, ADR 0043) y devuelve
+   * el id del plan nuevo. `startsOn` es el día `YYYY-MM-DD` o `null` (sin fecha). La plantilla no cambia.
+   */
+  async assignTemplate(
+    templateId: string,
+    clientId: string,
+    startsOn: string | null,
+  ): Promise<string> {
+    return parseId(
+      await execute(() =>
+        getSupabase().rpc('assign_template', {
+          p_template_id: templateId,
+          p_client_id: clientId,
+          // La RPC lo declara con `default null`: sin fecha no se manda el parámetro.
+          ...(startsOn === null ? {} : { p_starts_on: startsOn }),
+        }),
+      ),
+    );
   },
 };
+
+/** El id (uuid como texto) que devuelven las RPC que crean un plan: otra forma es un error, no un plan a medias. */
+function parseId(data: unknown): string {
+  const id = z.string().min(1).safeParse(data);
+  if (!id.success) {
+    throw new AppError('unknown');
+  }
+  return id.data;
+}
