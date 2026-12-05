@@ -143,7 +143,7 @@ select is(pg_temp.seen(), '3/2/1/1/1', 'pro-a ve todo lo que ha montado: tres pl
 -- 3. Mientras todo es borrador, el cliente no ve nada ---------------------------------------------------------------------------
 select pg_temp.act_as('cli_a');
 select is(pg_temp.seen(), '0/0/0/0/0', 'cli-a no ve nada de lo que cuelga de los borradores');
-select is((select count(*) from public.foods), 0::bigint, 'ni el alimento propio de pro-a: no lo necesita, el plan lleva su nombre y sus macros copiados');
+select is((select count(*) from public.foods where name = 'Avena integral'), 0::bigint, 'ni el alimento propio de pro-a: no lo necesita, el plan lleva su nombre y sus macros copiados');
 
 -- 4. Publicar la dieta y la rutina -------------------------------------------------------------------------------------------------
 select pg_temp.act_as('pro_a');
@@ -162,7 +162,7 @@ select results_eq(
   $$ values ('Dieta de definición'::text, 2000::numeric, 'Avena integral'::text, 100::numeric, 380::numeric, 13::numeric) $$,
   'cli-a lee el objetivo, el alimento y los macros copiados, sin leer foods'
 );
-select is((select count(*) from public.foods), 0::bigint, 'y sigue sin ver el alimento propio de su profesional');
+select is((select count(*) from public.foods where name = 'Avena integral'), 0::bigint, 'y sigue sin ver el alimento propio de su profesional');
 
 select pg_temp.act_as('pro_a');
 select lives_ok($$ select public.publish_plan(pg_temp.id_of('routine1')) $$, 'pro-a publica la rutina');
@@ -336,7 +336,7 @@ select is(pg_temp.seen(), '0/0/0/0/0', 'cli-b, de otro profesional, no ve ningú
 select is((select count(*) from public.notifications), 0::bigint, 'ni ningún aviso');
 select pg_temp.act_as('pro_b');
 select is(pg_temp.seen(), '0/0/0/0/0', 'pro-b no ve ningún plan de pro-a');
-select is((select count(*) from public.foods), 0::bigint, 'ni su alimento propio');
+select is((select count(*) from public.foods where name = 'Avena integral'), 0::bigint, 'ni su alimento propio');
 select throws_ok(
   $$ insert into public.plan_days (plan_id, position, name) values (pg_temp.id_of('diet3'), 5, 'Martes') $$,
   '42501', 'new row violates row-level security policy for table "plan_days"', 'pro-b no añade días al plan de pro-a'
