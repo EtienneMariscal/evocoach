@@ -170,6 +170,42 @@ describe('exerciseToFormValues', () => {
     });
   });
 
+  it('un ejercicio sin ningún dato opcional deja los cuatro campos vacíos', () => {
+    expect(
+      exerciseToFormValues({
+        ...exercise,
+        muscleGroup: null,
+        equipment: null,
+        instructions: null,
+        videoUrl: null,
+      }),
+    ).toEqual({
+      name: 'Press de banca',
+      muscleGroup: '',
+      equipment: '',
+      instructions: '',
+      videoUrl: '',
+    });
+  });
+
+  it('un ejercicio con todos los datos los pasa tal cual', () => {
+    expect(
+      exerciseToFormValues({
+        ...exercise,
+        muscleGroup: 'Pecho',
+        equipment: 'Barra',
+        instructions: 'Baja controlado.',
+        videoUrl: 'https://youtu.be/x1',
+      }),
+    ).toEqual({
+      name: 'Press de banca',
+      muscleGroup: 'Pecho',
+      equipment: 'Barra',
+      instructions: 'Baja controlado.',
+      videoUrl: 'https://youtu.be/x1',
+    });
+  });
+
   it('ida y vuelta: lo que sale del ejercicio se guarda igual', () => {
     expect(toExerciseInput(exerciseToFormValues(exercise))).toEqual({
       name: 'Press de banca',

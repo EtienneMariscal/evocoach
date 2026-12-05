@@ -1,13 +1,15 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay dos: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra) y el
-de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista).
+Hoy hay tres: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
+de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista) y el de
+**crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica).
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `smoke-login.yaml`               | Arranque limpio → «Inicia sesión» → entra `cli-sin-rol` → llega al primer paso del alta.       |
 | `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
+| `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
@@ -44,13 +46,15 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
      (consume cuota de EAS, ADR 0013).
    - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
-   vez y `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, así que no se puede repetir sin reiniciarla), lanza:
+   vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a` y `plan-builder.yaml` a `pro-b` y a `cli-b`, así que una sola
+   base sembrada vale para los dos, pero ninguno se puede repetir sin reiniciarla), lanza:
    `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos) o uno solo: `maestro test e2e/invite-redeem.yaml`. Con varios
    dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
 
 Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y contraseña se pueden cambiar con
 `maestro test -e E2E_EMAIL=… -e E2E_PASSWORD=… e2e/smoke-login.yaml`; en `invite-redeem.yaml` son `PRO_EMAIL`, `CLIENT_EMAIL`,
-`E2E_PASSWORD`, `PRO_NAME` y `CLIENT_NAME`.
+`E2E_PASSWORD`, `PRO_NAME` y `CLIENT_NAME` (y en `plan-builder.yaml`, además, `FOOD_NAME`, `EXERCISE_NAME`, `DIET_NAME`,
+`ROUTINE_NAME` y `MEAL_KCAL`: las kcal de 100 g del alimento, la cantidad que propone el formulario).
 
 ## Escribir flujos nuevos
 
@@ -89,3 +93,14 @@ Maestro ni móvil en la sesión que lo escribió), así que «Flujo E2E verde» 
 `testID` de pestaña lleguen como `resource-id` en Android, `back` para salir de la pantalla de invitaciones, `hideKeyboard` y los
 tiempos de espera tras «Completar el alta». Lo que NO recorre: canjear desde «Introducir mi código» y desvincular (un `Alert`
 nativo); los cubren Jest y `supabase/tests/database/015_invitation_journey.test.sql`.
+
+`plan-builder.yaml` (T4.18) también está escrito con la documentación y comprobado de forma estática, **sin ejecutar**: «Flujo E2E
+verde» sigue pendiente. Repite los pasos de alta e invitación de `invite-redeem.yaml` en vez de llamar a subflujos porque no está
+comprobado que `${maestro.copiedText}` sobreviva a una llamada a un subflujo. Lo más probable que haya que ajustar: el diálogo de
+confirmación de «Publicar» (es un `Alert` nativo y el botón del diálogo se llama igual que el de la pantalla: si Maestro toca el de
+detrás, hará falta `index:`), que `back` desde el formulario de un plan nuevo caiga en la ficha del cliente, el teclado al escribir
+en el buscador de ejercicios (`exercise-search`, `testID` añadido para este flujo, igual que `food-search`) y los tiempos de espera
+tras crear cada plan. Los textos con `${…}` (el nombre del alimento, del ejercicio y de los planes, y las kcal de la comida) los
+escribe o los calcula el propio flujo: la prueba estática no los busca en i18n. No recorre la pantalla del cliente tras publicar
+(T5.1), «Guardar como plantilla» ni «Asignar a un cliente»; los cubren Jest y `supabase/tests/database/023_plan_builder_journey.test.sql`,
+que encadena en SQL todo el recorrido (dieta, rutina, publicar, histórico, plantilla) y lo que ve cada actor.
