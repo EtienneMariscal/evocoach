@@ -10,6 +10,7 @@ import navigation from './locales/es/navigation.json';
 import onboarding from './locales/es/onboarding.json';
 import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
+import today from './locales/es/today.json';
 
 /**
  * Textos de la app, un fichero JSON por espacio de nombres y por idioma (plan §8.3). Cada feature añade el suyo
@@ -33,6 +34,7 @@ export const resources = {
     links,
     library,
     plans,
+    today,
   },
 } as const;
 

@@ -1,5 +1,4 @@
 import { useTranslation } from '@/core/i18n';
-import { MyProfessionalCard } from '@/features/links';
 import { Screen, Text } from '@/ui/primitives';
 import type { Density } from '@/ui/theme';
 
@@ -19,20 +18,6 @@ function EmptyTab({ description, density }: { description: string; density: Dens
 export function ProfessionalPanelScreen() {
   const { t } = useTranslation(['navigation']);
   return <EmptyTab description={t('navigation:professional.panel.empty')} density="pro" />;
-}
-
-/**
- * «Hoy» sigue vacío (T5.1), pero ya enseña con quién trabaja el cliente, o cómo vincularse si no tiene profesional (T3.3).
- * `features/links` pone la tarjeta; la pantalla de «Hoy» de verdad la conservará encima de las comidas.
- */
-export function ClientTodayScreen() {
-  const { t } = useTranslation(['navigation']);
-  return (
-    <Screen density="client">
-      <MyProfessionalCard />
-      <Text tone="secondary">{t('navigation:client.today.empty')}</Text>
-    </Screen>
-  );
 }
 
 export function ClientPlanScreen() {

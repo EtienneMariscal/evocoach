@@ -1,1 +1,1 @@
-export { ClientTodayScreen as default } from '@/features/navigation';
+export { TodayScreen as default } from '@/features/today';

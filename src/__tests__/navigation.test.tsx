@@ -15,6 +15,7 @@ import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft
 import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { foodsRepository } from '@/features/library/data/foods-repository';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
+import { todayRepository } from '@/features/today/data/today-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -37,7 +38,12 @@ jest.mock('@/features/auth/data/auth-repository', () => ({
   authRepository: { signOut: jest.fn() },
 }));
 
+jest.mock('@/features/today/data/today-repository', () => ({
+  todayRepository: { activeDiet: jest.fn() },
+}));
+
 const onboarding = jest.mocked(onboardingRepository);
+const today = jest.mocked(todayRepository);
 const auth = jest.mocked(authRepository);
 const clients = jest.mocked(clientsRepository);
 const foods = jest.mocked(foodsRepository);
@@ -63,6 +69,7 @@ function setUp(who: Who) {
 
 beforeEach(() => {
   mockNativeSettings();
+  today.activeDiet.mockReset().mockResolvedValue(null);
   onboarding.readState.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
   clients.list.mockReset().mockResolvedValue([]);

@@ -22,8 +22,7 @@
   },
   "client": {
     "today": {
-      "title": "Hoy",
-      "empty": "Aquí verás tus comidas y tu entreno de hoy."
+      "title": "Hoy"
     },
     "plan": {
       "title": "Plan",

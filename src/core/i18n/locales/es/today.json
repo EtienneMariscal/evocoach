@@ -1,0 +1,18 @@
+{
+  "loading": "Cargando tu dieta…",
+  "retry": "Reintentar",
+  "none": {
+    "title": "Todavía no tienes dieta",
+    "description": "Cuando tu profesional te publique una dieta, verás aquí las comidas de cada día."
+  },
+  "empty": "Tu dieta todavía no tiene comidas: tu profesional la está preparando.",
+  "notStarted": "Tu dieta «{{name}}» empieza el {{date}}.",
+  "rest": "Hoy no hay comidas en tu dieta «{{name}}».",
+  "day": {
+    "ofCount": "{{day}} · día {{number}} de {{count}}",
+    "noMeals": "Este día no tiene comidas."
+  },
+  "meal": {
+    "empty": "Esta comida no tiene alimentos."
+  }
+}
