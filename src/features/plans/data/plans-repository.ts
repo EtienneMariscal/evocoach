@@ -14,6 +14,7 @@ import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
  *   - `list(clientId)`: los planes de ese cliente (de cualquier estado), o las plantillas con `null`. Quien lo muestra los ordena.
  *   - `create(ownerId, clientId, input)`: un plan VACÍO. Siempre nace en borrador: el estado, la versión y la publicación no se
  *     escriben desde la API (los fijan las RPC de la migración 006). Con `clientId` nulo es una plantilla.
+ *   - `saveAsTemplate(planId, name)`: una plantilla nueva con una copia de un plan propio (T4.15, ADR 0042).
  */
 export const plansRepository = {
   async list(clientId: string | null): Promise<readonly PlanSummary[]> {
@@ -48,5 +49,17 @@ export const plansRepository = {
       throw new AppError('unknown');
     }
     return toPlanSummary(row.data);
+  },
+
+  /** Copia un plan propio como plantilla nueva en borrador (RPC `save_as_template`, T4.15) y devuelve el id de la plantilla. */
+  async saveAsTemplate(planId: string, name: string): Promise<string> {
+    const data = await execute(() =>
+      getSupabase().rpc('save_as_template', { p_plan_id: planId, p_name: name }),
+    );
+    const id = z.string().min(1).safeParse(data);
+    if (!id.success) {
+      throw new AppError('unknown');
+    }
+    return id.data;
   },
 };

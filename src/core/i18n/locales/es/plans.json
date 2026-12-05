@@ -25,7 +25,7 @@
     }
   },
   "templates": {
-    "intro": "Las plantillas son planes que no son de ningún cliente: sirven para reutilizarlos."
+    "intro": "Las plantillas son planes que no son de ningún cliente: sirven para reutilizarlos. Para crear una a partir del plan de un cliente, ábrelo y pulsa «Guardar como plantilla»."
   },
   "form": {
     "newTitle": {
@@ -152,6 +152,12 @@
       "delete": "Borrar",
       "deleteFor": "Borrar {{name}}",
       "cancel": "Cancelar"
+    },
+    "saveAsTemplate": {
+      "open": "Guardar como plantilla",
+      "hint": "Copia este plan a tu Biblioteca como una plantilla nueva, en borrador, con todo su contenido. Este plan no cambia.",
+      "nameLabel": "Nombre de la plantilla",
+      "save": "Guardar plantilla"
     },
     "items": {
       "addTitle": "Añadir alimento",

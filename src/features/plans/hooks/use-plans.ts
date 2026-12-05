@@ -30,6 +30,29 @@ export function usePlans(clientId: string | null) {
 }
 
 /**
+ * Guarda un plan como plantilla nueva (T4.15, ADR 0042) y devuelve el id de la plantilla. Al terminar, también si falla, se
+ * invalida la lista de plantillas (la única que cambia: el plan de origen no se toca). Como en `useCreatePlan`, no se devuelve la
+ * promesa de la invalidación: la pantalla abre la plantilla sin esperar a que se refresque la lista. Los fallos los muestra quien llama.
+ */
+export function useSaveAsTemplate(planId: string) {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => {
+      if (userId === undefined) {
+        return Promise.reject(new AppError('auth'));
+      }
+      return plansRepository.saveAsTemplate(planId, name);
+    },
+    onSettled: () => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: plansListKey(userId, null) });
+      }
+    },
+  });
+}
+
+/**
  * Crea un plan vacío (borrador) para un cliente o, con `null`, una plantilla. Al terminar, también si falla, se invalida todo lo de
  * planes de la cuenta. No se devuelve la promesa de la invalidación (TanStack la esperaría antes de dar la mutación por hecha: la
  * pantalla no tiene que aguardar a que se refresque la lista para volver atrás). Los fallos los muestra quien llama.

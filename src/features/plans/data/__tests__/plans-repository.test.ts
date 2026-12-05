@@ -20,6 +20,7 @@ let limit: jest.Mock;
 let insert: jest.Mock;
 let insertSelect: jest.Mock;
 let single: jest.Mock;
+let rpc: jest.Mock;
 
 const COLUMNS = 'id, kind, name, status, client_id, updated_at';
 
@@ -43,9 +44,10 @@ beforeEach(() => {
   insertSelect = jest.fn(() => ({ single }));
   insert = jest.fn(() => ({ select: insertSelect }));
   from = jest.fn(() => ({ select, insert }));
+  rpc = jest.fn(() => Promise.resolve(reply));
   mockGetSupabase
     .mockReset()
-    .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
+    .mockReturnValue({ from, rpc } as unknown as ReturnType<typeof getSupabase>);
 });
 
 describe('plansRepository.list', () => {
@@ -156,5 +158,41 @@ describe('plansRepository.create', () => {
     await expect(
       plansRepository.create('pro-1', 'cli-1', { kind: 'diet', name: 'X' }),
     ).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('plansRepository.saveAsTemplate (T4.15)', () => {
+  beforeEach(() => {
+    reply = { data: 'tpl-1', error: null };
+  });
+
+  it('llama a la RPC con el plan y el nombre, y devuelve el id de la plantilla', async () => {
+    const id = await plansRepository.saveAsTemplate('plan-1', 'Definición base');
+
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('save_as_template', {
+      p_plan_id: 'plan-1',
+      p_name: 'Definición base',
+    });
+    expect(id).toBe('tpl-1');
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('traduce el `forbidden` de la RPC (plan ajeno, inexistente o sin vínculo) a AppError', async () => {
+    reply = { data: null, error: { code: '42501', message: 'forbidden' } };
+
+    const failure = await plansRepository
+      .saveAsTemplate('plan-1', 'X')
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'forbidden' });
+  });
+
+  it('una respuesta que no es un id es un error, no una plantilla a medias', async () => {
+    for (const data of [null, '', 7, { id: 'tpl-1' }]) {
+      reply = { data, error: null };
+      await expect(plansRepository.saveAsTemplate('plan-1', 'X')).rejects.toBeInstanceOf(AppError);
+    }
   });
 });

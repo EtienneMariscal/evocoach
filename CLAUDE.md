@@ -230,6 +230,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   .select('id')`; sin filas tocadas, `whyNoRows` da `conflict` (la fila sigue ahí) o `not_found`. `isStaleEdit` (dominio) reconoce el
   `conflict` y la pantalla cierra el formulario, sin «Reintentar». La mutación no termina hasta releer el plan (así no se reedita con
   la marca vieja). Una edición nueva de una fila lleva SU marca (`day.updatedAt`, `meal.updatedAt`…; la del plan para los objetivos).
+- Plantillas (T4.15, ADR 0042, migración 020): `save_as_template(plan, nombre)` copia un plan propio (de un cliente con vínculo activo, o una
+  plantilla) como plantilla NUEVA (sin cliente, borrador, sin fechas ni origen, con objetivos) con `copy_plan_tree`. Repositorio
+  `plansRepository.saveAsTemplate`, hook `useSaveAsTemplate` (invalida solo la lista de plantillas) y `SaveAsTemplate` (botón + nombre
+  propuesto) en `PlanScreen` solo si el plan tiene cliente; al terminar abre la plantilla. La visibilidad solo-del-dueño es la RLS de
+  `plans` de siempre. Asignar una plantilla a un cliente es T4.16.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
