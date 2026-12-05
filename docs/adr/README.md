@@ -51,3 +51,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0044 | [Publicar y archivar un plan: aviso `plan_published` en cola y RPC `archive_plan`](0044-publicar-y-archivar-un-plan.md) | Aceptada |
 | 0045 | [«Hoy» del cliente: la dieta vigente y el día que toca](0045-hoy-del-cliente-la-dieta-vigente-y-el-dia-que-toca.md) | Aceptada |
 | 0046 | [La longitud del código de correo la fija el servidor, no la app (acepta 6 a 10 dígitos)](0046-longitud-del-codigo-de-correo-la-fija-el-servidor.md) | Aceptada |
+| 0047 | [`Screen` no repite la zona segura que ya cubren la cabecera y la barra de pestañas](0047-screen-no-repite-la-zona-segura-de-cabecera-y-pestanas.md) | Aceptada |

@@ -374,5 +374,9 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   un grupo de las que solo se elige una; el grupo es un `Box` con `accessibilityRole="radiogroup"`). Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,
   `accessibilityLabel` (lo comprueba el tipo). Para verlas: ruta `/dev/gallery` (solo con `__DEV__`).
+- Zona segura (ADR 0047): `Screen` deduce sus lados solo, sin cabecera de navegación pone `top` y sin barra de pestañas `bottom`; no pases `edges`
+  salvo por una razón (el `SafeAreaView` nativo suma las barras del sistema aunque ya las cubra la cabecera o la barra de pestañas, y en un Android real
+  dejaba 90 px de más arriba y una franja de 130 px abajo). Lee dos contextos internos de `expo-router/build/react-navigation` (`screen-edges.ts`); si un
+  SDK nuevo los mueve, falla `src/__tests__/screen-safe-area.test.tsx`.
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
 - Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.
