@@ -239,7 +239,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   plantilla (si tiene cliente, «Guardar como plantilla») → `/professional/plan/<id>/assign` (`AssignTemplateScreen`: elegir cliente y fecha de inicio
   opcional `dd/mm/aaaa`, con «Hoy»; `parseStartDate`, rango 2000–2100 como `plans_dates_range`). El selector es `ClientPicker` de `features/clients`,
   que une la ruta (`plans` no importa de `clients`: ciclo) y entrega `{ clientId, name }`. Copia como BORRADOR del cliente y abre el plan nuevo con
-  `router.replace`; invalida solo la lista de planes de ESE cliente (`useAssignTemplate`). Publicarlo es T4.17.
+  `router.replace`; invalida solo la lista de planes de ESE cliente (`useAssignTemplate`). Publicarlo es T4.17 (siguiente punto).
+- Publicar y archivar (T4.17, ADR 0044, migración 021): `publish_plan` (de la 006) ahora ENCOLA `plan_published` para el cliente en la misma transacción
+  (`payload` = `{plan_id}`, `dedupe_key` = `plan_published:<plan>:<versión>`: un aviso por versión publicada, el reintento de la misma no duplica) y
+  `archive_plan(plan)` archiva el plan ACTIVO de un cliente (la API no escribe `status`; `forbidden` e `invalid_plan_state`, código nuevo del catálogo).
+  `planLifecycle` (dominio) dice qué se puede hacer: borrador → «Publicar»; activo → «Publicar los cambios» y «Archivar»; plantillas y archivados, nada.
+  `PublishPlan` en `PlanScreen` pide confirmación (`Alert`) y envía con `mutateAsync` (el aviso de fallo sale aunque se salga de la pantalla);
+  `usePublishPlan`/`useArchivePlan` invalidan todo lo de planes de la cuenta. El envío de la notificación es T8.7 y la pantalla del cliente, T5.1.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

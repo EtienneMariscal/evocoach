@@ -137,6 +137,7 @@ describe('i18next', () => {
       'already_linked',
       'plan_empty',
       'plan_archived',
+      'invalid_plan_state',
     ];
     for (const code of codes) {
       expect(Object.keys(resources.es.errors)).toContain(code);

@@ -251,3 +251,64 @@ describe('plansRepository.assignTemplate (T4.16)', () => {
     }
   });
 });
+
+describe.each([
+  ['publish', 'publish_plan'],
+  ['archive', 'archive_plan'],
+] as const)('plansRepository.%s (T4.17)', (method, rpcName) => {
+  const ACTIVE_ROW = { ...ROW, status: 'active' };
+
+  beforeEach(() => {
+    reply = { data: ACTIVE_ROW, error: null };
+  });
+
+  it('llama a la RPC con el plan y devuelve el plan como queda', async () => {
+    const plan = await plansRepository[method]('plan-1');
+
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith(rpcName, { p_plan_id: 'plan-1' });
+    expect(plan).toEqual({
+      id: 'plan-1',
+      kind: 'diet',
+      name: 'Definición',
+      status: 'active',
+      clientId: 'cli-1',
+      updatedAt: '2026-12-04T10:00:00Z',
+    });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('ignora las columnas de la fila que la app no lee (la RPC devuelve la fila entera)', async () => {
+    reply = {
+      data: { ...ACTIVE_ROW, version: 2, published_at: '2026-12-04T09:00:00Z' },
+      error: null,
+    };
+
+    await expect(plansRepository[method]('plan-1')).resolves.toMatchObject({ id: 'plan-1' });
+  });
+
+  it.each([
+    ['42501', 'forbidden'],
+    ['42501', 'not_linked'],
+    ['P0001', 'invalid_plan_state'],
+    ['P0001', 'plan_empty'],
+    ['23505', 'conflict'],
+  ] as const)(
+    'traduce el `%s` · «%s» de la RPC a su código, sin el mensaje del servidor',
+    async (code, message) => {
+      reply = { data: null, error: { code, message } };
+
+      const failure = await plansRepository[method]('plan-1').catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(AppError);
+      expect(failure).toMatchObject({ code: message });
+    },
+  );
+
+  it('una respuesta que no es un plan es un error, no un plan a medias', async () => {
+    for (const data of [null, '', 7, { id: 'plan-1' }, { ...ACTIVE_ROW, status: 'borrado' }]) {
+      reply = { data, error: null };
+      await expect(plansRepository[method]('plan-1')).rejects.toMatchObject({ code: 'unknown' });
+    }
+  });
+});

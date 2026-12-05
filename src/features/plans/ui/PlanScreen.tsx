@@ -16,6 +16,7 @@ import { AssignToClient } from './AssignToClient';
 import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
 import { DayHeader } from './DayHeader';
+import { PublishPlan } from './PublishPlan';
 import { RoutineBuilder } from './RoutineBuilder';
 import { SaveAsTemplate } from './SaveAsTemplate';
 import { MealActions, OptionsToggle, type PanelMode } from './StructureActions';
@@ -288,6 +289,7 @@ export function PlanScreen() {
           {t('plans:builder.summary', { kind: kinds[plan.kind], status: statuses[plan.status] })}
         </Text>
         {!editable ? <Text tone="secondary">{t('plans:builder.archivedNotice')}</Text> : null}
+        <PublishPlan plan={plan} />
         {plan.clientId !== null ? (
           <SaveAsTemplate planId={plan.id} planName={plan.name} />
         ) : (
