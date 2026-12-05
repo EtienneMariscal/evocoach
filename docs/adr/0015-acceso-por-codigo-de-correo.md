@@ -14,7 +14,7 @@ aporta nada.
 ## Decisión
 
 1. **Verificar el correo y recuperar la contraseña se hacen con un código de 6 dígitos** que caduca a los 10 minutos
-   (`auth.email.otp_length` y `otp_expiry`). Las plantillas `supabase/templates/confirmation.html` y `recovery.html` llevan
+   (`auth.email.otp_length` y `otp_expiry`; la longitud la fija el servidor y la app acepta de 6 a 10, ver [ADR 0046](0046-longitud-del-codigo-de-correo-la-fija-el-servidor.md)). Las plantillas `supabase/templates/confirmation.html` y `recovery.html` llevan
    `{{ .Token }}` y ningún enlace. `flowType` se queda en el valor por defecto; no se usa PKCE ni `signInWithOtp`.
 2. **Alta**: `signUp` + `verifyOtp({ type: 'signup' })`; la sesión se abre al verificar y `useSessionStore` se entera por
    `onAuthStateChange`. **Acceso**: `signInWithPassword`; si el correo no está verificado (`email_not_confirmed`) se pide otro

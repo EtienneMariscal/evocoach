@@ -6,7 +6,7 @@ import { useTranslation } from '@/core/i18n';
 import { Button } from '@/ui/primitives';
 
 import {
-  OTP_LENGTH,
+  OTP_MAX_LENGTH,
   isValidEmail,
   verifyCodeSchema,
   type VerifyCodeValues,
@@ -34,7 +34,7 @@ function VerifyCodeForm({ email }: { email: string }) {
   return (
     <AuthLayout
       title={t('auth:verify.title')}
-      description={t('auth:verify.description', { email, length: OTP_LENGTH })}
+      description={t('auth:verify.description', { email })}
     >
       <FormInput
         control={control}
@@ -42,7 +42,7 @@ function VerifyCodeForm({ email }: { email: string }) {
         label={t('auth:fields.code')}
         inputMode="numeric"
         keyboardType="number-pad"
-        maxLength={OTP_LENGTH}
+        maxLength={OTP_MAX_LENGTH}
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         autoCorrect={false}
@@ -68,7 +68,7 @@ function VerifyCodeForm({ email }: { email: string }) {
   );
 }
 
-/** Verificar el correo de una cuenta nueva con el código de 6 dígitos. El correo llega por parámetro de ruta. */
+/** Verificar el correo de una cuenta nueva con el código numérico recibido. El correo llega por parámetro de ruta. */
 export function VerifyCodeScreen() {
   const { email } = useLocalSearchParams<{ email?: string }>();
   if (!isValidEmail(email)) {

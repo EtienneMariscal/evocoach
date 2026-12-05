@@ -6,7 +6,7 @@ import { useTranslation } from '@/core/i18n';
 import { Button } from '@/ui/primitives';
 
 import {
-  OTP_LENGTH,
+  OTP_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   isValidEmail,
   resetPasswordSchema,
@@ -32,10 +32,7 @@ function ResetPasswordForm({ email }: { email: string }) {
   });
 
   return (
-    <AuthLayout
-      title={t('auth:reset.title')}
-      description={t('auth:reset.description', { email, length: OTP_LENGTH })}
-    >
+    <AuthLayout title={t('auth:reset.title')} description={t('auth:reset.description', { email })}>
       {reset.verified ? null : (
         <FormInput
           control={control}
@@ -43,7 +40,7 @@ function ResetPasswordForm({ email }: { email: string }) {
           label={t('auth:fields.code')}
           inputMode="numeric"
           keyboardType="number-pad"
-          maxLength={OTP_LENGTH}
+          maxLength={OTP_MAX_LENGTH}
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
           autoCorrect={false}
