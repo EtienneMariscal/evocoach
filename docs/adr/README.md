@@ -48,3 +48,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0041 | [Control de concurrencia optimista: `updated_at` como versión de lo que se edita en un plan](0041-control-de-concurrencia-optimista-con-updated-at.md) | Aceptada |
 | 0042 | [Guardar un plan como plantilla: RPC `save_as_template` y botón en el plan del cliente](0042-guardar-un-plan-como-plantilla.md) | Aceptada |
 | 0043 | [Asignar una plantilla a un cliente: selector de clientes, fecha de inicio y copia como borrador](0043-asignar-una-plantilla-a-un-cliente.md) | Aceptada |
+| 0045 | [«Hoy» del cliente: la dieta vigente y el día que toca](0045-hoy-del-cliente-la-dieta-vigente-y-el-dia-que-toca.md) | Aceptada |
