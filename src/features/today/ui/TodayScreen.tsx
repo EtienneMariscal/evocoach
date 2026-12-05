@@ -5,19 +5,20 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
-import { localDateToDate, toLocalDate } from '@/core/utils/local-date';
+import { localDateToDate } from '@/core/utils/local-date';
 import { MyProfessionalCard } from '@/features/links';
 import { Box, Button, Card, Screen, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import { todayView, type TodayPlan } from '../domain/today-plan';
+import { useLocalToday } from '../hooks/use-local-today';
 import { useRefreshTodayOnFocus, useTodayPlan } from '../hooks/use-today-plan';
 import { TodayMeals } from './TodayMeals';
 
 type PlanQuery = UseQueryResult<TodayPlan | null>;
 
 /** La dieta de hoy, o por qué no hay: cargando, error con «Reintentar», sin dieta, sin comidas, aún sin empezar o día libre. */
-function TodayPlanSection({ query }: { query: PlanQuery }) {
+function TodayPlanSection({ query, today }: { query: PlanQuery; today: string }) {
   const { t } = useTranslation(['today', 'errors']);
   const theme = useTheme();
 
@@ -53,7 +54,7 @@ function TodayPlanSection({ query }: { query: PlanQuery }) {
     );
   }
 
-  const view = todayView(query.data, toLocalDate());
+  const view = todayView(query.data, today);
   switch (view.kind) {
     case 'none':
       return (
@@ -90,11 +91,12 @@ function TodayPlanSection({ query }: { query: PlanQuery }) {
  */
 export function TodayScreen() {
   const plan = useTodayPlan();
+  const today = useLocalToday();
   useRefreshTodayOnFocus();
   return (
     <Screen density="client">
       <MyProfessionalCard />
-      <TodayPlanSection query={plan} />
+      <TodayPlanSection query={plan} today={today} />
     </Screen>
   );
 }

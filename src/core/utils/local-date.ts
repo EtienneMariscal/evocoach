@@ -31,11 +31,6 @@ function toEpochDay(value: string): number | null {
   return date.getUTCMonth() === month - 1 ? date.getTime() / MS_PER_DAY : null;
 }
 
-/** `true` si el texto es una fecha `YYYY-MM-DD` de un día que existe. */
-export function isLocalDate(value: string): boolean {
-  return toEpochDay(value) !== null;
-}
-
 /**
  * Los días que hay de `from` a `to` (positivo si `to` es posterior), contados en días de calendario: no depende de la zona
  * horaria ni de los cambios de hora. `null` si alguna de las dos no es una fecha válida.

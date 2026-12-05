@@ -37,8 +37,10 @@ tiene `weekdays` (opcional), pero el constructor del profesional no lo fija; `pl
    servidor; sin red, `network` y la consulta sigue sola al volver), sin dieta, dieta sin comidas, aún sin empezar, día libre y el día.
 6. **Refresco**: la clave es `['today', cuenta, 'active-diet']` (ADR 0023) y, como las pestañas siguen montadas al cambiar de una a
    otra, la pestaña vuelve a leer al recuperar el foco (`useFocusEffect` + `invalidateQueries` sin reiniciar una lectura en curso).
-   Es lo único que la mantiene al día hasta T6.8 (invalidación por `plan.version` y snapshot sin conexión).
-7. **Utilidades de fecha nuevas** en `core/utils/local-date.ts` (puras, sin zona horaria en la aritmética): `toLocalDate`, `isLocalDate`,
+   Es lo único que la mantiene al día hasta T6.8 (invalidación por `plan.version` y snapshot sin conexión). El día de hoy
+   (`useLocalToday`) se recalcula también al recuperar el foco y al volver la app a primer plano: una app que pasó la noche en segundo
+   plano sigue viva con la pantalla montada y, si la dieta no ha cambiado, nada la volvería a pintar con el día nuevo.
+7. **Utilidades de fecha nuevas** en `core/utils/local-date.ts` (puras, sin zona horaria en la aritmética): `toLocalDate`,
    `daysBetween`, `isoWeekday` y `localDateToDate` (el mediodía local de un día, para enseñar `starts_on` con `formatLongDate` sin
    que `new Date('2026-12-07')`, medianoche UTC, lo mueva al día anterior).
 
@@ -49,6 +51,8 @@ tiene `weekdays` (opcional), pero el constructor del profesional no lo fija; `pl
 - **La rotación depende del orden de los días**: si el profesional reordena los días de un plan que ya está vigente, cambia el que toca
   hoy. Y se cuenta desde la fecha de inicio o de publicación, no desde el último cambio.
 - **`ends_on` se ignora**: una dieta pasada de su fecha de fin se sigue enseñando hasta que el profesional publique otra.
+- **No hay temporizador de medianoche**: si el cliente está mirando la pantalla justo al cambiar de día, no cambia hasta que vuelve a
+  entrar en ella o a la app (Android no garantiza los temporizadores en segundo plano y es el caso raro).
 - **La zona horaria es la del dispositivo**: viajar a otra cambia «hoy» y, si no hay fecha de inicio, el día contado desde la publicación.
 - No se ha probado en un móvil (fuente grande, TalkBack) ni contra el PostgREST de staging. Que el cliente solo lee lo publicado lo
   prueban pgTAP (RLS de la 005/006 y el recorrido de T4.18) y, aquí, el repositorio (pide solo el activo, de dieta y suyo) y la

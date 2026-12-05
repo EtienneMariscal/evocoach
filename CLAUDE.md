@@ -251,7 +251,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   la copia de la base y se suman con `mealTotals`/`dayTotals` y se pintan con `MacroLine`, que `features/plans` exporta. `todayView` (dominio) decide
   el día que toca con `local_date` del dispositivo: `starts_on` futura → «empieza el…»; si algún día tiene `weekdays` manda el día de la semana (si
   no coincide ninguno, descanso); si no, los días rotan desde el inicio (o desde la publicación). La pestaña vuelve a leer al recuperar el foco
-  (`useRefreshTodayOnFocus`) hasta T6.8. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
+  (`useRefreshTodayOnFocus`) hasta T6.8, y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
 - Web (ADR 0019): landing estática con Astro en `web/`, aislada de la app: su propio `package.json` y lockfile (sin workspaces),
   fuera de `tsc`, ESLint, Jest, Prettier y Metro de la raíz, y sin importar `src/` ni `shared/` (reglas `web-isolated` y
   `app-ignores-web` de `npm run deps`). Sin indexar por defecto (`noindex` y `robots.txt` cerrado): `PUBLIC_ALLOW_INDEXING=true`

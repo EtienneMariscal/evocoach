@@ -1,6 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
@@ -166,7 +167,34 @@ async function openToday() {
   });
 }
 
+/**
+ * Intercepta los avisos de cambio de estado de la app (primer plano / segundo plano): `emit` los lanza, `listeners` cuenta las
+ * suscripciones hechas y `remove` es la baja de cada una.
+ */
+function captureAppState() {
+  const handlers: ((status: AppStateStatus) => void)[] = [];
+  const remove = jest.fn();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((type, handler) => {
+    if (type === 'change') {
+      handlers.push(handler);
+    }
+    return { remove };
+  });
+  return {
+    remove,
+    listeners: () => handlers.length,
+    emit: (status: AppStateStatus) => {
+      handlers.forEach((handler) => {
+        handler(status);
+      });
+    },
+  };
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 afterEach(() => {
+  jest.restoreAllMocks();
   onlineManager.setOnline(true);
 });
 
@@ -403,6 +431,60 @@ describe('«Hoy» del cliente (T5.1)', () => {
         await screen.findByText('Hoy no hay comidas en tu dieta «Dieta de definición».'),
       ).toBeOnTheScreen();
       expect(screen.queryByText('Avena integral')).toBeNull();
+    });
+  });
+
+  describe('el día cambia con la app abierta', () => {
+    const rotating = () =>
+      planOf(
+        [
+          day('d1', 0, { name: 'Lunes', meals: [BREAKFAST] }),
+          day('d2', 1, { name: 'Martes', meals: [LUNCH] }),
+        ],
+        { startsOn: localDateFromToday(0) },
+      );
+
+    it('al volver la app a primer plano al día siguiente, enseña el día que toca entonces', async () => {
+      today.activeDiet.mockResolvedValue(rotating());
+      const app = captureAppState();
+      await openToday();
+      expect(await screen.findByText('Lunes · día 1 de 2')).toBeOnTheScreen();
+
+      jest.setSystemTime(Date.now() + ONE_DAY_MS);
+      await act(async () => {
+        app.emit('background');
+      });
+      expect(screen.getByText('Lunes · día 1 de 2')).toBeOnTheScreen();
+      await act(async () => {
+        app.emit('active');
+      });
+
+      expect(await screen.findByText('Martes · día 2 de 2')).toBeOnTheScreen();
+      expect(screen.queryByText('Lunes · día 1 de 2')).toBeNull();
+    });
+
+    it('deja de escuchar a la app al salir de «Hoy»', async () => {
+      today.activeDiet.mockResolvedValue(rotating());
+      const app = captureAppState();
+      await openToday();
+      await screen.findByText('Lunes · día 1 de 2');
+      expect(app.listeners()).toBe(1);
+      expect(app.remove).not.toHaveBeenCalled();
+
+      await screen.unmount();
+
+      expect(app.remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('al recuperar el foco la pestaña al día siguiente, también', async () => {
+      today.activeDiet.mockResolvedValue(rotating());
+      await openToday();
+      expect(await screen.findByText('Lunes · día 1 de 2')).toBeOnTheScreen();
+
+      jest.setSystemTime(Date.now() + ONE_DAY_MS);
+      await leaveAndReturn();
+
+      expect(await screen.findByText('Martes · día 2 de 2')).toBeOnTheScreen();
     });
   });
 

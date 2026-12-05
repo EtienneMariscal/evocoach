@@ -1,4 +1,4 @@
-import { daysBetween, isLocalDate, isoWeekday, localDateToDate, toLocalDate } from '../local-date';
+import { daysBetween, isoWeekday, localDateToDate, toLocalDate } from '../local-date';
 
 describe('toLocalDate', () => {
   it('da el día de calendario del dispositivo con ceros a la izquierda', () => {
@@ -22,9 +22,11 @@ describe('toLocalDate', () => {
   });
 });
 
-describe('isLocalDate', () => {
+describe('qué es una fecha válida (la validación que comparten daysBetween, isoWeekday y localDateToDate)', () => {
+  const valid = (value: string) => daysBetween(value, '2026-12-05') !== null;
+
   it.each(['2026-12-05', '2024-02-29', '0042-03-01'])('acepta %s', (value) => {
-    expect(isLocalDate(value)).toBe(true);
+    expect(valid(value)).toBe(true);
   });
 
   it.each([
@@ -43,7 +45,9 @@ describe('isLocalDate', () => {
     '',
     'hoy',
   ])('rechaza %j', (value) => {
-    expect(isLocalDate(value)).toBe(false);
+    expect(valid(value)).toBe(false);
+    expect(isoWeekday(value)).toBeNull();
+    expect(localDateToDate(value)).toBeNull();
   });
 });
 
@@ -64,6 +68,11 @@ describe('daysBetween', () => {
   it('no se ve afectado por los cambios de hora', () => {
     expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2);
     expect(daysBetween('2026-10-24', '2026-10-26')).toBe(2);
+  });
+
+  it('cuenta bien los años de dos cifras (el año 42 no es 1942)', () => {
+    expect(daysBetween('0042-03-01', '2026-03-01')).toBe(724641);
+    expect(isoWeekday('0042-03-01')).toBe(6);
   });
 
   it('es null si alguna de las dos no es una fecha válida', () => {
