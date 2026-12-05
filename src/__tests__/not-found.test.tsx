@@ -72,6 +72,19 @@ describe('ruta que no existe', () => {
     expect(screen.queryByRole('header', { name: TITLE })).toBeNull();
   });
 
+  it('una dirección mala dentro de una zona (/client/nope) también cae en la pantalla propia', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('u-1'));
+    onboarding.readState.mockResolvedValue({ completed: true, role: 'client' });
+    await renderApp('/client');
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client');
+    });
+    await testRouter.navigate('/client/nope');
+
+    expect(await screen.findByRole('header', { name: TITLE })).toBeOnTheScreen();
+    expect(screen.queryByText(/Unmatched|Sitemap|could not be found/i)).toBeNull();
+  });
+
   it('sin sesión también, y «Ir al inicio» lleva al acceso', async () => {
     useSessionStore.getState().applySession(null);
     await renderApp(BAD_PATH);
