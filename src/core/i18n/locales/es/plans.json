@@ -155,7 +155,7 @@
     },
     "saveAsTemplate": {
       "open": "Guardar como plantilla",
-      "hint": "Copia este plan a tu Biblioteca como una plantilla nueva, en borrador, con sus días, su contenido y sus objetivos. Este plan no cambia.",
+      "hint": "Copia este plan a tu Biblioteca como una plantilla nueva, en borrador, con todo su contenido. Este plan no cambia.",
       "nameLabel": "Nombre de la plantilla",
       "save": "Guardar plantilla"
     },
