@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { testRouter } from 'expo-router/testing-library';
 
@@ -247,6 +247,20 @@ describe('elegir el cliente (T4.16)', () => {
       within(await screen.findByTestId('assign-client')).getByText('Beatriz Sanz'),
     ).toBeOnTheScreen();
   });
+
+  it('«Cambiar» conserva la fecha ya escrita para el cliente nuevo', async () => {
+    await openPicker();
+    await fireEvent.changeText(await pick(), '15/12/2026');
+
+    await fireEvent.press(screen.getByTestId('assign-change-client'));
+    await fireEvent.press(await screen.findByTestId('pick-client-cli-2'));
+
+    expect(await screen.findByTestId('assign-starts-on')).toHaveDisplayValue('15/12/2026');
+    await fireEvent.press(screen.getByTestId('assign-save'));
+    await waitFor(() => {
+      expect(plans.assignTemplate).toHaveBeenCalledWith('tpl-1', 'cli-2', '2026-12-15');
+    });
+  });
 });
 
 describe('asignar (T4.16)', () => {
@@ -392,6 +406,61 @@ describe('asignar (T4.16)', () => {
     });
     expect(screen.getByTestId('assign-save')).toBeBusy();
     expect(plans.assignTemplate).toHaveBeenCalledTimes(1);
+  });
+
+  it('si se sale mientras asigna y acaba bien, no se arrastra al plan nuevo', async () => {
+    let finish: (planId: string) => void = () => undefined;
+    plans.assignTemplate.mockReturnValue(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await openPicker();
+    await pick();
+    await fireEvent.press(screen.getByTestId('assign-save'));
+    await waitFor(() => {
+      expect(screen.getByTestId('assign-save')).toBeBusy();
+    });
+
+    await testRouter.back();
+    await waitFor(() => {
+      expect(screen).toHavePathname('/professional/plan/tpl-1');
+    });
+    await act(async () => {
+      finish('plan-9');
+      // `renderApp` usa timers falsos y TanStack avisa en un `setTimeout(0)`: se avanzan para darle tiempo a navegar si lo hiciera.
+      await jest.advanceTimersByTimeAsync(50);
+    });
+
+    expect(screen).toHavePathname('/professional/plan/tpl-1');
+    expect(structure.read).not.toHaveBeenCalledWith('plan-9');
+  });
+
+  it('si se sale mientras asigna y falla, el aviso sale igual', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    plans.assignTemplate.mockReturnValue(
+      new Promise<string>((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    await openPicker();
+    await pick();
+    await fireEvent.press(screen.getByTestId('assign-save'));
+    await waitFor(() => {
+      expect(screen.getByTestId('assign-save')).toBeBusy();
+    });
+
+    await testRouter.back();
+    await waitFor(() => {
+      expect(screen).toHavePathname('/professional/plan/tpl-1');
+    });
+    await act(async () => {
+      fail(new AppError('network'));
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
+    expect(screen).toHavePathname('/professional/plan/tpl-1');
   });
 });
 
