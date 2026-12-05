@@ -19,6 +19,7 @@
   "underage": "Hay que ser mayor de 18 años para usar la app.",
   "plan_empty": "El plan no tiene contenido: añade comidas o ejercicios antes de publicarlo.",
   "plan_archived": "Este plan está archivado y ya no se puede cambiar.",
+  "invalid_plan_state": "Este plan ya no está en un estado que permita hacer eso. Actualízalo para ver cómo está.",
   "already_submitted": "Ya has enviado este check-in.",
   "consent_missing": "Falta tu consentimiento para hacer esto.",
   "invalid_credentials": "El correo o la contraseña no son correctos.",

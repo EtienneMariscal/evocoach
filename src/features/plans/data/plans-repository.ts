@@ -15,6 +15,8 @@ import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
  *   - `create(ownerId, clientId, input)`: un plan VACÍO. Siempre nace en borrador: el estado, la versión y la publicación no se
  *     escriben desde la API (los fijan las RPC de la migración 006). Con `clientId` nulo es una plantilla.
  *   - `saveAsTemplate(planId, name)`: una plantilla nueva con una copia de un plan propio (T4.15, ADR 0042).
+ *   - `assignTemplate(templateId, clientId, startsOn)`: una plantilla copiada como borrador de un cliente (T4.16, ADR 0043).
+ *   - `publish(planId)` y `archive(planId)`: publicar o archivar el plan de un cliente (T4.17, ADR 0044).
  */
 export const plansRepository = {
   async list(clientId: string | null): Promise<readonly PlanSummary[]> {
@@ -80,7 +82,29 @@ export const plansRepository = {
       ),
     );
   },
+
+  /**
+   * Publica el plan de un cliente (RPC `publish_plan`, T4.17, ADR 0044): un borrador pasa a activo y archiva el activo anterior de ese
+   * cliente y tipo; un plan ya activo sube de versión. En los dos casos el cliente recibe un aviso en cola. Devuelve el plan como queda.
+   */
+  async publish(planId: string): Promise<PlanSummary> {
+    return parsePlan(await execute(() => getSupabase().rpc('publish_plan', { p_plan_id: planId })));
+  },
+
+  /** Archiva el plan activo de un cliente (RPC `archive_plan`, T4.17, ADR 0044): pasa al histórico y ya no se edita. */
+  async archive(planId: string): Promise<PlanSummary> {
+    return parsePlan(await execute(() => getSupabase().rpc('archive_plan', { p_plan_id: planId })));
+  },
 };
+
+/** El plan que devuelven las RPC de publicar y archivar (la fila entera de `plans`): otra forma es un error. */
+function parsePlan(data: unknown): PlanSummary {
+  const row = planRow.safeParse(data);
+  if (!row.success) {
+    throw new AppError('unknown');
+  }
+  return toPlanSummary(row.data);
+}
 
 /** El id (uuid como texto) que devuelven las RPC que crean un plan: otra forma es un error, no un plan a medias. */
 function parseId(data: unknown): string {
