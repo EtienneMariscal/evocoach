@@ -33,8 +33,7 @@ porque solo ejercitaban el valor local.
 
 - Una build ya instalada con el comportamiento antiguo (la `preview` del 2026-12-05 y anteriores) **sigue sin aceptar códigos
   de 8 dígitos**: hace falta una build nueva con este cambio, o bien bajar «Email OTP Length» a 6 en el panel de `staging`
-  mientras tanto. Para no bloquear pruebas, una cuenta sin verificar se puede confirmar a mano en `auth.users`
-  (`email_confirmed_at`), solo en `staging`.
+  mientras tanto.
 - Las plantillas de correo (`confirmation.html`, `recovery.html`) con `{{ .Token }}` no se han aplicado a propósito al proyecto
   alojado (ADR 0015, Consecuencias). El correo de la prueba sí traía un código de 8 dígitos, pero qué plantilla usa hoy `staging`
   no se ha comprobado: sigue pendiente.
