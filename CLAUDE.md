@@ -121,7 +121,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA
-  (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una pantalla nueva de un rol va dentro de su directorio y
+  (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una dirección que no existe cae en `src/app/+not-found.tsx`
+  (`NotFoundScreen`: texto propio y «Ir al inicio» al ancla, sin escribir la dirección, que puede llevar un código de invitación).
+  Una pantalla nueva de un rol va dentro de su directorio y
   su pestaña vacía se sustituye cambiando la importación de su ruta; la guarda es de experiencia, la seguridad es la RLS. Las
   pruebas usan `renderApp(url)` (`src/testing/render-app.tsx`): el `src/app` real con el `_layout` raíz sustituido.
 - Ajustes (`src/features/settings`, ADR 0024): una sola pantalla para las dos zonas (`density` `pro`/`client`): tema (3 opciones con
