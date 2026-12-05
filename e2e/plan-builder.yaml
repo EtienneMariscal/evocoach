@@ -1,0 +1,253 @@
+# Profesional crea dieta y rutina (T4.18, plan §9.3 flujo 3): un profesional se da de alta, vincula a un cliente, crea un alimento propio,
+# monta una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente y publica las dos.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA (`npx supabase db reset`): el rol se fija una sola vez, así que `pro-b` y `cli-b` solo
+# pueden darse de alta aquí la primera vez. Usa a `pro-b` y `cli-b` para poder correrlo en la misma base que `invite-redeem.yaml`
+# (que usa a `pro-a` y `cli-a`).
+#
+# El alta del profesional y el canje de la invitación (secciones 1 y 2) repiten los pasos de `invite-redeem.yaml` a propósito: no se
+# sacan a subflujos porque el código se copia con `copyTextFrom` en un flujo y se teclea en otro, y no está comprobado que
+# `${maestro.copiedText}` sobreviva a una llamada a un subflujo. La pantalla «Hoy» del cliente (T5.1) y lo que ve tras la
+# publicación se añadirán a este flujo cuando exista.
+appId: app.evocoach.dev
+env:
+  # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y lo que se escribe en el alta y en los planes.
+  # Todo sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.
+  PRO_EMAIL: pro-b@evocoach.test
+  CLIENT_EMAIL: cli-b@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Irene Soto
+  CLIENT_NAME: Pablo Vega
+  FOOD_NAME: Avena integral
+  EXERCISE_NAME: Dominadas
+  DIET_NAME: Dieta de definicion
+  ROUTINE_NAME: Rutina de fuerza
+  # Las kcal de 100 g (la cantidad que propone el formulario) de «Avena integral» con 380 kcal por 100 g.
+  MEAL_KCAL: '380'
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+# Arranque en frío del cliente de desarrollo: más margen que el resto de esperas.
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. El profesional se da de alta (rol, nombre, las dos especialidades y los dos consentimientos obligatorios) y crea una invitación.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Nutrición'
+- tapOn: 'Entrenamiento'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn: 'Invitar a un cliente'
+- tapOn: 'Crear invitación'
+- extendedWaitUntil:
+    visible:
+      id: invitation-code
+    timeout: 20000
+- copyTextFrom:
+    id: invitation-code
+# La pantalla de invitaciones va encima de las pestañas: `back` para volver a ellas y poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 2. El cliente se da de alta con ese código (queda vinculado al terminar el alta).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy cliente'
+- tapOn:
+    id: onboarding-invite-code
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn: 'Comprobar código'
+- extendedWaitUntil:
+    visible: '¿Es tu profesional\?'
+    timeout: 20000
+- tapOn: 'Sí, continuar'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${CLIENT_NAME}
+- hideKeyboard
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn:
+    id: consent-health_data
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Tu profesional'
+    timeout: 30000
+- runFlow: subflows/sign-out.yaml
+
+# 3. El profesional vuelve y crea un alimento propio en su Biblioteca (la sección Alimentos es la que abre por defecto).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-library
+- tapOn: 'Nuevo alimento'
+- tapOn:
+    id: food-name
+- inputText: ${FOOD_NAME}
+- tapOn:
+    id: food-kcal
+- inputText: '380'
+- tapOn:
+    id: food-protein
+- inputText: '13'
+- tapOn:
+    id: food-carbs
+- inputText: '60'
+- tapOn:
+    id: food-fat
+- inputText: '7'
+- hideKeyboard
+- tapOn: 'Guardar alimento'
+- extendedWaitUntil:
+    visible: ${FOOD_NAME}
+    timeout: 20000
+
+# 4. Crea una dieta para el cliente (queda en borrador y se abre desde la lista de planes del cliente).
+- tapOn:
+    id: tab-clients
+- tapOn: ${CLIENT_NAME}
+- tapOn:
+    id: client-tab-plans
+- tapOn:
+    id: plans-new
+- tapOn:
+    id: plan-kind-diet
+- tapOn:
+    id: plan-name
+- inputText: ${DIET_NAME}
+- hideKeyboard
+- tapOn: 'Crear plan'
+# Al crearlo se vuelve a la ficha: el plan está en la lista, todavía en borrador.
+- extendedWaitUntil:
+    visible: ${DIET_NAME}
+    timeout: 20000
+- assertVisible: '.*Borrador.*'
+- tapOn: ${DIET_NAME}
+- extendedWaitUntil:
+    visible: 'Todavía no hay días.*'
+    timeout: 20000
+
+# Un día, una comida (desayuno) y el alimento propio con la cantidad que propone el formulario (100 g).
+- tapOn: 'Añadir día'
+- extendedWaitUntil:
+    visible: 'Sin comidas todavía\.'
+    timeout: 20000
+- tapOn: 'Añadir comida'
+- tapOn: 'Desayuno'
+- tapOn: 'Añadir comida'
+- extendedWaitUntil:
+    visible: 'Sin alimentos todavía'
+    timeout: 20000
+- tapOn: 'Añadir alimento'
+- tapOn: ${FOOD_NAME}
+- tapOn: 'Añadir a la comida'
+- extendedWaitUntil:
+    visible: 'Total de la comida: ${MEAL_KCAL} kcal.*'
+    timeout: 20000
+
+# Publicar: pide confirmación y, hecho, el plan sigue editable («Publicar los cambios») y se puede archivar.
+- tapOn:
+    id: publish-plan
+- assertVisible: '¿Publicar el plan\?'
+- tapOn: 'Publicar'
+- extendedWaitUntil:
+    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    timeout: 20000
+- assertVisible: 'Publicar los cambios'
+- assertVisible: 'Archivar'
+- back
+- extendedWaitUntil:
+    visible: '.*Activo.*'
+    timeout: 20000
+
+# 5. Crea una rutina para el mismo cliente con un ejercicio del catálogo (series y repeticiones por defecto: 3 × 8-12).
+- tapOn:
+    id: plans-new
+- tapOn:
+    id: plan-kind-routine
+- tapOn:
+    id: plan-name
+- inputText: ${ROUTINE_NAME}
+- hideKeyboard
+- tapOn: 'Crear plan'
+- extendedWaitUntil:
+    visible: ${ROUTINE_NAME}
+    timeout: 20000
+- tapOn: ${ROUTINE_NAME}
+- extendedWaitUntil:
+    visible: 'Todavía no hay días.*'
+    timeout: 20000
+- tapOn: 'Añadir día'
+- extendedWaitUntil:
+    visible: 'Sin ejercicios todavía\.'
+    timeout: 20000
+- tapOn: 'Añadir ejercicio'
+- tapOn:
+    id: exercise-search
+- inputText: ${EXERCISE_NAME}
+- hideKeyboard
+- tapOn: ${EXERCISE_NAME}
+- tapOn: 'Añadir al día'
+- extendedWaitUntil:
+    visible: '${EXERCISE_NAME}.*'
+    timeout: 20000
+- tapOn:
+    id: publish-plan
+- assertVisible: '¿Publicar el plan\?'
+- tapOn: 'Publicar'
+- extendedWaitUntil:
+    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    timeout: 20000
+- back
+# Los dos planes están publicados: ninguno queda en borrador.
+- extendedWaitUntil:
+    visible: ${ROUTINE_NAME}
+    timeout: 20000
+- assertNotVisible: '.*Borrador.*'
+# De la ficha a las pestañas, para poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml

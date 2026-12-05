@@ -125,6 +125,7 @@ export function ExerciseSearchList({ top, rowAction }: Props) {
     <View style={styles.header}>
       {top}
       <Input
+        testID="exercise-search"
         label={t('library:exercises.search.label')}
         helper={t('library:exercises.search.hint')}
         value={text}
