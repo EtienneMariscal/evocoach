@@ -212,6 +212,21 @@ describe('publicar (T4.17)', () => {
     expect(await screen.findByText(texts.doneChanges)).toBeOnTheScreen();
   });
 
+  it('el mensaje de una publicación anterior desaparece si la siguiente falla', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await openPlan();
+    await fireEvent.press(await screen.findByTestId('publish-plan'));
+    await confirm(alert);
+    expect(await screen.findByText(texts.donePublished)).toBeOnTheScreen();
+    plans.publish.mockRejectedValueOnce(new AppError('network'));
+    await fireEvent.press(await screen.findByRole('button', { name: texts.publishChanges }));
+
+    await confirm(alert);
+
+    expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
+    expect(screen.queryByTestId('publish-plan-done')).toBeNull();
+  });
+
   it('un plan sin contenido avisa de por qué y no reintenta', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     plans.publish.mockRejectedValueOnce(new AppError('plan_empty'));

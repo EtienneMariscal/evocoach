@@ -37,6 +37,8 @@ export function PublishPlan({ plan }: Props) {
 
   const run = async (action: 'publish' | 'archive') => {
     const kind = lifecycle.publish;
+    // El mensaje de la acción anterior no vale para esta: si falla, no debe quedar «publicado» a la vista.
+    setDone(null);
     try {
       if (action === 'publish') {
         await publish.mutateAsync();
