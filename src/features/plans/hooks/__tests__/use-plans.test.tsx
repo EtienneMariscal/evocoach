@@ -9,10 +9,22 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { plansRepository } from '../../data/plans-repository';
 import type { PlanSummary } from '../../domain/plan';
-import { plansKey, plansListKey, useCreatePlan, usePlans, useSaveAsTemplate } from '../use-plans';
+import {
+  plansKey,
+  plansListKey,
+  useAssignTemplate,
+  useCreatePlan,
+  usePlans,
+  useSaveAsTemplate,
+} from '../use-plans';
 
 jest.mock('../../data/plans-repository', () => ({
-  plansRepository: { list: jest.fn(), create: jest.fn(), saveAsTemplate: jest.fn() },
+  plansRepository: {
+    list: jest.fn(),
+    create: jest.fn(),
+    saveAsTemplate: jest.fn(),
+    assignTemplate: jest.fn(),
+  },
 }));
 
 const repo = jest.mocked(plansRepository);
@@ -36,6 +48,7 @@ beforeEach(() => {
   repo.list.mockReset();
   repo.create.mockReset();
   repo.saveAsTemplate.mockReset();
+  repo.assignTemplate.mockReset();
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -209,5 +222,109 @@ describe('useSaveAsTemplate (T4.15)', () => {
     });
 
     expect(repo.saveAsTemplate).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAssignTemplate (T4.16)', () => {
+  it('asigna la plantilla dada al cliente y el día, devuelve el id e invalida solo la lista de ESE cliente', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.assignTemplate.mockResolvedValue('plan-9');
+    client.setQueryData(plansListKey('pro-1', 'cli-1'), []);
+    client.setQueryData(plansListKey('pro-1', 'cli-2'), []);
+    client.setQueryData(plansListKey('pro-1', null), []);
+    const { result } = await renderHook(() => useAssignTemplate('tpl-1'), { wrapper });
+
+    let id: string | undefined;
+    await act(async () => {
+      id = await result.current.mutateAsync({ clientId: 'cli-1', startsOn: '2026-12-15' });
+    });
+
+    expect(repo.assignTemplate).toHaveBeenCalledWith('tpl-1', 'cli-1', '2026-12-15');
+    expect(id).toBe('plan-9');
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-1'))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-2'))?.isInvalidated).toBe(false);
+    expect(client.getQueryState(plansListKey('pro-1', null))?.isInvalidated).toBe(false);
+  });
+
+  it('la mutación no espera a que se refresque la lista (la pantalla abre el plan nuevo ya)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.assignTemplate.mockResolvedValue('plan-9');
+    let release: (value: readonly PlanSummary[]) => void = () => undefined;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result } = await renderHook(
+      () => ({ list: usePlans('cli-1'), assign: useAssignTemplate('tpl-1') }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(repo.list).toHaveBeenCalledTimes(1);
+    });
+    await act(async () => {
+      release([]);
+    });
+    await waitFor(() => {
+      expect(result.current.list.isSuccess).toBe(true);
+    });
+    let refetchStarted = false;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>(() => {
+          refetchStarted = true;
+        }),
+    );
+
+    await act(async () => {
+      await result.current.assign.mutateAsync({ clientId: 'cli-1', startsOn: null });
+    });
+
+    // TanStack Query avisa a React en un `setTimeout(0)`: se espera a ver el estado en lugar de leerlo justo tras la llamada.
+    await waitFor(() => {
+      expect(result.current.assign.isSuccess).toBe(true);
+    });
+    expect(refetchStarted).toBe(true);
+  });
+
+  it('sin fecha manda null', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.assignTemplate.mockResolvedValue('plan-9');
+    const { result } = await renderHook(() => useAssignTemplate('tpl-1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ clientId: 'cli-1', startsOn: null });
+    });
+
+    expect(repo.assignTemplate).toHaveBeenCalledWith('tpl-1', 'cli-1', null);
+  });
+
+  it('también invalida si falla (el servidor pudo guardarlo antes de caer la respuesta)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.assignTemplate.mockRejectedValue(new Error('boom'));
+    client.setQueryData(plansListKey('pro-1', 'cli-1'), []);
+    const { result } = await renderHook(() => useAssignTemplate('tpl-1'), { wrapper });
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({ clientId: 'cli-1', startsOn: null })
+        .catch(() => undefined);
+    });
+
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-1'))?.isInvalidated).toBe(true);
+  });
+
+  it('sin sesión rechaza sin llamar al repositorio', async () => {
+    useSessionStore.getState().applySession(null);
+    const { result } = await renderHook(() => useAssignTemplate('tpl-1'), { wrapper });
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({ clientId: 'cli-1', startsOn: null })
+        .catch(() => undefined);
+    });
+
+    expect(repo.assignTemplate).not.toHaveBeenCalled();
   });
 });

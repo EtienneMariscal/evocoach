@@ -234,7 +234,12 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   plantilla) como plantilla NUEVA (sin cliente, borrador, sin fechas ni origen, con objetivos) con `copy_plan_tree`. Repositorio
   `plansRepository.saveAsTemplate`, hook `useSaveAsTemplate` (invalida solo la lista de plantillas) y `SaveAsTemplate` (botón + nombre
   propuesto) en `PlanScreen` solo si el plan tiene cliente; al terminar abre la plantilla. La visibilidad solo-del-dueño es la RLS de
-  `plans` de siempre. Asignar una plantilla a un cliente es T4.16.
+  `plans` de siempre. Asignar una plantilla a un cliente es T4.16 (siguiente punto).
+- Asignar plantilla (T4.16, ADR 0043, sin migración: `assign_template` es de la 006): botón «Asignar a un cliente» en `PlanScreen` si el plan es una
+  plantilla (si tiene cliente, «Guardar como plantilla») → `/professional/plan/<id>/assign` (`AssignTemplateScreen`: elegir cliente y fecha de inicio
+  opcional `dd/mm/aaaa`, con «Hoy»; `parseStartDate`, rango 2000–2100 como `plans_dates_range`). El selector es `ClientPicker` de `features/clients`,
+  que une la ruta (`plans` no importa de `clients`: ciclo) y entrega `{ clientId, name }`. Copia como BORRADOR del cliente y abre el plan nuevo con
+  `router.replace`; invalida solo la lista de planes de ESE cliente (`useAssignTemplate`). Publicarlo es T4.17.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

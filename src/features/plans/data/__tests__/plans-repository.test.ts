@@ -196,3 +196,58 @@ describe('plansRepository.saveAsTemplate (T4.15)', () => {
     }
   });
 });
+
+describe('plansRepository.assignTemplate (T4.16)', () => {
+  beforeEach(() => {
+    reply = { data: 'plan-9', error: null };
+  });
+
+  it('llama a la RPC con la plantilla, el cliente y el día, y devuelve el id del plan nuevo', async () => {
+    const id = await plansRepository.assignTemplate('tpl-1', 'cli-1', '2026-12-15');
+
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('assign_template', {
+      p_template_id: 'tpl-1',
+      p_client_id: 'cli-1',
+      p_starts_on: '2026-12-15',
+    });
+    expect(id).toBe('plan-9');
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('sin fecha no manda el parámetro (la RPC lo declara con `default null`)', async () => {
+    await plansRepository.assignTemplate('tpl-1', 'cli-1', null);
+
+    const args = rpc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(args).toEqual({ p_template_id: 'tpl-1', p_client_id: 'cli-1' });
+    expect(args).not.toHaveProperty('p_starts_on');
+  });
+
+  it('traduce el `not_linked` de la RPC (el cliente ya no está vinculado) a AppError', async () => {
+    reply = { data: null, error: { code: '42501', message: 'not_linked' } };
+
+    const failure = await plansRepository
+      .assignTemplate('tpl-1', 'cli-1', null)
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({ code: 'not_linked' });
+  });
+
+  it('traduce el `forbidden` de la RPC (plantilla ajena o inexistente) a AppError', async () => {
+    reply = { data: null, error: { code: '42501', message: 'forbidden' } };
+
+    await expect(plansRepository.assignTemplate('tpl-1', 'cli-1', null)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+  });
+
+  it('una respuesta que no es un id es un error, no un plan a medias', async () => {
+    for (const data of [null, '', 7, { id: 'plan-9' }]) {
+      reply = { data, error: null };
+      await expect(plansRepository.assignTemplate('tpl-1', 'cli-1', null)).rejects.toBeInstanceOf(
+        AppError,
+      );
+    }
+  });
+});

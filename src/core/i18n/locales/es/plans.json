@@ -25,7 +25,23 @@
     }
   },
   "templates": {
-    "intro": "Las plantillas son planes que no son de ningún cliente: sirven para reutilizarlos. Para crear una a partir del plan de un cliente, ábrelo y pulsa «Guardar como plantilla»."
+    "intro": "Las plantillas son planes que no son de ningún cliente: sirven para reutilizarlos. Para crear una a partir del plan de un cliente, ábrelo y pulsa «Guardar como plantilla». Para dársela a un cliente, abre la plantilla y pulsa «Asignar a un cliente»."
+  },
+  "assign": {
+    "title": "Asignar plantilla",
+    "open": "Asignar a un cliente",
+    "client": "Cliente",
+    "changeClient": "Cambiar",
+    "changeClientFrom": "Cambiar el cliente {{name}}",
+    "startsOn": "Fecha de inicio (opcional)",
+    "startsOnHint": "Escríbela como día/mes/año, por ejemplo 15/12/2026. Déjala vacía si aún no la sabes.",
+    "today": "Hoy",
+    "draftHint": "Se crea una copia como borrador para {{name}}: solo la ves tú hasta que la publiques, y la plantilla no cambia.",
+    "save": "Asignar",
+    "validation": {
+      "dateInvalid": "Escribe un día que exista, como día/mes/año (por ejemplo 15/12/2026).",
+      "dateRange": "La fecha debe estar entre el año 2000 y el 2100."
+    }
   },
   "form": {
     "newTitle": {

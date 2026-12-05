@@ -17,6 +17,11 @@
     "actionFor": "Desvincular a {{name}}"
   },
   "openHint": "Abre la ficha del cliente.",
+  "picker": {
+    "title": "Elige el cliente",
+    "pickHint": "Elige este cliente.",
+    "empty": "Todavía no tienes clientes a quienes asignar el plan. Invita al primero desde la pestaña de clientes."
+  },
   "detail": {
     "title": "Ficha del cliente",
     "loading": "Cargando al cliente…",
