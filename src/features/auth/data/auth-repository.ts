@@ -21,7 +21,7 @@ async function run(call: () => Promise<{ error: unknown }>): Promise<AuthResult>
 }
 
 /**
- * Acceso con correo y contraseña. La verificación y la recuperación van por CÓDIGO de 6 dígitos enviado por correo, no por
+ * Acceso con correo y contraseña. La verificación y la recuperación van por CÓDIGO numérico (6 a 10 dígitos, ADR 0046) enviado por correo, no por
  * enlace (ADR 0015): una app nativa no tiene a dónde redirigir, y así tampoco hace falta PKCE. Con el código verificado
  * Supabase abre la sesión y `useSessionStore` se entera por `onAuthStateChange`; aquí no se toca ninguna sesión.
  */

@@ -65,8 +65,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Sesión (`src/features/auth`): `SessionGate` (en `_layout.tsx`) inicia la sesión y mantiene la pantalla de carga hasta saber si
   la hay; `useSessionStatus()` (`loading` | `signed-out` | `signed-in` | `failed`) y `useSessionUser()` (`{ id, email }`) la
   leen. El estado inicial sale del almacenamiento cifrado SIN red, no de `getSession` (ADR 0014); el almacén no guarda tokens.
-- Acceso (`src/features/auth`, ADR 0015): alta y recuperación de contraseña por CÓDIGO de 6 dígitos enviado por correo, sin enlaces ni
-  PKCE (plantillas en `supabase/templates/`). Las pantallas viven en `src/app/(auth)/`; la guarda de la raíz (`AppNavigator`) aparta
+- Acceso (`src/features/auth`, ADR 0015): alta y recuperación de contraseña por CÓDIGO numérico enviado por correo, sin enlaces ni
+  PKCE (plantillas en `supabase/templates/`). La longitud del código la fija el SERVIDOR (6 en local, 8 por defecto en Supabase
+  alojado; ADR 0046): la app acepta 6 a 10 dígitos (`OTP_MIN_LENGTH`/`OTP_MAX_LENGTH`) y no promete una cifra en los textos. Las pantallas viven en `src/app/(auth)/`; la guarda de la raíz (`AppNavigator`) aparta
   de ellas a quien tiene sesión, salvo mientras elige la contraseña nueva (`useIsRecoveringPassword`). Los fallos de `supabase-js`
   se traducen con `mapSupabaseError` (ADR 0018) a códigos `errors:<código>`: nunca se enseña el mensaje del servidor. En local los códigos
   se leen en Mailpit (`http://127.0.0.1:54324`).

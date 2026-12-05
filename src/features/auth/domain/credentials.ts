@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
-/** Longitud del código por correo; coincide con `auth.email.otp_length` de `supabase/config.jsonc`. */
-export const OTP_LENGTH = 6;
+/**
+ * Longitudes que admite Supabase para el código por correo (`auth.email.otp_length`, de 6 a 10). La fija el servidor, no la
+ * app: en local son 6 (`supabase/config.jsonc`) y Supabase alojado manda 8 salvo que se cambie en su panel (ADR 0046). Por
+ * eso el cliente acepta todo el rango y no adivina una longitud.
+ */
+export const OTP_MIN_LENGTH = 6;
+export const OTP_MAX_LENGTH = 10;
 /** Igual que `auth.minimum_password_length` del servidor: la longitud pesa más que las reglas de composición (ADR 0012). */
 export const PASSWORD_MIN_LENGTH = 10;
 /** Límite de bcrypt, que es lo que acepta el servidor. Se cuenta en BYTES de UTF-8 (comprobado en local): la «ñ» o una tilde valen 2. */
@@ -53,7 +58,7 @@ const newPassword = z
 const code = z
   .string()
   .trim()
-  .regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), 'codeInvalid');
+  .regex(new RegExp(`^\\d{${OTP_MIN_LENGTH},${OTP_MAX_LENGTH}}$`), 'codeInvalid');
 
 export const loginSchema = z.object({ email, password: z.string().min(1, 'passwordRequired') });
 export const registerSchema = z.object({ email, password: newPassword });

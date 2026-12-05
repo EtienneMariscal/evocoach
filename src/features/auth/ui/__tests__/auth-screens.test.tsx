@@ -231,29 +231,29 @@ describe('VerifyCodeScreen', () => {
 
     expect(
       screen.getByText(
-        `Si ${EMAIL} es correcto, recibirás un código de 6 dígitos. Caduca en 10 minutos.`,
+        `Si ${EMAIL} es correcto, recibirás un código por correo. Caduca en 10 minutos.`,
       ),
     ).toBeTruthy();
   });
 
-  it('el campo del código es numérico y de 6 dígitos', async () => {
+  it('el campo del código es numérico y admite hasta 10 dígitos', async () => {
     mockParams = { email: EMAIL };
     await renderThemed(<VerifyCodeScreen />);
 
     const field = screen.getByLabelText('Código de verificación');
 
-    expect(field.props.maxLength).toBe(6);
+    expect(field.props.maxLength).toBe(10);
     expect(field.props.keyboardType).toBe('number-pad');
   });
 
-  it('rechaza un código que no son 6 dígitos sin llamar al servidor', async () => {
+  it('rechaza un código de menos de 6 dígitos sin llamar al servidor', async () => {
     mockParams = { email: EMAIL };
     await renderThemed(<VerifyCodeScreen />);
     await type('Código de verificación', '123');
 
     await press('Verificar');
 
-    expect(await screen.findByText('El código tiene 6 dígitos.')).toBeTruthy();
+    expect(await screen.findByText('El código tiene entre 6 y 10 dígitos.')).toBeTruthy();
     expect(repo.verifySignupCode).not.toHaveBeenCalled();
   });
 
@@ -266,6 +266,19 @@ describe('VerifyCodeScreen', () => {
 
     await waitFor(() => {
       expect(repo.verifySignupCode).toHaveBeenCalledWith(EMAIL, '123456');
+    });
+  });
+
+  // Regresión: Supabase alojado manda por defecto códigos de 8 dígitos y la pantalla solo aceptaba 6.
+  it('verifica un código de 8 dígitos, como los que manda Supabase alojado', async () => {
+    mockParams = { email: EMAIL };
+    await renderThemed(<VerifyCodeScreen />);
+    await type('Código de verificación', '12345678');
+
+    await press('Verificar');
+
+    await waitFor(() => {
+      expect(repo.verifySignupCode).toHaveBeenCalledWith(EMAIL, '12345678');
     });
   });
 
@@ -379,6 +392,21 @@ describe('ResetPasswordScreen', () => {
       expect(repo.updatePassword).toHaveBeenCalledWith(PASSWORD);
     });
     expect(repo.verifyRecoveryCode).toHaveBeenCalledWith(EMAIL, '123456');
+  });
+
+  it('cambia la contraseña con un código de 8 dígitos', async () => {
+    mockParams = { email: EMAIL };
+    await renderThemed(<ResetPasswordScreen />);
+    expect(screen.getByLabelText('Código de verificación').props.maxLength).toBe(10);
+    await type('Código de verificación', '12345678');
+    await type('Contraseña nueva', PASSWORD);
+
+    await press('Cambiar contraseña');
+
+    await waitFor(() => {
+      expect(repo.updatePassword).toHaveBeenCalledWith(PASSWORD);
+    });
+    expect(repo.verifyRecoveryCode).toHaveBeenCalledWith(EMAIL, '12345678');
   });
 
   it('con un código malo enseña el fallo y sigue pidiendo el código', async () => {

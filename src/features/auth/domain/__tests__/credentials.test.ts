@@ -1,5 +1,6 @@
 import {
-  OTP_LENGTH,
+  OTP_MAX_LENGTH,
+  OTP_MIN_LENGTH,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
   VALIDATION_CODES,
@@ -101,12 +102,22 @@ describe('contraseña', () => {
 });
 
 describe('código', () => {
-  it(`son exactamente ${OTP_LENGTH} dígitos`, () => {
-    expect(verifyCodeSchema.safeParse({ code: '123456' }).success).toBe(true);
-    expect(verifyCodeSchema.safeParse({ code: ' 123456 ' }).success).toBe(true);
+  // La longitud la fija el servidor (6 en local, 8 por defecto en Supabase alojado, ADR 0046): el cliente acepta el
+  // rango que admite Supabase y no la adivina.
+  it(`son entre ${OTP_MIN_LENGTH} y ${OTP_MAX_LENGTH} dígitos`, () => {
+    expect(OTP_MIN_LENGTH).toBe(6);
+    expect(OTP_MAX_LENGTH).toBe(10);
   });
 
-  it.each(['', '12345', '1234567', 'abcdef', '12 456', '12345a'])(
+  it.each(['123456', '12345678', '1234567890'])('acepta el código «%s»', (code) => {
+    expect(verifyCodeSchema.safeParse({ code }).success).toBe(true);
+  });
+
+  it('acepta el código con espacios alrededor y lo recorta', () => {
+    expect(verifyCodeSchema.parse({ code: ' 12345678 ' })).toEqual({ code: '12345678' });
+  });
+
+  it.each(['', '12345', '12345678901', 'abcdef', 'abcdefgh', '12 456', '12345a', '1234 5678'])(
     'rechaza «%s» con el código codeInvalid',
     (code) => {
       expect(firstIssue(verifyCodeSchema.safeParse({ code }))).toBe('codeInvalid');
@@ -115,6 +126,9 @@ describe('código', () => {
 
   it('recuperar la contraseña pide el código y la contraseña nueva', () => {
     expect(resetPasswordSchema.safeParse({ code: '123456', password: LONG_ENOUGH }).success).toBe(
+      true,
+    );
+    expect(resetPasswordSchema.safeParse({ code: '12345678', password: LONG_ENOUGH }).success).toBe(
       true,
     );
     expect(resetPasswordSchema.safeParse({ code: '12', password: LONG_ENOUGH }).success).toBe(

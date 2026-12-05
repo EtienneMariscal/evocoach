@@ -50,3 +50,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0043 | [Asignar una plantilla a un cliente: selector de clientes, fecha de inicio y copia como borrador](0043-asignar-una-plantilla-a-un-cliente.md) | Aceptada |
 | 0044 | [Publicar y archivar un plan: aviso `plan_published` en cola y RPC `archive_plan`](0044-publicar-y-archivar-un-plan.md) | Aceptada |
 | 0045 | [«Hoy» del cliente: la dieta vigente y el día que toca](0045-hoy-del-cliente-la-dieta-vigente-y-el-dia-que-toca.md) | Aceptada |
+| 0046 | [La longitud del código de correo la fija el servidor, no la app (acepta 6 a 10 dígitos)](0046-longitud-del-codigo-de-correo-la-fija-el-servidor.md) | Aceptada |
