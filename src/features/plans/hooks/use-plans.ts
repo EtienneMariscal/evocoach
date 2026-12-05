@@ -78,6 +78,37 @@ export function useAssignTemplate(templateId: string) {
 }
 
 /**
+ * Publica (borrador → activo, o los cambios de un plan activo) o archiva el plan de un cliente (T4.17, ADR 0044). Las dos
+ * mutaciones devuelven el plan como queda y, al terminar, también si fallan, invalidan todo lo de planes de la cuenta: publicar
+ * archiva OTRO plan del mismo cliente (el activo anterior) y cambia el estado de este, así que cambian su ficha, la lista de planes
+ * del cliente y el plan que se está viendo. Como en `useCreatePlan`, no se devuelve la promesa de la invalidación. Los fallos los
+ * muestra quien llama.
+ */
+function usePlanTransition(action: 'publish' | 'archive', planId: string) {
+  const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => {
+      if (userId === undefined) {
+        return Promise.reject(new AppError('auth'));
+      }
+      return action === 'publish'
+        ? plansRepository.publish(planId)
+        : plansRepository.archive(planId);
+    },
+    onSettled: () => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: plansKey(userId) });
+      }
+    },
+  });
+}
+
+export const usePublishPlan = (planId: string) => usePlanTransition('publish', planId);
+
+export const useArchivePlan = (planId: string) => usePlanTransition('archive', planId);
+
+/**
  * Crea un plan vacío (borrador) para un cliente o, con `null`, una plantilla. Al terminar, también si falla, se invalida todo lo de
  * planes de la cuenta. No se devuelve la promesa de la invalidación (TanStack la esperaría antes de dar la mutación por hecha: la
  * pantalla no tiene que aguardar a que se refresque la lista para volver atrás). Los fallos los muestra quien llama.

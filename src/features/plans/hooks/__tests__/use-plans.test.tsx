@@ -10,11 +10,14 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { plansRepository } from '../../data/plans-repository';
 import type { PlanSummary } from '../../domain/plan';
 import {
+  planDetailKey,
   plansKey,
   plansListKey,
+  useArchivePlan,
   useAssignTemplate,
   useCreatePlan,
   usePlans,
+  usePublishPlan,
   useSaveAsTemplate,
 } from '../use-plans';
 
@@ -24,6 +27,8 @@ jest.mock('../../data/plans-repository', () => ({
     create: jest.fn(),
     saveAsTemplate: jest.fn(),
     assignTemplate: jest.fn(),
+    publish: jest.fn(),
+    archive: jest.fn(),
   },
 }));
 
@@ -49,6 +54,8 @@ beforeEach(() => {
   repo.create.mockReset();
   repo.saveAsTemplate.mockReset();
   repo.assignTemplate.mockReset();
+  repo.publish.mockReset();
+  repo.archive.mockReset();
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -326,5 +333,105 @@ describe('useAssignTemplate (T4.16)', () => {
     });
 
     expect(repo.assignTemplate).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  ['usePublishPlan', usePublishPlan, 'publish'],
+  ['useArchivePlan', useArchivePlan, 'archive'],
+] as const)('%s (T4.17)', (_name, useTransition, method) => {
+  const result = (status: PlanSummary['status']): PlanSummary => ({
+    ...plan('plan-1', 'cli-1'),
+    status,
+  });
+
+  it('llama al repositorio con el plan dado, devuelve el plan e invalida TODO lo de planes de la cuenta', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo[method].mockResolvedValue(result('active'));
+    client.setQueryData(plansListKey('pro-1', 'cli-1'), []);
+    client.setQueryData(plansListKey('pro-1', null), []);
+    client.setQueryData(planDetailKey('pro-1', 'plan-1'), {});
+    client.setQueryData(plansListKey('pro-2', 'cli-1'), []);
+    const hook = await renderHook(() => useTransition('plan-1'), { wrapper });
+
+    let updated: PlanSummary | undefined;
+    await act(async () => {
+      updated = await hook.result.current.mutateAsync();
+    });
+
+    expect(repo[method]).toHaveBeenCalledWith('plan-1');
+    expect(updated?.status).toBe('active');
+    // Publicar archiva OTRO plan del cliente y cambia este: su lista, la de plantillas y el detalle se refrescan.
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-1'))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(plansListKey('pro-1', null))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(planDetailKey('pro-1', 'plan-1'))?.isInvalidated).toBe(true);
+    // Lo de otra cuenta no se toca.
+    expect(client.getQueryState(plansListKey('pro-2', 'cli-1'))?.isInvalidated).toBe(false);
+  });
+
+  it('también invalida si falla (el servidor pudo cambiarlo antes de caer la respuesta)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo[method].mockRejectedValue(new Error('boom'));
+    client.setQueryData(plansListKey('pro-1', 'cli-1'), []);
+    const hook = await renderHook(() => useTransition('plan-1'), { wrapper });
+
+    await act(async () => {
+      await hook.result.current.mutateAsync().catch(() => undefined);
+    });
+
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-1'))?.isInvalidated).toBe(true);
+  });
+
+  it('la mutación no espera a que se refresque la lista', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo[method].mockResolvedValue(result('active'));
+    let release: (value: readonly PlanSummary[]) => void = () => undefined;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const hook = await renderHook(
+      () => ({ list: usePlans('cli-1'), change: useTransition('plan-1') }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(repo.list).toHaveBeenCalledTimes(1);
+    });
+    await act(async () => {
+      release([]);
+    });
+    await waitFor(() => {
+      expect(hook.result.current.list.isSuccess).toBe(true);
+    });
+    let refetchStarted = false;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>(() => {
+          refetchStarted = true;
+        }),
+    );
+
+    await act(async () => {
+      await hook.result.current.change.mutateAsync();
+    });
+
+    // TanStack Query avisa a React en un `setTimeout(0)`: se espera a ver el estado en lugar de leerlo justo tras la llamada.
+    await waitFor(() => {
+      expect(hook.result.current.change.isSuccess).toBe(true);
+    });
+    expect(refetchStarted).toBe(true);
+  });
+
+  it('sin sesión rechaza sin llamar al repositorio', async () => {
+    useSessionStore.getState().applySession(null);
+    const hook = await renderHook(() => useTransition('plan-1'), { wrapper });
+
+    await act(async () => {
+      await hook.result.current.mutateAsync().catch(() => undefined);
+    });
+
+    expect(repo[method]).not.toHaveBeenCalled();
   });
 });

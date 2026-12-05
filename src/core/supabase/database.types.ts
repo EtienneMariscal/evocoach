@@ -715,7 +715,34 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "assign_template":
+            "archive_plan":
+{ Args: { "p_plan_id": string }; Returns: {
+              "carbs_target_g": number | null,
+"client_id": string | null,
+"created_at": string,
+"description": string | null,
+"ends_on": string | null,
+"fat_target_g": number | null,
+"id": string,
+"kcal_target": number | null,
+"kind": Database["public"]['Enums']["plan_kind"],
+"name": string,
+"professional_id": string,
+"protein_target_g": number | null,
+"published_at": string | null,
+"source_template_id": string | null,
+"starts_on": string | null,
+"status": Database["public"]['Enums']["plan_status"],
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "plans"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"assign_template":
 { Args: { "p_client_id": string,"p_starts_on"?: string,"p_template_id": string }; Returns: string
                            },
 "complete_onboarding":

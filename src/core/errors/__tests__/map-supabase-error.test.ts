@@ -100,6 +100,7 @@ describe('mapSupabaseError · PostgREST y RPC', () => {
     'not_linked',
     'conflict',
     'plan_empty',
+    'invalid_plan_state',
   ] as const)('el mensaje estable «%s» de una RPC es su código', (message) => {
     expect(codeOf({ code: 'P0001', message })).toBe(message);
   });

@@ -64,6 +64,8 @@ export const ERROR_CATALOG = {
   // Planes y check-ins.
   plan_empty: fixed('validation'),
   plan_archived: fixed('conflict'),
+  // Publicar o archivar un plan que no está en el estado que hace falta (`publish_plan` y `archive_plan`, migración 021).
+  invalid_plan_state: fixed('conflict'),
   already_submitted: fixed('conflict'),
   consent_missing: fixed('forbidden'),
   // Acceso (Supabase Auth).
