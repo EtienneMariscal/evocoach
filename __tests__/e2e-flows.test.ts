@@ -182,10 +182,11 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso y el de invitar y canjear', () => {
+  it('incluye el flujo de humo del acceso, el de invitar y canjear y el de crear dieta y rutina', () => {
     const names = entryFlows.map((flow) => flow.name);
     expect(names).toContain('smoke-login.yaml');
     expect(names).toContain('invite-redeem.yaml');
+    expect(names).toContain('plan-builder.yaml');
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -231,7 +232,7 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it('los flujos de evocoach buscan textos e ids (la extracción de selectores no queda vacía)', () => {
-    for (const name of ['smoke-login.yaml', 'invite-redeem.yaml']) {
+    for (const name of ['smoke-login.yaml', 'invite-redeem.yaml', 'plan-builder.yaml']) {
       const flow = entryFlows.find((candidate) => candidate.name === name);
       const kinds = new Set(
         (flow?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
@@ -308,6 +309,42 @@ describe('flujos de Maestro (e2e/)', () => {
     );
     expect(copied).toBeGreaterThanOrEqual(0);
     expect(typed).toBeGreaterThan(copied);
+  });
+
+  it('el flujo de crear dieta y rutina usa el código después de copiarlo', () => {
+    const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
+    const copied = steps.findIndex((step) => isRecord(step) && 'copyTextFrom' in step);
+    const typed = steps.findIndex(
+      (step) =>
+        isRecord(step) &&
+        typeof step.inputText === 'string' &&
+        step.inputText.includes('${maestro.copiedText}'),
+    );
+    expect(copied).toBeGreaterThanOrEqual(0);
+    expect(typed).toBeGreaterThan(copied);
+  });
+
+  it('el flujo de crear dieta y rutina crea y publica un plan de cada tipo', () => {
+    const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
+    const ids = steps
+      .flatMap(selectorsOf)
+      .filter((selector) => selector.kind === 'id')
+      .map((selector) => selector.value);
+    expect(ids).toEqual(expect.arrayContaining(['plan-kind-diet', 'plan-kind-routine']));
+    expect(ids.filter((id) => id === 'publish-plan')).toHaveLength(2);
+  });
+
+  // Cada flujo da de alta a su profesional y a su cliente (el rol se fija una vez): si dos flujos repitieran usuario, el segundo
+  // fallaría en la misma base sembrada y habría que reiniciarla entre uno y otro.
+  it('los flujos que dan de alta usuarios usan cada uno los suyos', () => {
+    const onboarding = entryFlows.filter((flow) => flow.name !== 'smoke-login.yaml');
+    const emails = onboarding.flatMap((flow) =>
+      Object.entries(isRecord(flow.header.env) ? flow.header.env : {})
+        .filter(([key]) => key.endsWith('_EMAIL'))
+        .map(([, email]) => String(email)),
+    );
+    expect(onboarding.length).toBeGreaterThan(1);
+    expect(new Set(emails).size).toBe(emails.length);
   });
 
   it('`npm run e2e` lanza todos los flujos de entrada (y no los subflujos)', () => {

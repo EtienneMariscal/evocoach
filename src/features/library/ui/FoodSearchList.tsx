@@ -130,6 +130,7 @@ export function FoodSearchList({ top, rowAction }: Props) {
     <View style={styles.header}>
       {top}
       <Input
+        testID="food-search"
         label={t('library:foods.search.label')}
         helper={t('library:foods.search.hint')}
         value={text}
