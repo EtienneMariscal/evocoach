@@ -850,6 +850,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_as_template":
+{ Args: { "p_name"?: string,"p_plan_id": string }; Returns: string
+                           },
 "search_exercises":
 { Args: { "p_limit"?: number,"p_query"?: string }; Returns: {
               "equipment": string,"id": string,"instructions": string,"is_own": boolean,"muscle_group": string,"name": string,"source": string,"video_url": string

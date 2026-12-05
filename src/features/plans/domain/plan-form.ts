@@ -47,3 +47,16 @@ export function toPlanInput(values: PlanFormValues): PlanInput | null {
   }
   return { kind: values.kind, name: values.name.trim() };
 }
+
+/** Lo que hay en el campo del formulario de «Guardar como plantilla» (T4.15): solo el nombre de la plantilla. */
+export type TemplateNameFormValues = {
+  name: string;
+};
+
+/** El mismo nombre que el de un plan, con los mismos códigos de validación (`plans:form.validation.<código>`). */
+export const templateNameFormSchema = planFormSchema.pick({ name: true });
+
+/** El nombre de la plantilla sin espacios de más, o `null` si no pasa la validación. */
+export function toTemplateName(values: TemplateNameFormValues): string | null {
+  return templateNameFormSchema.safeParse(values).success ? values.name.trim() : null;
+}

@@ -9,10 +9,10 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { plansRepository } from '../../data/plans-repository';
 import type { PlanSummary } from '../../domain/plan';
-import { plansKey, plansListKey, useCreatePlan, usePlans } from '../use-plans';
+import { plansKey, plansListKey, useCreatePlan, usePlans, useSaveAsTemplate } from '../use-plans';
 
 jest.mock('../../data/plans-repository', () => ({
-  plansRepository: { list: jest.fn(), create: jest.fn() },
+  plansRepository: { list: jest.fn(), create: jest.fn(), saveAsTemplate: jest.fn() },
 }));
 
 const repo = jest.mocked(plansRepository);
@@ -35,6 +35,7 @@ beforeEach(() => {
   client = createTestQueryClient();
   repo.list.mockReset();
   repo.create.mockReset();
+  repo.saveAsTemplate.mockReset();
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -122,5 +123,91 @@ describe('useCreatePlan', () => {
     });
 
     expect(repo.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSaveAsTemplate (T4.15)', () => {
+  it('guarda el plan dado con el nombre, devuelve el id e invalida solo la lista de plantillas', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.saveAsTemplate.mockResolvedValue('tpl-1');
+    client.setQueryData(plansListKey('pro-1', 'cli-1'), []);
+    client.setQueryData(plansListKey('pro-1', null), []);
+    const { result } = await renderHook(() => useSaveAsTemplate('plan-1'), { wrapper });
+
+    let id: string | undefined;
+    await act(async () => {
+      id = await result.current.mutateAsync('Definición base');
+    });
+
+    expect(repo.saveAsTemplate).toHaveBeenCalledWith('plan-1', 'Definición base');
+    expect(id).toBe('tpl-1');
+    expect(client.getQueryState(plansListKey('pro-1', null))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(plansListKey('pro-1', 'cli-1'))?.isInvalidated).toBe(false);
+  });
+
+  it('también invalida si falla (el servidor pudo guardarla antes de caer la respuesta)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.saveAsTemplate.mockRejectedValue(new Error('boom'));
+    client.setQueryData(plansListKey('pro-1', null), []);
+    const { result } = await renderHook(() => useSaveAsTemplate('plan-1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync('X').catch(() => undefined);
+    });
+
+    expect(client.getQueryState(plansListKey('pro-1', null))?.isInvalidated).toBe(true);
+  });
+
+  it('la mutación no espera a que se refresque la lista (la pantalla abre la plantilla ya)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    repo.saveAsTemplate.mockResolvedValue('tpl-1');
+    let release: (value: readonly PlanSummary[]) => void = () => undefined;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result } = await renderHook(
+      () => ({ templates: usePlans(null), save: useSaveAsTemplate('plan-1') }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(repo.list).toHaveBeenCalledTimes(1);
+    });
+    await act(async () => {
+      release([]);
+    });
+    await waitFor(() => {
+      expect(result.current.templates.isSuccess).toBe(true);
+    });
+    let refetchStarted = false;
+    repo.list.mockImplementation(
+      () =>
+        new Promise<readonly PlanSummary[]>(() => {
+          refetchStarted = true;
+        }),
+    );
+
+    await act(async () => {
+      await result.current.save.mutateAsync('X');
+    });
+
+    // TanStack Query avisa a React en un `setTimeout(0)`: se espera a ver el estado en lugar de leerlo justo tras la llamada.
+    await waitFor(() => {
+      expect(result.current.save.isSuccess).toBe(true);
+    });
+    expect(refetchStarted).toBe(true);
+  });
+
+  it('sin sesión rechaza sin llamar al repositorio', async () => {
+    useSessionStore.getState().applySession(null);
+    const { result } = await renderHook(() => useSaveAsTemplate('plan-1'), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync('X').catch(() => undefined);
+    });
+
+    expect(repo.saveAsTemplate).not.toHaveBeenCalled();
   });
 });

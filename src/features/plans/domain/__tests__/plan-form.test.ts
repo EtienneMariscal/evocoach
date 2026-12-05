@@ -3,7 +3,9 @@ import {
   PLAN_NAME_MAX_LENGTH,
   isPlanFormErrorCode,
   planFormSchema,
+  templateNameFormSchema,
   toPlanInput,
+  toTemplateName,
 } from '../plan-form';
 
 /** Los códigos de error que el esquema produce para unos valores. */
@@ -58,6 +60,33 @@ describe('toPlanInput', () => {
     expect(toPlanInput({ kind: '', name: 'Fuerza' })).toBeNull();
     expect(toPlanInput({ kind: 'diet', name: ' ' })).toBeNull();
     expect(toPlanInput({ kind: 'diet', name: 'a'.repeat(PLAN_NAME_MAX_LENGTH + 1) })).toBeNull();
+  });
+});
+
+describe('nombre de la plantilla (T4.15)', () => {
+  const codesOf = (name: string): string[] => {
+    const result = templateNameFormSchema.safeParse({ name });
+    return result.success ? [] : result.error.issues.map((issue) => issue.message);
+  };
+
+  it('usa los mismos códigos que el nombre de un plan: vacío, solo espacios y demasiado largo', () => {
+    expect(codesOf('')).toEqual(['nameRequired']);
+    expect(codesOf('   ')).toEqual(['nameRequired']);
+    expect(codesOf('a'.repeat(PLAN_NAME_MAX_LENGTH + 1))).toEqual(['nameTooLong']);
+    expect(codesOf('a'.repeat(PLAN_NAME_MAX_LENGTH))).toEqual([]);
+  });
+
+  it('no pide el tipo: la plantilla copia el del plan', () => {
+    expect(codesOf('Definición')).toEqual([]);
+  });
+
+  it('el nombre guardado no lleva espacios de más', () => {
+    expect(toTemplateName({ name: '  Definición base  ' })).toBe('Definición base');
+  });
+
+  it('devuelve null si no es válido', () => {
+    expect(toTemplateName({ name: ' ' })).toBeNull();
+    expect(toTemplateName({ name: 'a'.repeat(PLAN_NAME_MAX_LENGTH + 1) })).toBeNull();
   });
 });
 

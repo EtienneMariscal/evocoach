@@ -16,6 +16,7 @@ import { MacroLine } from './MacroLine';
 import { ItemRow } from './MealItems';
 import { DayHeader } from './DayHeader';
 import { RoutineBuilder } from './RoutineBuilder';
+import { SaveAsTemplate } from './SaveAsTemplate';
 import { MealActions, OptionsToggle, type PanelMode } from './StructureActions';
 import { AddDayForm, AddMealForm, EditMealForm, useMealTypeLabels } from './StructureForms';
 import { TargetNotice } from './TargetNotice';
@@ -205,6 +206,7 @@ function DayCard({
  * y los objetivos diarios con el aviso de cada día que se aparta (T4.10, ADR 0037). Una RUTINA (T4.12, ADR 0039): los días y los
  * ejercicios de cada día con sus series, repeticiones, descanso y RPE (`RoutineBuilder`).
  * Cada día y cada comida tienen sus «Opciones» para subirlos, bajarlos, duplicarlos, editarlos y borrarlos (T4.11, ADR 0038).
+ * En el plan de un cliente, «Guardar como plantilla» lo copia a la Biblioteca (T4.15, ADR 0042).
  * Un plan archivado solo se consulta. El plan se lee bajo RLS: uno que no existe o es de otro
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
@@ -285,6 +287,7 @@ export function PlanScreen() {
           {t('plans:builder.summary', { kind: kinds[plan.kind], status: statuses[plan.status] })}
         </Text>
         {!editable ? <Text tone="secondary">{t('plans:builder.archivedNotice')}</Text> : null}
+        {plan.clientId !== null ? <SaveAsTemplate planId={plan.id} planName={plan.name} /> : null}
         {plan.kind === 'routine' ? (
           <RoutineBuilder planId={plan.id} days={days} editable={editable} />
         ) : (
