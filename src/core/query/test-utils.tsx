@@ -6,7 +6,8 @@ export function createTestQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false },
+      // Sin `gcTime` una mutación deja un temporizador de 5 minutos que mantiene vivo el proceso de Jest al terminar.
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
 }

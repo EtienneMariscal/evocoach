@@ -52,4 +52,5 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0045 | [«Hoy» del cliente: la dieta vigente y el día que toca](0045-hoy-del-cliente-la-dieta-vigente-y-el-dia-que-toca.md) | Aceptada |
 | 0046 | [La longitud del código de correo la fija el servidor, no la app (acepta 6 a 10 dígitos)](0046-longitud-del-codigo-de-correo-la-fija-el-servidor.md) | Aceptada |
 | 0047 | [`Screen` no repite la zona segura que ya cubren la cabecera y la barra de pestañas](0047-screen-no-repite-la-zona-segura-de-cabecera-y-pestanas.md) | Aceptada |
+| 0048 | [Marcar una comida como hecha: escritura optimista por `id`, una a una y sin outbox todavía](0048-marcar-una-comida-como-hecha-optimista-por-id-y-sin-outbox.md) | Aceptada |
 | 0049 | [Entreno del cliente: la rutina vigente, el día y la ficha de cada ejercicio](0049-entreno-del-cliente-la-rutina-vigente-y-sus-ejercicios.md) | Aceptada |
