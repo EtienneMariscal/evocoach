@@ -1,6 +1,5 @@
 import { useTranslation } from '@/core/i18n';
 import { formatDecimal } from '@/core/utils/format-number';
-import { Box, Text } from '@/ui/primitives';
 
 import { formatReps, type WorkoutExercise } from '../domain/routine';
 
@@ -42,27 +41,4 @@ export function spokenLines(name: string, lines: ExerciseLines): string {
   return [name, lines.volume, lines.rest, lines.rpe]
     .filter((part): part is string => part !== null)
     .join(', ');
-}
-
-/** Las series y repeticiones, y debajo (si los hay) el descanso y el RPE. */
-export function ExerciseLinesView({ lines }: { lines: ExerciseLines }) {
-  return (
-    <Box gap={1}>
-      <Text variant="bodyStrong">{lines.volume}</Text>
-      {lines.rest === null && lines.rpe === null ? null : (
-        <Box row wrap gap={3}>
-          {lines.rest === null ? null : (
-            <Text variant="secondary" tone="secondary">
-              {lines.rest}
-            </Text>
-          )}
-          {lines.rpe === null ? null : (
-            <Text variant="secondary" tone="secondary">
-              {lines.rpe}
-            </Text>
-          )}
-        </Box>
-      )}
-    </Box>
-  );
 }

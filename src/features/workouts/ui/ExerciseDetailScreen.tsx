@@ -8,7 +8,8 @@ import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { findWorkoutExercise, type ExerciseInfo, type WorkoutExercise } from '../domain/routine';
 import { useActiveRoutine } from '../hooks/use-active-routine';
-import { ExerciseLinesView, useExerciseLines } from './exercise-lines';
+import { useExerciseLines } from './exercise-lines';
+import { ExerciseLinesView } from './ExerciseLinesView';
 import { MissingNotice } from './MissingNotice';
 import { RoutineStatus } from './RoutineStatus';
 

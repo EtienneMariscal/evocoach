@@ -16,7 +16,7 @@ export function MissingNotice({ message }: { message: string }) {
         variant="secondary"
         label={t('workouts:missing.back')}
         onPress={() => {
-          router.replace('/client');
+          router.dismissTo('/client');
         }}
       />
     </Box>

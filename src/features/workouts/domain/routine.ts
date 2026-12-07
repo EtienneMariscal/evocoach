@@ -134,7 +134,10 @@ export function formatReps(repsMin: number, repsMax: number): string {
   return repsMin === repsMax ? String(repsMin) : `${repsMin}–${repsMax}`;
 }
 
-/** Solo se abre un vídeo `https://` sin espacios ni barras invertidas (la base ya lo exige; aquí se repite antes de abrir un enlace). */
+/**
+ * Solo se abre un vídeo `https://` sin espacios ni barras invertidas. Es solo una guarda del ESQUEMA antes de abrir un enlace: la
+ * restricción `exercises_video_url_https` de la base es más estricta (dominio ASCII con punto, sin `usuario@`) y es la que manda.
+ */
 const SAFE_VIDEO_URL = /^https:\/\/[^\s\\]+$/;
 
 /** El enlace al vídeo de un ejercicio si es seguro de abrir, o `null`: vacío, otro esquema (`http`, `javascript`…) o con espacios. */

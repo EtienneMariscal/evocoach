@@ -6,7 +6,8 @@ import { Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { findWorkoutDay, type WorkoutExercise } from '../domain/routine';
 import { useActiveRoutine } from '../hooks/use-active-routine';
 import { useDayTitle } from './day-title';
-import { ExerciseLinesView, spokenLines, useExerciseLines } from './exercise-lines';
+import { spokenLines, useExerciseLines } from './exercise-lines';
+import { ExerciseLinesView } from './ExerciseLinesView';
 import { MissingNotice } from './MissingNotice';
 import { RoutineStatus } from './RoutineStatus';
 

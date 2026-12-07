@@ -146,7 +146,7 @@ async function openTodaysDay() {
 }
 
 beforeEach(() => {
-  jest.setSystemTime(NOW);
+  jest.useFakeTimers({ now: NOW });
   mockNativeSettings();
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(LINKED);
