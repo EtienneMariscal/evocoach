@@ -14,6 +14,7 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
+import { mealCompletionsRepository } from '@/features/today/data/meal-completions-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
 import type { TodayDay, TodayPlan } from '@/features/today/domain/today-plan';
 import { renderApp } from '@/testing/render-app';
@@ -33,10 +34,14 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+jest.mock('@/features/today/data/meal-completions-repository', () => ({
+  mealCompletionsRepository: { forDate: jest.fn(), markDone: jest.fn(), unmark: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
+const completions = jest.mocked(mealCompletionsRepository);
 
 const LINKED = {
   linkId: 'link-1',
@@ -203,6 +208,7 @@ beforeEach(() => {
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(LINKED);
   today.activeDiet.mockReset().mockResolvedValue(null);
+  completions.forDate.mockReset().mockResolvedValue([]);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useToastStore.setState({ toast: null });
