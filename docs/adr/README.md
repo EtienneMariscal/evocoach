@@ -55,3 +55,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0048 | [Marcar una comida como hecha: escritura optimista por `id`, una a una y sin outbox todavía](0048-marcar-una-comida-como-hecha-optimista-por-id-y-sin-outbox.md) | Aceptada |
 | 0049 | [Entreno del cliente: la rutina vigente, el día y la ficha de cada ejercicio](0049-entreno-del-cliente-la-rutina-vigente-y-sus-ejercicios.md) | Aceptada |
 | 0050 | [Peso del cliente: registro de un valor por día, historial y gráfica](0050-peso-del-cliente-registro-historial-y-grafica.md) | Aceptada |
+| 0051 | [Adherencia: definición provisional y dominio puro](0051-adherencia-definicion-y-dominio.md) | Aceptada |
