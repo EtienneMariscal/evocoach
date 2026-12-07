@@ -1,0 +1,46 @@
+{
+  "title": "Entreno",
+  "loading": "Cargando tu entreno…",
+  "retry": "Reintentar",
+  "empty": "Tu rutina «{{name}}» todavía no tiene días: tu profesional la está preparando.",
+  "notStarted": "Tu rutina «{{name}}» empieza el {{date}}.",
+  "rest": "Hoy no toca entrenar en tu rutina «{{name}}».",
+  "today": {
+    "label": "Tu entreno de hoy",
+    "summary_one": "{{plan}} · {{count}} ejercicio",
+    "summary_other": "{{plan}} · {{count}} ejercicios",
+    "open_one": "Abrir el entreno de hoy: {{day}}, {{count}} ejercicio",
+    "open_other": "Abrir el entreno de hoy: {{day}}, {{count}} ejercicios",
+    "openHint": "Enseña los ejercicios del día",
+    "noExercises": "Hoy toca «{{day}}» en tu rutina «{{plan}}», pero todavía no tiene ejercicios."
+  },
+  "choose": {
+    "title": "Tu rutina «{{name}}»",
+    "hint": "Elige el día que vas a entrenar."
+  },
+  "days": {
+    "other": "Otros días de tu rutina",
+    "exercises_one": "{{count}} ejercicio",
+    "exercises_other": "{{count}} ejercicios",
+    "openHint": "Enseña los ejercicios de este día"
+  },
+  "day": {
+    "noExercises": "Este día no tiene ejercicios todavía.",
+    "openExerciseHint": "Abre la ficha del ejercicio"
+  },
+  "detail": {
+    "plan": "En tu rutina",
+    "notes": "Notas de tu profesional",
+    "about": "Sobre el ejercicio",
+    "muscleGroup": "Grupo muscular: {{value}}",
+    "equipment": "Material: {{value}}",
+    "instructions": "Cómo se hace",
+    "video": "Ver el vídeo",
+    "videoHint": "Abre el vídeo en el navegador"
+  },
+  "missing": {
+    "day": "Este día ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
+    "exercise": "Este ejercicio ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
+    "back": "Volver a Hoy"
+  }
+}

@@ -17,6 +17,7 @@ import { onboardingRepository } from '@/features/onboarding/data/onboarding-repo
 import { mealCompletionsRepository } from '@/features/today/data/meal-completions-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
 import type { TodayDay, TodayPlan } from '@/features/today/domain/today-plan';
+import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -34,6 +35,9 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+jest.mock('@/features/workouts/data/routine-repository', () => ({
+  routineRepository: { activeRoutine: jest.fn() },
+}));
 jest.mock('@/features/today/data/meal-completions-repository', () => ({
   mealCompletionsRepository: { forDate: jest.fn(), markDone: jest.fn(), unmark: jest.fn() },
 }));
@@ -41,6 +45,7 @@ jest.mock('@/features/today/data/meal-completions-repository', () => ({
 const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
+const routine = jest.mocked(routineRepository);
 const completions = jest.mocked(mealCompletionsRepository);
 
 const LINKED = {
@@ -208,6 +213,7 @@ beforeEach(() => {
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(LINKED);
   today.activeDiet.mockReset().mockResolvedValue(null);
+  routine.activeRoutine.mockReset().mockResolvedValue(null);
   completions.forDate.mockReset().mockResolvedValue([]);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
@@ -533,10 +539,12 @@ describe('«Hoy» del cliente (T5.1)', () => {
       useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
       await renderApp('/client');
 
-      // Dos avisos de red: el de la tarjeta del profesional y el de la dieta (las dos consultas esperan a la red).
-      expect(await screen.findAllByText(NETWORK_TEXT)).toHaveLength(2);
+      // Tres avisos de red: el de la tarjeta del profesional, el de la dieta y el del entreno (las tres consultas esperan a la red).
+      expect(await screen.findAllByText(NETWORK_TEXT)).toHaveLength(3);
       expect(screen.queryByText('Cargando tu dieta…')).toBeNull();
+      expect(screen.queryByText('Cargando tu entreno…')).toBeNull();
       expect(today.activeDiet).not.toHaveBeenCalled();
+      expect(routine.activeRoutine).not.toHaveBeenCalled();
 
       await act(async () => {
         onlineManager.setOnline(true);
