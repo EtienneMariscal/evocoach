@@ -3,6 +3,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { testRouter } from 'expo-router/testing-library';
 
 import '@/core/i18n';
+// Se cargan aquí `react-native-svg` y las pantallas de `tracking`: la primera prueba que llega a «Progreso» las transformaría con la
+// caché de Jest fría (el CI siempre empieza así) y pasaría de los 5 s de una prueba. Al recoger el fichero no hay límite por prueba.
+import '@/features/tracking';
 import { AppError } from '@/core/errors';
 import errorsTexts from '@/core/i18n/locales/es/errors.json';
 import trackingTexts from '@/core/i18n/locales/es/tracking.json';
