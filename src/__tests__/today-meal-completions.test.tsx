@@ -18,6 +18,7 @@ import { todayRepository } from '@/features/today/data/today-repository';
 import type { MealCompletion } from '@/features/today/domain/meal-completions';
 import type { TodayMeal, TodayPlan } from '@/features/today/domain/today-plan';
 import { mealCompletionsKey } from '@/features/today/hooks/today-keys';
+import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -38,12 +39,16 @@ jest.mock('@/features/today/data/today-repository', () => ({
 jest.mock('@/features/today/data/meal-completions-repository', () => ({
   mealCompletionsRepository: { forDate: jest.fn(), markDone: jest.fn(), unmark: jest.fn() },
 }));
+jest.mock('@/features/workouts/data/routine-repository', () => ({
+  routineRepository: { activeRoutine: jest.fn() },
+}));
 jest.mock('@/core/utils/uuid', () => ({ uuidv7: jest.fn() }));
 
 const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
 const completions = jest.mocked(mealCompletionsRepository);
+const routine = jest.mocked(routineRepository);
 const { uuidv7 } = jest.requireMock<{ uuidv7: jest.Mock }>('@/core/utils/uuid');
 
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
@@ -197,6 +202,7 @@ beforeEach(() => {
     businessName: 'Nutrición Ana',
   });
   today.activeDiet.mockReset().mockResolvedValue(PLAN);
+  routine.activeRoutine.mockReset().mockResolvedValue(null);
   completions.forDate.mockReset();
   completions.markDone.mockReset();
   completions.unmark.mockReset();
