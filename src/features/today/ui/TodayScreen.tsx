@@ -7,6 +7,7 @@ import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { localDateToDate } from '@/core/utils/local-date';
 import { MyProfessionalCard } from '@/features/links';
+import { TodayWorkout } from '@/features/workouts';
 import { Box, Button, Card, Screen, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
@@ -87,7 +88,8 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
  * «Hoy» del cliente (T5.1, ADR 0045): con quién trabaja (o cómo vincularse, T3.3) y, debajo, las comidas del día de su dieta
  * VIGENTE con los macros de cada comida y del día. Solo ve lo que su profesional publicó: un borrador no llega a la pantalla (la
  * RLS no se lo deja leer) y la consulta pide solo el plan activo, no el histórico. Cada vez que la pestaña recupera el foco se
- * vuelve a leer. El entreno del día (T5.3) y el registro de lo comido (T5.2) se añaden más adelante.
+ * vuelve a leer. Debajo va el entreno de hoy (`TodayWorkout` de `features/workouts`, T5.3, ADR 0049). El registro de lo comido
+ * (T5.2) se añade más adelante.
  */
 export function TodayScreen() {
   const plan = useTodayPlan();
@@ -97,6 +99,7 @@ export function TodayScreen() {
     <Screen density="client">
       <MyProfessionalCard />
       <TodayPlanSection query={plan} today={today} />
+      <TodayWorkout today={today} />
     </Screen>
   );
 }

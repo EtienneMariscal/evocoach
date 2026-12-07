@@ -15,6 +15,7 @@ import { onboardingRepository } from '@/features/onboarding/data/onboarding-repo
 import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
 import { usePendingInvitation } from '@/features/onboarding/hooks/pending-invitation-store';
 import { todayRepository } from '@/features/today/data/today-repository';
+import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -33,9 +34,13 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+jest.mock('@/features/workouts/data/routine-repository', () => ({
+  routineRepository: { activeRoutine: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const today = jest.mocked(todayRepository);
+const routine = jest.mocked(routineRepository);
 const links = jest.mocked(linksRepository);
 
 const STARTED_AT = '2026-12-01T10:00:00Z';
@@ -91,6 +96,7 @@ async function checkCode(value: string) {
 beforeEach(() => {
   mockNativeSettings();
   today.activeDiet.mockReset().mockResolvedValue(null);
+  routine.activeRoutine.mockReset().mockResolvedValue(null);
   onboarding.readState.mockReset();
   onboarding.previewInvitation.mockReset().mockResolvedValue(ANA_PREVIEW);
   links.myProfessional.mockReset();
