@@ -12,6 +12,7 @@ import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
 import today from './locales/es/today.json';
 import tracking from './locales/es/tracking.json';
+import workouts from './locales/es/workouts.json';
 
 /**
  * Textos de la app, un fichero JSON por espacio de nombres y por idioma (plan §8.3). Cada feature añade el suyo
@@ -37,6 +38,7 @@ export const resources = {
     plans,
     today,
     tracking,
+    workouts,
   },
 } as const;
 

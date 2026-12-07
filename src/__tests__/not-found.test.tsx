@@ -28,6 +28,9 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn().mockResolvedValue(null) },
 }));
+jest.mock('@/features/workouts/data/routine-repository', () => ({
+  routineRepository: { activeRoutine: jest.fn().mockResolvedValue(null) },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 
