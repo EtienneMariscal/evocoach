@@ -13,6 +13,10 @@
     "noMeals": "Este día no tiene comidas."
   },
   "meal": {
-    "empty": "Esta comida no tiene alimentos."
+    "empty": "Esta comida no tiene alimentos.",
+    "markDone": "Marcar «{{meal}}» como hecha"
+  },
+  "completions": {
+    "failed": "No se ha podido leer lo que llevas marcado hoy. {{reason}}"
   }
 }
