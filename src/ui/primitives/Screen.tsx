@@ -3,12 +3,16 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { createStyles, type Density } from '../theme';
+import { edgesUnderChrome, useScreenChrome } from './screen-edges';
 
 export type ScreenProps = {
   children: ReactNode;
   /** Con scroll (por defecto) el contenido puede crecer más que la pantalla, también con la fuente al máximo. */
   scroll?: boolean;
-  /** Márgenes de lo que rodea al contenido. Por defecto, todos. */
+  /**
+   * Lados de la zona segura que protege. Por defecto los que no cubre ya una cabecera de navegación (arriba) o una barra de
+   * pestañas (abajo); sin ninguna de las dos, los cuatro.
+   */
   edges?: readonly Edge[];
   /** Sin el espaciado interior (para listas o mapas a sangre). */
   padded?: boolean;
@@ -34,8 +38,8 @@ const useStyles = createStyles((theme) => ({
 }));
 
 /**
- * Pantalla base: fondo de la pantalla, respeta las zonas seguras (muescas y barras), centra el contenido con un ancho
- * máximo en pantallas anchas y desplaza si hace falta. Ninguna pantalla fija alturas: con la fuente grande el contenido
+ * Pantalla base: fondo de la pantalla, respeta las zonas seguras (muescas y barras) sin repetir las que ya cubre una cabecera
+ * o una barra de pestañas (`screen-edges.ts`), centra el contenido con un ancho máximo en pantallas anchas y desplaza si hace falta. Ninguna pantalla fija alturas: con la fuente grande el contenido
  * crece y se desplaza.
  */
 export function Screen({
@@ -47,11 +51,13 @@ export function Screen({
   testID,
 }: ScreenProps) {
   const styles = useStyles();
+  const chrome = useScreenChrome();
+  const safeEdges = edges ?? edgesUnderChrome(chrome);
   const padding = density === 'pro' ? styles.paddedPro : styles.paddedClient;
   const body = <View style={[styles.content, padded ? padding : undefined]}>{children}</View>;
 
   return (
-    <SafeAreaView style={styles.safe} edges={edges} testID={testID}>
+    <SafeAreaView style={styles.safe} edges={safeEdges} testID={testID}>
       {scroll ? (
         <ScrollView
           testID={testID === undefined ? undefined : `${testID}-scroll`}
