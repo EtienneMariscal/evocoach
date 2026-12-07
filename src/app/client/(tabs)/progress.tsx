@@ -1,1 +1,1 @@
-export { ClientProgressScreen as default } from '@/features/navigation';
+export { ProgressScreen as default } from '@/features/tracking';

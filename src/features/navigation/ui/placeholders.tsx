@@ -25,11 +25,6 @@ export function ClientPlanScreen() {
   return <EmptyTab description={t('navigation:client.plan.empty')} density="client" />;
 }
 
-export function ClientProgressScreen() {
-  const { t } = useTranslation(['navigation']);
-  return <EmptyTab description={t('navigation:client.progress.empty')} density="client" />;
-}
-
 export function ClientCheckinScreen() {
   const { t } = useTranslation(['navigation']);
   return <EmptyTab description={t('navigation:client.checkin.empty')} density="client" />;

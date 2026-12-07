@@ -30,6 +30,7 @@ const DEFAULTS = {
     'plans:form.validation.',
     'plans:builder.validation.',
     'plans:assign.validation.',
+    'tracking:weight.validation.',
   ],
 };
 

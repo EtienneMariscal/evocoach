@@ -11,6 +11,7 @@ import onboarding from './locales/es/onboarding.json';
 import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
 import today from './locales/es/today.json';
+import tracking from './locales/es/tracking.json';
 import workouts from './locales/es/workouts.json';
 
 /**
@@ -36,6 +37,7 @@ export const resources = {
     library,
     plans,
     today,
+    tracking,
     workouts,
   },
 } as const;
