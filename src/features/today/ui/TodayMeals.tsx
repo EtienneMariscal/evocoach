@@ -1,9 +1,14 @@
+import type { UseQueryResult } from '@tanstack/react-query';
+
 import { useTranslation } from '@/core/i18n';
 import { formatDecimal } from '@/core/utils/format-number';
 import { dayTotals, MacroLine, mealTotals } from '@/features/plans';
-import { Box, Card, Text } from '@/ui/primitives';
+import { Box, Button, Card, Checkbox, Text } from '@/ui/primitives';
 
+import { isMealDone, type MealCompletion } from '../domain/meal-completions';
 import type { MealType, TodayDay, TodayMeal, TodayPlan } from '../domain/today-plan';
+import { useMealCompletions, useSetMealDone } from '../hooks/use-meal-completions';
+import { queryFailureCode } from './query-failure';
 
 /** Los nombres de los tipos de comida (los mismos textos que enseña el profesional al montarlas). */
 function useMealTypeLabels(): Record<MealType, string> {
@@ -18,8 +23,16 @@ function useMealTypeLabels(): Record<MealType, string> {
   };
 }
 
-/** Una comida del día: su nombre, sus alimentos con la cantidad y las kcal, y lo que suma. */
-function MealCard({ meal }: { meal: TodayMeal }) {
+type MealCardProps = {
+  meal: TodayMeal;
+  done: boolean;
+  /** Mientras no se sabe qué hay marcado (leyendo, o sin poder leerlo) no se puede marcar: se duplicaría o se pisaría. */
+  disabled: boolean;
+  onDoneChange: (done: boolean) => void;
+};
+
+/** Una comida del día: su nombre, sus alimentos con la cantidad y las kcal, lo que suma y la casilla de «hecha». */
+function MealCard({ meal, done, disabled, onDoneChange }: MealCardProps) {
   const { t } = useTranslation(['today', 'plans']);
   const labels = useMealTypeLabels();
   const type = labels[meal.mealType];
@@ -46,7 +59,36 @@ function MealCard({ meal }: { meal: TodayMeal }) {
           <MacroLine label={t('plans:builder.totals.meal')} macros={mealTotals(meal)} />
         </>
       )}
+      <Checkbox
+        label={t('today:meal.markDone', { meal: title })}
+        checked={done}
+        disabled={disabled}
+        onCheckedChange={onDoneChange}
+      />
     </Card>
+  );
+}
+
+/** Por qué no se pueden leer las marcas del día, con «Reintentar». Nada mientras leen o si ya están leídas. */
+function CompletionsNotice({ query }: { query: UseQueryResult<readonly MealCompletion[]> }) {
+  const { t } = useTranslation(['today', 'errors']);
+  const failure = queryFailureCode(query);
+  if (failure === null) {
+    return null;
+  }
+  return (
+    <Box gap={3}>
+      <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
+        {t('today:completions.failed', { reason: t(`errors:${failure}`) })}
+      </Text>
+      <Button
+        variant="secondary"
+        label={t('today:retry')}
+        onPress={() => {
+          void query.refetch();
+        }}
+      />
+    </Box>
   );
 }
 
@@ -55,11 +97,16 @@ type DayProps = {
   day: TodayDay;
   /** El lugar del día en el plan (empieza en 1). */
   number: number;
+  /** El día del dispositivo (`YYYY-MM-DD`): el de las marcas que se leen y se escriben. */
+  today: string;
 };
 
-/** El día que toca hoy: el nombre de la dieta, qué día es, sus comidas y el total del día. */
-export function TodayMeals({ plan, day, number }: DayProps) {
+/** El día que toca hoy: el nombre de la dieta, qué día es, sus comidas (que se marcan como hechas) y el total del día. */
+export function TodayMeals({ plan, day, number, today }: DayProps) {
   const { t } = useTranslation(['today', 'plans']);
+  const completions = useMealCompletions(today);
+  const setMealDone = useSetMealDone();
+  const marked = completions.data;
   const count = plan.days.length;
   const dayTitle = day.name ?? t('plans:builder.days.defaultName', { number });
   const subtitle = count > 1 ? t('today:day.ofCount', { day: dayTitle, number, count }) : day.name;
@@ -73,7 +120,20 @@ export function TodayMeals({ plan, day, number }: DayProps) {
       {day.meals.length === 0 ? (
         <Text tone="secondary">{t('today:day.noMeals')}</Text>
       ) : (
-        day.meals.map((meal) => <MealCard key={meal.id} meal={meal} />)
+        <>
+          <CompletionsNotice query={completions} />
+          {day.meals.map((meal) => (
+            <MealCard
+              key={meal.id}
+              meal={meal}
+              done={marked !== undefined && isMealDone(marked, meal.id)}
+              disabled={marked === undefined}
+              onDoneChange={(done) => {
+                setMealDone({ planId: plan.id, mealId: meal.id, localDate: today, done });
+              }}
+            />
+          ))}
+        </>
       )}
       {hasItems ? (
         <MacroLine label={t('plans:builder.totals.day')} macros={dayTotals(day)} />
