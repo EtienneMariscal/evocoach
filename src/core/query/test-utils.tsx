@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-/** Un cliente para las pruebas: sin reintentos ni temporizadores de limpieza, y uno nuevo por prueba. */
+/**
+ * Un cliente para las pruebas: sin reintentos ni temporizadores de limpieza, y uno nuevo por prueba. Las mutaciones también llevan
+ * `gcTime: Infinity`: por defecto programan un `setTimeout` de 5 minutos al quedarse sin observadores, y ese temporizador mantiene
+ * vivo el proceso de Jest al ejecutar UN solo fichero (no termina hasta que vence).
+ */
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {

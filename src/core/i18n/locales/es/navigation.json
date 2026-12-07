@@ -34,8 +34,7 @@
       "empty": "Aquí verás tu plan de la semana."
     },
     "progress": {
-      "title": "Progreso",
-      "empty": "Aquí verás tu peso, tus medidas y tus fotos."
+      "title": "Progreso"
     },
     "checkin": {
       "title": "Check-in",
