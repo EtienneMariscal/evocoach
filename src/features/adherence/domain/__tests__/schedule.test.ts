@@ -1,4 +1,5 @@
 import { todayView, type TodayDay, type TodayPlan } from '../../../today/domain/today-plan';
+import { workoutView, type WorkoutPlan } from '../../../workouts/domain/routine';
 import { scheduledDayOn, type ScheduleDay, type SchedulePlan } from '../schedule';
 
 type NamedDay = ScheduleDay & { readonly id: string };
@@ -200,6 +201,63 @@ describe('scheduledDayOn · misma regla que «Hoy»', () => {
       const date = new Date(2026, 11, 1 + offset, 12);
       const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       const view = todayView(todayPlan, iso);
+      const scheduled = scheduledDayOn(schedulePlan, iso);
+      if (view.kind === 'day') {
+        expect({ date: iso, ...scheduled }).toMatchObject({
+          date: iso,
+          kind: 'day',
+          index: view.number - 1,
+        });
+      } else {
+        expect({ date: iso, kind: scheduled.kind }).toEqual({ date: iso, kind: 'none' });
+      }
+    }
+  });
+});
+
+describe('scheduledDayOn · misma regla que el entreno de «Hoy» con días de la semana', () => {
+  // Sin días de la semana «Hoy» no rota (`choose`) y la adherencia tampoco planifica: ver `computeAdherence`.
+  const CONFIGS: readonly {
+    readonly name: string;
+    readonly weekdays: readonly (readonly number[])[];
+    readonly startsOn: string | null;
+  }[] = [
+    { name: 'tres días fijos', weekdays: [[1, 3], [2], [5, 6, 7]], startsOn: null },
+    { name: 'días fijos con inicio futuro', weekdays: [[1], [4]], startsOn: '2026-12-08' },
+    {
+      name: 'dos días con el mismo día de la semana',
+      weekdays: [
+        [1, 2],
+        [2, 3],
+      ],
+      startsOn: null,
+    },
+    { name: 'un día sin fijar y otro fijado', weekdays: [[], [1, 2, 3, 4, 5]], startsOn: null },
+  ];
+
+  it.each(CONFIGS)('$name: coincide con `workoutView` desde la publicación', (config) => {
+    const workoutPlan: WorkoutPlan = {
+      id: 'p',
+      name: 'Rutina',
+      startsOn: config.startsOn,
+      days: config.weekdays.map((weekdays, index) => ({
+        id: `d${index}`,
+        position: index,
+        name: null,
+        weekdays,
+        exercises: [],
+      })),
+    };
+    const schedulePlan: SchedulePlan<ScheduleDay> = {
+      startsOn: config.startsOn,
+      publishedOn: '2026-12-01',
+      days: workoutPlan.days,
+    };
+
+    for (let offset = 0; offset < 45; offset += 1) {
+      const date = new Date(2026, 11, 1 + offset, 12);
+      const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const view = workoutView(workoutPlan, iso);
       const scheduled = scheduledDayOn(schedulePlan, iso);
       if (view.kind === 'day') {
         expect({ date: iso, ...scheduled }).toMatchObject({

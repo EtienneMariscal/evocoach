@@ -31,11 +31,16 @@ falta es contar sobre un RANGO de días y no solo sobre hoy.
    - **Entrenos**: un día que toca de la rutina planifica UN entreno, sean los ejercicios que sean; está hecho si ese día hay algún
      registro `completed`. `in_progress` y `skipped` no. Entrenar un día que no tocaba no suma ni «sobra»: nunca se pasa de lo
      planificado.
+   - **Una rutina sin días de la semana no planifica entrenos.** En ella las sesiones no tienen día (ADR 0049, `choose`: «una rutina
+     de tres días se entrena tres veces por semana») y rotarlas contaría un entreno CADA día: quien entrena tres veces por semana
+     como se le pidió saldría con un 43 %. Basta con que UN día de la rutina fije `weekdays` para que manden los días de la semana.
+     Como el constructor del profesional aún no los fija, hoy los entrenos casi no entran en la cifra: es lo honesto hasta que haya
+     una CUOTA SEMANAL (tantos entrenos por semana como días tiene la rutina), que es un cambio de definición pendiente de decidir.
    - **Sin nada planificado → `null`**, no 0 %: «sin datos» y «no ha hecho nada» no se parecen. `percent` es el entero (0–100, la
      mitad hacia arriba: 12,5 → 13, con `Math.round`; el cociente de dos enteros pequeños no cae a un error de coma flotante justo en el .5); `ratio` es el cociente exacto.
    - **Días que cuentan**: los del periodo desde que el cliente tiene el plan. Un día anterior a la publicación no está planificado
      aunque `starts_on` sea anterior (el cliente no podía cumplir lo que no conocía). Antes de `starts_on` tampoco.
-3. **Qué día toca** (`scheduledDayOn`): la MISMA regla de «Hoy» (ADR 0045), generalizada a cualquier fecha: si algún día tiene
+3. **Qué día toca** (`scheduledDayOn`): la MISMA regla de «Hoy» para la dieta (ADR 0045), generalizada a cualquier fecha: si algún día tiene
    `weekdays`, manda el día de la semana (y si ninguno lo incluye, descanso); si no, los días rotan desde `starts_on` o, sin él, desde la
    publicación. Una sola diferencia, ya dicha: «Hoy» enseña un día de la rotación aunque la fecha sea anterior a la publicación;
    aquí ese día no está planificado. Los días llegan ordenados por `position`.
@@ -56,9 +61,10 @@ falta es contar sobre un RANGO de días y no solo sobre hoy.
 - **Incluir «hoy» penaliza**: las comidas de hoy que aún no han llegado a su hora cuentan como no hechas. Decidir si el periodo acaba
   ayer o hoy es de la pantalla; el dominio cuenta lo que le pidan.
 - **La regla del día está repetida**: `todayView` (feature `today`) y `scheduledDayOn` hacen lo mismo y una feature no puede importar el
-  dominio de otra. Una prueba compara las dos sobre nueve configuraciones y 45 días cada una para que no se separen. T5.3 (rutina del
-  día, `workouts`) tiene su propia copia: cuando esté fusionada, se añade la misma comparación. Si se sigue copiando, la regla debe
-  pasar a una utilidad compartida de `core/utils`.
+  dominio de otra. Una prueba compara las dos sobre nueve configuraciones y 45 días cada una para que no se separen. El entreno de
+  «Hoy» (`workoutView`, T5.3) NO copia la rotación: sin días de la semana no hay día que toque, y por eso la adherencia solo aplica
+  `scheduledDayOn` a una rutina cuando algún día fija `weekdays`; en ese caso las dos coinciden y otra prueba lo comprueba (cuatro
+  configuraciones, 45 días). Si se sigue copiando la regla, debe pasar a una utilidad compartida de `core/utils`.
 - **Sin SQL todavía**: T8.1 reescribirá la cuenta en SQL (para `client_activity.adherence_7d`) y las pruebas de este dominio son su
   contrato: «datos de prueba iguales, cifra igual».
 - **Sin interfaz ni persistencia**: nada se guarda y no hay pantalla; T5.9 la enseñará con `adherenceLevel`.

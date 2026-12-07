@@ -13,6 +13,9 @@ import { scheduledDayOn, type ScheduleDay, type SchedulePlan } from './schedule'
  *   - Un entreno está planificado un día si la rutina vigente tiene ese día de plan: UNO por día, sea cual sea el número de
  *     ejercicios. Está hecho si ese día hay algún registro `completed`; `in_progress` y `skipped` no. Entrenar un día que no tocaba
  *     no suma (ni sobra: no hace subir la adherencia por encima de lo planificado).
+ *   - Una rutina en la que NINGÚN día fija sus días de la semana no planifica entrenos: son sesiones que la persona elige (ADR
+ *     0049, «una rutina de tres días se entrena tres veces por semana») y rotarlas contaría un entreno cada día. Sus entrenos no
+ *     entran en la cifra hasta que haya una cuota semanal.
  *   - Los días anteriores a la publicación del plan no cuentan (el cliente aún no lo tenía). Los días del periodo son los que
  *     pida quien llama: incluir «hoy» penaliza lo que aún no ha llegado a su hora, así que decidirlo es cosa de la pantalla.
  *   - Sin nada planificado no hay adherencia (`null`), que no es lo mismo que 0 %.
@@ -24,7 +27,7 @@ export type DietDay = ScheduleDay & {
 };
 
 export type Diet = SchedulePlan<DietDay>;
-/** La rutina solo aporta cuándo toca cada día: un entreno por día de plan. */
+/** La rutina solo aporta cuándo toca cada día: un entreno por día de plan, y solo si algún día fija días de la semana. */
 export type Routine = SchedulePlan<ScheduleDay>;
 
 /** Un registro de comida del cliente (`meal_completions`). */
@@ -71,6 +74,12 @@ export type AdherenceResult = {
 /** Cada comida hecha, por día: la clave junta día e id con un carácter que no sale de ninguno de los dos. */
 const mealKey = (localDate: string, mealId: string) => `${localDate}\u0000${mealId}`;
 
+/**
+ * Una rutina solo tiene «día que toca» si algún día fija sus días de la semana. Sin ellos son sesiones que la persona elige
+ * (ADR 0049) y no hay un día en que «debiera» entrenar.
+ */
+const hasFixedWeekdays = (routine: Routine) => routine.days.some((day) => day.weekdays.length > 0);
+
 export function computeAdherence(input: AdherenceInput): AdherenceResult {
   const doneMeals = new Set(
     input.meals
@@ -97,7 +106,10 @@ export function computeAdherence(input: AdherenceInput): AdherenceResult {
       }
     }
 
-    const routineDay = input.routine === null ? null : scheduledDayOn(input.routine, date);
+    const routineDay =
+      input.routine === null || !hasFixedWeekdays(input.routine)
+        ? null
+        : scheduledDayOn(input.routine, date);
     if (routineDay?.kind === 'day') {
       workoutsPlanned += 1;
       if (trainedDays.has(date)) {

@@ -31,6 +31,9 @@ const dailyDiet = (mealIds: readonly string[], overrides: Partial<Diet> = {}): D
   ...overrides,
 });
 
+/** Todos los días de la semana: una rutina que fija lunes a domingo, para tener un entreno planificado cada día. */
+const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
+
 const routineOn = (weekdays: readonly (readonly number[])[], overrides: Partial<Routine> = {}) =>
   ({
     startsOn: null,
@@ -221,10 +224,33 @@ describe('computeAdherence · comidas', () => {
 });
 
 describe('computeAdherence · entrenos', () => {
-  it('con rotación toca un entreno cada día del periodo', () => {
-    const result = compute({ routine: routineOn([[], []]) });
-    expect(result.workouts).toEqual({ planned: 7, done: 0 });
-    expect(result.meals).toEqual({ planned: 0, done: 0 });
+  it('una rutina sin días de la semana no planifica entrenos: las sesiones las elige la persona', () => {
+    const result = compute({
+      routine: routineOn([[], [], []]),
+      workouts: [trained(MON), trained(WED), trained('2026-12-13')],
+    });
+    expect(result.workouts).toEqual({ planned: 0, done: 0 });
+    expect(result.planned).toBe(0);
+    expect(result.percent).toBeNull();
+  });
+
+  it('una rutina sin días de la semana no resta a la adherencia de las comidas', () => {
+    const result = compute({
+      diet: dailyDiet(['m1']),
+      routine: routineOn([[], []]),
+      meals: [done('m1', MON), done('m1', TUE)],
+    });
+    expect(result.workouts).toEqual({ planned: 0, done: 0 });
+    expect(result.meals).toEqual({ planned: 7, done: 2 });
+    expect(result.percent).toBe(29);
+  });
+
+  it('basta con que UN día fije los días de la semana para que manden: el resto no toca nunca', () => {
+    const result = compute({
+      routine: routineOn([[], [1, 3]]),
+      workouts: [trained(MON), trained(TUE), trained(WED)],
+    });
+    expect(result.workouts).toEqual({ planned: 2, done: 2 });
   });
 
   it('con días de la semana solo se planifican esos días', () => {
@@ -279,14 +305,14 @@ describe('computeAdherence · entrenos', () => {
 
   it('los entrenos fuera del periodo no cuentan', () => {
     const result = compute({
-      routine: routineOn([[]], { publishedOn: '2026-12-01' }),
+      routine: routineOn([EVERY_DAY], { publishedOn: '2026-12-01' }),
       workouts: [trained('2026-12-06'), trained('2026-12-14')],
     });
     expect(result.workouts).toEqual({ planned: 7, done: 0 });
   });
 
   it('los días anteriores a la publicación de la rutina no cuentan', () => {
-    const result = compute({ routine: routineOn([[]], { publishedOn: '2026-12-12' }) });
+    const result = compute({ routine: routineOn([EVERY_DAY], { publishedOn: '2026-12-12' }) });
     expect(result.workouts.planned).toBe(2);
   });
 });
@@ -309,14 +335,14 @@ describe('computeAdherence · comidas y entrenos juntos', () => {
 
   it('solo con rutina o solo con dieta cuenta lo que haya', () => {
     expect(compute({ diet: dailyDiet(['m1']) }).planned).toBe(7);
-    expect(compute({ routine: routineOn([[]]) }).planned).toBe(7);
+    expect(compute({ routine: routineOn([EVERY_DAY]) }).planned).toBe(7);
   });
 
   it('el periodo de un solo día da la adherencia de ese día', () => {
     const result = computeAdherence({
       period: { from: WED, to: WED },
       diet: dailyDiet(['m1', 'm2', 'm3', 'm4']),
-      routine: routineOn([[]]),
+      routine: routineOn([EVERY_DAY]),
       meals: [done('m1', WED), done('m2', WED), done('m3', WED)],
       workouts: [trained(WED)],
     });
