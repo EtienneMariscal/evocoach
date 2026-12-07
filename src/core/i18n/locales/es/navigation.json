@@ -5,6 +5,11 @@
     "retry": "Reintentar",
     "signOut": "Cerrar sesión"
   },
+  "notFound": {
+    "title": "No encontramos esta pantalla",
+    "description": "El enlace no es válido o esa pantalla ya no existe.",
+    "action": "Ir al inicio"
+  },
   "professional": {
     "panel": {
       "title": "Panel",
