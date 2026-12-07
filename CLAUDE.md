@@ -261,6 +261,18 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   el día que toca con `local_date` del dispositivo: `starts_on` futura → «empieza el…»; si algún día tiene `weekdays` manda el día de la semana (si
   no coincide ninguno, descanso); si no, los días rotan desde el inicio (o desde la publicación). La pestaña vuelve a leer al recuperar el foco
   (`useRefreshTodayOnFocus`) hasta T6.8, y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
+- Peso (`src/features/tracking`, T5.6, ADR 0050, sin migración): el peso es una fila de `body_measurements` (`type = weight`, 20–500 kg, un valor por
+  día por `unique (client_id, local_date, type)`). `bodyMeasurementsRepository.weightHistory` lee los del cliente (más recientes primero, tope 400) y
+  `saveWeight` BUSCA la fila de ese día y hace upsert POR ID: por la clave natural el trigger rechaza el cambio de `id` («key is immutable»);
+  otro dispositivo en medio da `conflict`. `useSaveWeight().save` lanza el `AppError` (mutación `networkMode: 'always'`, sin optimista) y relee
+  el historial antes de resolver. Dominio (`weight.ts`, `weight-form.ts`): el cambio se resta en centésimas enteras, el rango se mira con el
+  valor ya redondeado y el día no puede ser posterior a hoy ni anterior a 2000; `buildWeightChart` pone el CALENDARIO en el eje horizontal
+  (últimos 90). La gráfica usa `react-native-svg` (**módulo nativo nuevo: pide un cliente de desarrollo nuevo**); es una imagen para el lector
+  de pantalla con una frase, y el rango y las fechas van también en texto. «Progreso» es `ProgressScreen` (`FlashList` con `WeightPanel`; las
+  pestañas llegan con T5.8) y el formulario, la ruta `client/weight/new`. Sin colores por dirección ni objetivos de peso (R11). Pieza
+  compartida: `core/utils/day-input.ts` (`dd/mm/aaaa` ↔ `YYYY-MM-DD`, ya usado por «Asignar plantilla»). Las pruebas que abren «Progreso»
+  mockean `bodyMeasurementsRepository`; `createTestQueryClient` fija `gcTime: Infinity` también en mutaciones (si no, Jest no termina con un
+  solo fichero).
 - Web (ADR 0019): landing estática con Astro en `web/`, aislada de la app: su propio `package.json` y lockfile (sin workspaces),
   fuera de `tsc`, ESLint, Jest, Prettier y Metro de la raíz, y sin importar `src/` ni `shared/` (reglas `web-isolated` y
   `app-ignores-web` de `npm run deps`). Sin indexar por defecto (`noindex` y `robots.txt` cerrado): `PUBLIC_ALLOW_INDEXING=true`

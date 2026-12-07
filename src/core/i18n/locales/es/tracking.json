@@ -1,0 +1,47 @@
+{
+  "weight": {
+    "loading": "Cargando tu peso…",
+    "retry": "Reintentar",
+    "add": "Registrar peso",
+    "addHint": "Abre el formulario para apuntar tu peso de un día",
+    "empty": {
+      "title": "Aún no has registrado tu peso",
+      "description": "Apunta tu peso cuando te peses y verás aquí cómo evoluciona."
+    },
+    "latest": {
+      "label": "Último peso",
+      "value": "{{value}} kg"
+    },
+    "change": {
+      "up": "Has subido {{value}} kg desde el {{date}}.",
+      "down": "Has bajado {{value}} kg desde el {{date}}.",
+      "same": "Sin cambios desde el {{date}}."
+    },
+    "chart": {
+      "range": "Entre {{min}} y {{max}} kg",
+      "label": "Gráfica de tu peso del {{from}} al {{to}}: de {{first}} kg a {{last}} kg, con un mínimo de {{min}} kg y un máximo de {{max}} kg."
+    },
+    "history": {
+      "title": "Historial",
+      "row": "{{value}} kg"
+    },
+    "form": {
+      "title": "Registrar peso",
+      "value": "Peso (kg)",
+      "valueHint": "Con coma o punto, por ejemplo 72,5",
+      "date": "Día",
+      "dateHint": "dd/mm/aaaa",
+      "replaces": "Ese día ya tienes {{value}} kg: se sustituirá por el nuevo.",
+      "today": "Hoy",
+      "save": "Guardar"
+    },
+    "validation": {
+      "valueRequired": "Escribe tu peso.",
+      "valueInvalid": "Escribe solo números, con coma o punto para los decimales.",
+      "valueRange": "El peso debe estar entre 20 y 500 kg.",
+      "dateInvalid": "Escribe un día válido con el formato dd/mm/aaaa.",
+      "dateRange": "El día debe ser posterior al año 2000.",
+      "dateFuture": "No se puede registrar el peso de un día que aún no ha llegado."
+    }
+  }
+}

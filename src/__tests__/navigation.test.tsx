@@ -16,6 +16,7 @@ import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { foodsRepository } from '@/features/library/data/foods-repository';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
 import { todayRepository } from '@/features/today/data/today-repository';
+import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -41,9 +42,15 @@ jest.mock('@/features/auth/data/auth-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+// «Progreso» (T5.6) lee el historial de peso al abrirse.
+jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
+  WEIGHT_HISTORY_LIMIT: 400,
+  bodyMeasurementsRepository: { weightHistory: jest.fn(), saveWeight: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const today = jest.mocked(todayRepository);
+const measurements = jest.mocked(bodyMeasurementsRepository);
 const auth = jest.mocked(authRepository);
 const clients = jest.mocked(clientsRepository);
 const foods = jest.mocked(foodsRepository);
@@ -70,6 +77,7 @@ function setUp(who: Who) {
 beforeEach(() => {
   mockNativeSettings();
   today.activeDiet.mockReset().mockResolvedValue(null);
+  measurements.weightHistory.mockReset().mockResolvedValue([]);
   onboarding.readState.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
   clients.list.mockReset().mockResolvedValue([]);

@@ -11,6 +11,7 @@ import onboarding from './locales/es/onboarding.json';
 import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
 import today from './locales/es/today.json';
+import tracking from './locales/es/tracking.json';
 
 /**
  * Textos de la app, un fichero JSON por espacio de nombres y por idioma (plan §8.3). Cada feature añade el suyo
@@ -35,6 +36,7 @@ export const resources = {
     library,
     plans,
     today,
+    tracking,
   },
 } as const;
 
