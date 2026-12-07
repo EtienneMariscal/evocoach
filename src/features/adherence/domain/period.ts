@@ -16,15 +16,18 @@ export type Period = {
 /** Cuántos días mira un periodo como mucho (los más recientes): un año completo. Evita recorrer rangos absurdos. */
 export const MAX_PERIOD_DAYS = 366;
 
-/** Suma `count` días de calendario (negativo, resta). `null` si `localDate` no es un día que exista. */
+/**
+ * Suma `count` días de calendario (negativo, resta). `null` si `localDate` no es un día que exista, si `count` no es un entero o si el
+ * resultado se sale de lo que una fecha puede representar.
+ */
 export function addDays(localDate: string, count: number): string | null {
   const date = localDateToDate(localDate);
-  if (date === null) {
+  if (date === null || !Number.isInteger(count)) {
     return null;
   }
   // `localDateToDate` da las 12:00 locales: sumar días de calendario ahí no cae en otro día por un cambio de hora.
   date.setDate(date.getDate() + count);
-  return toLocalDate(date);
+  return Number.isNaN(date.getTime()) ? null : toLocalDate(date);
 }
 
 /** Los últimos `days` días que acaban en `end` (incluido): `periodEndingOn('2026-12-07', 7)` va del 1 al 7. `null` si no es válido. */

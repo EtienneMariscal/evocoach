@@ -35,6 +35,18 @@ describe('addDays', () => {
     expect(addDays('7 de diciembre', 1)).toBeNull();
     expect(addDays('', 1)).toBeNull();
   });
+
+  it('da null si el número de días no es un entero', () => {
+    expect(addDays('2026-12-07', Number.NaN)).toBeNull();
+    expect(addDays('2026-12-07', Number.POSITIVE_INFINITY)).toBeNull();
+    expect(addDays('2026-12-07', Number.NEGATIVE_INFINITY)).toBeNull();
+    expect(addDays('2026-12-07', 1.5)).toBeNull();
+  });
+
+  it('da null si el resultado se sale de lo que una fecha puede representar', () => {
+    expect(addDays('2026-12-07', 1e12)).toBeNull();
+    expect(addDays('2026-12-07', -1e12)).toBeNull();
+  });
 });
 
 describe('periodEndingOn', () => {
