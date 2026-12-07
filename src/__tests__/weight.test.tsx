@@ -17,7 +17,7 @@ import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
 import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
-import { upsertWeightEntry, type WeightEntry } from '@/features/tracking/domain/weight';
+import { sortWeightEntries, type WeightEntry } from '@/features/tracking/domain/weight';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -111,11 +111,10 @@ beforeEach(() => {
   server = [];
   repo.weightHistory.mockReset().mockImplementation(() => Promise.resolve(server));
   repo.saveWeight.mockReset().mockImplementation((input) => {
-    server = upsertWeightEntry(server, {
-      id: input.id,
-      localDate: input.localDate,
-      valueKg: input.valueKg,
-    });
+    server = sortWeightEntries([
+      ...server.filter((item) => item.localDate !== input.localDate),
+      { id: input.id, localDate: input.localDate, valueKg: input.valueKg },
+    ]);
     return Promise.resolve();
   });
   useSessionStore.setState(LOADING_SESSION);

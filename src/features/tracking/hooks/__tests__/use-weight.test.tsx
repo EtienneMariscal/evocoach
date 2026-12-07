@@ -10,7 +10,7 @@ import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { bodyMeasurementsRepository } from '../../data/body-measurements-repository';
-import { upsertWeightEntry, type WeightEntry } from '../../domain/weight';
+import { sortWeightEntries, type WeightEntry } from '../../domain/weight';
 import { saveWeightKey, weightHistoryKey } from '../tracking-keys';
 import { useSaveWeight, useWeightHistory } from '../use-weight';
 
@@ -52,11 +52,10 @@ beforeEach(() => {
   server = [entry('2026-12-01', 73)];
   repo.weightHistory.mockImplementation(() => Promise.resolve(server));
   repo.saveWeight.mockImplementation((input) => {
-    server = upsertWeightEntry(server, {
-      id: input.id,
-      localDate: input.localDate,
-      valueKg: input.valueKg,
-    });
+    server = sortWeightEntries([
+      ...server.filter((item) => item.localDate !== input.localDate),
+      { id: input.id, localDate: input.localDate, valueKg: input.valueKg },
+    ]);
     return Promise.resolve();
   });
   newId.mockReturnValue('uuid-1');

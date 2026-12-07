@@ -34,7 +34,7 @@ cambiar el `id` de la fila que ya existe y el trigger lo rechaza.
    (sin red falla enseguida, ADR 0023; no queda en pausa con el botón girando mientras no haya outbox) y devuelve `save`, que **lanza**
    el `AppError` (se usa `mutateAsync`: los callbacks de `mutate` no corren si la pantalla se desmonta antes de acabar). Al terminar,
    con éxito o no, relee el historial **antes de resolver**: al volver atrás ya está el peso nuevo, y un `conflict` deja la lista al día.
-4. **Dominio** (`weight.ts`, `weight-form.ts`, TS puro): límites (los de la base), orden y «un peso por día» (`upsertWeightEntry`), el
+4. **Dominio** (`weight.ts`, `weight-form.ts`, TS puro): límites (los de la base), orden (`sortWeightEntries`), el
    resumen (último, anterior y cambio, restado en **centésimas enteras**: `72,4 − 72,1` es `0,3`) y la geometría de la gráfica
    (`buildWeightChart`). El formulario valida en este orden y con códigos (no textos): peso obligatorio, número (coma o punto, sin
    signo), **rango sobre el valor ya redondeado a centésimas** (como `numeric(6, 2)`: `19,995` vale 20), día `dd/mm/aaaa` que exista,

@@ -27,17 +27,6 @@ export function sortWeightEntries(entries: readonly WeightEntry[]): readonly Wei
   );
 }
 
-/** Pone el registro en la lista: sustituye al de su mismo día (un valor por día) o lo añade. Devuelve la lista ordenada. */
-export function upsertWeightEntry(
-  entries: readonly WeightEntry[],
-  entry: WeightEntry,
-): readonly WeightEntry[] {
-  return sortWeightEntries([
-    ...entries.filter((item) => item.localDate !== entry.localDate),
-    entry,
-  ]);
-}
-
 /** El registro de un día, o `undefined` si ese día no tiene peso. */
 export function weightOn(
   entries: readonly WeightEntry[],

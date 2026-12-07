@@ -59,7 +59,7 @@ function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
           {t('tracking:weight.latest.label')}
         </Text>
         <Text variant="numberLarge" numeric>
-          {t('tracking:weight.latest.value', { value: formatDecimal(latest.valueKg, 2) })}
+          {t('tracking:weight.value', { value: formatDecimal(latest.valueKg, 2) })}
         </Text>
         <Text tone="secondary">{formatDay(latest.localDate)}</Text>
         {change === null ? null : <Text testID="weight-change">{change}</Text>}
@@ -172,7 +172,7 @@ export function WeightPanel() {
           title={formatDay(item.localDate)}
           trailing={
             <Text numeric>
-              {t('tracking:weight.history.row', { value: formatDecimal(item.valueKg, 2) })}
+              {t('tracking:weight.value', { value: formatDecimal(item.valueKg, 2) })}
             </Text>
           }
         />

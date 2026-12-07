@@ -8,9 +8,9 @@
       "title": "Aún no has registrado tu peso",
       "description": "Apunta tu peso cuando te peses y verás aquí cómo evoluciona."
     },
+    "value": "{{value}} kg",
     "latest": {
-      "label": "Último peso",
-      "value": "{{value}} kg"
+      "label": "Último peso"
     },
     "change": {
       "up": "Has subido {{value}} kg desde el {{date}}.",
@@ -22,8 +22,7 @@
       "label": "Gráfica de tu peso del {{from}} al {{to}}: de {{first}} kg a {{last}} kg, con un mínimo de {{min}} kg y un máximo de {{max}} kg."
     },
     "history": {
-      "title": "Historial",
-      "row": "{{value}} kg"
+      "title": "Historial"
     },
     "form": {
       "title": "Registrar peso",
@@ -40,7 +39,7 @@
       "valueInvalid": "Escribe solo números, con coma o punto para los decimales.",
       "valueRange": "El peso debe estar entre 20 y 500 kg.",
       "dateInvalid": "Escribe un día válido con el formato dd/mm/aaaa.",
-      "dateRange": "El día debe ser posterior al año 2000.",
+      "dateRange": "Escribe un día del año 2000 o posterior.",
       "dateFuture": "No se puede registrar el peso de un día que aún no ha llegado."
     }
   }

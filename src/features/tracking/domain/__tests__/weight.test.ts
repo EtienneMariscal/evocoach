@@ -6,7 +6,6 @@ import {
   buildWeightChart,
   sortWeightEntries,
   summarizeWeight,
-  upsertWeightEntry,
   weightOn,
   type ChartBox,
   type WeightEntry,
@@ -56,30 +55,6 @@ describe('sortWeightEntries', () => {
 
   it('con una lista vacía devuelve una vacía', () => {
     expect(sortWeightEntries([])).toEqual([]);
-  });
-});
-
-describe('upsertWeightEntry', () => {
-  it('añade el peso de un día nuevo y deja la lista ordenada', () => {
-    const next = upsertWeightEntry(
-      [entry('2026-12-09', 70), entry('2026-12-01', 72)],
-      entry('2026-12-05', 71),
-    );
-    expect(next.map((item) => item.localDate)).toEqual(['2026-12-09', '2026-12-05', '2026-12-01']);
-  });
-
-  it('un día solo tiene un peso: el nuevo sustituye al de ese día (valor e id)', () => {
-    const next = upsertWeightEntry(
-      [entry('2026-12-09', 70, 'a'), entry('2026-12-01', 72, 'b')],
-      entry('2026-12-09', 69.5, 'c'),
-    );
-    expect(next).toEqual([entry('2026-12-09', 69.5, 'c'), entry('2026-12-01', 72, 'b')]);
-  });
-
-  it('no modifica la lista que recibe', () => {
-    const input = [entry('2026-12-09', 70)];
-    upsertWeightEntry(input, entry('2026-12-10', 71));
-    expect(input).toEqual([entry('2026-12-09', 70)]);
   });
 });
 
