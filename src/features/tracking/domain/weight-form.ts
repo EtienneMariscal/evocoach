@@ -3,10 +3,11 @@ import { z } from 'zod';
 import { parseDayInput } from '@/core/utils/day-input';
 import { parseDecimal } from '@/core/utils/parse-decimal';
 
+import { DAY_MIN_YEAR, dayFieldError } from './day-field';
 import { WEIGHT_DECIMALS, WEIGHT_MAX_KG, WEIGHT_MIN_KG } from './weight';
 
 /** El primer año que admite la base de datos (`body_measurements_date_range`: del 1-1-2000 al 31-12-2100). */
-export const WEIGHT_DATE_MIN_YEAR = 2000;
+export const WEIGHT_DATE_MIN_YEAR = DAY_MIN_YEAR;
 
 /** Lo que hay en los campos del formulario: siempre texto (los kilos con coma o punto; el día `dd/mm/aaaa`). */
 export type WeightFormValues = { value: string; date: string };
@@ -48,13 +49,9 @@ export function weightFormSchema(today: string) {
       }
     }),
     date: z.string().superRefine((text, ctx) => {
-      const iso = parseDayInput(text);
-      if (iso === null) {
-        ctx.addIssue({ code: 'custom', message: 'dateInvalid' });
-      } else if (Number(iso.slice(0, 4)) < WEIGHT_DATE_MIN_YEAR) {
-        ctx.addIssue({ code: 'custom', message: 'dateRange' });
-      } else if (iso > today) {
-        ctx.addIssue({ code: 'custom', message: 'dateFuture' });
+      const code = dayFieldError(text, today);
+      if (code !== null) {
+        ctx.addIssue({ code: 'custom', message: code });
       }
     }),
   });
