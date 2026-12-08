@@ -1,0 +1,378 @@
+# El cliente registra comida, entreno y peso y el profesional lo ve (T5.12, plan §13 M5): un profesional se da de alta, vincula a un
+# cliente y le publica una dieta y una rutina; el cliente marca su comida, hace un entreno (una serie) y registra su peso; el
+# profesional abre la pestaña «Seguimiento» de la ficha del cliente y ve el peso y el entreno.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA (`npx supabase db reset`): el rol se fija una sola vez, así que `pro-c` y `cli-c` solo
+# pueden darse de alta aquí la primera vez. Son un par propio de la semilla (como `pro-a`/`cli-a` de `invite-redeem.yaml` y
+# `pro-b`/`cli-b` de `plan-builder.yaml`): los tres flujos se pueden lanzar uno tras otro en la misma base sembrada.
+#
+# Las secciones 1 a 4 (alta, invitación, alimento, dieta y rutina) repiten los pasos de `plan-builder.yaml` a propósito: el código se
+# copia con `copyTextFrom` en un flujo y se teclea en otro, y no está comprobado que `${maestro.copiedText}` sobreviva a una llamada
+# a un subflujo; y el cliente necesita un plan publicado que ver. Los ids de las series (`set-weight-<id del ejercicio>-1`…) llevan
+# un uuid que el flujo no conoce: se tocan con una expresión regular (`set-weight-.*-1`), como cualquier selector de Maestro.
+#
+# Lo que NO recorre: el profesional todavía no ve las comidas marcadas (llegan con el panel y la adherencia, T8.x), así que la comida
+# solo se comprueba del lado del cliente; ni las medidas por tipo ni «Ver más entrenos»: los cubren Jest (`client-tracking.test.tsx`).
+appId: app.evocoach.dev
+env:
+  # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y lo que se escribe en el alta, en los planes y en
+  # los registros. Todo sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.
+  PRO_EMAIL: pro-c@evocoach.test
+  CLIENT_EMAIL: cli-c@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Marta Gil
+  CLIENT_NAME: Hugo Ramos
+  FOOD_NAME: Arroz integral
+  EXERCISE_NAME: Dominadas
+  DIET_NAME: Dieta de volumen
+  ROUTINE_NAME: Rutina de empuje
+  # Las kcal de 100 g (la cantidad que propone el formulario) de «Arroz integral»: lo que se escribe y lo que suma la comida.
+  MEAL_KCAL: '360'
+  # La serie del entreno (carga en kg y repeticiones) y el peso del cliente (con coma, como se escribe en es-ES).
+  SET_WEIGHT: '40'
+  SET_REPS: '10'
+  WEIGHT: '72,5'
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+# Arranque en frío del cliente de desarrollo: más margen que el resto de esperas.
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. El profesional se da de alta (rol, nombre, las dos especialidades y los dos consentimientos obligatorios) y crea una invitación.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Nutrición'
+- tapOn: 'Entrenamiento'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn: 'Invitar a un cliente'
+- tapOn: 'Crear invitación'
+- extendedWaitUntil:
+    visible:
+      id: invitation-code
+    timeout: 20000
+- copyTextFrom:
+    id: invitation-code
+# La pantalla de invitaciones va encima de las pestañas: `back` para volver a ellas y poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 2. El cliente se da de alta con ese código (queda vinculado al terminar el alta).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy cliente'
+- tapOn:
+    id: onboarding-invite-code
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn: 'Comprobar código'
+- extendedWaitUntil:
+    visible: '¿Es tu profesional\?'
+    timeout: 20000
+- tapOn: 'Sí, continuar'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${CLIENT_NAME}
+- hideKeyboard
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn:
+    id: consent-health_data
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Tu profesional'
+    timeout: 30000
+- runFlow: subflows/sign-out.yaml
+
+# 3. El profesional crea un alimento propio, monta una dieta para el cliente (día, comida y ese alimento) y la publica.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-library
+- tapOn: 'Nuevo alimento'
+- tapOn:
+    id: food-name
+- inputText: ${FOOD_NAME}
+- tapOn:
+    id: food-kcal
+- inputText: ${MEAL_KCAL}
+- tapOn:
+    id: food-protein
+- inputText: '7'
+- tapOn:
+    id: food-carbs
+- inputText: '77'
+- tapOn:
+    id: food-fat
+- inputText: '3'
+- hideKeyboard
+- tapOn: 'Guardar alimento'
+- extendedWaitUntil:
+    visible: ${FOOD_NAME}
+    timeout: 20000
+- tapOn:
+    id: tab-clients
+- tapOn: ${CLIENT_NAME}
+- tapOn:
+    id: client-tab-plans
+- tapOn:
+    id: plans-new
+- tapOn:
+    id: plan-kind-diet
+- tapOn:
+    id: plan-name
+- inputText: ${DIET_NAME}
+- hideKeyboard
+- tapOn: 'Crear plan'
+# Al crearlo se vuelve a la ficha: el plan está en la lista, todavía en borrador.
+- extendedWaitUntil:
+    visible: ${DIET_NAME}
+    timeout: 20000
+- tapOn: ${DIET_NAME}
+- extendedWaitUntil:
+    visible: 'Todavía no hay días.*'
+    timeout: 20000
+# Un día, una comida (desayuno) y el alimento propio con la cantidad que propone el formulario (100 g).
+- tapOn: 'Añadir día'
+- extendedWaitUntil:
+    visible: 'Sin comidas todavía\.'
+    timeout: 20000
+- tapOn: 'Añadir comida'
+- tapOn: 'Desayuno'
+- tapOn: 'Añadir comida'
+- extendedWaitUntil:
+    visible: 'Sin alimentos todavía'
+    timeout: 20000
+- tapOn: 'Añadir alimento'
+- tapOn: ${FOOD_NAME}
+- tapOn: 'Añadir a la comida'
+- extendedWaitUntil:
+    visible: 'Total de la comida: ${MEAL_KCAL} kcal.*'
+    timeout: 20000
+# Publicar pide confirmación (un `Alert` nativo cuyo botón se llama igual que el de la pantalla).
+- tapOn:
+    id: publish-plan
+- assertVisible: '¿Publicar el plan\?'
+- tapOn: 'Publicar'
+- extendedWaitUntil:
+    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: '.*Activo.*'
+    timeout: 20000
+
+# 4. Una rutina para el mismo cliente con un ejercicio del catálogo (series y repeticiones por defecto: 3 × 8-12), también publicada.
+- tapOn:
+    id: plans-new
+- tapOn:
+    id: plan-kind-routine
+- tapOn:
+    id: plan-name
+- inputText: ${ROUTINE_NAME}
+- hideKeyboard
+- tapOn: 'Crear plan'
+- extendedWaitUntil:
+    visible: ${ROUTINE_NAME}
+    timeout: 20000
+- tapOn: ${ROUTINE_NAME}
+- extendedWaitUntil:
+    visible: 'Todavía no hay días.*'
+    timeout: 20000
+- tapOn: 'Añadir día'
+- extendedWaitUntil:
+    visible: 'Sin ejercicios todavía\.'
+    timeout: 20000
+- tapOn: 'Añadir ejercicio'
+- tapOn:
+    id: exercise-search
+- inputText: ${EXERCISE_NAME}
+- hideKeyboard
+- tapOn: ${EXERCISE_NAME}
+- tapOn: 'Añadir al día'
+- extendedWaitUntil:
+    visible: '${EXERCISE_NAME}.*'
+    timeout: 20000
+- tapOn:
+    id: publish-plan
+- assertVisible: '¿Publicar el plan\?'
+- tapOn: 'Publicar'
+- extendedWaitUntil:
+    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: ${ROUTINE_NAME}
+    timeout: 20000
+# De la ficha a las pestañas, para poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 5. El cliente ve su dieta en «Hoy» y marca la comida como hecha. La casilla espera a saber qué hay marcado (está desactivada
+#    mientras lee) y, ya marcada, dice «marcada» en su estado (`checked`), no solo en el color.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: ${DIET_NAME}
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: 'Marcar «.*» como hecha'
+      enabled: true
+    timeout: 20000
+- tapOn: 'Marcar «.*» como hecha'
+- extendedWaitUntil:
+    visible:
+      text: 'Marcar «.*» como hecha'
+      checked: true
+    timeout: 20000
+
+# 6. Hace un entreno: abre el día de su rutina (sin días de la semana fijos, «Hoy» los lista para elegir), lo empieza, guarda la
+#    serie 1 (carga y repeticiones; el RPE es opcional) y lo termina (diálogo de confirmación) hasta ver el resumen.
+- scrollUntilVisible:
+    element:
+      text: 'Día .*'
+- tapOn: 'Día .*'
+- extendedWaitUntil:
+    visible:
+      id: start-workout
+    timeout: 20000
+- tapOn:
+    id: start-workout
+- extendedWaitUntil:
+    visible:
+      id: workout-session
+    timeout: 20000
+- tapOn:
+    id: set-weight-.*-1
+- inputText: ${SET_WEIGHT}
+- tapOn:
+    id: set-reps-.*-1
+- inputText: ${SET_REPS}
+- hideKeyboard
+- tapOn:
+    id: set-save-.*-1
+- extendedWaitUntil:
+    visible: 'Guardada'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: finish-workout-button
+- tapOn:
+    id: finish-workout-button
+- extendedWaitUntil:
+    visible: '¿Terminar el entreno\?'
+    timeout: 10000
+- tapOn: 'Terminar'
+- extendedWaitUntil:
+    visible:
+      id: workout-summary
+    timeout: 20000
+- assertVisible: 'Entreno terminado'
+- scrollUntilVisible:
+    element:
+      id: summary-back
+- tapOn:
+    id: summary-back
+# De vuelta en «Hoy» (la pantalla sigue desplazada hasta donde se dejó, y la dieta queda arriba): la comida sigue marcada.
+- scrollUntilVisible:
+    element:
+      text: 'Marcar «.*» como hecha'
+      checked: true
+    direction: UP
+
+# 7. Registra su peso en «Progreso» (el día de hoy ya viene escrito) y lo ve como último peso; después cierra la sesión.
+- tapOn:
+    id: tab-progress
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-value
+- inputText: ${WEIGHT}
+- hideKeyboard
+- tapOn:
+    id: weight-save
+- extendedWaitUntil:
+    visible:
+      id: weight-latest
+    timeout: 20000
+- runFlow: subflows/sign-out.yaml
+
+# 8. El profesional abre la ficha del cliente, pestaña «Seguimiento»: ve el peso (con el valor que escribió el cliente) y el entreno
+#    terminado, sin botones para registrar nada (el seguimiento es solo del cliente).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn: ${CLIENT_NAME}
+- tapOn:
+    id: client-tab-tracking
+- extendedWaitUntil:
+    visible:
+      id: client-weight-latest
+      text: '${WEIGHT}.*'
+    timeout: 20000
+- assertNotVisible:
+    id: client-weight-empty
+- scrollUntilVisible:
+    element:
+      id: client-workouts-count
+- assertVisible:
+    id: client-workouts-count
+- assertNotVisible:
+    id: client-workouts-empty
+# De la ficha a las pestañas, para poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml

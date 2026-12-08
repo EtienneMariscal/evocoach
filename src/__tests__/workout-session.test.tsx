@@ -465,12 +465,12 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByText('4 series de 6–8 reps')).toBeOnTheScreen();
     expect(screen.getByText('Pausa de un segundo en el pecho.')).toBeOnTheScreen();
     for (const setIndex of [1, 2, 3, 4]) {
-      expect(screen.getByTestId(`set-e1-${setIndex}`)).toBeOnTheScreen();
+      expect(screen.getByTestId(`set-row-e1-${setIndex}`)).toBeOnTheScreen();
     }
     for (const setIndex of [1, 2, 3]) {
-      expect(screen.getByTestId(`set-e2-${setIndex}`)).toBeOnTheScreen();
+      expect(screen.getByTestId(`set-row-e2-${setIndex}`)).toBeOnTheScreen();
     }
-    expect(screen.queryByTestId('set-e1-5')).toBeNull();
+    expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
     expect(screen.queryByTestId('rest-timer')).toBeNull();
   });
 
@@ -779,8 +779,8 @@ describe('la sesión de entreno (T5.4)', () => {
 
     await continueSession();
 
-    expect(screen.getByTestId('set-e2-5')).toBeOnTheScreen();
-    expect(screen.queryByTestId('set-e1-5')).toBeNull();
+    expect(screen.getByTestId('set-row-e2-5')).toBeOnTheScreen();
+    expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
   });
 
   it('con la serie 50 ya no deja añadir más (el tope de la base de datos)', async () => {
@@ -788,7 +788,7 @@ describe('la sesión de entreno (T5.4)', () => {
 
     await continueSession();
 
-    expect(screen.getByTestId('set-e1-50')).toBeOnTheScreen();
+    expect(screen.getByTestId('set-row-e1-50')).toBeOnTheScreen();
     expect(screen.queryByTestId('session-add-set-e1')).toBeNull();
     expect(screen.getByTestId('session-add-set-e2')).toBeOnTheScreen();
   });
@@ -804,14 +804,14 @@ describe('la sesión de entreno (T5.4)', () => {
 
   it('«Añadir una serie» enseña una fila más del ejercicio', async () => {
     await openSession();
-    expect(screen.queryByTestId('set-e2-4')).toBeNull();
+    expect(screen.queryByTestId('set-row-e2-4')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('session-add-set-e2'));
 
-    expect(screen.getByTestId('set-e2-4')).toBeOnTheScreen();
-    expect(screen.queryByTestId('set-e2-5')).toBeNull();
+    expect(screen.getByTestId('set-row-e2-4')).toBeOnTheScreen();
+    expect(screen.queryByTestId('set-row-e2-5')).toBeNull();
     // Los demás ejercicios no cambian.
-    expect(screen.queryByTestId('set-e1-5')).toBeNull();
+    expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
   });
 
   it('«Ver la ficha» abre la ficha del ejercicio', async () => {

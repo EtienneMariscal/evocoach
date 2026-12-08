@@ -81,8 +81,28 @@ describe('búsqueda de un testID en el código', () => {
     expect(hasTestId('<A testID={`row-${a}-${b}`} />', 'row--')).toBe(false);
   });
 
+  // Maestro toma `id:` como expresión regular: un flujo que no conoce el uuid de un ejercicio escribe `set-weight-.*-1`.
+  it('un id con una expresión regular de Maestro vale si casa con una plantilla de varios huecos', () => {
+    const source = '<A testID={`set-weight-${exercise.id}-${setIndex}`} />';
+    expect(hasTestId(source, 'set-weight-.*-1')).toBe(true);
+    expect(hasTestId(source, 'set-weigth-.*-1')).toBe(false);
+    expect(hasTestId(source, 'set-reps-.*-1')).toBe(false);
+  });
+
+  it('una parte fija corta casa con muchos ids: cada familia de ids lleva la suya', () => {
+    expect(hasTestId('<A testID={`set-${a}-${b}`} />', 'set-rep-.*-1')).toBe(true);
+    expect(hasTestId('<A testID={`set-row-${a}-${b}`} />', 'set-rep-.*-1')).toBe(false);
+  });
+
   it('una plantilla sin texto fijo no hace que cualquier id valga', () => {
     expect(hasTestId('<A testID={`${id}`} />', 'cualquier-cosa')).toBe(false);
+  });
+
+  it('una plantilla cuya parte fija son solo signos (`${a}-${b}`) tampoco', () => {
+    expect(hasTestId('<A testID={`${a}-${b}`} />', 'cualquier-cosa')).toBe(false);
+    expect(hasTestId('<A testID={`${a}-${b}`} />', 'start-workuot')).toBe(false);
+    // Con una letra o una cifra fija ya identifica una familia de ids.
+    expect(hasTestId('<A testID={`${a}-fila-${b}`} />', 'x-fila-1')).toBe(true);
   });
 
   it('los signos de la parte fija no son una expresión regular', () => {

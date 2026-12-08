@@ -90,6 +90,9 @@ function selectorsOf(step: unknown): Selector[] {
     if (command === 'extendedWaitUntil' && isRecord(argument)) {
       return [...selectorOf(argument.visible), ...selectorOf(argument.notVisible)];
     }
+    if (command === 'scrollUntilVisible' && isRecord(argument)) {
+      return selectorOf(argument.element);
+    }
     if (command === 'runFlow' && isRecord(argument) && Array.isArray(argument.commands)) {
       return argument.commands.flatMap(selectorsOf);
     }
@@ -175,6 +178,18 @@ const sourceFiles = listFiles(
 );
 const sourceText = sourceFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 
+/**
+ * Los trozos fijos de un texto con variables (`'Total de la comida: ${MEAL_KCAL} kcal.*'` → «Total de la comida», «kcal»): lo que queda
+ * al quitar las variables y los comodines `.*`, sin signos ni espacios en los bordes ni la barra de los escapes. Una variable sola
+ * (`${FOOD_NAME}`) no deja ninguno: es lo que escribió el flujo.
+ */
+function fixedChunksOf(text: string): string[] {
+  return text
+    .split(/\$\{[^}]*\}|\.\*/)
+    .map((chunk) => chunk.replaceAll('\\', '').replace(/^[\s:·,.]+|[\s:·,.]+$/g, ''))
+    .filter((chunk) => chunk.length > 0);
+}
+
 /** Como Maestro: el selector de texto es una expresión regular que debe coincidir con TODO el texto del elemento. */
 function matchesSomeText(selector: string, texts: readonly string[]): boolean {
   const pattern = new RegExp(`^(?:${selector})$`);
@@ -182,11 +197,12 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso, el de invitar y canjear y el de crear dieta y rutina', () => {
+  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina y el de registros del cliente', () => {
     const names = entryFlows.map((flow) => flow.name);
     expect(names).toContain('smoke-login.yaml');
     expect(names).toContain('invite-redeem.yaml');
     expect(names).toContain('plan-builder.yaml');
+    expect(names).toContain('client-records.yaml');
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -206,16 +222,22 @@ describe('flujos de Maestro (e2e/)', () => {
     },
   );
 
-  // Un texto con `${NOMBRE}` lo ha escrito el propio flujo (un nombre que teclea en el alta): no es un texto de la app.
+  // Un texto con `${NOMBRE}` lo completa el propio flujo (un nombre que teclea, una cifra): no se busca entero, pero sus trozos fijos
+  // tienen que aparecer en algún texto de la app (así se ve una errata en «Total de la comids»).
   it.each(appFlows.map((flow) => [flow.name, flow] as const))(
     '%s: cada texto buscado existe en los textos de la app',
     (_name, flow) => {
       const texts = flow.steps
         .flatMap(selectorsOf)
         .filter((selector) => selector.kind === 'text')
-        .map((selector) => selector.value)
-        .filter((text) => !text.includes('${'));
-      const missing = texts.filter((text) => !matchesSomeText(text, uiTexts));
+        .map((selector) => selector.value);
+      const missing = texts.flatMap((text) =>
+        text.includes('${')
+          ? fixedChunksOf(text).filter((chunk) => !uiTexts.some((ui) => ui.includes(chunk)))
+          : matchesSomeText(text, uiTexts)
+            ? []
+            : [text],
+      );
       expect(missing).toEqual([]);
     },
   );
@@ -232,7 +254,12 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it('los flujos de evocoach buscan textos e ids (la extracción de selectores no queda vacía)', () => {
-    for (const name of ['smoke-login.yaml', 'invite-redeem.yaml', 'plan-builder.yaml']) {
+    for (const name of [
+      'smoke-login.yaml',
+      'invite-redeem.yaml',
+      'plan-builder.yaml',
+      'client-records.yaml',
+    ]) {
       const flow = entryFlows.find((candidate) => candidate.name === name);
       const kinds = new Set(
         (flow?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
@@ -297,32 +324,21 @@ describe('flujos de Maestro (e2e/)', () => {
     },
   );
 
-  it('el flujo de invitar y canjear usa el código después de copiarlo', () => {
-    const invite = entryFlows.find((flow) => flow.name === 'invite-redeem.yaml');
-    const steps = invite?.steps ?? [];
-    const copied = steps.findIndex((step) => isRecord(step) && 'copyTextFrom' in step);
-    const typed = steps.findIndex(
-      (step) =>
-        isRecord(step) &&
-        typeof step.inputText === 'string' &&
-        step.inputText.includes('${maestro.copiedText}'),
-    );
-    expect(copied).toBeGreaterThanOrEqual(0);
-    expect(typed).toBeGreaterThan(copied);
-  });
-
-  it('el flujo de crear dieta y rutina usa el código después de copiarlo', () => {
-    const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
-    const copied = steps.findIndex((step) => isRecord(step) && 'copyTextFrom' in step);
-    const typed = steps.findIndex(
-      (step) =>
-        isRecord(step) &&
-        typeof step.inputText === 'string' &&
-        step.inputText.includes('${maestro.copiedText}'),
-    );
-    expect(copied).toBeGreaterThanOrEqual(0);
-    expect(typed).toBeGreaterThan(copied);
-  });
+  it.each(['invite-redeem.yaml', 'plan-builder.yaml', 'client-records.yaml'])(
+    '%s: usa el código de la invitación después de copiarlo',
+    (name) => {
+      const steps = entryFlows.find((flow) => flow.name === name)?.steps ?? [];
+      const copied = steps.findIndex((step) => isRecord(step) && 'copyTextFrom' in step);
+      const typed = steps.findIndex(
+        (step) =>
+          isRecord(step) &&
+          typeof step.inputText === 'string' &&
+          step.inputText.includes('${maestro.copiedText}'),
+      );
+      expect(copied).toBeGreaterThanOrEqual(0);
+      expect(typed).toBeGreaterThan(copied);
+    },
+  );
 
   it('el flujo de crear dieta y rutina crea y publica un plan de cada tipo', () => {
     const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
@@ -332,6 +348,72 @@ describe('flujos de Maestro (e2e/)', () => {
       .map((selector) => selector.value);
     expect(ids).toEqual(expect.arrayContaining(['plan-kind-diet', 'plan-kind-routine']));
     expect(ids.filter((id) => id === 'publish-plan')).toHaveLength(2);
+  });
+
+  /** Los pasos de un flujo de entrada (vacío si no existe: la prueba que lo pide falla por sus comprobaciones). */
+  const stepsOf = (name: string): unknown[] =>
+    entryFlows.find((flow) => flow.name === name)?.steps ?? [];
+
+  /** Posición del primer paso `command` (tapOn, extendedWaitUntil…) que busca ese selector. */
+  const stepIndex = (steps: readonly unknown[], command: string, selector: Selector): number =>
+    steps.findIndex(
+      (step) =>
+        isRecord(step) &&
+        command in step &&
+        selectorsOf(step).some(
+          (found) => found.kind === selector.kind && found.value === selector.value,
+        ),
+    );
+
+  it('el flujo de registros del cliente: el profesional publica, el cliente registra y después el profesional lo ve', () => {
+    const steps = stepsOf('client-records.yaml');
+    const publishes = steps.flatMap((step, index) =>
+      isRecord(step) &&
+      'tapOn' in step &&
+      selectorsOf(step).some((found) => found.value === 'publish-plan')
+        ? [index]
+        : [],
+    );
+    // Dos planes (dieta y rutina) y, solo después, el cliente marca la comida, guarda una serie, termina el entreno y guarda su peso.
+    expect(publishes).toHaveLength(2);
+    const journey = [
+      publishes[1] ?? -1,
+      stepIndex(steps, 'tapOn', { kind: 'text', value: 'Marcar «.*» como hecha' }),
+      stepIndex(steps, 'tapOn', { kind: 'id', value: 'set-save-.*-1' }),
+      stepIndex(steps, 'tapOn', { kind: 'id', value: 'finish-workout-button' }),
+      stepIndex(steps, 'tapOn', { kind: 'id', value: 'weight-save' }),
+      // Y solo entonces el profesional abre «Seguimiento» y mira el peso y el entreno.
+      stepIndex(steps, 'tapOn', { kind: 'id', value: 'client-tab-tracking' }),
+      stepIndex(steps, 'extendedWaitUntil', { kind: 'id', value: 'client-weight-latest' }),
+      stepIndex(steps, 'assertVisible', { kind: 'id', value: 'client-workouts-count' }),
+    ];
+    expect(journey.every((position) => position >= 0)).toBe(true);
+    expect(journey).toEqual([...journey].sort((a, b) => a - b));
+  });
+
+  it('el flujo de registros del cliente espera el mismo peso que escribe el cliente', () => {
+    const steps = stepsOf('client-records.yaml');
+    const field = stepIndex(steps, 'tapOn', { kind: 'id', value: 'weight-value' });
+    expect(field).toBeGreaterThanOrEqual(0);
+    const typed = steps[field + 1];
+    expect(isRecord(typed) ? typed.inputText : undefined).toBe('${WEIGHT}');
+    const waitAt = stepIndex(steps, 'extendedWaitUntil', {
+      kind: 'id',
+      value: 'client-weight-latest',
+    });
+    const texts = selectorsOf(steps[waitAt])
+      .filter((found) => found.kind === 'text')
+      .map((found) => found.value);
+    expect(texts.some((text) => text.includes('${WEIGHT}'))).toBe(true);
+  });
+
+  it('`scrollUntilVisible` también se vigila: su selector va en `element`', () => {
+    expect(selectorsOf({ scrollUntilVisible: { element: { id: 'no-existe' } } })).toEqual([
+      { kind: 'id', value: 'no-existe' },
+    ]);
+    expect(selectorsOf({ scrollUntilVisible: { element: 'Día .*' } })).toEqual([
+      { kind: 'text', value: 'Día .*' },
+    ]);
   });
 
   // Cada flujo da de alta a su profesional y a su cliente (el rol se fija una vez): si dos flujos repitieran usuario, el segundo
@@ -356,6 +438,18 @@ describe('flujos de Maestro (e2e/)', () => {
     const runsFolder = /\bmaestro test e2e\/?$/.test(script);
     const missing = entryFlows.filter((flow) => !runsFolder && !script.includes(flow.name));
     expect(missing.map((flow) => flow.name)).toEqual([]);
+  });
+});
+
+describe('textos con variables', () => {
+  it('quedan los trozos fijos, sin las variables ni los comodines', () => {
+    expect(fixedChunksOf('Total de la comida: ${MEAL_KCAL} kcal.*')).toEqual([
+      'Total de la comida',
+      'kcal',
+    ]);
+    expect(fixedChunksOf('${FOOD_NAME}')).toEqual([]);
+    expect(fixedChunksOf('${EXERCISE_NAME}.*')).toEqual([]);
+    expect(fixedChunksOf('Marcar «${MEAL}» como hecha')).toEqual(['Marcar «', '» como hecha']);
   });
 });
 

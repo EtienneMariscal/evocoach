@@ -1,15 +1,18 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay tres: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
-de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista) y el de
-**crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica).
+Hoy hay cuatro: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
+de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista), el de
+**crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica) y el de
+**registros del cliente** (con un plan publicado, el cliente marca su comida, hace un entreno y registra su peso, y el profesional
+lo ve en la pestaña «Seguimiento» de su ficha).
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `smoke-login.yaml`               | Arranque limpio → «Inicia sesión» → entra `cli-sin-rol` → llega al primer paso del alta.       |
 | `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
+| `client-records.yaml`            | `pro-c` se da de alta, vincula a `cli-c` y le publica una dieta y una rutina (como arriba) → `cli-c` marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina) y registra su peso → `pro-c` abre la ficha, pestaña «Seguimiento», y ve ese peso y un entreno terminado. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
@@ -46,15 +49,17 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
      (consume cuota de EAS, ADR 0013).
    - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
-   vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a` y `plan-builder.yaml` a `pro-b` y a `cli-b`, así que una sola
-   base sembrada vale para los dos, pero ninguno se puede repetir sin reiniciarla), lanza:
+   vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, `plan-builder.yaml` a `pro-b` y a `cli-b` y `client-records.yaml`
+   a `pro-c` y a `cli-c`, así que una sola base sembrada vale para los tres, pero ninguno se puede repetir sin reiniciarla), lanza:
    `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos) o uno solo: `maestro test e2e/invite-redeem.yaml`. Con varios
    dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
 
 Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y contraseña se pueden cambiar con
 `maestro test -e E2E_EMAIL=… -e E2E_PASSWORD=… e2e/smoke-login.yaml`; en `invite-redeem.yaml` son `PRO_EMAIL`, `CLIENT_EMAIL`,
 `E2E_PASSWORD`, `PRO_NAME` y `CLIENT_NAME` (y en `plan-builder.yaml`, además, `FOOD_NAME`, `EXERCISE_NAME`, `DIET_NAME`,
-`ROUTINE_NAME` y `MEAL_KCAL`: las kcal de 100 g del alimento, la cantidad que propone el formulario).
+`ROUTINE_NAME` y `MEAL_KCAL`: las kcal de 100 g del alimento, la cantidad que propone el formulario; `client-records.yaml` usa
+las mismas y, además, `SET_WEIGHT` y `SET_REPS` —la serie del entreno— y `WEIGHT` —el peso que registra el cliente y que espera
+ver el profesional—).
 
 ## Escribir flujos nuevos
 
@@ -63,15 +68,23 @@ Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y con
   (`` testID={`fila-${id}`} ``): con un solo hueco, su valor tiene que aparecer entre comillas en el código (`'terms'`), o ser un
   número si el hueco parece un índice (`${index}`, `${i}`: `fila-0`), así una errata no pasa; se busca en todo `src`, no solo
   en el fichero del `testID` (y se leen los `.ts` y `.tsx` de la app, no los de `src/testing` ni las pruebas), así que reduce las
-  erratas pero no las descarta. Con varios huecos basta con la parte fija. No
+  erratas pero no las descarta. Con varios huecos basta con la parte fija, siempre que lleve alguna letra o cifra: una plantilla
+  como `` `${a}-${b}` `` no cuenta (casaría con casi todos los ids). No
   reconoce un id que salga de una constante o de un `{...props}`: la prueba lo dará por faltante. El buscador vive en
   `src/testing/test-id-source.ts`, con sus pruebas.
 - **Pestañas por `id`** (`tab-clients`, `tab-settings`…, de `tabBarButtonTestID` en `RoleTabs.tsx`): el título de la pestaña y el de la
   cabecera son el mismo texto y un selector por texto sería ambiguo. La prueba estática reconoce `tabBarButtonTestID: '…'` literal.
+- **Ids con uuid**: si el `testID` lleva un id que el flujo no conoce (las series: `set-weight-<id del ejercicio>-1`), `id:` es
+  una expresión regular de Maestro (`set-weight-.*-1`). La prueba estática la acepta si el código declara el `testID` como plantilla
+  inline de VARIOS huecos (`` testID={`set-weight-${exercise.id}-${setIndex}`} ``, no a través de una función) y comprueba la parte
+  fija; con un solo hueco exige su valor entre comillas, así que ahí no vale una expresión regular: pide un texto o un id fijo.
+- **Desplazamiento**: `scrollUntilVisible` (su `element` también se comprueba) para lo que cae fuera de la pantalla; `tapOn` no
+  desplaza solo.
 - **Variables**: las que usa un flujo (`${NOMBRE}`) se declaran en su `env:` de cabecera con un valor por defecto, y a un subflujo se le
   pasan con `runFlow: { file, env: { … } }` todas las que usa; una errata no da error al leer el YAML (Maestro escribiría el texto
-  `${EMAIL}`), así que la prueba estática lo comprueba. Un texto con `${…}` es lo que el flujo escribió (un nombre) y no se busca en
-  i18n. `${maestro.copiedText}` es la variable de Maestro de `copyTextFrom`.
+  `${EMAIL}`), así que la prueba estática lo comprueba. De un texto con `${…}` no se busca el texto entero (lo completa el propio
+  flujo: un nombre, una cifra), pero sus trozos fijos (`Total de la comida`, `kcal`) tienen que aparecer en algún texto de la app;
+  una variable sola no deja ninguno. `${maestro.copiedText}` es la variable de Maestro de `copyTextFrom`.
 - Los selectores de texto son **expresiones regulares** y deben coincidir con el texto entero: `?`, `.`, `(`… se escapan
   (`'¿Cómo vas a usar evocoach\?'`). La prueba estática lo comprueba igual que Maestro.
 - Los textos buscados en un flujo de `e2e/` tienen que existir en i18n; los del lanzador del cliente de desarrollo (que no son
@@ -104,3 +117,15 @@ tras crear cada plan. Los textos con `${…}` (el nombre del alimento, del ejerc
 escribe o los calcula el propio flujo: la prueba estática no los busca en i18n. No recorre la pantalla del cliente tras publicar
 (T5.1), «Guardar como plantilla» ni «Asignar a un cliente»; los cubren Jest y `supabase/tests/database/023_plan_builder_journey.test.sql`,
 que encadena en SQL todo el recorrido (dieta, rutina, publicar, histórico, plantilla) y lo que ve cada actor.
+
+`client-records.yaml` (T5.12) está igual: escrito con la documentación y comprobado de forma estática, **sin ejecutar** (sin Maestro ni
+móvil en la sesión que lo escribió), así que «Flujo E2E verde» sigue pendiente. Repite el alta, la invitación, el alimento y los dos
+planes de `plan-builder.yaml` (el cliente necesita un plan publicado) con su propio par de usuarios de la semilla (`pro-c` y `cli-c`).
+Lo más probable que haya que ajustar: que la casilla de la comida exponga `checked`/`enabled` a Maestro (la prueba la marca con
+`accessibilityState`; si no llega, sustituirlo por esperar a que aparezca la marca ✓ o por la pestaña «Plan»), `scrollUntilVisible`
+con `direction: UP` al volver a «Hoy», las expresiones regulares de `id:` de las series, `hideKeyboard` entre campos de la fila de
+la serie, el diálogo de «Terminar el entreno» (un `Alert` nativo cuyo botón, «Terminar», no se confunde con «Terminar entreno» porque
+Maestro compara el texto entero) y el desplazamiento hasta `finish-workout-button`, `summary-back` y `client-workouts-count`. No
+recorre lo que el profesional aún no ve, las comidas marcadas (llegan con el panel y la adherencia, T8.x), ni las medidas por tipo
+ni «Ver más entrenos»: los cubren Jest (`src/__tests__/client-tracking.test.tsx`) y, para la RLS de lectura con vínculo activo,
+`supabase/tests/database/026_weight.test.sql`, `008_client_logs.test.sql` y `081_rls_matrix_logs.test.sql`.
