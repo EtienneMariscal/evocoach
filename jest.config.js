@@ -36,6 +36,9 @@ module.exports = {
     '!**/__tests__/**',
     '!**/testing/**',
   ],
-  // Umbrales (>= 90 % en domain/ y core/offline, ver plan 9.1): se añaden con T4.1 y T6.1,
-  // cuando existan esas carpetas (Jest falla si un umbral no encuentra ficheros).
+  // Umbrales (>= 90 % en domain/ y core/offline, ver plan 9.1). `core/offline` ya lo tiene (T6.1); falta el de los `domain/` de
+  // las features. Jest falla si un umbral no encuentra ficheros: se añade cuando existan.
+  coverageThreshold: {
+    './src/core/offline/': { statements: 90, branches: 90, functions: 90, lines: 90 },
+  },
 };
