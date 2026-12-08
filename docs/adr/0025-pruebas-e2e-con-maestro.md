@@ -104,3 +104,46 @@ queda abierto igual que el de T2.13. Lo que se decidió:
 - **Lo más probable que haya que ajustar al primer intento**: `copyTextFrom` sobre un `Text` `selectable`, tocar las tarjetas
   de rol por su texto, los `testID` de las pestañas como `resource-id` en Android, `back` para salir de la pantalla de
   invitaciones, `hideKeyboard` y los tiempos de espera tras el alta.
+
+## Actualización (T5.12, 2026-12-08): el cliente registra y el profesional lo ve
+
+T5.12 añade `e2e/client-records.yaml` (plan §13 M5): un profesional vincula a un cliente y le publica una dieta y una rutina; el
+cliente marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina hasta ver el resumen) y registra su peso en
+«Progreso»; el profesional abre la pestaña «Seguimiento» de su ficha (T5.10, ADR 0057) y ve ese peso y un entreno terminado.
+**Tampoco se ha ejecutado en un móvil** (sin Maestro ni dispositivo en la sesión): «Flujo E2E verde» queda abierto como en los demás
+flujos. Lo que se decidió:
+
+- **Un par de usuarios propio, en la semilla.** La regla de T3.6 sigue (cada flujo da de alta a los suyos por la interfaz: el rol se
+  fija una vez) y la semilla solo traía dos pares sin rol. `supabase/seed.sql` añade `pro-c` y `cli-c`, también sin rol, vínculo ni
+  plan (el arnés pgTAP no los usa: sus actores siguen siendo los seis de siempre). Así los tres flujos de alta (`pro-a`/`cli-a`,
+  `pro-b`/`cli-b`, `pro-c`/`cli-c`) corren uno tras otro en la misma base sembrada, y cada uno se puede lanzar solo. Se descartó
+  alargar `plan-builder.yaml` con los pasos del cliente: ataría el registro a un flujo ya largo (un fallo antes impediría probar lo
+  de después) y dejaría de poderse lanzar «solo el constructor». Se descartó también depender de lo que deja otro flujo: no hay orden
+  garantizado y cada uno debe valer solo.
+- **Se repiten los pasos de alta, invitación, alimento y planes** de `plan-builder.yaml` en vez de sacarlos a subflujos, por la misma
+  razón de T3.6 (no está comprobado que `${maestro.copiedText}` sobreviva a una llamada a un subflujo) y porque tocar flujos que
+  tampoco se han ejecutado para compartirlos añadiría riesgo sin poder probarlo.
+- **Ids con uuid.** Los campos de una serie llevan el id del ejercicio (`set-weight-<id>-1`), que el flujo no conoce. Maestro toma
+  `id:` como expresión regular, así que el flujo escribe `set-weight-.*-1`. Para que la prueba estática lo vea, `SetRow` declara sus
+  `testID` como plantillas inline (antes los sacaba de una función `keyOf`, que el buscador no lee) con los mismos valores: ninguna
+  prueba de Jest cambia. El buscador acepta una expresión regular de Maestro solo si casa con una plantilla de VARIOS huecos
+  (comprueba la parte fija); con un solo hueco sigue exigiendo su valor entre comillas, y ahí el flujo usa un texto o un id fijo.
+  Como una parte fija corta casa con muchos ids (con `set-${…}-${…}` una errata como `set-rep-.*-1` pasaría), la fila de cada serie
+  pasa de `set-<id>-<n>` a `set-row-<id>-<n>`: así cada familia (`set-weight-`, `set-reps-`, `set-save-`…) lleva su propia parte
+  fija y la errata se ve.
+- **La prueba estática, más estricta**: al probar los ids con errata (70 mutaciones sobre el flujo) resultó que casi cualquier id
+  con un guion pasaba, porque `TargetNotice` declara `` testID={`${testID}-${deviation.metric}`} `` y una parte fija de solo un
+  guion casa con todo: ahora una plantilla sin letras ni cifras fijas no cuenta. Y de un texto con `${…}` ya no se salta la
+  comprobación: sus trozos fijos («Total de la comida», «kcal») tienen que aparecer en algún texto de i18n (antes una errata como
+  «Total de la comids» pasaba). Los flujos que ya había siguen pasando, así que no tenían erratas escondidas.
+- **La prueba estática se amplía**: lee también `scrollUntilVisible` (su selector va en `element`), exige que el código de la
+  invitación se copie antes de teclearlo en los tres flujos de alta, que el flujo siga el orden «el profesional publica los dos planes
+  → el cliente marca la comida, guarda la serie, termina el entreno y guarda el peso → el profesional abre «Seguimiento» y lo mira»
+  y que el peso que espera el profesional sea la misma variable (`${WEIGHT}`) que escribe el cliente.
+- **Lo que no recorre**: el profesional todavía no ve las comidas marcadas (llegan con el panel y la adherencia, T8.x), así que la
+  comida solo se comprueba del lado del cliente; ni las medidas por tipo ni «Ver más entrenos» (los cubre Jest); y la RLS de lectura
+  con vínculo activo la cubre pgTAP (`008_client_logs`, `026_weight`, `081_rls_matrix_logs`), no este flujo.
+- **Lo más probable que haya que ajustar al primer intento**: que la casilla de la comida exponga `checked` y `enabled` a Maestro,
+  `scrollUntilVisible` hacia arriba al volver a «Hoy», las expresiones regulares de los ids de la serie, `hideKeyboard` entre los
+  campos de la serie, el diálogo de «Terminar el entreno» (un `Alert` nativo) y el desplazamiento hasta los botones del final de la
+  sesión y del resumen.

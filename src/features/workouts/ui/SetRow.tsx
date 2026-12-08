@@ -108,14 +108,13 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
 
   const errorText = (code: unknown) =>
     isSetFormErrorCode(code) ? t(`workouts:session.validation.${code}`) : undefined;
-  const keyOf = (field: string) => `set-${field}-${exercise.id}-${setIndex}`;
 
   return (
-    <Box gap={2} testID={`set-${exercise.id}-${setIndex}`}>
+    <Box gap={2} testID={`set-row-${exercise.id}-${setIndex}`}>
       <Box row wrap align="center" justify="space-between" gap={2}>
         <Text variant="bodyStrong">{t('workouts:session.set.title', { number: setIndex })}</Text>
         {saved === undefined ? null : (
-          <Text variant="label" tone="secondary" testID={keyOf('saved')}>
+          <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
             {t('workouts:session.set.saved')}
           </Text>
         )}
@@ -127,7 +126,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
             name="weight"
             render={({ field, fieldState }) => (
               <Input
-                testID={keyOf('weight')}
+                testID={`set-weight-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.weight')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -146,7 +145,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
             name="reps"
             render={({ field, fieldState }) => (
               <Input
-                testID={keyOf('reps')}
+                testID={`set-reps-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.reps')}
                 placeholder={formatReps(exercise.repsMin, exercise.repsMax)}
                 value={field.value}
@@ -166,7 +165,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
             name="rpe"
             render={({ field, fieldState }) => (
               <Input
-                testID={keyOf('rpe')}
+                testID={`set-rpe-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.rpe')}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -182,7 +181,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
       </Box>
       <Box row wrap gap={2}>
         <Button
-          testID={keyOf('save')}
+          testID={`set-save-${exercise.id}-${setIndex}`}
           label={
             saved === undefined
               ? t('workouts:session.set.save', { number: setIndex })
@@ -198,7 +197,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
         />
         {saved === undefined ? null : (
           <Button
-            testID={keyOf('remove')}
+            testID={`set-remove-${exercise.id}-${setIndex}`}
             variant="secondary"
             label={t('workouts:session.set.remove', { number: setIndex })}
             accessibilityLabel={t('workouts:session.set.removeFor', {
