@@ -26,6 +26,7 @@ import {
   finishSessionKey,
   recentWorkoutsKey,
   sessionKey,
+  workoutHistoryKey,
 } from '../workout-keys';
 
 jest.mock('../../data/workout-sessions-repository', () => ({
@@ -292,7 +293,7 @@ describe('useFinishSession', () => {
     expect(client.getQueryData(sessionKey('cli-1', 'log-1'))).toBeNull();
   });
 
-  it('al terminar relee el entreno, los entrenos en curso y los recientes de la cuenta', async () => {
+  it('al terminar relee el entreno, los entrenos en curso, los recientes y el historial de la cuenta', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const invalidate = jest.spyOn(client, 'invalidateQueries');
     const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
@@ -304,6 +305,8 @@ describe('useFinishSession', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
+    // Y el historial de Progreso: este entreno ya figura en él.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
   });
 
   it('un fallo lanza el AppError, deja la caché como estaba y relee igualmente', async () => {
@@ -324,6 +327,7 @@ describe('useFinishSession', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
   });
 
   it('isPending dura hasta que se ha vuelto a leer el entreno, no solo hasta que se escribe', async () => {
@@ -412,6 +416,8 @@ describe('useDiscardSession', () => {
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
+    // Solo se descarta un entreno EN CURSO: nunca figuró en el historial de terminados.
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
   });
 
   it('un fallo lanza el AppError', async () => {

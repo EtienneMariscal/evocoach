@@ -4,6 +4,7 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
+import { WORKOUT_HISTORY_LIMIT, type WorkoutHistoryEntry } from '../domain/history';
 import type { PastWorkout } from '../domain/last-time';
 import { SESSION_STATUSES, type WorkoutSession } from '../domain/session';
 
@@ -43,6 +44,16 @@ const pastRow = z.object({
       weight_kg: z.number().nullable(),
     }),
   ),
+});
+
+const historyRow = z.object({
+  id: z.string(),
+  plan_day_id: z.string(),
+  local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  started_at: z.string().nullable(),
+  finished_at: z.string().nullable(),
+  // Solo los ids de las series: de ahí sale cuántas hay, sin traer su contenido.
+  workout_set_logs: z.array(idRow),
 });
 
 /** Lo que hace falta para empezar un entreno. El `id` y las horas los pone el dispositivo (ver `start`). */
@@ -103,6 +114,10 @@ export type SaveSetInput = {
  *   - `discard(id)`: borra un entreno EN CURSO y, en cascada, sus series. Idempotente, y no toca uno ya terminado.
  *   - `recentCompleted(userId, planDayId)`: los últimos entrenos TERMINADOS de ese día de la rutina con sus series (en UNA consulta),
  *     del más reciente al más antiguo: de ahí sale la «última vez» de cada ejercicio.
+ *   - `history(clientId)` (T5.8, ADR 0055): los últimos `WORKOUT_HISTORY_LIMIT` entrenos TERMINADOS del cliente, de cualquier día de
+ *     la rutina y de cualquier rutina, del más reciente al más antiguo, con cuántas series tiene cada uno (UNA consulta, sin traer
+ *     las series). Pide el cliente de forma explícita: la RLS también deja leer al profesional vinculado, así que la ficha del
+ *     cliente (T5.10) la reutiliza con el id del cliente.
  */
 export const workoutSessionsRepository = {
   async read(userId: string, logId: string): Promise<WorkoutSession | null> {
@@ -255,6 +270,31 @@ export const workoutSessionsRepository = {
         reps: set.reps,
         weightKg: set.weight_kg,
       })),
+    }));
+  },
+
+  async history(clientId: string): Promise<readonly WorkoutHistoryEntry[]> {
+    const data = await execute(() =>
+      getSupabase()
+        .from('workout_logs')
+        .select('id, plan_day_id, local_date, started_at, finished_at, workout_set_logs(id)')
+        .eq('client_id', clientId)
+        .eq('status', 'completed')
+        .order('local_date', { ascending: false })
+        .order('finished_at', { ascending: false })
+        .limit(WORKOUT_HISTORY_LIMIT),
+    );
+    const rows = z.array(historyRow).safeParse(data);
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    return rows.data.map((row) => ({
+      id: row.id,
+      planDayId: row.plan_day_id,
+      localDate: row.local_date,
+      startedAt: row.started_at,
+      finishedAt: row.finished_at,
+      setCount: row.workout_set_logs.length,
     }));
   },
 };

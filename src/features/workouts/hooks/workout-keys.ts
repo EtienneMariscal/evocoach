@@ -32,3 +32,6 @@ export const finishSessionKey = (userId: string) => workoutKeys.scoped(userId, '
 
 /** La clave de la escritura de «descartar entreno». */
 export const discardSessionKey = (userId: string) => workoutKeys.scoped(userId, 'discard-session');
+
+/** El historial de entrenos terminados del cliente (T5.8): la lista de la sección «Entrenos» de Progreso. */
+export const workoutHistoryKey = (userId: string) => workoutKeys.scoped(userId, 'history');

@@ -30,6 +30,7 @@ import {
   saveSetKey,
   sessionKey,
   startSessionKey,
+  workoutHistoryKey,
 } from './workout-keys';
 
 /** Un entreno del cliente con todas sus series (T5.4). `null` = no existe (o no es suyo). Sin sesión no hay consulta. */
@@ -242,7 +243,7 @@ export function useSaveSet(logId: string) {
  *
  * Al guardar bien, el entreno pasa a terminado en la caché (la pantalla enseña el resumen sin esperar) y, SIEMPRE, también si falla,
  * se vuelven a leer el entreno (puede que la primera escritura sí llegara), los entrenos en curso (ya no hay uno que continuar) y
- * los recientes (este ya cuenta para la «última vez»). La mutación no termina hasta releer: el botón sigue ocupado hasta entonces.
+ * los recientes (este ya cuenta para la «última vez») y el historial de Progreso. La mutación no termina hasta releer: el botón sigue ocupado hasta entonces.
  * Aún sin outbox (T6.6): sin red falla enseguida. Sin sesión lanza `auth`.
  */
 export function useFinishSession(logId: string) {
@@ -267,6 +268,8 @@ export function useFinishSession(logId: string) {
         queryClient.invalidateQueries({ queryKey: sessionKey(variables.clientId, variables.id) }),
         queryClient.invalidateQueries({ queryKey: allOpenSessionsKey(variables.clientId) }),
         queryClient.invalidateQueries({ queryKey: allRecentWorkoutsKey(variables.clientId) }),
+        // Y el historial de Progreso (T5.8): este entreno ya figura en él.
+        queryClient.invalidateQueries({ queryKey: workoutHistoryKey(variables.clientId) }),
       ]),
   });
   const { mutateAsync, isPending } = mutation;
