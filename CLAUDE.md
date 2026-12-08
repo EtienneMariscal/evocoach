@@ -160,6 +160,17 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   se enseña como error `network` con «Reintentar», NUNCA como «cargando»: se reanuda sola al volver la red. Un fallo definitivo se
   registra solo (`logQueryError`: código y tipo; `network` solo en consola); avisar con un toast lo decide la pantalla y solo en
   un refresco fallido que no sea de red.
+- Outbox (`src/core/offline`, T6.1, ADR 0002): `core/offline/domain` es la máquina de estados de las escrituras del cliente, TS puro (la
+  regla `offline-domain-pure` de `npm run deps`: solo importa `core/errors`; el reloj y el azar entran por parámetro). Una fila es
+  `pending` | `sending` | `failed` y, si llega, se BORRA (no hay «hecha»). `transition(fila, hecho, { now, random })` es pura y un hecho que
+  no vale en ese estado da `invalid`. `classifyFailure(AppError)` decide: red/5xx/límite → reintento con `backoffDelayMs` (2 s·2^n, tope 5 min,
+  con «jitter»); `23505`/409 sin código/`already_submitted` → éxito (se borra); sesión caducada (`auth`, o `42501` con un 401) → se reenvía ya
+  SIN gastar intento y nunca pasa a `failed`; permisos, `23503`, dato inválido y `42501` → `failed` a la vista 30 días; desconocido → 3
+  intentos y `failed`. El orden es POR `entityKey`: `selectNext` solo saca la primera fila de cada clave (una definitiva bloquea a las
+  posteriores de su clave y no a las demás) y nunca con otra `sending` (single-flight). `lastError` guarda solo un código del catálogo.
+  Los ayudantes de prueba (`entry`, `failureOf`, `NOW`) están en `src/testing/outbox-fixtures.ts`, no en `__tests__/` (Jest correría ese
+  fichero como una prueba). `jest.config.js` exige ≥ 90 % de cobertura en `src/core/offline/` con `npm run test:coverage`. Falta la
+  persistencia (SQLite por usuario, T6.2) y el motor (T6.3).
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

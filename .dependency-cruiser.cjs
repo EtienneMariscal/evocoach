@@ -70,6 +70,14 @@ module.exports = {
       to: { pathNot: '^src/core/errors/' },
     },
     {
+      name: 'offline-domain-pure',
+      severity: 'error',
+      comment:
+        'core/offline/domain es la máquina de estados de la outbox (ADR 0002): TypeScript puro, sin React, Expo (SQLite, red), Supabase ni TanStack, y solo importa core/errors. Así se prueba sin módulos nativos y sus tiempos y su azar entran por parámetro.',
+      from: { path: '^src/core/offline/domain/' },
+      to: { path: [NPM_FRAMEWORKS, '^src/(?!core/(offline/domain|errors)/)'] },
+    },
+    {
       name: 'sentry-only-in-logging-adapter',
       severity: 'error',
       comment:
