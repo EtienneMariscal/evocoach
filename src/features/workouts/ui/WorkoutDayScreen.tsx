@@ -10,6 +10,7 @@ import { spokenLines, useExerciseLines } from './exercise-lines';
 import { ExerciseLinesView } from './ExerciseLinesView';
 import { MissingNotice } from './MissingNotice';
 import { RoutineStatus } from './RoutineStatus';
+import { StartWorkout } from './StartWorkout';
 
 /** Un ejercicio del día: lo que toca hacer y su nota; la tarjeta entera abre su ficha. */
 function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
@@ -40,7 +41,7 @@ function ExerciseCard({ exercise }: { exercise: WorkoutExercise }) {
  * Un día de la rutina del cliente (T5.3, ADR 0049): ruta `client/workout/[dayId]` con el id del DÍA (`plan_days.id`). Enseña sus
  * ejercicios por orden con series, repeticiones, descanso, RPE y nota; cada uno abre su ficha. Lee de la misma consulta que
  * «Hoy» (la rutina vigente, ya en caché si se llega desde ahí). Si el día ya no está (el profesional publicó otra versión) lo
- * dice y deja volver a «Hoy». Solo lectura: registrar series es T5.4.
+ * dice y deja volver a «Hoy». Con ejercicios ofrece «Empezar entreno» o «Continuar entreno» (T5.4, ADR 0052).
  */
 export function WorkoutDayScreen() {
   const { t } = useTranslation(['workouts']);
@@ -73,9 +74,12 @@ export function WorkoutDayScreen() {
       {found.day.exercises.length === 0 ? (
         <Text tone="secondary">{t('workouts:day.noExercises')}</Text>
       ) : (
-        found.day.exercises.map((exercise) => (
-          <ExerciseCard key={exercise.id} exercise={exercise} />
-        ))
+        <>
+          <StartWorkout planId={routine.data.id} dayId={found.day.id} />
+          {found.day.exercises.map((exercise) => (
+            <ExerciseCard key={exercise.id} exercise={exercise} />
+          ))}
+        </>
       )}
     </Screen>
   );

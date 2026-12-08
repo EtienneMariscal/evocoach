@@ -16,6 +16,7 @@ import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
 import { routineRepository } from '@/features/workouts/data/routine-repository';
+import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from '@/features/workouts/domain/routine';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
@@ -37,11 +38,16 @@ jest.mock('@/features/today/data/today-repository', () => ({
 jest.mock('@/features/workouts/data/routine-repository', () => ({
   routineRepository: { activeRoutine: jest.fn() },
 }));
+// «Empezar entreno» (T5.4) pregunta si hay uno en curso al abrir un día: aquí no hay ninguno.
+jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
+  workoutSessionsRepository: { openFor: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
 const routine = jest.mocked(routineRepository);
+const sessions = jest.mocked(workoutSessionsRepository);
 
 const LINKED = {
   linkId: 'link-1',
@@ -152,6 +158,7 @@ beforeEach(() => {
   links.myProfessional.mockReset().mockResolvedValue(LINKED);
   today.activeDiet.mockReset().mockResolvedValue(null);
   routine.activeRoutine.mockReset().mockResolvedValue(null);
+  sessions.openFor.mockReset().mockResolvedValue(null);
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
   useToastStore.setState({ toast: null });

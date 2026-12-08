@@ -2,12 +2,10 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
-import { userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { routineRepository } from '../data/routine-repository';
-
-const workoutKeys = userQueryKeys('workouts');
+import { workoutKeys } from './workout-keys';
 
 /** La rutina vigente del cliente (T5.3). Cuelga de la familia de la cuenta: cambiar de cuenta no enseña lo de la anterior. */
 export const activeRoutineKey = (userId: string) => workoutKeys.scoped(userId, 'active-routine');

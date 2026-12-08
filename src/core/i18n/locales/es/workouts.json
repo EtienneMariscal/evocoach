@@ -42,5 +42,51 @@
     "day": "Este día ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
     "exercise": "Este ejercicio ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
     "back": "Volver a Hoy"
+  },
+  "session": {
+    "start": "Empezar entreno",
+    "continue": "Continuar entreno",
+    "startHint": "Crea el registro del entreno de hoy y abre la sesión",
+    "continueHint": "Vuelve al entreno que empezaste hoy",
+    "title": "Entreno en curso",
+    "missing": "No encontramos este entreno. Puede que se haya borrado desde otro dispositivo.",
+    "dayGone": "El día de este entreno ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
+    "sheet": "Ver la ficha",
+    "sheetLabel": "Ver la ficha de {{name}}",
+    "set": {
+      "title": "Serie {{number}}",
+      "saved": "Guardada",
+      "weight": "Carga (kg)",
+      "reps": "Repeticiones",
+      "rpe": "RPE",
+      "save": "Guardar serie {{number}}",
+      "update": "Actualizar serie {{number}}",
+      "remove": "Borrar serie {{number}}",
+      "removeTitle": "¿Borrar la serie {{number}} de {{name}}?",
+      "removeMessage": "Se quitará de tu entreno y no se puede deshacer.",
+      "removeConfirm": "Borrar",
+      "cancel": "Cancelar",
+      "add": "Añadir una serie",
+      "saveFor": "Guardar serie {{number}} de {{name}}",
+      "updateFor": "Actualizar serie {{number}} de {{name}}",
+      "removeFor": "Borrar serie {{number}} de {{name}}",
+      "addFor": "Añadir una serie a {{name}}"
+    },
+    "rest": {
+      "running": "Descanso",
+      "finished": "Descanso terminado",
+      "spoken": "Quedan {{time}}",
+      "extend": "Sumar {{seconds}} s",
+      "skip": "Saltar descanso"
+    },
+    "validation": {
+      "weightInvalid": "Escribe la carga en kilos, por ejemplo 72,5.",
+      "weightRange": "La carga va de 0 a 1.000 kg.",
+      "repsRequired": "Escribe las repeticiones que has hecho.",
+      "repsInvalid": "Escribe un número entero de repeticiones.",
+      "repsRange": "Las repeticiones van de 0 a 500.",
+      "rpeInvalid": "Escribe el RPE, por ejemplo 8 o 7,5.",
+      "rpeRange": "El RPE va de 1 a 10."
+    }
   }
 }

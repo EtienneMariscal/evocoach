@@ -7,15 +7,13 @@ import { isWaitingForNetwork } from '@/core/query';
 import { Box, Button, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
-import type { WorkoutPlan } from '../domain/routine';
-
 type Props = {
-  /** La consulta de la rutina, que aún NO tiene datos (el llamador ya miró `data === undefined`). */
-  query: UseQueryResult<WorkoutPlan | null>;
+  /** La consulta (la rutina, un entreno…), que aún NO tiene datos (el llamador ya miró `data === undefined`). */
+  query: UseQueryResult<unknown>;
 };
 
 /**
- * Mientras no hay datos de la rutina: el fallo con su texto y «Reintentar» (también sin red: la consulta en pausa se reanuda
+ * Mientras no hay datos de la consulta (la rutina o un entreno): el fallo con su texto y «Reintentar» (también sin red: la consulta en pausa se reanuda
  * sola al volver la conexión, ADR 0023) o «cargando». Nunca un «sin rutina» antes de saberlo.
  */
 export function RoutineStatus({ query }: Props) {
