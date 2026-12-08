@@ -85,3 +85,27 @@ de salud (regla 4 de `CLAUDE.md`).
 
 Sigue pendiente, por orden: T6.2 (SQLite por usuario y `OutboxRepository`, con `expo-sqlite`, módulo nativo: pide una
 build nueva), T6.3 (el motor que usa este dominio) y T6.4–T6.12.
+
+## Actualización (T6.2): la outbox en disco
+
+`src/core/offline/` guarda la cola en la base SQLite cifrada de cada usuario (ADR 0009) y la deja lista para el motor (T6.3):
+
+- **Un solo camino para cambiar un estado.** `OutboxRepository.apply(id, hecho, ctx)` lee la fila, deja decidir a `transition` y
+  escribe el resultado (cambio, borrado o nada) en UNA transacción; da `updated`, `removed`, `invalid` (con su motivo) o `missing`.
+  Solo cambian el estado, los intentos, la espera, el error y la fecha de fallo: la identidad de la fila no se toca nunca.
+- **Todo serializado.** Las operaciones del repositorio, lecturas incluidas, se ejecutan una tras otra: comparten conexión y una
+  lectura lanzada en medio de una transacción vería lo que aún no se ha confirmado. `recoverInterrupted` (al arrancar: `sending` →
+  `pending`), `wakeAll` (red recuperada o «Sincronizar ahora»), `purgeExpired` (definitivas de 30 días), `counts` (para la insignia),
+  `clear` y `close` completan lo que pide T6.3.
+- **Se valida lo que se lee y lo que se encola.** Una fila que no cumpla el esquema (Zod) se descarta y se registra solo CUÁNTAS
+  (`outbox.rows_invalid`), nunca su contenido; un `last_error` de una versión que no existe se lee como `unknown`. Al encolar se
+  rechaza lo que luego no se podría leer (cadenas vacías, instantes con decimales) y lo que es de otra cuenta, para no perder una
+  escritura sin avisar.
+- **Esquema por versiones** en `PRAGMA user_version`, solo hacia delante; una base más nueva que la app no se toca. Los `CHECK` de
+  la tabla repiten lo que el dominio da por hecho (tres estados, intentos sin signo, fecha de fallo si y solo si es definitiva).
+- **Lo nativo, en un solo fichero.** `native.ts` es el único que importa `expo-sqlite`, `expo-secure-store` y `expo-crypto`; el resto
+  recibe lo que necesita y se prueba en Jest con SQL real (`node:sqlite`, ya en Node 24 del CI) y un SQLCipher simulado.
+
+**No verificado en un móvil.** Jest no ejecuta código nativo. Falta comprobar en un dispositivo, con una build que lleve este código
+(el módulo nativo ya está en las builds desde T0.13, hace falta JS nuevo), que `PRAGMA cipher_version` devuelve fila, que la base
+persiste tras matar la app (la aceptación de la tarea) y que la clave sobrevive; y medir las escrituras por lotes que pedía el ADR 0009.
