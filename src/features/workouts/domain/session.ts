@@ -3,7 +3,7 @@
  * y de sus series (`workout_set_logs`), y las cuentas pequeñas que necesita la pantalla para pintarlas.
  */
 
-/** Los estados de un entreno en la base (`workout_status`). T5.4 solo crea `in_progress`; terminarlo (`completed`) es T5.5. */
+/** Los estados de un entreno en la base (`workout_status`). La app crea `in_progress` (T5.4) y lo pasa a `completed` (T5.5). */
 export const SESSION_STATUSES = ['in_progress', 'completed', 'skipped'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
@@ -28,6 +28,10 @@ export type WorkoutSession = {
   /** El día del dispositivo en que se empezó (`YYYY-MM-DD`). */
   readonly localDate: string;
   readonly status: SessionStatus;
+  /** Cuándo empezó (ISO 8601); `null` solo en un entreno omitido, que la app no crea. */
+  readonly startedAt: string | null;
+  /** Cuándo terminó (ISO 8601); `null` mientras sigue en curso. */
+  readonly finishedAt: string | null;
   readonly sets: readonly SetLog[];
 };
 

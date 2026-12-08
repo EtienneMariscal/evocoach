@@ -52,6 +52,9 @@ jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
     start: jest.fn(),
     saveSet: jest.fn(),
     removeSet: jest.fn(),
+    finish: jest.fn(),
+    discard: jest.fn(),
+    recentCompleted: jest.fn(),
   },
 }));
 
@@ -139,6 +142,8 @@ function setUpServer(initial: { log?: ServerLog | null; sets?: readonly SetLog[]
       planDayId: input.planDayId,
       localDate: input.localDate,
       status: 'in_progress',
+      startedAt: input.startedAt,
+      finishedAt: null,
     };
     return Promise.resolve();
   });
@@ -177,6 +182,8 @@ const OPEN_LOG: ServerLog = {
   planDayId: 'd1',
   localDate: TODAY,
   status: 'in_progress',
+  startedAt: '2026-12-09T10:30:00.000Z',
+  finishedAt: null,
 };
 
 const set = (overrides: Partial<SetLog> = {}): SetLog => ({
@@ -281,6 +288,7 @@ beforeEach(() => {
   sessions.start.mockReset();
   sessions.saveSet.mockReset();
   sessions.removeSet.mockReset();
+  sessions.recentCompleted.mockReset().mockResolvedValue([]);
   setUpServer();
   let uuidCounter = 0;
   uuidv7.mockReset().mockImplementation(() => `uuid-${(uuidCounter += 1)}`);

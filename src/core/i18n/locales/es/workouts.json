@@ -88,5 +88,47 @@
       "rpeInvalid": "Escribe el RPE, por ejemplo 8 o 7,5.",
       "rpeRange": "El RPE va de 1 a 10."
     }
+  },
+  "setText": {
+    "loaded": "{{weight}} kg × {{reps}}",
+    "bodyweight_one": "{{count}} repetición",
+    "bodyweight_other": "{{count}} repeticiones"
+  },
+  "lastTime": {
+    "line": "Última vez ({{date}}): {{sets}}"
+  },
+  "finish": {
+    "action": "Terminar entreno",
+    "actionHint": "Guarda el entreno y enseña su resumen",
+    "needSets": "Registra al menos una serie para poder terminar el entreno.",
+    "confirmTitle": "¿Terminar el entreno?",
+    "confirmMessage": "Se guardará con la hora de ahora y ya no podrás cambiar sus series. Las series que hayas escrito sin guardar no se incluirán.",
+    "confirm": "Terminar",
+    "cancel": "Cancelar",
+    "discard": "Descartar entreno",
+    "discardHint": "Borra este entreno y todas sus series",
+    "discardTitle": "¿Descartar el entreno?",
+    "discardMessage": "Se borrará este entreno con todas sus series y no se puede deshacer.",
+    "discardConfirm": "Descartar"
+  },
+  "summary": {
+    "title": "Entreno terminado",
+    "date": "Entreno del {{date}}",
+    "stat": "{{label}}: {{value}}",
+    "duration": "Duración",
+    "durationLessThanMinute": "Menos de 1 minuto",
+    "durationMinutes_one": "{{count}} minuto",
+    "durationMinutes_other": "{{count}} minutos",
+    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+    "sets": "Series",
+    "reps": "Repeticiones",
+    "volume": "Volumen",
+    "volumeValue": "{{value}} kg",
+    "exercises": "Ejercicios",
+    "exercisesValue": "{{done}} de {{total}}",
+    "none": "No hay ninguna serie registrada de los ejercicios de este día.",
+    "setLine": "Serie {{number}}: {{detail}}",
+    "setLineRpe": "Serie {{number}}: {{detail}}, RPE {{rpe}}",
+    "back": "Volver a Hoy"
   }
 }

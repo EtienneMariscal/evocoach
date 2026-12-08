@@ -19,3 +19,16 @@ export const startSessionKey = (userId: string) => workoutKeys.scoped(userId, 's
 
 /** La clave de las escrituras de series (`isMutating` cuenta cuántas hay en curso). */
 export const saveSetKey = (userId: string) => workoutKeys.scoped(userId, 'save-set');
+
+/** Los últimos entrenos terminados de un día de la rutina (T5.5): de ahí sale la «última vez» de cada ejercicio. */
+export const recentWorkoutsKey = (userId: string, planDayId: string) =>
+  workoutKeys.scoped(userId, 'recent', planDayId);
+
+/** Todos los entrenos recientes de la cuenta: el prefijo con el que se relee al terminar uno, sea de qué día sea. */
+export const allRecentWorkoutsKey = (userId: string) => workoutKeys.scoped(userId, 'recent');
+
+/** La clave de la escritura de «terminar entreno». */
+export const finishSessionKey = (userId: string) => workoutKeys.scoped(userId, 'finish-session');
+
+/** La clave de la escritura de «descartar entreno». */
+export const discardSessionKey = (userId: string) => workoutKeys.scoped(userId, 'discard-session');
