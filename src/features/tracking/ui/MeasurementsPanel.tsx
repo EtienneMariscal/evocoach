@@ -12,7 +12,6 @@ import { createStyles, useTheme } from '@/ui/theme';
 
 import {
   DEFAULT_MEASUREMENT_TYPE,
-  MEASUREMENT_TYPES,
   sortMeasurementEntries,
   summarizeMeasurement,
   type MeasurementEntry,
@@ -21,6 +20,7 @@ import {
 import { useMeasurementHistory, useRefreshMeasurementsOnFocus } from '../hooks/use-measurements';
 import { formatDay } from './format-day';
 import { useMeasurementText } from './measurement-text';
+import { MeasurementTypeSelector } from './MeasurementTypeSelector';
 
 const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.client.margin },
@@ -31,40 +31,6 @@ const useStyles = createStyles((theme) => ({
 function Separator() {
   const styles = useStyles();
   return <View style={styles.separator} />;
-}
-
-/** Un botón por tipo: el del tipo que se ve va relleno y además dice «seleccionada» (el estado no va solo por color). */
-function TypeSelector({
-  selected,
-  onChange,
-}: {
-  selected: MeasurementType;
-  onChange: (type: MeasurementType) => void;
-}) {
-  const { t } = useTranslation(['tracking']);
-  const text = useMeasurementText();
-  return (
-    <Box row wrap gap={2}>
-      {MEASUREMENT_TYPES.map((type) => {
-        const isSelected = type === selected;
-        const name = text.names[type];
-        return (
-          <Button
-            key={type}
-            testID={`measurement-type-${type}`}
-            variant={isSelected ? 'primary' : 'secondary'}
-            label={name}
-            accessibilityLabel={
-              isSelected ? t('tracking:measurements.typeSelected', { name }) : name
-            }
-            onPress={() => {
-              onChange(type);
-            }}
-          />
-        );
-      })}
-    </Box>
-  );
 }
 
 /** La última medida del tipo, lo que cambió desde la anterior; o la invitación a registrar la primera. */
@@ -197,7 +163,7 @@ export function MeasurementsPanel() {
         }}
         fullWidth
       />
-      <TypeSelector selected={type} onChange={setType} />
+      <MeasurementTypeSelector selected={type} onChange={setType} />
       {query.data === undefined ? (
         <MeasurementsStatus
           failure={failure}

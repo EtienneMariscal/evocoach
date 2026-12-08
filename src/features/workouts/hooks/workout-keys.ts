@@ -42,3 +42,10 @@ export const allCompletedDaysKey = (userId: string) => workoutKeys.scoped(userId
 
 /** El historial de entrenos terminados del cliente (T5.8): la lista de la sección «Entrenos» de Progreso. */
 export const workoutHistoryKey = (userId: string) => workoutKeys.scoped(userId, 'history');
+
+/**
+ * El historial de entrenos de UN cliente, leído por su PROFESIONAL (T5.10): cuelga de la cuenta del profesional y del id del cliente,
+ * y no del `history` de arriba (ese es del propio cliente), así una lectura ajena nunca pisa ni se mezcla con las del cliente.
+ */
+export const clientWorkoutHistoryKey = (proId: string, clientId: string) =>
+  workoutKeys.scoped(proId, 'client', clientId, 'history');

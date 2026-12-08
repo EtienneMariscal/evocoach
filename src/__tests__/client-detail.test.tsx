@@ -14,6 +14,8 @@ import type { ClientSummary } from '@/features/clients/domain/client-list';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { plansRepository } from '@/features/plans/data/plans-repository';
+import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
+import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -23,6 +25,12 @@ jest.mock('@/features/clients/data/clients-repository', () => ({
 }));
 jest.mock('@/features/plans/data/plans-repository', () => ({
   plansRepository: { list: jest.fn(), create: jest.fn() },
+}));
+jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
+  bodyMeasurementsRepository: { weightHistory: jest.fn(), measurementHistory: jest.fn() },
+}));
+jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
+  workoutSessionsRepository: { history: jest.fn() },
 }));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
@@ -36,6 +44,8 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
 const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 const plans = jest.mocked(plansRepository);
+const body = jest.mocked(bodyMeasurementsRepository);
+const sessions = jest.mocked(workoutSessionsRepository);
 
 const STARTED_AT = '2026-12-01T10:00:00Z';
 const ANA: ClientSummary = {
@@ -62,6 +72,9 @@ beforeEach(() => {
   clients.list.mockReset().mockResolvedValue([ANA]);
   clients.get.mockReset().mockResolvedValue(ANA);
   plans.list.mockReset().mockResolvedValue([]);
+  body.weightHistory.mockReset().mockResolvedValue([]);
+  body.measurementHistory.mockReset().mockResolvedValue([]);
+  sessions.history.mockReset().mockResolvedValue([]);
   onboarding.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
@@ -114,10 +127,10 @@ describe('ficha del cliente (T4.6)', () => {
     expect(screen.getByRole('button', { name: 'Planes, pestaña seleccionada' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('client-tab-tracking'));
+    expect(await screen.findByTestId('client-panel-tracking')).toBeOnTheScreen();
+    expect(screen.queryByTestId('plans-panel')).toBeNull();
     expect(
-      await screen.findByText(
-        'Aquí estarán el peso, las medidas y los entrenos de Ana Pérez. Todavía no están disponibles.',
-      ),
+      screen.getByRole('button', { name: 'Seguimiento, pestaña seleccionada' }),
     ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('client-tab-checkins'));

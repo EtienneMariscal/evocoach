@@ -106,5 +106,26 @@
       "dateRange": "Escribe un día del año 2000 o posterior.",
       "dateFuture": "No se puede registrar el peso de un día que aún no ha llegado."
     }
+  },
+  "clientView": {
+    "retry": "Reintentar",
+    "weight": {
+      "title": "Peso",
+      "loading": "Cargando el peso…",
+      "empty": "Aún no ha registrado su peso.",
+      "change": {
+        "up": "Ha subido {{value}} kg desde el {{date}}.",
+        "down": "Ha bajado {{value}} kg desde el {{date}}.",
+        "same": "Sin cambios desde el {{date}}."
+      },
+      "chart": "Gráfica de su peso del {{from}} al {{to}}: de {{first}} kg a {{last}} kg, con un mínimo de {{min}} kg y un máximo de {{max}} kg."
+    },
+    "measurements": {
+      "title": "Medidas",
+      "loading": "Cargando las medidas…",
+      "empty": "Aún no ha registrado esta medida.",
+      "range": "Entre {{min}} y {{max}}",
+      "chart": "Gráfica de {{name}} del {{from}} al {{to}}: de {{first}} a {{last}}, con un mínimo de {{min}} y un máximo de {{max}}."
+    }
   }
 }

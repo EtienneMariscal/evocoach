@@ -1,5 +1,7 @@
 import {
+  CLIENT_HISTORY_PAGE,
   mayHaveOlderWorkouts,
+  pageOfWorkouts,
   sortWorkoutHistory,
   WORKOUT_HISTORY_LIMIT,
   type WorkoutHistoryEntry,
@@ -106,5 +108,51 @@ describe('mayHaveOlderWorkouts', () => {
 
   it('al llegar al tope puede haberlos más antiguos', () => {
     expect(mayHaveOlderWorkouts(many(WORKOUT_HISTORY_LIMIT))).toBe(true);
+  });
+});
+
+describe('pageOfWorkouts', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_value, index) => entry(`e${String(index)}`));
+
+  it('la ficha del profesional enseña diez entrenos de una vez', () => {
+    expect(CLIENT_HISTORY_PAGE).toBe(10);
+  });
+
+  it('enseña los primeros y dice que quedan más', () => {
+    const entries = many(25);
+
+    const page = pageOfWorkouts(entries, 10);
+
+    expect(page.visible).toEqual(entries.slice(0, 10));
+    expect(page.visible[0]?.id).toBe('e0');
+    expect(page.hasMore).toBe(true);
+  });
+
+  it('con exactamente los que caben no quedan más', () => {
+    const entries = many(10);
+
+    expect(pageOfWorkouts(entries, 10)).toEqual({ visible: entries, hasMore: false });
+  });
+
+  it('con menos de los que caben los enseña todos, y sin entrenos no hay nada', () => {
+    const entries = many(3);
+
+    expect(pageOfWorkouts(entries, 10)).toEqual({ visible: entries, hasMore: false });
+    expect(pageOfWorkouts([], 10)).toEqual({ visible: [], hasMore: false });
+  });
+
+  it('un entreno de más que los que caben ya es «hay más»', () => {
+    expect(pageOfWorkouts(many(11), 10).hasMore).toBe(true);
+    expect(pageOfWorkouts(many(11), 10).visible).toHaveLength(10);
+  });
+
+  it('no toca la lista original', () => {
+    const entries = many(12);
+    const copy = [...entries];
+
+    pageOfWorkouts(entries, 5);
+
+    expect(entries).toEqual(copy);
   });
 });

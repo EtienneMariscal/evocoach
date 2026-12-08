@@ -4,6 +4,7 @@ export {
   useRefreshCompletedDaysOnFocus,
 } from './hooks/use-workout-history';
 export type { WorkoutPlan } from './domain/routine';
+export { ClientWorkoutsSection } from './ui/ClientWorkoutsSection';
 export { ExerciseDetailScreen } from './ui/ExerciseDetailScreen';
 export { TodayWorkout } from './ui/TodayWorkout';
 export { WorkoutDayScreen } from './ui/WorkoutDayScreen';

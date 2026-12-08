@@ -37,7 +37,6 @@
       "hint": "En las otras pestañas verás sus planes, su seguimiento y sus check-ins."
     },
     "placeholder": {
-      "tracking": "Aquí estarán el peso, las medidas y los entrenos de {{name}}. Todavía no están disponibles.",
       "checkins": "Aquí estarán los check-ins de {{name}}. Todavía no están disponibles."
     }
   }

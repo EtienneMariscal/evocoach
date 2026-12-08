@@ -12,6 +12,7 @@ import { useTheme } from '@/ui/theme';
 
 import { CLIENT_TABS, DEFAULT_CLIENT_TAB, type ClientTab } from '../domain/client-tabs';
 import { useClient } from '../hooks/use-clients';
+import { ClientTrackingPanel } from './ClientTrackingPanel';
 
 type TabsProps = {
   tab: ClientTab;
@@ -57,7 +58,7 @@ type PanelProps = {
   startedAt: string;
 };
 
-/** Lo que enseña cada pestaña. Seguimiento y check-ins se llenan en sus tareas: hasta entonces lo dicen. */
+/** Lo que enseña cada pestaña. Los check-ins se llenan en su tarea (T7.10): hasta entonces lo dice. */
 function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   const { t } = useTranslation(['clients']);
   if (tab === 'summary') {
@@ -72,13 +73,12 @@ function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   if (tab === 'plans') {
     return <PlansPanel clientId={clientId} />;
   }
-  const messages: Record<Exclude<ClientTab, 'summary' | 'plans'>, string> = {
-    tracking: t('clients:detail.placeholder.tracking', { name }),
-    checkins: t('clients:detail.placeholder.checkins', { name }),
-  };
+  if (tab === 'tracking') {
+    return <ClientTrackingPanel clientId={clientId} />;
+  }
   return (
-    <Card density="pro" testID={`client-panel-${tab}`}>
-      <Text tone="secondary">{messages[tab]}</Text>
+    <Card density="pro" testID="client-panel-checkins">
+      <Text tone="secondary">{t('clients:detail.placeholder.checkins', { name })}</Text>
     </Card>
   );
 }
@@ -86,8 +86,8 @@ function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
 /**
  * La ficha de un cliente del profesional (T4.6): su nombre en la cabecera y cuatro pestañas (Resumen, Planes, Seguimiento y
  * Check-ins). El cliente se lee bajo RLS por el id de su cuenta: si el vínculo terminó o es de otro profesional, no sale
- * (se dice «no existe o ya no es tu cliente», sin distinguir los casos). El contenido de las tres últimas pestañas llega con sus
- * tareas; la ficha ya deja su sitio.
+ * (se dice «no existe o ya no es tu cliente», sin distinguir los casos). Seguimiento (T5.10) es de solo lectura; el contenido de
+ * Check-ins llega con su tarea y la ficha ya deja su sitio.
  */
 export function ClientScreen() {
   const { t } = useTranslation(['clients', 'errors']);

@@ -48,3 +48,17 @@ export function sortWorkoutHistory(
 export function mayHaveOlderWorkouts(entries: readonly WorkoutHistoryEntry[]): boolean {
   return entries.length >= WORKOUT_HISTORY_LIMIT;
 }
+
+/** Cuántos entrenos enseña de una vez la ficha del profesional (T5.10): «Ver más» enseña otros tantos. */
+export const CLIENT_HISTORY_PAGE = 10;
+
+/**
+ * Los primeros `count` entrenos de una lista ya ordenada y si quedan más por enseñar (la ficha del profesional no pinta los cien de
+ * golpe). No toca el original.
+ */
+export function pageOfWorkouts(
+  entries: readonly WorkoutHistoryEntry[],
+  count: number,
+): { readonly visible: readonly WorkoutHistoryEntry[]; readonly hasMore: boolean } {
+  return { visible: entries.slice(0, count), hasMore: entries.length > count };
+}

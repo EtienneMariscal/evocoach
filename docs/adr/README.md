@@ -61,3 +61,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0054 | [Terminar el entreno: hora de fin acotada, resumen de solo lectura y «la última vez» de cada ejercicio](0054-terminar-el-entreno-resumen-y-ultima-vez.md) | Aceptada |
 | 0055 | [Progreso del cliente: una sección «Entrenos» con el historial de entrenos terminados](0055-progreso-del-cliente-historial-de-entrenos.md) | Aceptada |
 | 0056 | [Vista semanal del plan y cuota semanal de entrenos](0056-vista-semanal-del-plan-y-cuota-semanal-de-entrenos.md) | Aceptada |
+| 0057 | [Ficha del cliente: el seguimiento (peso, medidas y entrenos) que ve el profesional, de solo lectura](0057-ficha-del-cliente-seguimiento-del-profesional-solo-lectura.md) | Aceptada |

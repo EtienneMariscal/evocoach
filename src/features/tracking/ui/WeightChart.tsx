@@ -7,7 +7,7 @@ import { formatDecimal } from '@/core/utils/format-number';
 import { Box, Text } from '@/ui/primitives';
 import { createStyles, useTheme } from '@/ui/theme';
 
-import { buildWeightChart, type WeightEntry } from '../domain/weight';
+import { buildWeightChart, type WeightChartGeometry, type WeightEntry } from '../domain/weight';
 import { formatDay } from './format-day';
 
 /** Alto del dibujo (dp). El ancho es el que da el diseño de la pantalla. */
@@ -20,13 +20,27 @@ const useStyles = createStyles((theme) => ({
   canvas: { height: CHART_HEIGHT },
 }));
 
+/** Los dos textos de la gráfica: el rango que se ve y la frase que la describe al lector de pantalla. */
+export type ChartDescription = { readonly range: string; readonly label: string };
+
+type Props = {
+  entries: readonly WeightEntry[];
+  /**
+   * Los textos de la gráfica con la unidad que toque (T5.10: la ficha del profesional la usa para las medidas y para el peso de
+   * otra persona). Sin él, los del peso del propio cliente.
+   */
+  describe?: (chart: WeightChartGeometry) => ChartDescription;
+  /** Prefijo de los `testID` de la gráfica y de sus partes (`-canvas`, `-line`, `-dot`, `-last`). */
+  testID?: string;
+};
+
 /**
  * La gráfica del peso (T5.6): una línea con el calendario en el eje horizontal (`buildWeightChart`, dominio puro) dibujada con
  * `react-native-svg`. Con menos de dos registros no hay línea y no se pinta nada. Es un dibujo: para el lector de pantalla es UNA
  * imagen con una frase que dice de dónde a dónde va y entre qué valores; y lo que se ve (rango y fechas de los extremos) también
  * va en texto, no solo en la línea. El ancho se mide al pintarse (`onLayout`).
  */
-export function WeightChart({ entries }: { entries: readonly WeightEntry[] }) {
+export function WeightChart({ entries, describe, testID = 'weight-chart' }: Props) {
   const { t } = useTranslation(['tracking']);
   const theme = useTheme();
   const styles = useStyles();
@@ -47,34 +61,43 @@ export function WeightChart({ entries }: { entries: readonly WeightEntry[] }) {
     return null;
   }
 
+  // Los textos del peso del propio cliente («tu peso»): lo que se enseña cuando quien llama no pasa los suyos.
+  const describeOwnWeight = (geometry: WeightChartGeometry): ChartDescription => {
+    const min = formatDecimal(geometry.minKg, 2);
+    const max = formatDecimal(geometry.maxKg, 2);
+    return {
+      range: t('tracking:weight.chart.range', { min, max }),
+      label: t('tracking:weight.chart.label', {
+        from: formatDay(geometry.first.localDate),
+        to: formatDay(geometry.last.localDate),
+        first: formatDecimal(geometry.first.valueKg, 2),
+        last: formatDecimal(geometry.last.valueKg, 2),
+        min,
+        max,
+      }),
+    };
+  };
+
   const onLayout = (event: LayoutChangeEvent) => {
     setWidth(Math.round(event.nativeEvent.layout.width));
   };
   const showDots = chart.points.length <= MAX_DOTTED_POINTS;
   const lastPoint = chart.points[chart.points.length - 1];
-  const min = formatDecimal(chart.minKg, 2);
-  const max = formatDecimal(chart.maxKg, 2);
+  const description = describe === undefined ? describeOwnWeight(chart) : describe(chart);
 
   return (
     <View
-      testID="weight-chart"
+      testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={t('tracking:weight.chart.label', {
-        from: formatDay(chart.first.localDate),
-        to: formatDay(chart.last.localDate),
-        first: formatDecimal(chart.first.valueKg, 2),
-        last: formatDecimal(chart.last.valueKg, 2),
-        min,
-        max,
-      })}
+      accessibilityLabel={description.label}
       style={styles.chart}
     >
       <Text variant="caption" tone="secondary">
-        {t('tracking:weight.chart.range', { min, max })}
+        {description.range}
       </Text>
       <View
-        testID="weight-chart-canvas"
+        testID={`${testID}-canvas`}
         style={styles.canvas}
         onLayout={onLayout}
         importantForAccessibility="no-hide-descendants"
@@ -98,7 +121,7 @@ export function WeightChart({ entries }: { entries: readonly WeightEntry[] }) {
               strokeWidth={theme.borderWidth.default}
             />
             <Polyline
-              testID="weight-chart-line"
+              testID={`${testID}-line`}
               points={chart.polyline}
               fill="none"
               stroke={theme.color.brand.accent}
@@ -109,7 +132,7 @@ export function WeightChart({ entries }: { entries: readonly WeightEntry[] }) {
             {showDots
               ? chart.points.map((point) => (
                   <Circle
-                    testID="weight-chart-dot"
+                    testID={`${testID}-dot`}
                     key={point.entry.id}
                     cx={point.x}
                     cy={point.y}
@@ -120,7 +143,7 @@ export function WeightChart({ entries }: { entries: readonly WeightEntry[] }) {
               : null}
             {lastPoint === undefined ? null : (
               <Circle
-                testID="weight-chart-last"
+                testID={`${testID}-last`}
                 cx={lastPoint.x}
                 cy={lastPoint.y}
                 r={theme.space[2]}

@@ -147,5 +147,12 @@
       "title": "Aún no has terminado ningún entreno",
       "description": "Cuando termines uno, aparecerá aquí con su duración y sus series."
     }
+  },
+  "clientHistory": {
+    "title": "Entrenos",
+    "loading": "Cargando los entrenos…",
+    "empty": "Aún no ha terminado ningún entreno.",
+    "detail": "{{duration}} · {{sets}}",
+    "more": "Ver más entrenos"
   }
 }
