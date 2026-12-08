@@ -31,6 +31,7 @@ const DEFAULTS = {
     'plans:builder.validation.',
     'plans:assign.validation.',
     'tracking:weight.validation.',
+    'tracking:measurements.validation.',
     'workouts:session.validation.',
   ],
 };

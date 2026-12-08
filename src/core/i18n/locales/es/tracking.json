@@ -1,4 +1,67 @@
 {
+  "progress": {
+    "sections": {
+      "weight": "Peso",
+      "measurements": "Medidas",
+      "selected": "{{name}}, seleccionado"
+    }
+  },
+  "measurements": {
+    "loading": "Cargando tus medidas…",
+    "retry": "Reintentar",
+    "add": "Registrar medida",
+    "addHint": "Abre el formulario para apuntar una medida de un día",
+    "types": {
+      "waist": "Cintura",
+      "hip": "Cadera",
+      "chest": "Pecho",
+      "arm": "Brazo",
+      "thigh": "Muslo",
+      "body_fat_pct": "% de grasa"
+    },
+    "typeSelected": "{{name}}, medida seleccionada",
+    "units": {
+      "cm": "cm",
+      "percent": "%"
+    },
+    "valueCm": "{{value}} cm",
+    "valuePercent": "{{value}} %",
+    "valuePoints": "{{value}} puntos",
+    "empty": {
+      "title": "Aún no has registrado esta medida",
+      "description": "Apúntala cuando te midas y verás aquí cómo evoluciona."
+    },
+    "latest": {
+      "label": "Última medida"
+    },
+    "change": {
+      "up": "Ha subido {{value}} desde el {{date}}.",
+      "down": "Ha bajado {{value}} desde el {{date}}.",
+      "same": "Sin cambios desde el {{date}}."
+    },
+    "history": {
+      "title": "Historial"
+    },
+    "form": {
+      "title": "Registrar medida",
+      "type": "Medida",
+      "value": "Valor ({{unit}})",
+      "valueHint": "Con coma o punto, por ejemplo 81,5",
+      "date": "Día",
+      "dateHint": "dd/mm/aaaa",
+      "replaces": "Ese día ya tienes guardado {{value}} ({{name}}): se sustituirá por el nuevo.",
+      "today": "Hoy",
+      "save": "Guardar"
+    },
+    "validation": {
+      "valueRequired": "Escribe el valor de la medida.",
+      "valueInvalid": "Escribe solo números, con coma o punto para los decimales.",
+      "valueRange": "«{{name}}» debe estar entre {{min}} y {{max}}.",
+      "dateInvalid": "Escribe un día válido con el formato dd/mm/aaaa.",
+      "dateRange": "Escribe un día del año 2000 o posterior.",
+      "dateFuture": "No se puede registrar una medida de un día que aún no ha llegado."
+    }
+  },
   "weight": {
     "loading": "Cargando tu peso…",
     "retry": "Reintentar",
