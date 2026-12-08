@@ -102,3 +102,20 @@ Las operaciones por fila no se distinguen del ruido (±15 %). El blob de 2 MB ta
 
 El arnés de medición (`src/core/offline/spike/` y la ruta `/spike-sqlite`) es desechable y no se fusiona; su código
 queda en el commit `93d1f04` del historial del PR de T0.13.
+
+## Actualización (T6.2): cómo quedó la apertura
+
+Implementada en `src/core/offline/encrypted-database.ts` (la lógica, sin módulos nativos) y `native.ts` (el cableado con Expo). Lo que
+añade o precisa a las decisiones de arriba:
+
+- **No se usa `withExclusiveTransactionAsync`.** Abre OTRA conexión a la misma base y esa no recibiría `PRAGMA key`; las transacciones
+  van en la única conexión (`withTransactionAsync`) y el repositorio serializa sus operaciones.
+- **`deleteDatabaseAsync` falla con la base abierta y si no existe** (`Database '…' not found`): se cierra siempre antes de borrar y
+  «no existe» se tolera; cualquier otro fallo se propaga y NO se borra la clave (si no, la base quedaría ilegible).
+- **Un fallo al leer la clave de SecureStore (Keystore no disponible) o al abrir NO borra nada**: solo se recrea cuando la clave falta,
+  no tiene el formato (64 hexadecimales en minúscula) o no abre el fichero (`file is not a database`).
+- **Dos puntos de la decisión 3 se afinaron**: `PRAGMA journal_mode = WAL` se fija después de la clave, y en el SQL de la clave solo
+  entra una cadena de 64 hexadecimales (la comprobada al leerla o la recién generada).
+- **`keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY`** para la clave, como la sesión de Supabase (no hay sincronización en segundo plano).
+- **Sigue sin medirse** el coste de las escrituras por lotes en un dispositivo, y el comportamiento real de SQLCipher y SecureStore con
+  este código (solo se probó con simulaciones y con el spike de T0.13).

@@ -169,8 +169,19 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   intentos y `failed`. El orden es POR `entityKey`: `selectNext` solo saca la primera fila de cada clave (una definitiva bloquea a las
   posteriores de su clave y no a las demás) y nunca con otra `sending` (single-flight). `lastError` guarda solo un código del catálogo.
   Los ayudantes de prueba (`entry`, `failureOf`, `NOW`) están en `src/testing/outbox-fixtures.ts`, no en `__tests__/` (Jest correría ese
-  fichero como una prueba). `jest.config.js` exige ≥ 90 % de cobertura en `src/core/offline/` con `npm run test:coverage`. Falta la
-  persistencia (SQLite por usuario, T6.2) y el motor (T6.3).
+  fichero como una prueba). `jest.config.js` exige ≥ 90 % de cobertura en `src/core/offline/` con `npm run test:coverage`.
+  Persistencia (T6.2, ADR 0002 y 0009): una base SQLite CIFRADA (SQLCipher) por usuario, `evocoach-<userId>.db`, con la clave de 256 bits
+  en `expo-secure-store` (`evocoach.dbkey.<userId>`). `openOutbox(userId)` de `@/core/offline/native` (el ÚNICO fichero de `core/offline` que
+  importa `expo-sqlite`, `expo-secure-store` y `expo-crypto`: regla `offline-native-only-here`; NO sale del índice para que Jest no cargue
+  módulos nativos) da `{ repository, recreated }` y abre una sola vez por usuario; `closeOutbox` cierra y conserva la base, `deleteOutbox`
+  borra base y clave (cerrar sesión descartando lo pendiente: lo cablea T6.10). La apertura (`encrypted-database.ts`) FALLA CERRADO: sin
+  `PRAGMA cipher_version` no se escribe nada; una clave que falta o no abre el fichero borra la base y la recrea (`recreated: true`: se perdió
+  lo no sincronizado y la interfaz debe avisar); migrar con una base de versión más nueva lanza sin borrar. El esquema va por versiones en
+  `PRAGMA user_version` (`DATABASE_MIGRATIONS`: un paso nuevo = un elemento más, T6.7 añadirá el suyo). `OutboxRepository`
+  (`createOutboxRepository(db, userId)`) serializa TODAS sus operaciones y todo cambio de estado pasa por `apply(id, hecho, ctx)`, que lee,
+  deja decidir a `transition` y escribe en UNA transacción; ningún otro camino cambia un estado. Nada de `withExclusiveTransactionAsync`:
+  abre otra conexión sin la clave. Las pruebas usan SQL real con `node:sqlite` (`src/testing/node-sqlite.ts`) y el SQLCipher simulado de
+  `src/testing/fake-expo-sqlite.ts`. Falta el motor que usa todo esto (T6.3).
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

@@ -78,6 +78,14 @@ module.exports = {
       to: { path: [NPM_FRAMEWORKS, '^src/(?!core/(offline/domain|errors)/)'] },
     },
     {
+      name: 'offline-native-only-here',
+      severity: 'error',
+      comment:
+        'En core/offline solo native.ts importa los módulos nativos (expo-sqlite, expo-secure-store, expo-crypto): el resto recibe lo que necesita por parámetro y se prueba en Jest con SQLite simulado (ADR 0002, ADR 0009).',
+      from: { path: '^src/core/offline/', pathNot: '^src/core/offline/native\.ts$' },
+      to: { path: '^node_modules/(expo-sqlite|expo-secure-store|expo-crypto)(/|$)' },
+    },
+    {
       name: 'sentry-only-in-logging-adapter',
       severity: 'error',
       comment:
