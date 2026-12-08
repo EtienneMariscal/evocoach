@@ -70,3 +70,20 @@ export function scheduledDayOn<D extends ScheduleDay>(
   // `days` no está vacío y `index` es menor que su longitud: `day` existe siempre (lo exige `noUncheckedIndexedAccess`).
   return day === undefined ? NONE : { kind: 'day', day, index };
 }
+
+/**
+ * Si `date` (`YYYY-MM-DD`) cuenta para el plan (ADR 0056): es una fecha que existe, el plan tiene días y no es anterior a la
+ * publicación ni al inicio. Es lo que `scheduledDayOn` pide antes de decidir QUÉ día toca; la cuota semanal de una rutina sin días
+ * de la semana solo necesita saber si el día cuenta, no cuál toca.
+ */
+export function isActiveOn<D extends ScheduleDay>(plan: SchedulePlan<D>, date: string): boolean {
+  if (plan.days.length === 0) {
+    return false;
+  }
+  const sincePublished = daysBetween(plan.publishedOn, date);
+  if (sincePublished === null || sincePublished < 0) {
+    return false;
+  }
+  const sinceStart = plan.startsOn === null ? null : daysBetween(plan.startsOn, date);
+  return sinceStart === null || sinceStart >= 0;
+}

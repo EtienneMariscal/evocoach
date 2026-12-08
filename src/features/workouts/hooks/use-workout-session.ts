@@ -21,6 +21,7 @@ import {
 import { finishTime } from '../domain/finish';
 import { withoutSet, withSet, type WorkoutSession } from '../domain/session';
 import {
+  allCompletedDaysKey,
   allOpenSessionsKey,
   allRecentWorkoutsKey,
   discardSessionKey,
@@ -270,6 +271,8 @@ export function useFinishSession(logId: string) {
         queryClient.invalidateQueries({ queryKey: allRecentWorkoutsKey(variables.clientId) }),
         // Y el historial de Progreso (T5.8): este entreno ya figura en él.
         queryClient.invalidateQueries({ queryKey: workoutHistoryKey(variables.clientId) }),
+        // Y los días entrenados de la vista semanal y la adherencia (T5.9).
+        queryClient.invalidateQueries({ queryKey: allCompletedDaysKey(variables.clientId) }),
       ]),
   });
   const { mutateAsync, isPending } = mutation;

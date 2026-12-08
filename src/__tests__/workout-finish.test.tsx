@@ -125,6 +125,7 @@ const PLAN: WorkoutPlan = {
   id: 'plan-1',
   name: 'Fuerza',
   startsOn: null,
+  publishedOn: '2026-12-01',
   days: [
     day('d1', 0, { name: 'Empuje', exercises: [BENCH, DIPS] }),
     day('d2', 1, { name: 'Tirón', exercises: [] }),

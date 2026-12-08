@@ -15,13 +15,24 @@ import {
   withCompletion,
   withoutCompletion,
   type MealCompletion,
+  type MealMark,
 } from '../../domain/meal-completions';
-import { allMealCompletionsKey, mealCompletionsKey, setMealDoneKey } from '../today-keys';
-import { useMealCompletions, useSetMealDone } from '../use-meal-completions';
+import {
+  allMealCompletionsKey,
+  mealCompletionsKey,
+  mealMarksKey,
+  setMealDoneKey,
+} from '../today-keys';
+import { useMealCompletions, useMealMarks, useSetMealDone } from '../use-meal-completions';
 import { todayPlanKey } from '../use-today-plan';
 
 jest.mock('../../data/meal-completions-repository', () => ({
-  mealCompletionsRepository: { forDate: jest.fn(), markDone: jest.fn(), unmark: jest.fn() },
+  mealCompletionsRepository: {
+    forDate: jest.fn(),
+    forPeriod: jest.fn(),
+    markDone: jest.fn(),
+    unmark: jest.fn(),
+  },
 }));
 jest.mock('@/core/utils/uuid', () => ({ uuidv7: jest.fn() }));
 
@@ -550,5 +561,92 @@ describe('useSetMealDone · varias a la vez', () => {
     await waitFor(() => {
       expect(server).toEqual([done('uuid-1', 'm-1')]);
     });
+  });
+});
+
+describe('useMealMarks', () => {
+  const MARKS: readonly MealMark[] = [
+    { mealId: 'm-1', localDate: '2026-12-01', status: 'done' },
+    { mealId: 'm-2', localDate: '2026-12-02', status: 'skipped' },
+  ];
+
+  it('la clave lleva la cuenta y el rango, y cuelga del prefijo de todas las marcas', () => {
+    expect(mealMarksKey('cli-1', '2026-12-01', '2026-12-08')).toEqual([
+      'today',
+      'cli-1',
+      'meal-completions',
+      'period',
+      '2026-12-01',
+      '2026-12-08',
+    ]);
+    expect(mealMarksKey('cli-1', '2026-12-01', '2026-12-08')).not.toEqual(
+      mealMarksKey('cli-2', '2026-12-01', '2026-12-08'),
+    );
+    expect(mealMarksKey('cli-1', '2026-12-01', '2026-12-08')).not.toEqual(
+      mealMarksKey('cli-1', '2026-12-02', '2026-12-08'),
+    );
+    expect(mealMarksKey('cli-1', '2026-12-01', '2026-12-08').slice(0, 3)).toEqual(
+      allMealCompletionsKey('cli-1'),
+    );
+  });
+
+  it('pide las marcas de ESA cuenta en ESE rango y las deja en su clave', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    repo.forPeriod.mockResolvedValue(MARKS);
+
+    const { result } = await renderHook(() => useMealMarks('2026-12-01', '2026-12-08'), {
+      wrapper,
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(MARKS);
+    });
+    expect(repo.forPeriod).toHaveBeenCalledWith('cli-1', '2026-12-01', '2026-12-08');
+    expect(client.getQueryData(mealMarksKey('cli-1', '2026-12-01', '2026-12-08'))).toEqual(MARKS);
+  });
+
+  it('un rango distinto es otra consulta', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    repo.forPeriod.mockResolvedValue([]);
+    type Props = { to: string };
+    const { result, rerender } = await renderHook(
+      (props: Props) => useMealMarks('2026-12-01', props.to),
+      { wrapper, initialProps: { to: '2026-12-08' } },
+    );
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    await rerender({ to: '2026-12-09' });
+
+    await waitFor(() => {
+      expect(repo.forPeriod).toHaveBeenCalledWith('cli-1', '2026-12-01', '2026-12-09');
+    });
+    expect(repo.forPeriod).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin sesión no consulta nada', async () => {
+    useSessionStore.getState().applySession(null);
+
+    await renderHook(() => useMealMarks('2026-12-01', '2026-12-08'), { wrapper });
+
+    expect(repo.forPeriod).not.toHaveBeenCalled();
+  });
+
+  it('invalidar todas las marcas de la cuenta también marca como viejas las del rango', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    repo.forPeriod.mockResolvedValue(MARKS);
+    const { result } = await renderHook(() => useMealMarks('2026-12-01', '2026-12-08'), {
+      wrapper,
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: allMealCompletionsKey('cli-1') });
+    });
+
+    expect(repo.forPeriod).toHaveBeenCalledTimes(2);
   });
 });

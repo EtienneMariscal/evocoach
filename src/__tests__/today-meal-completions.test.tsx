@@ -159,9 +159,9 @@ const lunchBox = () => screen.findByRole('checkbox', { name: LUNCH_BOX });
 
 /** Sale de «Hoy» a otra pestaña y vuelve: el foco vuelve a «Hoy». */
 async function leaveAndReturn() {
-  await testRouter.navigate('/client/plan');
+  await testRouter.navigate('/client/check-in');
   await waitFor(() => {
-    expect(screen).toHavePathname('/client/plan');
+    expect(screen).toHavePathname('/client/check-in');
   });
   await testRouter.navigate('/client');
   await waitFor(() => {

@@ -26,6 +26,8 @@ let remove: jest.Mock;
 let eq: jest.Mock;
 let order: jest.Mock;
 let limit: jest.Mock;
+let gte: jest.Mock;
+let lte: jest.Mock;
 let maybeSingle: jest.Mock;
 
 const START: StartSessionInput = {
@@ -83,9 +85,12 @@ beforeEach(() => {
   limit = jest.fn(() => Promise.resolve(reply));
   order = jest.fn(() => ({ order, limit }));
   selectRows = jest.fn(() => Promise.resolve(reply));
+  lte = jest.fn(() => ({ then: (resolve: (r: Reply) => unknown) => resolve(reply) }));
+  gte = jest.fn(() => ({ lte }));
   eq = jest.fn(() => ({
     eq,
     order,
+    gte,
     maybeSingle,
     select: selectRows,
     then: (resolve: (r: Reply) => unknown) => resolve(reply),
@@ -605,5 +610,65 @@ describe('workoutSessionsRepository.history', () => {
     reply = { data: null, error: { code: '08006', message: 'red' } };
 
     await expect(workoutSessionsRepository.history('cli-1')).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('workoutSessionsRepository.completedDays', () => {
+  it('pide solo el día de los entrenos TERMINADOS de ese cliente entre los dos días (incluidos)', async () => {
+    reply = { data: [], error: null };
+
+    await workoutSessionsRepository.completedDays('cli-1', '2026-12-01', '2026-12-08');
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith('workout_logs');
+    expect(select).toHaveBeenCalledWith('local_date');
+    // La RLS deja leer también al profesional vinculado: hay que pedir los del propio cliente.
+    expect(eq.mock.calls).toEqual([
+      ['client_id', 'cli-1'],
+      ['status', 'completed'],
+    ]);
+    expect(gte).toHaveBeenCalledWith('local_date', '2026-12-01');
+    expect(lte).toHaveBeenCalledWith('local_date', '2026-12-08');
+  });
+
+  it('devuelve un día por entreno, sin quitar los repetidos', async () => {
+    reply = {
+      data: [
+        { local_date: '2026-12-02' },
+        { local_date: '2026-12-02' },
+        { local_date: '2026-12-05' },
+      ],
+      error: null,
+    };
+
+    await expect(
+      workoutSessionsRepository.completedDays('cli-1', '2026-12-01', '2026-12-08'),
+    ).resolves.toEqual(['2026-12-02', '2026-12-02', '2026-12-05']);
+  });
+
+  it('sin entrenos devuelve una lista vacía', async () => {
+    reply = { data: [], error: null };
+
+    await expect(
+      workoutSessionsRepository.completedDays('cli-1', '2026-12-01', '2026-12-08'),
+    ).resolves.toEqual([]);
+  });
+
+  it('una fecha que no es «aaaa-mm-dd» o que falta es un fallo desconocido', async () => {
+    for (const row of [{ local_date: '2/12/2026' }, {}]) {
+      reply = { data: [row], error: null };
+
+      await expect(
+        workoutSessionsRepository.completedDays('cli-1', '2026-12-01', '2026-12-08'),
+      ).rejects.toMatchObject({ code: 'unknown' });
+    }
+  });
+
+  it('un fallo de la consulta sale como AppError', async () => {
+    reply = { data: null, error: { code: '08006', message: 'red' } };
+
+    await expect(
+      workoutSessionsRepository.completedDays('cli-1', '2026-12-01', '2026-12-08'),
+    ).rejects.toBeInstanceOf(AppError);
   });
 });

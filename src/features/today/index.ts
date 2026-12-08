@@ -1,1 +1,6 @@
 export { TodayScreen } from './ui/TodayScreen';
+export { useMealMarks } from './hooks/use-meal-completions';
+export { useLocalToday } from './hooks/use-local-today';
+export { useRefreshTodayOnFocus, useTodayPlan } from './hooks/use-today-plan';
+export type { MealMark } from './domain/meal-completions';
+export type { TodayPlan } from './domain/today-plan';

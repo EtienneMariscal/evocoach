@@ -1,5 +1,6 @@
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
+import { toLocalDate } from '@/core/utils/local-date';
 
 import { routineRepository } from '../routine-repository';
 
@@ -35,10 +36,13 @@ const EXERCISE_ROW = {
   exercises: CATALOG_ROW,
 };
 
+const PUBLISHED_AT = '2026-12-01T10:00:00Z';
+
 const PLAN_ROW = {
   id: 'plan-1',
   name: 'Fuerza',
   starts_on: null,
+  published_at: PUBLISHED_AT,
   plan_days: [],
 };
 
@@ -61,7 +65,7 @@ describe('routineRepository.activeRoutine', () => {
     expect(from).toHaveBeenCalledWith('plans');
     expect(select).toHaveBeenCalledTimes(1);
     expect(String(select.mock.calls[0]?.[0])).toBe(
-      'id, name, starts_on, plan_days(id, position, name, weekdays, routine_exercises(id, position, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes, exercises(muscle_group, equipment, instructions, video_url)))',
+      'id, name, starts_on, published_at, plan_days(id, position, name, weekdays, routine_exercises(id, position, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes, exercises(muscle_group, equipment, instructions, video_url)))',
     );
     // La RLS deja leer también el histórico (archivados): hay que pedir el activo, y de rutina, y del propio cliente.
     expect(eq.mock.calls).toEqual([
@@ -85,8 +89,17 @@ describe('routineRepository.activeRoutine', () => {
       id: 'plan-1',
       name: 'Fuerza',
       startsOn: null,
+      publishedOn: toLocalDate(new Date(PUBLISHED_AT)),
       days: [],
     });
+  });
+
+  it('el día de publicación es el del dispositivo, no el de UTC', async () => {
+    reply = { data: { ...PLAN_ROW, published_at: '2026-12-05T23:30:00Z' }, error: null };
+
+    const plan = await routineRepository.activeRoutine('cli-1');
+
+    expect(plan?.publishedOn).toBe(toLocalDate(new Date('2026-12-05T23:30:00Z')));
   });
 
   it('lo devuelve por orden de posición y con los nombres del dominio', async () => {
@@ -290,6 +303,8 @@ describe('routineRepository.activeRoutine', () => {
         ],
       },
     ],
+    ['sin fecha de publicación', { ...PLAN_ROW, published_at: null }],
+    ['con una fecha de publicación que no es fecha', { ...PLAN_ROW, published_at: 'ayer' }],
   ])('una respuesta %s es un error desconocido', async (_name, data) => {
     reply = { data, error: null };
 

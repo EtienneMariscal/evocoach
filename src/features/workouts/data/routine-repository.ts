@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
+import { toLocalDate } from '@/core/utils/local-date';
 
 import { safeVideoUrl, sortWorkoutDays, type WorkoutPlan } from '../domain/routine';
 
@@ -39,13 +40,14 @@ const planRow = z.object({
   id: z.string(),
   name: z.string(),
   starts_on: z.string().nullable(),
+  published_at: z.string(),
   plan_days: z.array(dayRow),
 });
 
 const EXERCISE_COLUMNS =
   'id, position, exercise_name, sets, reps_min, reps_max, rest_seconds, target_rpe, notes, exercises(muscle_group, equipment, instructions, video_url)';
 // Una sola consulta con todo embebido, y solo las columnas que enseña el entreno: no `updated_at` (el cliente no edita).
-const ACTIVE_ROUTINE_COLUMNS = `id, name, starts_on, plan_days(id, position, name, weekdays, routine_exercises(${EXERCISE_COLUMNS}))`;
+const ACTIVE_ROUTINE_COLUMNS = `id, name, starts_on, published_at, plan_days(id, position, name, weekdays, routine_exercises(${EXERCISE_COLUMNS}))`;
 
 /**
  * Lo que el cliente lee de su rutina vigente (T5.3, ADR 0049). Todo lanza `AppError` (nunca el mensaje del servidor).
@@ -74,10 +76,15 @@ export const routineRepository = {
     if (!row.success) {
       throw new AppError('unknown');
     }
+    const published = new Date(row.data.published_at);
+    if (Number.isNaN(published.getTime())) {
+      throw new AppError('unknown');
+    }
     return {
       id: row.data.id,
       name: row.data.name,
       startsOn: row.data.starts_on,
+      publishedOn: toLocalDate(published),
       days: sortWorkoutDays(
         row.data.plan_days.map((day) => ({
           id: day.id,

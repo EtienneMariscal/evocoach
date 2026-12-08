@@ -10,6 +10,14 @@ export type MealCompletion = {
   readonly status: CompletionStatus;
 };
 
+/** Una marca con su día: lo que se lee de un PERIODO de días (T5.9), donde la comida sola no basta para saber a qué día corresponde. */
+export type MealMark = {
+  readonly mealId: string;
+  /** El día del dispositivo (`YYYY-MM-DD`). */
+  readonly localDate: string;
+  readonly status: CompletionStatus;
+};
+
 /** Lo marcado de esa comida, o `undefined` si no hay marca (la base solo guarda una por comida y día). */
 export function completionOf(
   completions: readonly MealCompletion[],

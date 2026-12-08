@@ -1,1 +1,1 @@
-export { ClientPlanScreen as default } from '@/features/navigation';
+export { WeekScreen as default } from '@/features/week';

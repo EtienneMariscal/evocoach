@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { queryFailureCode } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { localDateToDate } from '@/core/utils/local-date';
 import { MyProfessionalCard } from '@/features/links';
@@ -12,7 +13,6 @@ import { useTheme } from '@/ui/theme';
 import { todayView, type TodayPlan } from '../domain/today-plan';
 import { useLocalToday } from '../hooks/use-local-today';
 import { useRefreshTodayOnFocus, useTodayPlan } from '../hooks/use-today-plan';
-import { queryFailureCode } from './query-failure';
 import { TodayMeals } from './TodayMeals';
 
 type PlanQuery = UseQueryResult<TodayPlan | null>;

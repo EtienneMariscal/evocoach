@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
-import { isWaitingForNetwork } from '@/core/query';
+import { isWaitingForNetwork } from './status';
 
 /**
  * Por qué una consulta SIN datos no los tiene: el código de su error, `network` si espera a que vuelva la red (ADR 0023: eso es

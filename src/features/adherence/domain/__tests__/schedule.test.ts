@@ -1,6 +1,6 @@
 import { todayView, type TodayDay, type TodayPlan } from '../../../today/domain/today-plan';
 import { workoutView, type WorkoutPlan } from '../../../workouts/domain/routine';
-import { scheduledDayOn, type ScheduleDay, type SchedulePlan } from '../schedule';
+import { isActiveOn, scheduledDayOn, type ScheduleDay, type SchedulePlan } from '../schedule';
 
 type NamedDay = ScheduleDay & { readonly id: string };
 
@@ -240,6 +240,7 @@ describe('scheduledDayOn · misma regla que el entreno de «Hoy» con días de l
       id: 'p',
       name: 'Rutina',
       startsOn: config.startsOn,
+      publishedOn: '2026-12-01',
       days: config.weekdays.map((weekdays, index) => ({
         id: `d${index}`,
         position: index,
@@ -268,6 +269,47 @@ describe('scheduledDayOn · misma regla que el entreno de «Hoy» con días de l
       } else {
         expect({ date: iso, kind: scheduled.kind }).toEqual({ date: iso, kind: 'none' });
       }
+    }
+  });
+});
+
+describe('isActiveOn · si el día cuenta para el plan', () => {
+  it('un plan sin días no cuenta ningún día', () => {
+    expect(isActiveOn(plan([]), MON)).toBe(false);
+  });
+
+  it('una fecha que no existe no cuenta', () => {
+    expect(isActiveOn(plan([day('a')]), '2026-02-30')).toBe(false);
+    expect(isActiveOn(plan([day('a')]), 'lunes')).toBe(false);
+  });
+
+  it('el día de la publicación cuenta y el anterior no', () => {
+    const published = plan([day('a')], { publishedOn: MON });
+    expect(isActiveOn(published, '2026-12-06')).toBe(false);
+    expect(isActiveOn(published, MON)).toBe(true);
+    expect(isActiveOn(published, SUN)).toBe(true);
+  });
+
+  it('el día de inicio cuenta y el anterior no, aunque la publicación sea más antigua', () => {
+    const starting = plan([day('a')], { publishedOn: '2026-12-01', startsOn: WED });
+    expect(isActiveOn(starting, TUE)).toBe(false);
+    expect(isActiveOn(starting, WED)).toBe(true);
+  });
+
+  it('un inicio que no existe se ignora', () => {
+    expect(isActiveOn(plan([day('a')], { startsOn: '2026-13-01' }), MON)).toBe(true);
+  });
+
+  it('concuerda con `scheduledDayOn`: donde toca un día, el día cuenta', () => {
+    const rotating = plan([day('a'), day('b')], { publishedOn: TUE, startsOn: WED });
+    for (const date of [MON, TUE, WED, '2026-12-10', SUN]) {
+      if (scheduledDayOn(rotating, date).kind === 'day') {
+        expect(isActiveOn(rotating, date)).toBe(true);
+      }
+    }
+    // Con rotación, `scheduledDayOn` solo da `none` por no contar el día: las dos preguntas son la misma.
+    for (const date of [MON, TUE, WED, '2026-12-10', SUN]) {
+      expect(isActiveOn(rotating, date)).toBe(scheduledDayOn(rotating, date).kind === 'day');
     }
   });
 });

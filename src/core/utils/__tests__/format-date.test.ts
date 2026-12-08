@@ -1,4 +1,4 @@
-import { formatLocalDay, formatLongDate } from '../format-date';
+import { formatLocalDay, formatLocalWeekday, formatLongDate } from '../format-date';
 
 describe('formatLongDate', () => {
   it('escribe el día, el mes en letra y el año en español', () => {
@@ -31,5 +31,30 @@ describe('formatLocalDay', () => {
     expect(formatLocalDay('2026-02-30')).toBe('2026-02-30');
     expect(formatLocalDay('mañana')).toBe('mañana');
     expect(formatLocalDay('')).toBe('');
+  });
+});
+
+describe('formatLocalWeekday', () => {
+  it('escribe el día de la semana y el del mes, con la inicial en mayúscula', () => {
+    expect(formatLocalWeekday('2026-12-07')).toBe('Lunes 7');
+    expect(formatLocalWeekday('2026-12-09')).toBe('Miércoles 9');
+    expect(formatLocalWeekday('2026-12-13')).toBe('Domingo 13');
+  });
+
+  it('no lo mueve de día por la zona horaria ni por el cambio de año', () => {
+    expect(formatLocalWeekday('2027-01-01')).toBe('Viernes 1');
+    expect(formatLocalWeekday('2028-02-29')).toBe('Martes 29');
+  });
+
+  it('un día que no existe, o un texto que no es un día, se deja tal cual', () => {
+    expect(formatLocalWeekday('2026-02-30')).toBe('2026-02-30');
+    expect(formatLocalWeekday('mañana')).toBe('mañana');
+    expect(formatLocalWeekday('')).toBe('');
+  });
+
+  it('un idioma que el motor no conoce no lanza: deja el día ISO', () => {
+    expect(formatLocalWeekday('2026-12-07', 'no-valid-locale-xx-yy-zz-1234567890')).toBe(
+      '2026-12-07',
+    );
   });
 });

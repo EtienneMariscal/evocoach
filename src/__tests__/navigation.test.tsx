@@ -15,9 +15,11 @@ import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft
 import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { foodsRepository } from '@/features/library/data/foods-repository';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
+import { mealCompletionsRepository } from '@/features/today/data/meal-completions-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
 import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
 import { routineRepository } from '@/features/workouts/data/routine-repository';
+import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -51,11 +53,20 @@ jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
 jest.mock('@/features/workouts/data/routine-repository', () => ({
   routineRepository: { activeRoutine: jest.fn() },
 }));
+// «Plan» (T5.9) lee lo marcado y los entrenos terminados de la semana al abrirse.
+jest.mock('@/features/today/data/meal-completions-repository', () => ({
+  mealCompletionsRepository: { forPeriod: jest.fn() },
+}));
+jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
+  workoutSessionsRepository: { completedDays: jest.fn() },
+}));
 
 const onboarding = jest.mocked(onboardingRepository);
 const today = jest.mocked(todayRepository);
 const measurements = jest.mocked(bodyMeasurementsRepository);
 const routine = jest.mocked(routineRepository);
+const completions = jest.mocked(mealCompletionsRepository);
+const sessions = jest.mocked(workoutSessionsRepository);
 const auth = jest.mocked(authRepository);
 const clients = jest.mocked(clientsRepository);
 const foods = jest.mocked(foodsRepository);
@@ -84,6 +95,8 @@ beforeEach(() => {
   today.activeDiet.mockReset().mockResolvedValue(null);
   measurements.weightHistory.mockReset().mockResolvedValue([]);
   routine.activeRoutine.mockReset().mockResolvedValue(null);
+  completions.forPeriod.mockReset().mockResolvedValue([]);
+  sessions.completedDays.mockReset().mockResolvedValue([]);
   onboarding.readState.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
   clients.list.mockReset().mockResolvedValue([]);
@@ -324,7 +337,7 @@ describe('navegación por rol', () => {
 
       expect(await screen.findByText('Cargando tu cuenta…')).toBeTruthy();
       expect(screen).toHavePathname('/');
-      expect(screen.queryByText('Aquí verás tu plan de la semana.')).toBeNull();
+      expect(screen.queryByText('Todavía no tienes plan')).toBeNull();
     });
 
     it('si no puede leer el perfil enseña el fallo y deja reintentar', async () => {

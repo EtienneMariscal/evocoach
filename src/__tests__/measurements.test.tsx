@@ -416,9 +416,9 @@ describe('«Progreso» · las medidas (T5.7)', () => {
       await screen.findByTestId('measurement-latest');
       repo.measurementHistory.mockRejectedValueOnce(new AppError('server'));
 
-      await testRouter.navigate('/client/plan');
+      await testRouter.navigate('/client/check-in');
       await waitFor(() => {
-        expect(screen).toHavePathname('/client/plan');
+        expect(screen).toHavePathname('/client/check-in');
       });
       await testRouter.navigate('/client/progress');
 
@@ -442,9 +442,9 @@ describe('«Progreso» · las medidas (T5.7)', () => {
     const reads = repo.measurementHistory.mock.calls.length;
     server = [entry('waist', '2026-12-09', 79.9), entry('waist', '2026-12-08', 80.4)];
 
-    await testRouter.navigate('/client/plan');
+    await testRouter.navigate('/client/check-in');
     await waitFor(() => {
-      expect(screen).toHavePathname('/client/plan');
+      expect(screen).toHavePathname('/client/check-in');
     });
     await testRouter.navigate('/client/progress');
 

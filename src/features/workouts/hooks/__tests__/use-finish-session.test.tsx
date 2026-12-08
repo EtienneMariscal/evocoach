@@ -20,8 +20,10 @@ import {
   useWorkoutSession,
 } from '../use-workout-session';
 import {
+  allCompletedDaysKey,
   allOpenSessionsKey,
   allRecentWorkoutsKey,
+  completedDaysKey,
   discardSessionKey,
   finishSessionKey,
   recentWorkoutsKey,
@@ -307,6 +309,24 @@ describe('useFinishSession', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
     // Y el historial de Progreso: este entreno ya figura en él.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
+    // Y los días entrenados de la vista semanal y la adherencia (T5.9).
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: allCompletedDaysKey('cli-1') });
+  });
+
+  it('al terminar deja desactualizados los días entrenados de cualquier rango de la cuenta, y solo los suyos', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    const mine = completedDaysKey('cli-1', '2026-12-02', '2026-12-09');
+    const other = completedDaysKey('cli-2', '2026-12-02', '2026-12-09');
+    client.setQueryData(mine, ['2026-12-07']);
+    client.setQueryData(other, ['2026-12-07']);
+    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+
+    await act(async () => {
+      await result.current.finish(startedAgo(45));
+    });
+
+    expect(client.getQueryState(mine)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
   });
 
   it('un fallo lanza el AppError, deja la caché como estaba y relee igualmente', async () => {
@@ -328,6 +348,7 @@ describe('useFinishSession', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: allCompletedDaysKey('cli-1') });
   });
 
   it('isPending dura hasta que se ha vuelto a leer el entreno, no solo hasta que se escribe', async () => {

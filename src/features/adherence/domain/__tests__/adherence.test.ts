@@ -3,6 +3,7 @@ import {
   ADHERENCE_MEDIUM_PERCENT,
   adherenceLevel,
   computeAdherence,
+  weeklyQuotaPlanned,
   type AdherenceInput,
   type Diet,
   type DietDay,
@@ -224,25 +225,131 @@ describe('computeAdherence · comidas', () => {
 });
 
 describe('computeAdherence · entrenos', () => {
-  it('una rutina sin días de la semana no planifica entrenos: las sesiones las elige la persona', () => {
+  it('basta con que UN día fije su día de la semana: manda ese criterio y no hay cuota', () => {
+    // Solo el primer día fija el lunes; el segundo no fija ninguno y no toca nunca. Una semana: 1 entreno planificado, no 2.
+    const routine = routineOn([[1], []]);
+
+    expect(compute({ routine }).workouts).toEqual({ planned: 1, done: 0 });
+    // Entrenar el martes, que no tocaba, no suma; hacerlo el lunes sí.
+    expect(compute({ routine, workouts: [trained(TUE)] }).workouts).toEqual({
+      planned: 1,
+      done: 0,
+    });
+    expect(compute({ routine, workouts: [trained(MON)] }).workouts).toEqual({
+      planned: 1,
+      done: 1,
+    });
+  });
+
+  it('una rutina sin días de la semana planifica su cuota semanal: tantos entrenos como días tiene', () => {
+    const result = compute({ routine: routineOn([[], [], []]) });
+    expect(result.workouts).toEqual({ planned: 3, done: 0 });
+    expect(result.planned).toBe(3);
+    expect(result.percent).toBe(0);
+  });
+
+  it('la cuota cuenta los días entrenados, no el día de la semana en que se entrena', () => {
     const result = compute({
       routine: routineOn([[], [], []]),
       workouts: [trained(MON), trained(WED), trained('2026-12-13')],
     });
+    expect(result.workouts).toEqual({ planned: 3, done: 3 });
+    expect(result.percent).toBe(100);
+  });
+
+  it('con menos entrenos que la cuota suma solo los hechos', () => {
+    const result = compute({
+      routine: routineOn([[], [], [], []]),
+      workouts: [trained(TUE)],
+    });
+    expect(result.workouts).toEqual({ planned: 4, done: 1 });
+  });
+
+  it('entrenar de más no pasa de la cuota: nunca se supera lo planificado', () => {
+    const result = compute({
+      routine: routineOn([[], []]),
+      workouts: [trained(MON), trained(TUE), trained(WED), trained('2026-12-10')],
+    });
+    expect(result.workouts).toEqual({ planned: 2, done: 2 });
+    expect(result.percent).toBe(100);
+  });
+
+  it('dos entrenos el mismo día cuentan un solo día de la cuota', () => {
+    const result = compute({
+      routine: routineOn([[], [], []]),
+      workouts: [trained(MON), trained(MON), trained(MON)],
+    });
+    expect(result.workouts).toEqual({ planned: 3, done: 1 });
+  });
+
+  it('«en curso» y «saltado» no cuentan para la cuota', () => {
+    const result = compute({
+      routine: routineOn([[], []]),
+      workouts: [
+        { localDate: MON, status: 'in_progress' },
+        { localDate: TUE, status: 'skipped' },
+        trained(WED),
+      ],
+    });
+    expect(result.workouts).toEqual({ planned: 2, done: 1 });
+  });
+
+  it('los entrenos fuera del periodo o de antes de la publicación no cuentan para la cuota', () => {
+    const result = compute({
+      routine: routineOn([[], [], []], { publishedOn: '2026-12-09' }),
+      workouts: [trained('2026-12-06'), trained(MON), trained(TUE), trained('2026-12-14')],
+    });
+    // Cinco días cuentan (del 9 al 13): round(3 × 5 / 7) = 2; ninguno de los entrenos cae en ellos.
+    expect(result.workouts).toEqual({ planned: 2, done: 0 });
+  });
+
+  it('un periodo más corto que una semana prorratea la cuota; siete días son la cuota entera', () => {
+    const routine = routineOn([[], [], []]);
+    expect(compute({ routine }).workouts.planned).toBe(3);
+    expect(compute({ routine, period: { from: MON, to: '2026-12-10' } }).workouts.planned).toBe(2);
+    expect(compute({ routine, period: { from: MON, to: TUE } }).workouts.planned).toBe(1);
+    expect(compute({ routine, period: { from: MON, to: MON } }).workouts.planned).toBe(0);
+  });
+
+  it('un periodo de dos semanas planifica el doble de la cuota', () => {
+    const result = compute({
+      routine: routineOn([[], [], []], { publishedOn: '2026-12-01' }),
+      period: { from: '2026-12-01', to: '2026-12-14' },
+      workouts: [trained('2026-12-01'), trained('2026-12-03'), trained('2026-12-08')],
+    });
+    expect(result.workouts).toEqual({ planned: 6, done: 3 });
+  });
+
+  it('sin ningún día que cuente (aún sin publicar) la cuota es 0 y no hay adherencia', () => {
+    const result = compute({
+      routine: routineOn([[], [], []], { publishedOn: '2026-12-20' }),
+      workouts: [trained(MON)],
+    });
     expect(result.workouts).toEqual({ planned: 0, done: 0 });
-    expect(result.planned).toBe(0);
     expect(result.percent).toBeNull();
   });
 
-  it('una rutina sin días de la semana no resta a la adherencia de las comidas', () => {
+  it('antes del día de inicio no se planifica cuota', () => {
+    const result = compute({ routine: routineOn([[], [], []], { startsOn: '2026-12-11' }) });
+    // Del 11 al 13 son 3 días: round(3 × 3 / 7) = 1.
+    expect(result.workouts.planned).toBe(1);
+  });
+
+  it('una rutina sin días no tiene cuota', () => {
+    const result = compute({ routine: routineOn([]), workouts: [trained(MON)] });
+    expect(result.workouts).toEqual({ planned: 0, done: 0 });
+  });
+
+  it('la cuota suma a la cifra junto a las comidas', () => {
     const result = compute({
       diet: dailyDiet(['m1']),
       routine: routineOn([[], []]),
       meals: [done('m1', MON), done('m1', TUE)],
+      workouts: [trained(WED)],
     });
-    expect(result.workouts).toEqual({ planned: 0, done: 0 });
     expect(result.meals).toEqual({ planned: 7, done: 2 });
-    expect(result.percent).toBe(29);
+    expect(result.workouts).toEqual({ planned: 2, done: 1 });
+    expect(result.percent).toBe(33);
   });
 
   it('basta con que UN día fije los días de la semana para que manden: el resto no toca nunca', () => {
@@ -412,5 +519,39 @@ describe('adherenceLevel', () => {
     expect(adherenceLevel(50)).toBe('medium');
     expect(adherenceLevel(49)).toBe('low');
     expect(adherenceLevel(0)).toBe('low');
+  });
+});
+
+describe('weeklyQuotaPlanned', () => {
+  it('siete días son exactamente la cuota', () => {
+    expect(weeklyQuotaPlanned(3, 7)).toBe(3);
+    expect(weeklyQuotaPlanned(5, 7)).toBe(5);
+  });
+
+  it('prorratea y redondea: 3 entrenos por semana en 4 días son 2 (1,71)', () => {
+    expect(weeklyQuotaPlanned(3, 4)).toBe(2);
+    expect(weeklyQuotaPlanned(3, 3)).toBe(1);
+    expect(weeklyQuotaPlanned(3, 1)).toBe(0);
+  });
+
+  it('dos semanas son el doble', () => {
+    expect(weeklyQuotaPlanned(4, 14)).toBe(8);
+  });
+
+  it('sin días no hay cuota, ni sin cuota hay entrenos', () => {
+    expect(weeklyQuotaPlanned(3, 0)).toBe(0);
+    expect(weeklyQuotaPlanned(0, 7)).toBe(0);
+  });
+
+  it('el cociente es múltiplo de 1/7: nunca cae en un .5 (el redondeo no es ambiguo)', () => {
+    for (let quota = 0; quota <= 14; quota += 1) {
+      for (let days = 0; days <= 30; days += 1) {
+        // Un empate es que 2·cuota·días / 7 sea un entero IMPAR; 7 es primo, así que sería que 7 divide a cuota·días y entonces
+        // cuota·días / 7 es entero y el doble es par.
+        const doubled = 2 * quota * days;
+        expect(doubled % 7 === 0 && (doubled / 7) % 2 === 1).toBe(false);
+        expect(weeklyQuotaPlanned(quota, days)).toBe(Math.round((quota * days) / 7));
+      }
+    }
   });
 });

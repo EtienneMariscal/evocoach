@@ -1,0 +1,35 @@
+{
+  "loading": "Cargando tu semana…",
+  "retry": "Reintentar",
+  "none": {
+    "title": "Todavía no tienes plan",
+    "description": "Cuando tu profesional te publique una dieta o una rutina, verás aquí tu semana y cómo la llevas."
+  },
+  "adherence": {
+    "title": "Cómo lo llevas",
+    "period": "Últimos 7 días, hasta ayer",
+    "nothing": "Aún no hay nada que puntuar: aparecerá cuando pase el primer día de tu plan.",
+    "percent": "{{percent}} %",
+    "level": {
+      "high": "Adherencia alta",
+      "medium": "Adherencia media",
+      "low": "Adherencia baja"
+    },
+    "meals": "Comidas: {{done}} de {{planned}}",
+    "workouts": "Entrenos: {{done}} de {{planned}}"
+  },
+  "thisWeek": "Esta semana",
+  "quota": "Entrenos de esta semana: {{done}} de {{planned}}",
+  "day": {
+    "today": "Hoy",
+    "noMeals": "Sin comidas planificadas",
+    "mealsEmpty": "{{name}}: sin comidas",
+    "mealsProgress_one": "{{name}}: {{done}} de {{count}} comida",
+    "mealsProgress_other": "{{name}}: {{done}} de {{count}} comidas",
+    "mealsPlanned_one": "{{name}}: {{count}} comida",
+    "mealsPlanned_other": "{{name}}: {{count}} comidas",
+    "workoutDone": "Entreno hecho",
+    "workoutPending": "Entreno por hacer",
+    "workoutMissed": "Entreno sin hacer"
+  }
+}

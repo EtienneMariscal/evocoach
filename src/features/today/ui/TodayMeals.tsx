@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { useTranslation } from '@/core/i18n';
+import { queryFailureCode } from '@/core/query';
 import { formatDecimal } from '@/core/utils/format-number';
 import { dayTotals, MacroLine, mealTotals } from '@/features/plans';
 import { Box, Button, Card, Checkbox, Text } from '@/ui/primitives';
@@ -8,7 +9,6 @@ import { Box, Button, Card, Checkbox, Text } from '@/ui/primitives';
 import { isMealDone, type MealCompletion } from '../domain/meal-completions';
 import type { MealType, TodayDay, TodayMeal, TodayPlan } from '../domain/today-plan';
 import { useMealCompletions, useSetMealDone } from '../hooks/use-meal-completions';
-import { queryFailureCode } from './query-failure';
 
 /** Los nombres de los tipos de comida (los mismos textos que enseña el profesional al montarlas). */
 function useMealTypeLabels(): Record<MealType, string> {
