@@ -9,11 +9,11 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { workoutSessionsRepository } from '../../data/workout-sessions-repository';
 import type { WorkoutHistoryEntry } from '../../domain/history';
-import { useWorkoutHistory } from '../use-workout-history';
-import { workoutHistoryKey } from '../workout-keys';
+import { useCompletedWorkoutDays, useWorkoutHistory } from '../use-workout-history';
+import { allCompletedDaysKey, completedDaysKey, workoutHistoryKey } from '../workout-keys';
 
 jest.mock('../../data/workout-sessions-repository', () => ({
-  workoutSessionsRepository: { history: jest.fn() },
+  workoutSessionsRepository: { history: jest.fn(), completedDays: jest.fn() },
 }));
 
 const repo = jest.mocked(workoutSessionsRepository);
@@ -38,6 +38,7 @@ const HISTORY: readonly WorkoutHistoryEntry[] = [
 beforeEach(() => {
   client = createTestQueryClient();
   repo.history.mockReset();
+  repo.completedDays.mockReset();
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -82,5 +83,51 @@ describe('useWorkoutHistory', () => {
     });
     expect(result.current.data).toBeUndefined();
     expect(result.current.error).toBe(failure);
+  });
+});
+
+describe('useCompletedWorkoutDays', () => {
+  const DAYS = ['2026-12-02', '2026-12-02', '2026-12-05'];
+
+  it('la clave lleva la cuenta y el rango, y cuelga del prefijo de todos los rangos', () => {
+    expect(completedDaysKey('cli-1', '2026-12-01', '2026-12-08')).toEqual([
+      'workouts',
+      'cli-1',
+      'completed-days',
+      '2026-12-01',
+      '2026-12-08',
+    ]);
+    expect(completedDaysKey('cli-1', '2026-12-01', '2026-12-08')).not.toEqual(
+      completedDaysKey('cli-2', '2026-12-01', '2026-12-08'),
+    );
+    expect(completedDaysKey('cli-1', '2026-12-01', '2026-12-08').slice(0, 3)).toEqual(
+      allCompletedDaysKey('cli-1'),
+    );
+    expect(allCompletedDaysKey('cli-1')).toEqual(['workouts', 'cli-1', 'completed-days']);
+  });
+
+  it('pide los días de ESA cuenta en ESE rango y los deja en su clave', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    repo.completedDays.mockResolvedValue(DAYS);
+
+    const { result } = await renderHook(() => useCompletedWorkoutDays('2026-12-01', '2026-12-08'), {
+      wrapper,
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(DAYS);
+    });
+    expect(repo.completedDays).toHaveBeenCalledWith('cli-1', '2026-12-01', '2026-12-08');
+    expect(client.getQueryData(completedDaysKey('cli-1', '2026-12-01', '2026-12-08'))).toEqual(
+      DAYS,
+    );
+  });
+
+  it('sin sesión no consulta nada', async () => {
+    useSessionStore.getState().applySession(null);
+
+    await renderHook(() => useCompletedWorkoutDays('2026-12-01', '2026-12-08'), { wrapper });
+
+    expect(repo.completedDays).not.toHaveBeenCalled();
   });
 });

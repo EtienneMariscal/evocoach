@@ -12,8 +12,14 @@ import {
   withCompletion,
   withoutCompletion,
   type MealCompletion,
+  type MealMark,
 } from '../domain/meal-completions';
-import { allMealCompletionsKey, mealCompletionsKey, setMealDoneKey } from './today-keys';
+import {
+  allMealCompletionsKey,
+  mealCompletionsKey,
+  mealMarksKey,
+  setMealDoneKey,
+} from './today-keys';
 import { todayPlanKey } from './use-today-plan';
 
 type Completions = readonly MealCompletion[];
@@ -25,6 +31,21 @@ export function useMealCompletions(localDate: string) {
     queryKey: mealCompletionsKey(userId ?? '', localDate),
     queryFn:
       userId === undefined ? skipToken : () => mealCompletionsRepository.forDate(userId, localDate),
+  });
+}
+
+/**
+ * Las marcas de comidas de los días `from` a `to` (T5.9), cada una con su día. Sin sesión no hay consulta.
+ * Se relee cuando se marca o desmarca una comida (cuelga del prefijo de `allMealCompletionsKey`).
+ */
+export function useMealMarks(from: string, to: string) {
+  const userId = useSessionUser()?.id;
+  return useQuery<readonly MealMark[]>({
+    queryKey: mealMarksKey(userId ?? '', from, to),
+    queryFn:
+      userId === undefined
+        ? skipToken
+        : () => mealCompletionsRepository.forPeriod(userId, from, to),
   });
 }
 

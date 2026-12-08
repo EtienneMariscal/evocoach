@@ -44,6 +44,7 @@ const planOf = (
   id: 'plan-1',
   name: 'Fuerza',
   startsOn: null,
+  publishedOn: '2026-12-01',
   days,
   ...overrides,
 });

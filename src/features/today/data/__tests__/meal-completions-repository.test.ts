@@ -15,6 +15,8 @@ let select: jest.Mock;
 let upsert: jest.Mock;
 let remove: jest.Mock;
 let eq: jest.Mock;
+let gte: jest.Mock;
+let lte: jest.Mock;
 
 const INPUT: MarkMealDoneInput = {
   id: '0193c3a4-7b5e-7a5e-8c3a-1d2e3f405162',
@@ -27,7 +29,10 @@ const INPUT: MarkMealDoneInput = {
 
 beforeEach(() => {
   reply = { data: null, error: null };
-  eq = jest.fn(() => ({ eq, then: (resolve: (r: Reply) => unknown) => resolve(reply) }));
+  const settle = (resolve: (r: Reply) => unknown) => resolve(reply);
+  lte = jest.fn(() => ({ then: settle }));
+  gte = jest.fn(() => ({ lte, then: settle }));
+  eq = jest.fn(() => ({ eq, gte, then: settle }));
   select = jest.fn(() => ({ eq }));
   upsert = jest.fn(() => Promise.resolve(reply));
   remove = jest.fn(() => ({ eq }));
@@ -173,5 +178,70 @@ describe('mealCompletionsRepository.unmark', () => {
     await expect(mealCompletionsRepository.unmark('c-1')).rejects.toMatchObject({
       code: 'conflict',
     });
+  });
+});
+
+describe('mealCompletionsRepository.forPeriod', () => {
+  it('pide las marcas de ESE cliente entre los dos días (incluidos), con el día de cada una', async () => {
+    reply = { data: [], error: null };
+
+    await mealCompletionsRepository.forPeriod('cli-1', '2026-12-01', '2026-12-08');
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith('meal_completions');
+    expect(select).toHaveBeenCalledWith('meal_id, local_date, status');
+    // La RLS deja leer también al profesional vinculado: hay que pedir las del propio cliente.
+    expect(eq.mock.calls).toEqual([['client_id', 'cli-1']]);
+    expect(gte).toHaveBeenCalledWith('local_date', '2026-12-01');
+    expect(lte).toHaveBeenCalledWith('local_date', '2026-12-08');
+  });
+
+  it('devuelve las marcas con los nombres del dominio y su día', async () => {
+    reply = {
+      data: [
+        { meal_id: 'm-1', local_date: '2026-12-01', status: 'done' },
+        { meal_id: 'm-2', local_date: '2026-12-02', status: 'skipped' },
+      ],
+      error: null,
+    };
+
+    await expect(
+      mealCompletionsRepository.forPeriod('cli-1', '2026-12-01', '2026-12-08'),
+    ).resolves.toEqual([
+      { mealId: 'm-1', localDate: '2026-12-01', status: 'done' },
+      { mealId: 'm-2', localDate: '2026-12-02', status: 'skipped' },
+    ]);
+  });
+
+  it('sin marcas devuelve una lista vacía', async () => {
+    reply = { data: [], error: null };
+
+    await expect(
+      mealCompletionsRepository.forPeriod('cli-1', '2026-12-01', '2026-12-08'),
+    ).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['con un estado que no existe', { meal_id: 'm-1', local_date: '2026-12-01', status: 'x' }],
+    [
+      'con una fecha que no es «aaaa-mm-dd»',
+      { meal_id: 'm-1', local_date: '1/12/2026', status: 'done' },
+    ],
+    ['sin el día', { meal_id: 'm-1', status: 'done' }],
+    ['sin la comida', { local_date: '2026-12-01', status: 'done' }],
+  ])('una marca %s es un fallo desconocido', async (_name, row) => {
+    reply = { data: [row], error: null };
+
+    await expect(
+      mealCompletionsRepository.forPeriod('cli-1', '2026-12-01', '2026-12-08'),
+    ).rejects.toMatchObject({ code: 'unknown' });
+  });
+
+  it('un fallo de la consulta sale como AppError', async () => {
+    reply = { data: null, error: { code: '08006', message: 'red' } };
+
+    await expect(
+      mealCompletionsRepository.forPeriod('cli-1', '2026-12-01', '2026-12-08'),
+    ).rejects.toBeInstanceOf(AppError);
   });
 });

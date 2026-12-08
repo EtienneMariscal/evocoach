@@ -112,6 +112,7 @@ const planOf = (
   id: 'plan-1',
   name: 'Fuerza',
   startsOn: null,
+  publishedOn: '2026-12-01',
   days,
   ...overrides,
 });
@@ -122,9 +123,9 @@ const todaysPlan = () =>
 
 /** Sale de «Hoy» a otra pestaña y vuelve: el foco vuelve a «Hoy». */
 async function leaveAndReturn() {
-  await testRouter.navigate('/client/plan');
+  await testRouter.navigate('/client/check-in');
   await waitFor(() => {
-    expect(screen).toHavePathname('/client/plan');
+    expect(screen).toHavePathname('/client/check-in');
   });
   await testRouter.navigate('/client');
   await waitFor(() => {

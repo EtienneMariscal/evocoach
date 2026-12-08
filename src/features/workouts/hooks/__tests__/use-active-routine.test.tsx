@@ -24,7 +24,13 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryTestProvider client={client}>{children}</QueryTestProvider>
 );
 
-const PLAN: WorkoutPlan = { id: 'plan-1', name: 'Fuerza', startsOn: null, days: [] };
+const PLAN: WorkoutPlan = {
+  id: 'plan-1',
+  name: 'Fuerza',
+  startsOn: null,
+  publishedOn: '2026-12-01',
+  days: [],
+};
 
 beforeEach(() => {
   client = createTestQueryClient();

@@ -1,3 +1,9 @@
+export { useActiveRoutine, useRefreshRoutineOnFocus } from './hooks/use-active-routine';
+export {
+  useCompletedWorkoutDays,
+  useRefreshCompletedDaysOnFocus,
+} from './hooks/use-workout-history';
+export type { WorkoutPlan } from './domain/routine';
 export { ExerciseDetailScreen } from './ui/ExerciseDetailScreen';
 export { TodayWorkout } from './ui/TodayWorkout';
 export { WorkoutDayScreen } from './ui/WorkoutDayScreen';

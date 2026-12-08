@@ -30,8 +30,7 @@
       "title": "Hoy"
     },
     "plan": {
-      "title": "Plan",
-      "empty": "Aquí verás tu plan de la semana."
+      "title": "Plan"
     },
     "progress": {
       "title": "Progreso"

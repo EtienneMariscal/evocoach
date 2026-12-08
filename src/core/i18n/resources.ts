@@ -12,6 +12,7 @@ import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
 import today from './locales/es/today.json';
 import tracking from './locales/es/tracking.json';
+import week from './locales/es/week.json';
 import workouts from './locales/es/workouts.json';
 
 /**
@@ -38,6 +39,7 @@ export const resources = {
     plans,
     today,
     tracking,
+    week,
     workouts,
   },
 } as const;

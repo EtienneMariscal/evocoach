@@ -55,8 +55,9 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0048 | [Marcar una comida como hecha: escritura optimista por `id`, una a una y sin outbox todavía](0048-marcar-una-comida-como-hecha-optimista-por-id-y-sin-outbox.md) | Aceptada |
 | 0049 | [Entreno del cliente: la rutina vigente, el día y la ficha de cada ejercicio](0049-entreno-del-cliente-la-rutina-vigente-y-sus-ejercicios.md) | Aceptada |
 | 0050 | [Peso del cliente: registro de un valor por día, historial y gráfica](0050-peso-del-cliente-registro-historial-y-grafica.md) | Aceptada |
-| 0051 | [Adherencia: definición provisional y dominio puro](0051-adherencia-definicion-y-dominio.md) | Aceptada |
+| 0051 | [Adherencia: definición provisional y dominio puro](0051-adherencia-definicion-y-dominio.md) | Aceptada (parte sustituida por la 0056) |
 | 0052 | [Sesión de entreno: empezar, registrar las series una a una y descansar](0052-sesion-de-entreno-series-una-a-una-y-descanso.md) | Aceptada |
 | 0053 | [Medidas corporales del cliente: un valor por tipo y día, historial por tipo](0053-medidas-corporales-un-valor-por-tipo-y-dia.md) | Aceptada |
 | 0054 | [Terminar el entreno: hora de fin acotada, resumen de solo lectura y «la última vez» de cada ejercicio](0054-terminar-el-entreno-resumen-y-ultima-vez.md) | Aceptada |
 | 0055 | [Progreso del cliente: una sección «Entrenos» con el historial de entrenos terminados](0055-progreso-del-cliente-historial-de-entrenos.md) | Aceptada |
+| 0056 | [Vista semanal del plan y cuota semanal de entrenos](0056-vista-semanal-del-plan-y-cuota-semanal-de-entrenos.md) | Aceptada |

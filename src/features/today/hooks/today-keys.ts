@@ -11,5 +11,12 @@ export const mealCompletionsKey = (userId: string, localDate: string) =>
 export const allMealCompletionsKey = (userId: string) =>
   todayKeys.scoped(userId, 'meal-completions');
 
+/**
+ * Las marcas de comidas de un PERIODO de días (T5.9): la vista semanal y la adherencia. Cuelga del prefijo de todas las marcas, así
+ * que marcar una comida (que relee `allMealCompletionsKey`) también la actualiza.
+ */
+export const mealMarksKey = (userId: string, from: string, to: string) =>
+  todayKeys.scoped(userId, 'meal-completions', 'period', from, to);
+
 /** La clave de la escritura de «marcar hecha» (`isMutating` cuenta cuántas hay en curso o en cola). */
 export const setMealDoneKey = (userId: string) => todayKeys.scoped(userId, 'set-meal-done');

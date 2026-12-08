@@ -30,3 +30,21 @@ export function formatLocalDay(localDate: string): string {
   const date = localDateToDate(localDate);
   return date === null ? localDate : formatLongDate(date);
 }
+
+/**
+ * Un día «de día» (`local_date`, `YYYY-MM-DD`) como título de una fila de la semana (`Miércoles 9`): el día de la semana en letra y
+ * el del mes, con la inicial en mayúscula. Sin que la zona horaria lo mueva de día. Un día que no existe se deja tal cual, y si
+ * el motor no tiene `Intl` para el idioma, también: nunca lanza.
+ */
+export function formatLocalWeekday(localDate: string, locale: string = 'es-ES'): string {
+  const date = localDateToDate(localDate);
+  if (date === null) {
+    return localDate;
+  }
+  try {
+    const text = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric' }).format(date);
+    return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  } catch {
+    return localDate;
+  }
+}

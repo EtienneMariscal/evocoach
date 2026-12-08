@@ -46,6 +46,8 @@ export type WorkoutPlan = {
   readonly name: string;
   /** Día en que empieza (`YYYY-MM-DD`), si el profesional lo fijó. */
   readonly startsOn: string | null;
+  /** Día (`YYYY-MM-DD`, del dispositivo) en que se publicó: desde ahí cuenta la adherencia (T5.9, ADR 0056). */
+  readonly publishedOn: string;
   /** Por `position`. */
   readonly days: readonly WorkoutDay[];
 };

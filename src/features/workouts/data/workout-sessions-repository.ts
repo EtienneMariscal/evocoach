@@ -33,6 +33,8 @@ const sessionRow = z.object({
 
 const idRow = z.object({ id: z.string() });
 
+const dayRow = z.object({ local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+
 const pastRow = z.object({
   id: z.string(),
   local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -118,6 +120,8 @@ export type SaveSetInput = {
  *     la rutina y de cualquier rutina, del más reciente al más antiguo, con cuántas series tiene cada uno (UNA consulta, sin traer
  *     las series). Pide el cliente de forma explícita: la RLS también deja leer al profesional vinculado, así que la ficha del
  *     cliente (T5.10) la reutiliza con el id del cliente.
+ *   - `completedDays(clientId, from, to)` (T5.9, ADR 0056): el día (`YYYY-MM-DD`) de cada entreno TERMINADO entre `from` y `to` (los dos
+ *     incluidos), uno por entreno (puede repetirse un día). Es lo que la vista semanal y la adherencia cuentan: nada más que el día.
  */
 export const workoutSessionsRepository = {
   async read(userId: string, logId: string): Promise<WorkoutSession | null> {
@@ -271,6 +275,23 @@ export const workoutSessionsRepository = {
         weightKg: set.weight_kg,
       })),
     }));
+  },
+
+  async completedDays(clientId: string, from: string, to: string): Promise<readonly string[]> {
+    const data = await execute(() =>
+      getSupabase()
+        .from('workout_logs')
+        .select('local_date')
+        .eq('client_id', clientId)
+        .eq('status', 'completed')
+        .gte('local_date', from)
+        .lte('local_date', to),
+    );
+    const rows = z.array(dayRow).safeParse(data);
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    return rows.data.map((row) => row.local_date);
   },
 
   async history(clientId: string): Promise<readonly WorkoutHistoryEntry[]> {

@@ -108,6 +108,7 @@ const PLAN: WorkoutPlan = {
   id: 'plan-1',
   name: 'Fuerza',
   startsOn: null,
+  publishedOn: '2026-12-01',
   days: [
     day('d1', 0, { name: 'Empuje', exercises: [BENCH] }),
     // Sin nombre: la fila lo llama «Día 2», por su lugar en la rutina.
@@ -231,9 +232,9 @@ describe('el selector de Progreso (T5.8)', () => {
     await openHistory();
     await screen.findByTestId('workout-history-list');
 
-    await testRouter.navigate('/client/plan');
+    await testRouter.navigate('/client/check-in');
     await waitFor(() => {
-      expect(screen).toHavePathname('/client/plan');
+      expect(screen).toHavePathname('/client/check-in');
     });
     await testRouter.navigate('/client/progress');
 
@@ -498,9 +499,9 @@ describe('el historial de entrenos (T5.8)', () => {
       await screen.findByTestId('workout-history-row-h-mid');
       sessions.history.mockRejectedValueOnce(new AppError('server'));
 
-      await testRouter.navigate('/client/plan');
+      await testRouter.navigate('/client/check-in');
       await waitFor(() => {
-        expect(screen).toHavePathname('/client/plan');
+        expect(screen).toHavePathname('/client/check-in');
       });
       await testRouter.navigate('/client/progress');
 
@@ -525,9 +526,9 @@ describe('el historial de entrenos (T5.8)', () => {
     const reads = sessions.history.mock.calls.length;
     sessions.history.mockResolvedValue([NEWEST, MIDDLE]);
 
-    await testRouter.navigate('/client/plan');
+    await testRouter.navigate('/client/check-in');
     await waitFor(() => {
-      expect(screen).toHavePathname('/client/plan');
+      expect(screen).toHavePathname('/client/check-in');
     });
     await testRouter.navigate('/client/progress');
 

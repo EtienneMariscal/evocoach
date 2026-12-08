@@ -1,5 +1,5 @@
 import { periodDates, type Period } from './period';
-import { scheduledDayOn, type ScheduleDay, type SchedulePlan } from './schedule';
+import { isActiveOn, scheduledDayOn, type ScheduleDay, type SchedulePlan } from './schedule';
 
 /**
  * Adherencia (T5.11, ADR 0051). TypeScript puro. DEFINICIÓN PROVISIONAL [S] del plan (§13, T5.11):
@@ -13,9 +13,11 @@ import { scheduledDayOn, type ScheduleDay, type SchedulePlan } from './schedule'
  *   - Un entreno está planificado un día si la rutina vigente tiene ese día de plan: UNO por día, sea cual sea el número de
  *     ejercicios. Está hecho si ese día hay algún registro `completed`; `in_progress` y `skipped` no. Entrenar un día que no tocaba
  *     no suma (ni sobra: no hace subir la adherencia por encima de lo planificado).
- *   - Una rutina en la que NINGÚN día fija sus días de la semana no planifica entrenos: son sesiones que la persona elige (ADR
- *     0049, «una rutina de tres días se entrena tres veces por semana») y rotarlas contaría un entreno cada día. Sus entrenos no
- *     entran en la cifra hasta que haya una cuota semanal.
+ *   - Una rutina en la que NINGÚN día fija sus días de la semana tiene una CUOTA SEMANAL (ADR 0056, que sustituye lo que decía la
+ *     0051): tantos entrenos por semana como días tiene («una rutina de tres días se entrena tres veces por semana», ADR 0049).
+ *     En un periodo de `n` días que cuentan (desde la publicación y el inicio) se planifican `round(cuota × n / 7)` entrenos (siete
+ *     días son exactamente la cuota) y están hechos tantos como DÍAS distintos con un entreno completado, sin pasar de lo
+ *     planificado. Rotar las sesiones por día de la semana contaría un entreno cada día y se descartó.
  *   - Los días anteriores a la publicación del plan no cuentan (el cliente aún no lo tenía). Los días del periodo son los que
  *     pida quien llama: incluir «hoy» penaliza lo que aún no ha llegado a su hora, así que decidirlo es cosa de la pantalla.
  *   - Sin nada planificado no hay adherencia (`null`), que no es lo mismo que 0 %.
@@ -76,9 +78,21 @@ const mealKey = (localDate: string, mealId: string) => `${localDate}\u0000${meal
 
 /**
  * Una rutina solo tiene «día que toca» si algún día fija sus días de la semana. Sin ellos son sesiones que la persona elige
- * (ADR 0049) y no hay un día en que «debiera» entrenar.
+ * (ADR 0049) y no hay un día en que «debiera» entrenar: se planifican por cuota semanal (`weeklyQuotaPlanned`).
  */
-const hasFixedWeekdays = (routine: Routine) => routine.days.some((day) => day.weekdays.length > 0);
+export const hasFixedWeekdays = (routine: Routine) =>
+  routine.days.some((day) => day.weekdays.length > 0);
+
+const DAYS_PER_WEEK = 7;
+
+/**
+ * Cuántos entrenos planifica una rutina SIN días de la semana en `activeDays` días que cuentan: su cuota semanal (los días de la
+ * rutina) prorrateada y redondeada. Siete días son exactamente la cuota; el cociente es siempre múltiplo de 1/7, así que nunca cae
+ * en un .5 y el redondeo no depende de cómo se redondee (el SQL de T8.1 puede usar `round` de Postgres).
+ */
+export function weeklyQuotaPlanned(quota: number, activeDays: number): number {
+  return Math.round((quota * activeDays) / DAYS_PER_WEEK);
+}
 
 export function computeAdherence(input: AdherenceInput): AdherenceResult {
   const doneMeals = new Set(
@@ -94,6 +108,10 @@ export function computeAdherence(input: AdherenceInput): AdherenceResult {
   let mealsDone = 0;
   let workoutsPlanned = 0;
   let workoutsDone = 0;
+  // Rutina con cuota semanal: los días del periodo que cuentan y los que tienen un entreno completado.
+  let quotaDays = 0;
+  let quotaTrainedDays = 0;
+  const quota = input.routine !== null && !hasFixedWeekdays(input.routine) ? input.routine : null;
 
   for (const date of periodDates(input.period)) {
     const dietDay = input.diet === null ? null : scheduledDayOn(input.diet, date);
@@ -107,15 +125,23 @@ export function computeAdherence(input: AdherenceInput): AdherenceResult {
     }
 
     const routineDay =
-      input.routine === null || !hasFixedWeekdays(input.routine)
-        ? null
-        : scheduledDayOn(input.routine, date);
+      input.routine === null || quota !== null ? null : scheduledDayOn(input.routine, date);
     if (routineDay?.kind === 'day') {
       workoutsPlanned += 1;
       if (trainedDays.has(date)) {
         workoutsDone += 1;
       }
     }
+    if (quota !== null && isActiveOn(quota, date)) {
+      quotaDays += 1;
+      if (trainedDays.has(date)) {
+        quotaTrainedDays += 1;
+      }
+    }
+  }
+  if (quota !== null) {
+    workoutsPlanned = weeklyQuotaPlanned(quota.days.length, quotaDays);
+    workoutsDone = Math.min(quotaTrainedDays, workoutsPlanned);
   }
 
   const planned = mealsPlanned + workoutsPlanned;

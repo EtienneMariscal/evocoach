@@ -357,9 +357,9 @@ describe('«Progreso» · el peso (T5.6)', () => {
       await screen.findByTestId('weight-latest');
       repo.weightHistory.mockRejectedValueOnce(new AppError('server'));
 
-      await testRouter.navigate('/client/plan');
+      await testRouter.navigate('/client/check-in');
       await waitFor(() => {
-        expect(screen).toHavePathname('/client/plan');
+        expect(screen).toHavePathname('/client/check-in');
       });
       await testRouter.navigate('/client/progress');
 
@@ -384,9 +384,9 @@ describe('«Progreso» · el peso (T5.6)', () => {
     const reads = repo.weightHistory.mock.calls.length;
     server = [entry('2026-12-09', 71.9), entry('2026-12-08', 72.4)];
 
-    await testRouter.navigate('/client/plan');
+    await testRouter.navigate('/client/check-in');
     await waitFor(() => {
-      expect(screen).toHavePathname('/client/plan');
+      expect(screen).toHavePathname('/client/check-in');
     });
     await testRouter.navigate('/client/progress');
 

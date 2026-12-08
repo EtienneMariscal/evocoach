@@ -33,5 +33,12 @@ export const finishSessionKey = (userId: string) => workoutKeys.scoped(userId, '
 /** La clave de la escritura de «descartar entreno». */
 export const discardSessionKey = (userId: string) => workoutKeys.scoped(userId, 'discard-session');
 
+/** Los días de los entrenos terminados entre dos fechas (T5.9): lo que cuenta la vista semanal y la adherencia. */
+export const completedDaysKey = (userId: string, from: string, to: string) =>
+  workoutKeys.scoped(userId, 'completed-days', from, to);
+
+/** Todos los rangos de días entrenados de la cuenta: el prefijo con el que se relee al terminar un entreno. */
+export const allCompletedDaysKey = (userId: string) => workoutKeys.scoped(userId, 'completed-days');
+
 /** El historial de entrenos terminados del cliente (T5.8): la lista de la sección «Entrenos» de Progreso. */
 export const workoutHistoryKey = (userId: string) => workoutKeys.scoped(userId, 'history');

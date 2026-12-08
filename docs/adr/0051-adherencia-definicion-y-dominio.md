@@ -1,6 +1,6 @@
 # 0051 · Adherencia: definición provisional y dominio puro
 
-- **Estado**: Aceptada
+- **Estado**: Aceptada. La regla de las rutinas sin días de la semana (más abajo) fue sustituida por la cuota semanal de la [ADR 0056](0056-vista-semanal-del-plan-y-cuota-semanal-de-entrenos.md).
 - **Fecha**: 2026-12-07
 - **Tarea relacionada**: T5.11 (plan §13, M5: «Dominio de adherencia + tests»; definición: «(comidas+entrenos hechos)/(planificados) en el
   periodo, sobre la estructura del plan activo **[S]**»). Sin migración y sin pantalla: es solo la cuenta, con sus pruebas.
@@ -31,7 +31,7 @@ falta es contar sobre un RANGO de días y no solo sobre hoy.
    - **Entrenos**: un día que toca de la rutina planifica UN entreno, sean los ejercicios que sean; está hecho si ese día hay algún
      registro `completed`. `in_progress` y `skipped` no. Entrenar un día que no tocaba no suma ni «sobra»: nunca se pasa de lo
      planificado.
-   - **Una rutina sin días de la semana no planifica entrenos.** En ella las sesiones no tienen día (ADR 0049, `choose`: «una rutina
+   - **Una rutina sin días de la semana no planifica entrenos** (*sustituido por la ADR 0056: planifica una cuota semanal*). En ella las sesiones no tienen día (ADR 0049, `choose`: «una rutina
      de tres días se entrena tres veces por semana») y rotarlas contaría un entreno CADA día: quien entrena tres veces por semana
      como se le pidió saldría con un 43 %. Basta con que UN día de la rutina fije `weekdays` para que manden los días de la semana.
      Como el constructor del profesional aún no los fija, hoy los entrenos casi no entran en la cifra: es lo honesto hasta que haya

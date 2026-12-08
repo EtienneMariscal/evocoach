@@ -3,6 +3,8 @@ export {
   ADHERENCE_MEDIUM_PERCENT,
   adherenceLevel,
   computeAdherence,
+  hasFixedWeekdays,
+  weeklyQuotaPlanned,
   type AdherenceInput,
   type AdherenceLevel,
   type AdherenceResult,
@@ -21,6 +23,7 @@ export {
   type Period,
 } from './domain/period';
 export {
+  isActiveOn,
   scheduledDayOn,
   type ScheduleDay,
   type ScheduledDay,
