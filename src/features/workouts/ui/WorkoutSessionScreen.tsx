@@ -4,23 +4,26 @@ import { ScrollView } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { Box, Screen, StackHeader, Text } from '@/ui/primitives';
 
-import { restToStart } from '../domain/rest-timer';
 import { findWorkoutDay } from '../domain/routine';
 import { useActiveRoutine } from '../hooks/use-active-routine';
 import { useRestTimer } from '../hooks/use-rest-timer';
 import { useWorkoutSession } from '../hooks/use-workout-session';
 import { useDayTitle } from './day-title';
-import { ExerciseSets } from './ExerciseSets';
+import { FinishWorkout } from './FinishWorkout';
 import { MissingNotice } from './MissingNotice';
 import { RestTimerBar } from './RestTimerBar';
 import { RoutineStatus } from './RoutineStatus';
+import { SessionExercises } from './SessionExercises';
+import { WorkoutSummaryView } from './WorkoutSummaryView';
 
 /**
  * El entreno en curso (T5.4, ADR 0052): ruta `client/workout/session/[logId]` con el id del ENTRENO (`workout_logs.id`). Enseña
  * los ejercicios del día de la rutina a que corresponde, cada uno con una fila por serie (carga, repeticiones y RPE, que se
- * guardan una a una), y el descanso entre series arriba, fijo, mientras se baja por la lista. Lee el entreno con sus series y la
- * rutina vigente (la misma consulta que «Hoy»). Si el entreno o su día ya no existen (otro dispositivo, otra versión de la
- * rutina) lo dice y deja volver a «Hoy». Terminar el entreno y su resumen son T5.5: por ahora queda «en curso».
+ * guardan una a una), la última vez que se hizo cada uno y el descanso entre series arriba, fijo, mientras se baja por la lista; al
+ * final, «Terminar entreno» y «Descartar entreno» (T5.5, ADR 0054). Lee el entreno con sus series y la rutina vigente (la misma
+ * consulta que «Hoy»). Un entreno que ya no está en curso (se acaba de terminar, o se abre uno terminado) enseña su resumen, de
+ * solo lectura, en lugar de las filas de series. Si el entreno o su día ya no existen (otro dispositivo, otra versión de la
+ * rutina) lo dice y deja volver a «Hoy».
  */
 export function WorkoutSessionScreen() {
   const { t } = useTranslation(['workouts']);
@@ -56,10 +59,18 @@ export function WorkoutSessionScreen() {
       </Screen>
     );
   }
-  const { id: sessionId, sets } = session.data;
+  const title = dayTitle(found.day, found.number);
+  if (session.data.status !== 'in_progress') {
+    return (
+      <Screen>
+        <StackHeader title={title} />
+        <WorkoutSummaryView session={session.data} day={found.day} />
+      </Screen>
+    );
+  }
   return (
     <Screen scroll={false} testID="workout-session">
-      <StackHeader title={dayTitle(found.day, found.number)} />
+      <StackHeader title={title} />
       <Text variant="label" tone="secondary">
         {t('workouts:session.title')}
       </Text>
@@ -70,24 +81,13 @@ export function WorkoutSessionScreen() {
         testID="workout-session-scroll"
       >
         <Box gap={4}>
-          {found.day.exercises.length === 0 ? (
-            <Text tone="secondary">{t('workouts:day.noExercises')}</Text>
-          ) : (
-            found.day.exercises.map((exercise) => (
-              <ExerciseSets
-                key={exercise.id}
-                logId={sessionId}
-                exercise={exercise}
-                sets={sets}
-                onNewSetSaved={(restSeconds) => {
-                  const seconds = restToStart(restSeconds);
-                  if (seconds !== null) {
-                    timer.start(seconds);
-                  }
-                }}
-              />
-            ))
-          )}
+          <SessionExercises
+            logId={session.data.id}
+            day={found.day}
+            sets={session.data.sets}
+            timer={timer}
+          />
+          <FinishWorkout session={session.data} />
         </Box>
       </ScrollView>
     </Screen>

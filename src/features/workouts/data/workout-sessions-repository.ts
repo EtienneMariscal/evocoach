@@ -4,7 +4,11 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
+import type { PastWorkout } from '../domain/last-time';
 import { SESSION_STATUSES, type WorkoutSession } from '../domain/session';
+
+/** Cuántos entrenos terminados de un día se miran para la «última vez» de cada ejercicio (los más recientes). */
+export const RECENT_WORKOUTS_LIMIT = 5;
 
 const setRow = z.object({
   id: z.string(),
@@ -20,11 +24,26 @@ const sessionRow = z.object({
   plan_day_id: z.string(),
   local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   status: z.enum(SESSION_STATUSES),
+  started_at: z.string().nullable(),
+  finished_at: z.string().nullable(),
   // A muchos: las series del entreno (la clave foránea compuesta `(workout_log_id, client_id)` las une).
   workout_set_logs: z.array(setRow),
 });
 
 const idRow = z.object({ id: z.string() });
+
+const pastRow = z.object({
+  id: z.string(),
+  local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  workout_set_logs: z.array(
+    z.object({
+      routine_exercise_id: z.string(),
+      set_index: z.number(),
+      reps: z.number(),
+      weight_kg: z.number().nullable(),
+    }),
+  ),
+});
 
 /** Lo que hace falta para empezar un entreno. El `id` y las horas los pone el dispositivo (ver `start`). */
 export type StartSessionInput = {
@@ -37,6 +56,15 @@ export type StartSessionInput = {
   readonly localDate: string;
   /** ISO 8601: cuándo empezó (el servidor acota las horas a «ahora»). */
   readonly startedAt: string;
+  readonly clientUpdatedAt: string;
+};
+
+/** Lo que hace falta para terminar un entreno. La hora la pone el dispositivo (ver `finish`). */
+export type FinishSessionInput = {
+  readonly id: string;
+  readonly clientId: string;
+  /** ISO 8601: cuándo terminó, ya acotada a las 24 h que admite la base (`finishTime`). */
+  readonly finishedAt: string;
   readonly clientUpdatedAt: string;
 };
 
@@ -69,6 +97,12 @@ export type SaveSetInput = {
  *     immutable»). Por `id`, corregir una serie es un `UPDATE` y repetir la escritura es inocua. Si otro dispositivo registró esa
  *     misma serie con otro id, da `conflict`. El plan y el nombre del ejercicio no se mandan: los copia el trigger.
  *   - `removeSet(id)`: borra una serie. Idempotente: si ya no está (otro dispositivo, un reintento) no es un error.
+ *   - `finish(input)` (T5.5, ADR 0054): pasa el entreno a `completed` con su hora de fin. Es un `UPDATE` de ese entreno (con solo las
+ *     columnas que cambian) y NO filtra por estado: repetir la misma escritura (un reintento tras perder la respuesta) es inocuo. Sin
+ *     fila tocada (borrado desde otro dispositivo) es `not_found`; una rutina ya archivada lo rechaza la RLS (`forbidden`).
+ *   - `discard(id)`: borra un entreno EN CURSO y, en cascada, sus series. Idempotente, y no toca uno ya terminado.
+ *   - `recentCompleted(userId, planDayId)`: los últimos entrenos TERMINADOS de ese día de la rutina con sus series (en UNA consulta),
+ *     del más reciente al más antiguo: de ahí sale la «última vez» de cada ejercicio.
  */
 export const workoutSessionsRepository = {
   async read(userId: string, logId: string): Promise<WorkoutSession | null> {
@@ -76,7 +110,7 @@ export const workoutSessionsRepository = {
       getSupabase()
         .from('workout_logs')
         .select(
-          'id, plan_day_id, local_date, status, workout_set_logs(id, routine_exercise_id, set_index, reps, weight_kg, rpe)',
+          'id, plan_day_id, local_date, status, started_at, finished_at, workout_set_logs(id, routine_exercise_id, set_index, reps, weight_kg, rpe)',
         )
         .eq('id', logId)
         .eq('client_id', userId)
@@ -94,6 +128,8 @@ export const workoutSessionsRepository = {
       planDayId: row.data.plan_day_id,
       localDate: row.data.local_date,
       status: row.data.status,
+      startedAt: row.data.started_at,
+      finishedAt: row.data.finished_at,
       sets: row.data.workout_set_logs.map((set) => ({
         id: set.id,
         routineExerciseId: set.routine_exercise_id,
@@ -164,5 +200,61 @@ export const workoutSessionsRepository = {
 
   async removeSet(id: string): Promise<void> {
     await execute(() => getSupabase().from('workout_set_logs').delete().eq('id', id));
+  },
+
+  async finish(input: FinishSessionInput): Promise<void> {
+    const data = await execute(() =>
+      getSupabase()
+        .from('workout_logs')
+        .update({
+          status: 'completed',
+          finished_at: input.finishedAt,
+          client_updated_at: input.clientUpdatedAt,
+        })
+        .eq('id', input.id)
+        .eq('client_id', input.clientId)
+        .select('id'),
+    );
+    const rows = z.array(idRow).safeParse(data);
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    if (rows.data.length === 0) {
+      throw new AppError('not_found');
+    }
+  },
+
+  async discard(id: string): Promise<void> {
+    await execute(() =>
+      getSupabase().from('workout_logs').delete().eq('id', id).eq('status', 'in_progress'),
+    );
+  },
+
+  async recentCompleted(userId: string, planDayId: string): Promise<readonly PastWorkout[]> {
+    const data = await execute(() =>
+      getSupabase()
+        .from('workout_logs')
+        .select('id, local_date, workout_set_logs(routine_exercise_id, set_index, reps, weight_kg)')
+        .eq('client_id', userId)
+        .eq('plan_day_id', planDayId)
+        .eq('status', 'completed')
+        .order('local_date', { ascending: false })
+        .order('finished_at', { ascending: false })
+        .limit(RECENT_WORKOUTS_LIMIT),
+    );
+    const rows = z.array(pastRow).safeParse(data);
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    return rows.data.map((row) => ({
+      id: row.id,
+      localDate: row.local_date,
+      sets: row.workout_set_logs.map((set) => ({
+        routineExerciseId: set.routine_exercise_id,
+        setIndex: set.set_index,
+        reps: set.reps,
+        weightKg: set.weight_kg,
+      })),
+    }));
   },
 };

@@ -32,6 +32,9 @@ jest.mock('../../data/workout-sessions-repository', () => ({
     start: jest.fn(),
     saveSet: jest.fn(),
     removeSet: jest.fn(),
+    finish: jest.fn(),
+    discard: jest.fn(),
+    recentCompleted: jest.fn(),
   },
 }));
 
@@ -48,6 +51,8 @@ const SESSION: WorkoutSession = {
   planDayId: 'day-1',
   localDate: '2026-12-09',
   status: 'in_progress',
+  startedAt: '2026-12-09T10:30:00.000Z',
+  finishedAt: null,
   sets: [{ id: 's1', routineExerciseId: 'e1', setIndex: 1, reps: 8, weightKg: 40, rpe: null }],
 };
 

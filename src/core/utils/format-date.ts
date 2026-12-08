@@ -1,3 +1,5 @@
+import { localDateToDate } from './local-date';
+
 /**
  * Una fecha larga en el idioma de la app (`3 de diciembre de 2026`), en la zona horaria del dispositivo. Vale para un instante
  * (caducidad de una invitación) que se enseña a una persona; las fechas «de día» de los registros son `local_date` y no pasan
@@ -18,4 +20,13 @@ export function formatLongDate(value: string | Date, locale: string = 'es-ES'): 
   } catch {
     return date.toISOString().slice(0, 10);
   }
+}
+
+/**
+ * Un día «de día» (`local_date`, `YYYY-MM-DD`) como se lee en voz alta (`7 de diciembre de 2026`): sin que la zona horaria lo
+ * mueva al día anterior. Si no es un día que exista, el propio texto.
+ */
+export function formatLocalDay(localDate: string): string {
+  const date = localDateToDate(localDate);
+  return date === null ? localDate : formatLongDate(date);
 }
