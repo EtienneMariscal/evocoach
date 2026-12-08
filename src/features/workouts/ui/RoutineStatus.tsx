@@ -10,13 +10,15 @@ import { useTheme } from '@/ui/theme';
 type Props = {
   /** La consulta (la rutina, un entreno…), que aún NO tiene datos (el llamador ya miró `data === undefined`). */
   query: UseQueryResult<unknown>;
+  /** El texto de «cargando» si no es el de un entreno (p. ej. el del historial). */
+  loadingMessage?: string;
 };
 
 /**
  * Mientras no hay datos de la consulta (la rutina o un entreno): el fallo con su texto y «Reintentar» (también sin red: la consulta en pausa se reanuda
  * sola al volver la conexión, ADR 0023) o «cargando». Nunca un «sin rutina» antes de saberlo.
  */
-export function RoutineStatus({ query }: Props) {
+export function RoutineStatus({ query, loadingMessage }: Props) {
   const { t } = useTranslation(['workouts', 'errors']);
   const theme = useTheme();
   const failure: AppErrorCode | null = query.isError
@@ -44,7 +46,7 @@ export function RoutineStatus({ query }: Props) {
     <Box row align="center" gap={3}>
       <ActivityIndicator color={theme.color.brand.primary} />
       <Text tone="secondary" accessibilityLiveRegion="polite">
-        {t('workouts:loading')}
+        {loadingMessage ?? t('workouts:loading')}
       </Text>
     </Box>
   );

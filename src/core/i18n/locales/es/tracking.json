@@ -3,6 +3,7 @@
     "sections": {
       "weight": "Peso",
       "measurements": "Medidas",
+      "workouts": "Entrenos",
       "selected": "{{name}}, seleccionado"
     }
   },

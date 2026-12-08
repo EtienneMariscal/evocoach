@@ -130,5 +130,22 @@
     "setLine": "Serie {{number}}: {{detail}}",
     "setLineRpe": "Serie {{number}}: {{detail}}, RPE {{rpe}}",
     "back": "Volver a Hoy"
+  },
+  "history": {
+    "loading": "Cargando tus entrenos…",
+    "untitled": "Entreno",
+    "gone": "Día que ya no está en tu rutina",
+    "detail": "{{date}} · {{duration}} · {{sets}}",
+    "detailNoDuration": "{{date}} · {{sets}}",
+    "sets_one": "{{count}} serie",
+    "sets_other": "{{count}} series",
+    "openHint": "Abre el resumen del entreno",
+    "count_one": "{{count}} entreno terminado",
+    "count_other": "{{count}} entrenos terminados",
+    "limit": "Se enseñan los {{count}} entrenos más recientes.",
+    "empty": {
+      "title": "Aún no has terminado ningún entreno",
+      "description": "Cuando termines uno, aparecerá aquí con su duración y sus series."
+    }
   }
 }

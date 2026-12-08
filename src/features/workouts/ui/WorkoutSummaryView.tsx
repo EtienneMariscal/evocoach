@@ -5,10 +5,10 @@ import { formatLocalDay } from '@/core/utils/format-date';
 import { formatDecimal } from '@/core/utils/format-number';
 import { Box, Button, Card, Text } from '@/ui/primitives';
 
-import { durationParts } from '../domain/finish';
 import type { WorkoutDay } from '../domain/routine';
 import type { WorkoutSession } from '../domain/session';
 import { summarizeWorkout } from '../domain/summary';
+import { useDurationText } from './duration-text';
 import { useSetText } from './set-text';
 
 type StatProps = { readonly testID: string; readonly label: string; readonly value: string };
@@ -46,25 +46,14 @@ export function WorkoutSummaryView({ session, day }: Props) {
   const { t } = useTranslation(['workouts']);
   const router = useRouter();
   const setText = useSetText();
+  const durationText = useDurationText();
   const summary = summarizeWorkout(
     session,
     session.sets,
     day.exercises.map((exercise) => ({ id: exercise.id, name: exercise.name })),
   );
 
-  const durationText = () => {
-    if (summary.durationSeconds === null) {
-      return null;
-    }
-    const { hours, minutes } = durationParts(summary.durationSeconds);
-    if (hours > 0) {
-      return t('workouts:summary.durationHoursMinutes', { hours, minutes });
-    }
-    return minutes === 0
-      ? t('workouts:summary.durationLessThanMinute')
-      : t('workouts:summary.durationMinutes', { count: minutes });
-  };
-  const duration = durationText();
+  const duration = summary.durationSeconds === null ? null : durationText(summary.durationSeconds);
 
   return (
     <Box gap={4} testID="workout-summary">

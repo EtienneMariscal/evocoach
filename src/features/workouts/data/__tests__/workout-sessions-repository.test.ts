@@ -1,6 +1,7 @@
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
+import { WORKOUT_HISTORY_LIMIT } from '../../domain/history';
 import {
   RECENT_WORKOUTS_LIMIT,
   workoutSessionsRepository,
@@ -515,5 +516,94 @@ describe('workoutSessionsRepository.recentCompleted', () => {
     await expect(
       workoutSessionsRepository.recentCompleted('cli-1', 'day-1'),
     ).rejects.toBeInstanceOf(AppError);
+  });
+});
+
+describe('workoutSessionsRepository.history', () => {
+  const HISTORY_ROW = {
+    id: 'log-9',
+    plan_day_id: 'day-2',
+    local_date: '2026-12-08',
+    started_at: '2026-12-08T09:00:00.000Z',
+    finished_at: '2026-12-08T09:50:00.000Z',
+    workout_set_logs: [{ id: 's1' }, { id: 's2' }, { id: 's3' }],
+  };
+
+  it('pide los entrenos TERMINADOS de ese cliente, del más reciente al más antiguo, con un tope', async () => {
+    reply = { data: [], error: null };
+
+    await workoutSessionsRepository.history('cli-1');
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith('workout_logs');
+    // Solo los ids de las series: no se traen sus datos para contarlas.
+    expect(select).toHaveBeenCalledWith(
+      'id, plan_day_id, local_date, started_at, finished_at, workout_set_logs(id)',
+    );
+    // El cliente va de forma explícita: la RLS deja leer también al profesional vinculado.
+    expect(eq.mock.calls).toEqual([
+      ['client_id', 'cli-1'],
+      ['status', 'completed'],
+    ]);
+    expect(order.mock.calls).toEqual([
+      ['local_date', { ascending: false }],
+      ['finished_at', { ascending: false }],
+    ]);
+    expect(limit).toHaveBeenCalledWith(WORKOUT_HISTORY_LIMIT);
+  });
+
+  it('traduce cada entreno a una fila con cuántas series tiene', async () => {
+    reply = { data: [HISTORY_ROW], error: null };
+
+    await expect(workoutSessionsRepository.history('cli-1')).resolves.toEqual([
+      {
+        id: 'log-9',
+        planDayId: 'day-2',
+        localDate: '2026-12-08',
+        startedAt: '2026-12-08T09:00:00.000Z',
+        finishedAt: '2026-12-08T09:50:00.000Z',
+        setCount: 3,
+      },
+    ]);
+  });
+
+  it('un entreno sin series tiene cero y las horas pueden faltar', async () => {
+    reply = {
+      data: [{ ...HISTORY_ROW, started_at: null, finished_at: null, workout_set_logs: [] }],
+      error: null,
+    };
+
+    await expect(workoutSessionsRepository.history('cli-1')).resolves.toMatchObject([
+      { startedAt: null, finishedAt: null, setCount: 0 },
+    ]);
+  });
+
+  it('sin entrenos terminados devuelve una lista vacía', async () => {
+    reply = { data: [], error: null };
+
+    await expect(workoutSessionsRepository.history('cli-1')).resolves.toEqual([]);
+  });
+
+  it('una fecha que no es «aaaa-mm-dd» es un fallo desconocido', async () => {
+    reply = { data: [{ ...HISTORY_ROW, local_date: '8/12/2026' }], error: null };
+
+    await expect(workoutSessionsRepository.history('cli-1')).rejects.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('un entreno sin la lista de series es un fallo desconocido (no un entreno vacío)', async () => {
+    const { workout_set_logs: _omitted, ...withoutSets } = HISTORY_ROW;
+    reply = { data: [withoutSets], error: null };
+
+    await expect(workoutSessionsRepository.history('cli-1')).rejects.toMatchObject({
+      code: 'unknown',
+    });
+  });
+
+  it('un fallo de la consulta sale como AppError', async () => {
+    reply = { data: null, error: { code: '08006', message: 'red' } };
+
+    await expect(workoutSessionsRepository.history('cli-1')).rejects.toBeInstanceOf(AppError);
   });
 });
