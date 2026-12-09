@@ -109,3 +109,35 @@ build nueva), T6.3 (el motor que usa este dominio) y T6.4–T6.12.
 **No verificado en un móvil.** Jest no ejecuta código nativo. Falta comprobar en un dispositivo, con una build que lleve este código
 (el módulo nativo ya está en las builds desde T0.13, hace falta JS nuevo), que `PRAGMA cipher_version` devuelve fila, que la base
 persiste tras matar la app (la aceptación de la tarea) y que la clave sobrevive; y medir las escrituras por lotes que pedía el ADR 0009.
+
+## Actualización (T6.3): el motor de sincronización
+
+`createSyncEngine` (`src/core/offline/sync-engine.ts`) une el dominio (T6.1) y el repositorio (T6.2): coge la fila que toca
+(`selectNext`), la envía, y deja que `transition` decida qué le pasa. No sabe qué se envía: recibe `send(fila, { signal })`
+(T6.6) y `refreshSession()` (T6.10), así que se prueba entero con SQL real y sin red.
+
+- **Un solo envío a la vez y un solo motor por cuenta.** `run()` es single-flight: una llamada a mitad de tanda se une a ella y,
+  al acabar, se mira otra vez (una escritura encolada justo entonces no espera al siguiente disparador). Al empezar cada tanda las
+  filas `sending` vuelven a la cola (`recoverInterrupted`) y caducan las definitivas de 30 días; por eso no puede haber dos motores.
+- **Qué corta la tanda.** Un fallo de red o el límite de peticiones (`isGlobalFailure`, dominio) dice algo de TODOS los envíos:
+  se corta y se espera con una espera GLOBAL creciente (2 s, 4 s… tope 5 min, con «jitter»; se reinicia al salir bien un envío y
+  con `wake`). Un 5xx puede ser de una sola fila: esa espera con su «backoff» y las demás salen, igual que una rechazada para
+  siempre (`failed`), que solo bloquea a las posteriores de SU clave. Es lo que pide la aceptación: un mensaje envenenado no
+  bloquea a los demás.
+- **Sesión caducada.** Un 401 llama a `refreshSession()`: `renewed` reenvía ya (sin gastar intento, T6.1), `offline` espera como
+  una falta de red y `expired` PAUSA la cola hasta `resume()`. Un segundo 401 tras renovar, sin que nada saliera bien entre
+  medias, también pausa: renovar no basta y repetir daría vueltas para siempre sin gastar intentos. Pausar nunca descarta nada.
+- **Un envío no puede colgarse.** Pasados `SEND_TIMEOUT_MS` (30 s) se aborta la señal y cuenta como fallo de red: una conexión rota
+  al cambiar de wifi a datos no puede parar la cola. Reenviar es seguro porque el servidor hace un upsert por el UUID del registro.
+- **Parar.** `stop()` aborta el envío en curso y la fila vuelve a `pending` con `recover` (no es culpa de la fila: no gasta
+  intento). No espera a un envío que ignora la señal: aunque acabe bien justo entonces, el servidor ya la tiene y el reenvío
+  (idempotente) la borrará como duplicada.
+- **Coste.** Cada vuelta de la tanda relee la cola (`list`), así que una tanda de n filas lee O(n²) filas. Con las decenas de
+  escrituras que se acumulan sin red es irrelevante; si algún día no lo fuera, el motor llevaría la lista en memoria.
+- **Los temporizadores pueden saltar antes de tiempo** para el reloj (no miden igual): si al despertar sigue vigente la espera
+  global, el motor la vuelve a armar en vez de quedarse parado hasta el siguiente disparador.
+- **Qué se registra.** Solo código, tipo, intento y recuentos (`sync.send_failed`, `sync.paused`, `sync.run_finished`…): nunca el
+  mensaje del servidor ni el contenido de la fila.
+- **Lo que NO hace** (siguientes tareas): los disparadores (NetInfo, primer plano, tras encolar, botón: T6.4), los adaptadores que
+  llaman al servidor (T6.5 y T6.6), la insignia y la pantalla de pendientes (T6.9: `getState()`/`subscribe()` ya dan la fase) y
+  el cableado de la sesión (T6.10: `refreshSession`, `resume` tras iniciar sesión, `stop` y `deleteOutbox` al cerrarla).

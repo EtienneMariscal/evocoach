@@ -181,7 +181,18 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`createOutboxRepository(db, userId)`) serializa TODAS sus operaciones y todo cambio de estado pasa por `apply(id, hecho, ctx)`, que lee,
   deja decidir a `transition` y escribe en UNA transacción; ningún otro camino cambia un estado. Nada de `withExclusiveTransactionAsync`:
   abre otra conexión sin la clave. Las pruebas usan SQL real con `node:sqlite` (`src/testing/node-sqlite.ts`) y el SQLCipher simulado de
-  `src/testing/fake-expo-sqlite.ts`. Falta el motor que usa todo esto (T6.3).
+  `src/testing/fake-expo-sqlite.ts`.
+  Motor (T6.3, ADR 0002): `createSyncEngine({ repository, send, refreshSession })` (`sync-engine.ts`) es el ÚNICO que envía: debe haber UN
+  motor por cuenta (al empezar cada tanda devuelve a la cola lo que quedó `sending`, y eso solo es seguro con un único procesador). `run()`
+  es single-flight (una petición a mitad de tanda no se pierde: se mira otra vez al acabar), `wake()` es red recuperada o «Sincronizar
+  ahora» (quita la espera global y adelanta las filas con `wakeAll`) y `resume()` es tras volver a iniciar sesión; `stop()` interrumpe el
+  envío en curso (la fila vuelve a la cola SIN gastar intento) y espera. `send(fila, { signal })` lo escribe T6.6, reparte por `entity`/`op`
+  y lanza si falla (el motor traduce con `mapSupabaseError`); `SEND_TIMEOUT_MS` (30 s) aborta la señal y cuenta como fallo de red.
+  Reglas: un fallo de red o `rate_limited` (`isGlobalFailure`) CORTA la tanda y espera con una espera global creciente (2 s, 4 s… tope 5 min);
+  un 5xx o un rechazo son de la fila y no frenan a las demás. Un 401 renueva la sesión (`refreshSession`: `renewed` | `expired` |
+  `offline`) y reenvía ya; `expired`, o un segundo 401 tras renovar sin que nada saliera bien, PAUSA la cola (`phase: 'paused'`, las filas se
+  conservan) hasta `resume()`; `offline` no pausa, espera. `getState()`/`subscribe()` dan la fase (`idle` | `syncing` | `held` |
+  `paused`) para la insignia de T6.9. Los disparadores (NetInfo, primer plano, tras encolar, botón) son de T6.4: llaman a `run()`/`wake()`.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

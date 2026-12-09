@@ -1,6 +1,6 @@
 import { ERROR_CATALOG, ERROR_KINDS, mapSupabaseError, type AppErrorCode } from '@/core/errors';
 
-import { classifyFailure, type FailureClass } from '../failure';
+import { classifyFailure, isGlobalFailure, type FailureClass } from '../failure';
 import { failureOf } from '@/testing/outbox-fixtures';
 
 describe('classifyFailure: por tipo de error', () => {
@@ -122,5 +122,26 @@ describe('classifyFailure: con lo que devuelve `mapSupabaseError` de errores de 
   it('lo que no se reconoce es incierto', () => {
     expect(classified({ code: 'P0001', message: 'algo raro' })).toBe('uncertain');
     expect(classified(undefined)).toBe('uncertain');
+  });
+});
+
+describe('isGlobalFailure: un fallo que dice algo de TODOS los envíos', () => {
+  it('sin red y con el límite de peticiones alcanzado: sí', () => {
+    expect(isGlobalFailure(failureOf('network'))).toBe(true);
+    expect(isGlobalFailure(failureOf('rate_limited', { status: 429 }))).toBe(true);
+  });
+
+  it('un 5xx puede ser de una sola fila: no corta la tanda', () => {
+    expect(isGlobalFailure(failureOf('server', { status: 500 }))).toBe(false);
+  });
+
+  it('lo definitivo, la sesión y lo desconocido son de la fila, no de la red', () => {
+    for (const code of ['forbidden', 'validation', 'auth', 'unknown', 'plan_archived'] as const) {
+      expect(isGlobalFailure(failureOf(code))).toBe(false);
+    }
+  });
+
+  it('un éxito idempotente nunca cuenta, aunque lo diga un 409 con código de red', () => {
+    expect(isGlobalFailure(failureOf('network', { code: '23505' }))).toBe(false);
   });
 });
