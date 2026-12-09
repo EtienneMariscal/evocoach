@@ -141,3 +141,34 @@ persiste tras matar la app (la aceptación de la tarea) y que la clave sobrevive
 - **Lo que NO hace** (siguientes tareas): los disparadores (NetInfo, primer plano, tras encolar, botón: T6.4), los adaptadores que
   llaman al servidor (T6.5 y T6.6), la insignia y la pantalla de pendientes (T6.9: `getState()`/`subscribe()` ya dan la fase) y
   el cableado de la sesión (T6.10: `refreshSession`, `resume` tras iniciar sesión, `stop` y `deleteOutbox` al cerrarla).
+
+## Actualización (T6.4): los disparadores y la sesión de sincronización
+
+El motor (T6.3) solo envía cuando alguien lo despierta. `startSyncTriggers` (`sync-triggers.ts`) lo despierta en cuatro momentos
+(no hay sincronización en segundo plano en el MVP) y `startSyncSession` (`sync-session.ts`) une todo lo de UNA cuenta.
+
+| Disparador | Qué hace | Por qué así |
+| ---------- | -------- | ----------- |
+| Arranque (inicio de sesión o de la app) | `wake()` una vez | Lo que quedó de la vez anterior sale ya, aunque esperara un «backoff». |
+| Vuelve la red | `wake()`, sin freno | Quita la espera global y adelanta las filas que esperaban: es la aceptación de la tarea («reconectar vacía la cola»). |
+| Se pierde la red | Nada | El primer envío que falle lo detecta y el motor espera solo; no hace falta fiarse de un aviso del sistema que a veces miente. |
+| Vuelve a primer plano | `wake()`, como mucho cada 10 s | Sin el freno, quien salta entre aplicaciones reenviaría en cada salto una fila rechazada a medias (5xx), saltándose su «backoff». |
+| Tras encolar | `run()` | Respeta las esperas: una escritura nueva no quita la espera por falta de red. |
+| «Sincronizar ahora» | `wake()` | La persona manda: quita la espera y envía. |
+
+- **La red** sale de `expo-network` (la misma fuente que el `onlineManager` de las consultas, ADR 0023): con red es `true` o
+  `undefined` (no se sabe) y solo `false` es «sin red». No se usa `isInternetReachable` (en Android es `false` en redes que el
+  sistema no ha validado aunque nuestro servidor conteste).
+- **Un solo motor por cuenta.** El motor devuelve a la cola lo que quedó `sending` al empezar cada tanda, y eso solo es seguro con un
+  único procesador. `startSyncSession` lo garantiza: arrancar otra vez la misma cuenta da la sesión que ya corre, y si esa cuenta se
+  está cerrando espera a que acabe (la base y su clave no se pueden abrir a la vez que se cierran) y abre una nueva.
+- **Un solo camino para escribir en la cola desde la app:** `session.enqueue(entrada)` guarda con el reloj de la sesión y manda
+  enviar. `session.repository` es para leer y para la pantalla de pendientes (T6.9).
+- **Ningún aviso rompe nada.** Los avisos no lanzan ni dejan promesas sueltas; una fuente que no se puede escuchar (módulo nativo
+  ausente) se registra y las demás siguen funcionando (el motor también se despierta con sus propios temporizadores).
+- **Lo nativo** (`expo-network`, `AppState` y `native.ts`) vive en `runtime.ts`, fuera del índice: `startRuntimeSyncSession(userId,
+  { send, refreshSession })` es lo que monta la app.
+
+**Lo que NO hace** (siguientes tareas): montar la sesión en la app y los adaptadores `send` por `entity`/`op` (T6.6, tras las RPC de
+T6.5), `refreshSession` con Supabase, `resume()` tras iniciar sesión y el cierre de sesión con pendientes (T6.10). **No probado en un
+móvil:** que `expo-network` avise de verdad al volver la red y que `AppState` pase a `active` se ha probado con fuentes de mentira.
