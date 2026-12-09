@@ -172,3 +172,80 @@ El motor (T6.3) solo envía cuando alguien lo despierta. `startSyncTriggers` (`s
 **Lo que NO hace** (siguientes tareas): montar la sesión en la app y los adaptadores `send` por `entity`/`op` (T6.6, tras las RPC de
 T6.5), `refreshSession` con Supabase, `resume()` tras iniciar sesión y el cierre de sesión con pendientes (T6.10). **No probado en un
 móvil:** que `expo-network` avise de verdad al volver la red y que `AppState` pase a `active` se ha probado con fuentes de mentira.
+
+## Actualización (T6.5): las RPC de sincronización (migración 022)
+
+La cola (T6.1 a T6.4) reenvía: lo mismo puede llegar dos veces, tarde y desordenado respecto de otro dispositivo del mismo cliente. La
+migración 022 es el lado del servidor de ese contrato: ocho RPC que cumplen lo que se prometió arriba («upsert por el UUID del registro,
+último escritor gana»). El cliente que las llama (el `send` por `entity`/`op`) es T6.6.
+
+| RPC | Clave de idempotencia (y de conflicto) | Devuelve |
+| --- | -------------------------------------- | -------- |
+| `upsert_meal_completion(id, meal_id, local_date, status, client_updated_at)` | `(client_id, meal_id, local_date)` | la fila que quedó |
+| `delete_meal_completion(meal_id, local_date, client_updated_at)` | la misma | nada |
+| `upsert_workout_log(id, plan_day_id, local_date, status, started_at, finished_at, client_updated_at, notes?)` | `id` | la fila |
+| `upsert_set_logs(sets)` (lote de 1 a 200) | `(workout_log_id, routine_exercise_id, set_index)` | las filas |
+| `delete_set_log(workout_log_id, routine_exercise_id, set_index, client_updated_at)` | la misma | nada |
+| `upsert_measurement(id, type, local_date, value, client_updated_at, note?)` | `(client_id, local_date, type)` | la fila |
+| `submit_checkin(checkin_id, answers, submitted_at?)` | `checkin_id` | el check-in |
+| `get_client_snapshot(from, to)` | (solo lee) | JSON |
+
+- **Estado completo, no parche.** Cada llamada lleva TODA la fila (terminar un entreno manda también `started_at`; omitirlo, el estado y
+  los dos tiempos nulos). Así el último escritor gana sin tener que combinar columnas, y una escritura que llega sola (porque la anterior
+  falló para siempre) sigue siendo válida. El plan sale de la comida o del día: no se manda (nada que falsificar).
+- **Último escritor gana.** `on conflict … do update … where excluded.client_updated_at > actual`: con la MISMA hora o una más antigua no
+  cambia nada y la RPC devuelve la fila que ganó (el cliente puede ver que perdió). La hora la acotan los triggers de la 008 a
+  [2000-01-01, `now()`] ANTES de comparar (`excluded` ya sale de los triggers BEFORE): un reloj adelantado no gana siempre. Un empate lo
+  gana el que llegó primero (determinista). Los borrados son LWW también: no borran una fila más nueva que su hora.
+- **Clave natural, no `id`.** Dos dispositivos que crean la misma marca con ids distintos terminan en UNA fila que conserva el id que
+  llegó primero; el `id` del cliente es solo la clave de idempotencia de SU cola. Resuelve lo que la 008 dejó anotado («otro dispositivo
+  con otro id da `key is immutable`»). Un `id` que ya es de otra marca, o de otro cliente, es `conflict` o `forbidden`: no se pisa.
+  Un lote con la misma serie dos veces deja la de hora más nueva (un `insert … on conflict` no puede tocar dos veces la misma fila).
+- **Quitar sin lápida.** `delete_*` borra por clave natural y es idempotente. No hay tombstone: una marca que otro dispositivo escribió
+  con una hora ANTERIOR al borrado y sincroniza DESPUÉS reaparece. Es el «fallo aceptado de diseño» del plan §3.5 (dos dispositivos del
+  mismo cliente a la vez). Con la MISMA hora gana el borrado (borra con `<=`, escribe con `>`). Descartar un entreno en curso sigue
+  siendo un `DELETE` por `id` (no tiene clave natural), sin RPC: el upsert de INICIO que llegue tarde, después del descarte, lo
+  recrea como `in_progress` (T6.6 mete el descarte en la cola, en orden por clave; solo se cruza una petición que expiró a los 30 s
+  y llegó después). Si en la práctica pasara, la salida es una tabla de lápidas, no más RPC.
+- **Errores estables, del catálogo (ADR 0018), y sin DETAIL.** `forbidden`, `plan_archived`, `validation`, `conflict`,
+  `already_submitted`, `not_linked`. El DETAIL de un CHECK trae la fila entera con sus notas (datos de salud) cuando corre el dueño de
+  la tabla (`submit_checkin`, DEFINER; con RLS Postgres ya la omite para `authenticated`, comprobado en `030`): cada RPC captura el
+  error y relanza solo el código (`private.rethrow_sync_error`). Cómo debe tratarlos T6.6: `already_submitted` es ÉXITO (el reintento
+  tras perder la respuesta); `forbidden`, `validation`, `conflict` y `plan_archived` son PERMANENTES (`failed`, el registro va a la
+  pantalla de pendientes); un `40xxx` o `XX` llega como `server` y se reintenta con espera creciente.
+- **Un plan archivado no admite escrituras** (`plan_archived`): el profesional publicó otro mientras el cliente estaba sin red. Es
+  permanente (repetir no sirve) y no se silencia. Quitar marcas y series sigue funcionando: el borrado nunca ha dependido del plan.
+- **Sin interbloqueos entre las llamadas de un cliente.** Cada una pide primero un bloqueo de transacción por cliente
+  (`pg_advisory_xact_lock`): las de un mismo cliente van una detrás de otra y las de clientes distintos no se esperan (cada escritura
+  toca su fila de `client_activity`, y dos llamadas que piden las mismas filas en orden contrario se bloqueaban mutuamente). Un lote
+  además va ordenado por su clave. No cubre un cruce con una escritura DIRECTA de la API (las pantallas de T5.x hasta T6.6); ese
+  `40P01` es de clase 40, `server`, y la cola lo reintenta. No se reintenta dentro de la función: tras un interbloqueo la transacción
+  ya no es de fiar.
+- **`submit_checkin`** guarda las respuestas y pasa el check-in a `submitted` en UNA transacción (todo o nada). `answers` es
+  `[{question_id, value}]` (256 KB como mucho, como un lote de series): `value` es un número (escala y número), un booleano (sí/no), un texto (opción única y texto) o una lista de
+  textos (opción múltiple); una pregunta sin responder no va. Exige un vínculo activo con el profesional del check-in (`not_linked`:
+  pendiente de la 009) y bloquea la fila: dos envíos a la vez van uno detrás de otro. Bloquea también (`for share`) el vínculo que
+  comprueba: un `end_link` que se cruza espera o hace fallar el envío con `not_linked`, nunca deja un check-in enviado sobre un
+  vínculo terminado. `submitted_at` es cuándo lo envió el dispositivo
+  (acotado), no cuándo se sincronizó. Ya enviado da `already_submitted` y no toca nada.
+- **`get_client_snapshot(from, to)`** (ventana de 63 días como mucho; la app pide hoy ± 7) lee bajo la RLS del cliente en UNA llamada:
+  `plans` (la dieta y la rutina ACTIVAS con `version`, `days` → `meals` → `items` o `exercises`, sin referencias al catálogo),
+  `meal_completions` y `workouts` (con sus `sets`) de la ventana, MÁS los 5 últimos entrenos terminados de cada día de la rutina (la
+  «última vez»), `measurements` de los 30 días hasta `to` y `checkin` (el pendiente más reciente con sus preguntas vigentes, o
+  `null`; solo con el vínculo activo con su profesional: si no, el cliente vería uno que `submit_checkin` rechazaría para siempre).
+  Las fechas infinitas son `validation`. No pide el bloqueo del cliente: leer no compite con escribir. Lo consume el prefetch de T6.8.
+- **Límites conocidos (hasta T10.5).** Ni un lote de series ni unas respuestas pasan de 256 KB, pero no hay cuota de llamadas por
+  cliente: quien lance muchas a la vez las serializa por su propio bloqueo y cada una ocupa una conexión de la API hasta que el
+  `statement_timeout` de `authenticated` (8 s) la corta. No bloquea a otros clientes, pero gasta pool: la defensa es un límite de
+  peticiones por usuario en la pasarela. Tampoco hay tope de entrenos por cliente y día.
+
+- **El contrato vive en `shared/contracts/sync.ts`** (ADR 0007): un esquema Zod por RPC con las claves de sus argumentos sin el
+  `p_` (lo que valida el `payload` de la cola y lo que T6.6 envía) y `clientSnapshotSchema` para lo que devuelve
+  `get_client_snapshot`. No son estrictos (una clave nueva del servidor no rompe a una app vieja) y repiten los límites de la base.
+  Su prueba valida una instantánea REAL sacada de la base local con el fixture de `030` (`__tests__/fixtures/client-snapshot.json`):
+  si la RPC cambia de forma, hay que volver a sacarla.
+
+**Lo que NO hace** (siguientes tareas): el cliente que las llama y los adaptadores `entity`/`op` → RPC (T6.6), la caché persistida
+(T6.7), el prefetch del snapshot (T6.8), cancelar los check-ins pendientes al desvincular (`end_link`, T9.4) y `review_checkin`
+(T7.10). **No probado contra PostgREST real ni en un móvil:** `030_sync_rpcs.test.sql` (155 pruebas) llama a las funciones con el rol
+`authenticated` simulado; que PostgREST las exponga con los nombres de parámetro y los tipos generados está por comprobar en staging.

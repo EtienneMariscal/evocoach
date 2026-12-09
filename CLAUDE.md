@@ -205,6 +205,20 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `startRuntimeSyncSession(userId, { send, refreshSession })` de `@/core/offline/runtime` (fuera del índice: carga `expo-network`, `AppState` y
   `native.ts`); la red sale de `expo-network` como en las consultas (solo `isConnected === false` es «sin red»). Falta montarla (T6.6, junto con
   los adaptadores de `send`) y cablear `refreshSession` con Supabase y el cierre de sesión (T6.10).
+  RPC de sincronización (T6.5, ADR 0002, migración 022): lo que llamará el `send` de T6.6. `upsert_meal_completion`, `upsert_workout_log`,
+  `upsert_set_logs` (lote de 1 a 200), `upsert_measurement` y `submit_checkin` son idempotentes y de ÚLTIMO ESCRITOR GANA (`client_updated_at`
+  más nuevo; con la misma hora o más antigua no cambian nada y devuelven la fila que ganó) y por CLAVE NATURAL: otro dispositivo con otro `id`
+  para la misma comida y día, tipo y día o serie termina en UNA fila que conserva el primer id (el `id` solo es la clave de la cola). Mandan el
+  estado COMPLETO de la fila (no un parche) y el plan sale de la comida o del día. `delete_meal_completion` y `delete_set_log` quitan por clave
+  natural, son idempotentes y LWW, sin lápida (una marca anterior que otro dispositivo sincroniza después reaparece: fallo aceptado). Errores
+  del catálogo y sin DETAIL (`private.rethrow_sync_error`): `forbidden`, `plan_archived`, `validation`, `conflict`, `already_submitted`,
+  `not_linked`; en la cola `already_submitted` es ÉXITO, los demás son permanentes (`failed`) y un `40xxx` es `server` (reintentable). Cada
+  RPC de escritura pide primero un bloqueo de transacción por cliente (`private.sync_actor`): sus llamadas no se bloquean entre sí.
+  `get_client_snapshot(from, to)` (JSON, ventana de 63 días como mucho) trae en UNA llamada los planes activos, las marcas y entrenos de la
+  ventana (más los 5 últimos terminados por día de la rutina), 30 días de medidas y el check-in pendiente (solo con vínculo activo): lo consume T6.8.
+  Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (defensa en la pasarela, T10.5).
+  Sus contratos Zod están en `shared/contracts/sync.ts` (un esquema por RPC, con las claves de los argumentos sin `p_`, y
+  `clientSnapshotSchema`; su prueba valida una instantánea real guardada en `__tests__/fixtures/`).
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

@@ -1,0 +1,378 @@
+{
+  "to": "2026-12-16",
+  "from": "2026-12-02",
+  "plans": [
+    {
+      "id": "00e5919e-4b22-4249-a560-6cb5d9c5615f",
+      "days": [
+        {
+          "id": "4b3f9131-8884-4b04-ab55-d676ee5b4490",
+          "name": "Lunes",
+          "meals": [
+            {
+              "id": "6e8d0b7e-2379-4dcb-a22e-777ef2dc6491",
+              "items": [
+                {
+                  "id": "a65ab264-e27e-46d9-b929-e0d157313747",
+                  "kcal": 190,
+                  "fat_g": 3.5,
+                  "notes": null,
+                  "carbs_g": 30,
+                  "fiber_g": null,
+                  "position": 0,
+                  "food_name": "Avena integral",
+                  "protein_g": 6.5,
+                  "quantity_g": 50
+                }
+              ],
+              "label": null,
+              "notes": null,
+              "position": 0,
+              "meal_type": "breakfast",
+              "time_hint": null
+            },
+            {
+              "id": "3f21cc02-5eeb-43cf-ada5-724ce8eaafee",
+              "items": [
+                {
+                  "id": "1d0b4f75-b8c8-4eb6-9d52-60c633dd3b26",
+                  "kcal": 190,
+                  "fat_g": 3.5,
+                  "notes": null,
+                  "carbs_g": 30,
+                  "fiber_g": null,
+                  "position": 0,
+                  "food_name": "Avena integral",
+                  "protein_g": 6.5,
+                  "quantity_g": 50
+                }
+              ],
+              "label": null,
+              "notes": null,
+              "position": 1,
+              "meal_type": "lunch",
+              "time_hint": null
+            }
+          ],
+          "position": 0,
+          "weekdays": null,
+          "exercises": []
+        }
+      ],
+      "kind": "diet",
+      "name": "Dieta de cli-a",
+      "status": "active",
+      "ends_on": null,
+      "version": 1,
+      "starts_on": null,
+      "description": null,
+      "kcal_target": null,
+      "fat_target_g": null,
+      "published_at": "2026-12-09T14:22:39.666343+00:00",
+      "carbs_target_g": null,
+      "protein_target_g": null
+    },
+    {
+      "id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "days": [
+        {
+          "id": "b01a2398-3f15-4602-8630-1a6289da2021",
+          "name": "Empuje",
+          "meals": [],
+          "position": 0,
+          "weekdays": null,
+          "exercises": [
+            {
+              "id": "7d49a5d1-5c39-4bb8-ac71-76517b19a426",
+              "sets": 4,
+              "notes": null,
+              "position": 0,
+              "reps_max": 8,
+              "reps_min": 6,
+              "target_rpe": null,
+              "rest_seconds": null,
+              "exercise_name": "Sentadilla con barra"
+            },
+            {
+              "id": "9bab0469-0d34-4032-a308-ed39bef9809a",
+              "sets": 3,
+              "notes": null,
+              "position": 1,
+              "reps_max": 10,
+              "reps_min": 8,
+              "target_rpe": null,
+              "rest_seconds": null,
+              "exercise_name": "Dominadas"
+            }
+          ]
+        },
+        {
+          "id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+          "name": "Tirón",
+          "meals": [],
+          "position": 1,
+          "weekdays": null,
+          "exercises": [
+            {
+              "id": "bbc96c29-e10e-4ab3-9b94-e4cec55c1e8b",
+              "sets": 3,
+              "notes": null,
+              "position": 0,
+              "reps_max": 10,
+              "reps_min": 8,
+              "target_rpe": null,
+              "rest_seconds": null,
+              "exercise_name": "Dominadas"
+            }
+          ]
+        }
+      ],
+      "kind": "routine",
+      "name": "Rutina de cli-a",
+      "status": "active",
+      "ends_on": null,
+      "version": 1,
+      "starts_on": null,
+      "description": null,
+      "kcal_target": null,
+      "fat_target_g": null,
+      "published_at": "2026-12-09T14:22:39.666343+00:00",
+      "carbs_target_g": null,
+      "protein_target_g": null
+    }
+  ],
+  "checkin": {
+    "id": "0b2e3655-ae49-41f5-9c71-eba9a9b74892",
+    "due_on": "2026-12-09",
+    "status": "pending",
+    "questions": [
+      {
+        "id": "465def59-7db4-456a-89fa-2524e8065dce",
+        "help": null,
+        "type": "scale",
+        "label": "Energía",
+        "config": {},
+        "position": 0,
+        "required": true
+      },
+      {
+        "id": "c994428a-0d09-48b4-bf6d-6a25f72c6d5b",
+        "help": null,
+        "type": "number",
+        "label": "Peso de hoy",
+        "config": {
+          "max": 200,
+          "min": 30,
+          "unit": "kg"
+        },
+        "position": 1,
+        "required": false
+      },
+      {
+        "id": "521f553b-8692-4943-a489-cf424567b047",
+        "help": null,
+        "type": "yes_no",
+        "label": "¿Dormiste bien?",
+        "config": {},
+        "position": 2,
+        "required": false
+      },
+      {
+        "id": "92a11a5d-3765-4934-a83b-a37dfaa4e350",
+        "help": null,
+        "type": "single_choice",
+        "label": "Ánimo",
+        "config": {
+          "options": ["Mal", "Bien"]
+        },
+        "position": 3,
+        "required": false
+      },
+      {
+        "id": "394ee5ab-51ca-4929-9db7-7d32bc77eceb",
+        "help": null,
+        "type": "multi_choice",
+        "label": "Molestias",
+        "config": {
+          "options": ["A", "B", "C"]
+        },
+        "position": 4,
+        "required": false
+      },
+      {
+        "id": "b519c678-1ace-4b0b-a397-10e65129f3d1",
+        "help": null,
+        "type": "text",
+        "label": "Comentarios",
+        "config": {
+          "max_length": 50
+        },
+        "position": 5,
+        "required": false
+      }
+    ],
+    "template_id": "1c2523ee-ba0b-4218-9244-a5edf553da20"
+  },
+  "workouts": [
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000415",
+      "sets": [],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-11-25",
+      "started_at": "2026-11-25T12:22:39.666343+00:00",
+      "finished_at": "2026-11-25T13:22:39.666343+00:00",
+      "plan_day_id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+      "client_updated_at": "2026-11-25T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000414",
+      "sets": [],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-11-26",
+      "started_at": "2026-11-26T12:22:39.666343+00:00",
+      "finished_at": "2026-11-26T13:22:39.666343+00:00",
+      "plan_day_id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+      "client_updated_at": "2026-11-26T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000413",
+      "sets": [],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-11-27",
+      "started_at": "2026-11-27T12:22:39.666343+00:00",
+      "finished_at": "2026-11-27T13:22:39.666343+00:00",
+      "plan_day_id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+      "client_updated_at": "2026-11-27T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000412",
+      "sets": [],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-11-28",
+      "started_at": "2026-11-28T12:22:39.666343+00:00",
+      "finished_at": "2026-11-28T13:22:39.666343+00:00",
+      "plan_day_id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+      "client_updated_at": "2026-11-28T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000411",
+      "sets": [],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-11-29",
+      "started_at": "2026-11-29T12:22:39.666343+00:00",
+      "finished_at": "2026-11-29T13:22:39.666343+00:00",
+      "plan_day_id": "4af44628-343c-42cb-9fab-5f0f449bc5e2",
+      "client_updated_at": "2026-11-29T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000203",
+      "sets": [],
+      "notes": "sin tiempo",
+      "status": "skipped",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-12-08",
+      "started_at": null,
+      "finished_at": null,
+      "plan_day_id": "b01a2398-3f15-4602-8630-1a6289da2021",
+      "client_updated_at": "2026-12-09T11:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000201",
+      "sets": [
+        {
+          "id": "0193c3a4-0000-7000-8000-000000000301",
+          "rpe": 9.5,
+          "reps": 12,
+          "set_index": 1,
+          "weight_kg": 85,
+          "exercise_name": "Sentadilla con barra",
+          "client_updated_at": "2026-12-09T14:17:39.666343+00:00",
+          "routine_exercise_id": "7d49a5d1-5c39-4bb8-ac71-76517b19a426"
+        },
+        {
+          "id": "0193c3a4-0000-7000-8000-000000000302",
+          "rpe": 8.5,
+          "reps": 8,
+          "set_index": 2,
+          "weight_kg": 80.5,
+          "exercise_name": "Sentadilla con barra",
+          "client_updated_at": "2026-12-09T13:42:39.666343+00:00",
+          "routine_exercise_id": "7d49a5d1-5c39-4bb8-ac71-76517b19a426"
+        },
+        {
+          "id": "0193c3a4-0000-7000-8000-000000000303",
+          "rpe": null,
+          "reps": 10,
+          "set_index": 1,
+          "weight_kg": null,
+          "exercise_name": "Dominadas",
+          "client_updated_at": "2026-12-09T13:42:39.666343+00:00",
+          "routine_exercise_id": "9bab0469-0d34-4032-a308-ed39bef9809a"
+        }
+      ],
+      "notes": null,
+      "status": "completed",
+      "plan_id": "1d0394e2-8f60-48c3-999c-8ba3c4fb893b",
+      "local_date": "2026-12-09",
+      "started_at": "2026-12-09T13:37:39.666343+00:00",
+      "finished_at": "2026-12-09T14:17:39.666343+00:00",
+      "plan_day_id": "b01a2398-3f15-4602-8630-1a6289da2021",
+      "client_updated_at": "2026-12-09T14:18:39.666343+00:00"
+    }
+  ],
+  "generated_at": "2026-12-09T14:22:39.666343+00:00",
+  "measurements": [
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000407",
+      "note": null,
+      "type": "chest",
+      "value": 100,
+      "local_date": "2026-11-16",
+      "client_updated_at": "2026-11-16T14:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000401",
+      "note": null,
+      "type": "weight",
+      "value": 71.2,
+      "local_date": "2026-12-09",
+      "client_updated_at": "2026-12-09T13:52:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000403",
+      "note": "tras entrenar",
+      "type": "waist",
+      "value": 84,
+      "local_date": "2026-12-09",
+      "client_updated_at": "2026-12-09T13:52:39.666343+00:00"
+    }
+  ],
+  "meal_completions": [
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000103",
+      "status": "done",
+      "meal_id": "6e8d0b7e-2379-4dcb-a22e-777ef2dc6491",
+      "plan_id": "00e5919e-4b22-4249-a560-6cb5d9c5615f",
+      "local_date": "2026-12-08",
+      "client_updated_at": "2026-12-09T13:22:39.666343+00:00"
+    },
+    {
+      "id": "0193c3a4-0000-7000-8000-000000000106",
+      "status": "done",
+      "meal_id": "3f21cc02-5eeb-43cf-ada5-724ce8eaafee",
+      "plan_id": "00e5919e-4b22-4249-a560-6cb5d9c5615f",
+      "local_date": "2026-12-09",
+      "client_updated_at": "2026-12-09T13:22:39.666343+00:00"
+    }
+  ]
+}
