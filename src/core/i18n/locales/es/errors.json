@@ -8,6 +8,7 @@
   "validation": "Revisa los datos e inténtalo de nuevo.",
   "rate_limited": "Demasiados intentos. Espera un poco antes de volver a probar.",
   "server": "Tenemos un problema en el servidor. Inténtalo más tarde.",
+  "local_storage": "No se ha podido guardar en este dispositivo. Inténtalo de nuevo.",
   "already_onboarded": "Ya has completado el alta.",
   "invalid_onboarding": "Los datos del alta no son válidos. Revisa tu nombre y vuelve a intentarlo.",
   "invitation_invalid": "El código de invitación no es válido.",

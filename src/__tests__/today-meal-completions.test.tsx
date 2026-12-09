@@ -52,6 +52,7 @@ const routine = jest.mocked(routineRepository);
 const { uuidv7 } = jest.requireMock<{ uuidv7: jest.Mock }>('@/core/utils/uuid');
 
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
+const LOCAL_STORAGE_TEXT = 'No se ha podido guardar en este dispositivo. Inténtalo de nuevo.';
 const BREAKFAST_BOX = 'Marcar «Desayuno» como hecha';
 const LUNCH_BOX = 'Marcar «Comida fuerte · Comida» como hecha';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -119,13 +120,11 @@ function useFakeServer() {
     server.set(input.localDate, [...others, done(input.id, input.mealId)]);
     return Promise.resolve();
   });
-  completions.unmark.mockImplementation((id) => {
-    for (const [date, marks] of server) {
-      server.set(
-        date,
-        marks.filter((mark) => mark.id !== id),
-      );
-    }
+  completions.unmark.mockImplementation((input) => {
+    server.set(
+      input.localDate,
+      (server.get(input.localDate) ?? []).filter((mark) => mark.mealId !== input.mealId),
+    );
     return Promise.resolve();
   });
 }
@@ -263,7 +262,6 @@ describe('marcar comidas como hechas en «Hoy» (T5.2)', () => {
     expect(completions.markDone).toHaveBeenCalledWith({
       id: 'uuid-1',
       clientId: 'cli-1',
-      planId: 'plan-1',
       mealId: 'm1',
       localDate: toLocalDate(),
       clientUpdatedAt: expect.stringMatching(
@@ -280,7 +278,7 @@ describe('marcar comidas como hechas en «Hoy» (T5.2)', () => {
     expect(box).toBeChecked();
   });
 
-  it('volver a tocarla la desmarca y borra la fila', async () => {
+  it('volver a tocarla la desmarca y guarda un borrado por comida y día', async () => {
     server.set(toLocalDate(), [done('c-1', 'm1')]);
     await openToday();
     const box = await breakfastBox();
@@ -292,7 +290,12 @@ describe('marcar comidas como hechas en «Hoy» (T5.2)', () => {
       expect(box).not.toBeChecked();
     });
     await waitFor(() => {
-      expect(completions.unmark).toHaveBeenCalledWith('c-1');
+      expect(completions.unmark).toHaveBeenCalledWith({
+        clientId: 'cli-1',
+        mealId: 'm1',
+        localDate: toLocalDate(),
+        clientUpdatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as string,
+      });
     });
     expect(completions.markDone).not.toHaveBeenCalled();
     await waitFor(() => {
@@ -345,18 +348,32 @@ describe('marcar comidas como hechas en «Hoy» (T5.2)', () => {
       expect(server.get(toLocalDate())).toBeUndefined();
     });
 
-    it('con el sistema sin conexión la escritura falla enseguida, no se queda en pausa con la casilla marcada', async () => {
+    it('con el sistema sin conexión la marca se guarda (la escritura es local) y la casilla sigue marcada, sin aviso', async () => {
       await openToday();
       const box = await breakfastBox();
-      completions.markDone.mockRejectedValueOnce(new AppError('network'));
       await act(async () => {
         onlineManager.setOnline(false);
       });
 
       await fireEvent.press(box);
 
-      expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
-      expect(completions.markDone).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(completions.markDone).toHaveBeenCalledTimes(1);
+      });
+      await waitFor(() => {
+        expect(box).toBeChecked();
+      });
+      expect(screen.queryByText(NETWORK_TEXT)).toBeNull();
+    });
+
+    it('si no se pudo guardar en el dispositivo (local_storage) lo avisa y deja la casilla sin marcar', async () => {
+      completions.markDone.mockRejectedValueOnce(new AppError('local_storage'));
+      await openToday();
+      const box = await breakfastBox();
+
+      await fireEvent.press(box);
+
+      expect(await screen.findByText(LOCAL_STORAGE_TEXT)).toBeOnTheScreen();
       await waitFor(() => {
         expect(box).not.toBeChecked();
       });

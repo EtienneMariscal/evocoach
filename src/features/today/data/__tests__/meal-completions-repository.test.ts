@@ -1,9 +1,17 @@
 import { AppError } from '@/core/errors';
+import { enqueueSyncWrite } from '@/core/offline';
 import { getSupabase } from '@/core/supabase';
 
-import { mealCompletionsRepository, type MarkMealDoneInput } from '../meal-completions-repository';
+import {
+  mealCompletionsRepository,
+  type MarkMealDoneInput,
+  type UnmarkMealInput,
+} from '../meal-completions-repository';
 
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
+jest.mock('@/core/offline', () => ({ enqueueSyncWrite: jest.fn() }));
+
+const mockEnqueue = jest.mocked(enqueueSyncWrite);
 
 const mockGetSupabase = jest.mocked(getSupabase);
 
@@ -21,13 +29,20 @@ let lte: jest.Mock;
 const INPUT: MarkMealDoneInput = {
   id: '0193c3a4-7b5e-7a5e-8c3a-1d2e3f405162',
   clientId: 'cli-1',
-  planId: 'plan-1',
   mealId: 'meal-1',
   localDate: '2026-12-07',
   clientUpdatedAt: '2026-12-07T09:30:00.000Z',
 };
 
+const UNMARK: UnmarkMealInput = {
+  clientId: 'cli-1',
+  mealId: 'meal-1',
+  localDate: '2026-12-07',
+  clientUpdatedAt: '2026-12-07T09:31:00.000Z',
+};
+
 beforeEach(() => {
+  mockEnqueue.mockReset().mockResolvedValue(undefined);
   reply = { data: null, error: null };
   const settle = (resolve: (r: Reply) => unknown) => resolve(reply);
   lte = jest.fn(() => ({ then: settle }));
@@ -107,76 +122,68 @@ describe('mealCompletionsRepository.forDate', () => {
 });
 
 describe('mealCompletionsRepository.markDone', () => {
-  it('hace un upsert por id con los siete campos que da la migración 008 y el estado hecha', async () => {
+  it('guarda un alta en la cola con el estado COMPLETO de la marca (el id es la clave de idempotencia)', async () => {
     await mealCompletionsRepository.markDone(INPUT);
 
-    expect(from).toHaveBeenCalledWith('meal_completions');
-    expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledWith(
-      {
+    expect(mockEnqueue).toHaveBeenCalledTimes(1);
+    expect(mockEnqueue).toHaveBeenCalledWith('cli-1', {
+      entity: 'meal_completion',
+      op: 'upsert',
+      payload: {
         id: INPUT.id,
-        client_id: 'cli-1',
-        plan_id: 'plan-1',
         meal_id: 'meal-1',
         local_date: '2026-12-07',
         status: 'done',
         client_updated_at: '2026-12-07T09:30:00.000Z',
       },
-      { onConflict: 'id' },
-    );
-  });
-
-  it('un fallo de la base lanza el código de su error (conflicto de la clave natural)', async () => {
-    reply = { data: null, error: { code: '23505', message: 'duplicate key' } };
-
-    await expect(mealCompletionsRepository.markDone(INPUT)).rejects.toMatchObject({
-      code: 'conflict',
     });
   });
 
-  it('la política de RLS que rechaza (plan ya archivado) es `forbidden`', async () => {
-    reply = {
-      data: null,
-      error: {
-        code: '42501',
-        message: 'new row violates row-level security policy for table "meal_completions"',
-      },
-    };
+  it('no toca la base: el envío es de la cola (y manda solo lo que pide la RPC, sin cliente ni plan)', async () => {
+    await mealCompletionsRepository.markDone(INPUT);
 
-    await expect(mealCompletionsRepository.markDone(INPUT)).rejects.toMatchObject({
-      code: 'forbidden',
-    });
+    expect(from).not.toHaveBeenCalled();
+    const write = mockEnqueue.mock.calls[0]?.[1];
+    expect(Object.keys(write?.payload ?? {}).sort()).toEqual([
+      'client_updated_at',
+      'id',
+      'local_date',
+      'meal_id',
+      'status',
+    ]);
   });
 
-  it('una petición que lanza (sin red) sale como `network`', async () => {
-    upsert.mockImplementationOnce(() => Promise.reject(new TypeError('Network request failed')));
+  it('si no se pudo guardar en el dispositivo lanza ese error tal cual (local_storage), sin esconderlo', async () => {
+    mockEnqueue.mockRejectedValueOnce(new AppError('local_storage'));
 
     await expect(mealCompletionsRepository.markDone(INPUT)).rejects.toMatchObject({
-      code: 'network',
+      code: 'local_storage',
     });
   });
 });
 
 describe('mealCompletionsRepository.unmark', () => {
-  it('borra la fila por su id y nada más', async () => {
-    await mealCompletionsRepository.unmark('c-1');
+  it('guarda un borrado en la cola por la clave natural (comida y día), sin id', async () => {
+    await mealCompletionsRepository.unmark(UNMARK);
 
-    expect(from).toHaveBeenCalledWith('meal_completions');
-    expect(remove).toHaveBeenCalledTimes(1);
-    expect(eq.mock.calls).toEqual([['id', 'c-1']]);
+    expect(mockEnqueue).toHaveBeenCalledTimes(1);
+    expect(mockEnqueue).toHaveBeenCalledWith('cli-1', {
+      entity: 'meal_completion',
+      op: 'delete',
+      payload: {
+        meal_id: 'meal-1',
+        local_date: '2026-12-07',
+        client_updated_at: '2026-12-07T09:31:00.000Z',
+      },
+    });
+    expect(from).not.toHaveBeenCalled();
   });
 
-  it('si la fila ya no está no es un error (borrar cero filas no falla)', async () => {
-    reply = { data: null, error: null };
+  it('si no se pudo guardar en el dispositivo lanza local_storage', async () => {
+    mockEnqueue.mockRejectedValueOnce(new AppError('local_storage'));
 
-    await expect(mealCompletionsRepository.unmark('c-1')).resolves.toBeUndefined();
-  });
-
-  it('un fallo de la base lanza el código de su error', async () => {
-    reply = { data: null, error: { code: '23503', message: 'x' } };
-
-    await expect(mealCompletionsRepository.unmark('c-1')).rejects.toMatchObject({
-      code: 'conflict',
+    await expect(mealCompletionsRepository.unmark(UNMARK)).rejects.toMatchObject({
+      code: 'local_storage',
     });
   });
 });

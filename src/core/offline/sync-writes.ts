@@ -1,0 +1,90 @@
+import {
+  deleteMealCompletionSchema,
+  upsertMealCompletionSchema,
+  type DeleteMealCompletion,
+  type UpsertMealCompletion,
+} from '@contracts/sync';
+
+import { AppError } from '@/core/errors';
+
+import type { NewOutboxEntry, OutboxEntry } from './domain';
+
+/**
+ * Las escrituras del cliente que pasan por la outbox (T6.6, ADR 0002): UN registro, y es la fuente de las dos mitades. Quien
+ * escribe (`toNewEntry`) valida el `payload` con el contrato y le da su `entity`, su `op` y la clave de orden; quien envía
+ * (`parseSyncWrite`) lo vuelve a validar al sacarlo de la cola (un valor guardado de otra versión o dañado es un rechazo
+ * definitivo, no un envío roto). Cada `payload` es EXACTAMENTE lo que pide su RPC (`shared/contracts/sync.ts`, migración 022): el
+ * estado completo de la fila, con el `id` del registro (idempotencia) y su `client_updated_at` (último escritor gana).
+ *
+ * Una entidad nueva = una variante más de `SyncWrite`, su rama en `parseSyncWrite` y `entityKeyOf`, y su RPC en `rpc-sender.ts`.
+ */
+export type SyncWrite =
+  | {
+      readonly entity: 'meal_completion';
+      readonly op: 'upsert';
+      readonly payload: UpsertMealCompletion;
+    }
+  | {
+      readonly entity: 'meal_completion';
+      readonly op: 'delete';
+      readonly payload: DeleteMealCompletion;
+    };
+
+/**
+ * Qué cosas van EN ORDEN entre sí (`entityKey` de la fila): dos escrituras con la misma clave salen una tras otra, por orden de
+ * creación; las de claves distintas no se esperan (un rechazo definitivo solo bloquea a las de SU clave). Aquí es la clave natural
+ * del registro: marcar y desmarcar la misma comida y día no se cruzan, y una comida mala no frena a las demás.
+ */
+export function entityKeyOf(write: SyncWrite): string {
+  switch (write.entity) {
+    case 'meal_completion':
+      return `meal_completion:${write.payload.meal_id}:${write.payload.local_date}`;
+  }
+}
+
+/**
+ * La fila de la outbox para una escritura. `id` es el de la FILA (un UUIDv7 nuevo: lo pone `enqueueSyncWrite`), no el del registro: ese
+ * va dentro del `payload`. Lanza `validation` si el `payload` no cumple el contrato (un fallo del código que escribe, no de la persona).
+ */
+export function toNewEntry(userId: string, write: SyncWrite, id: string): NewOutboxEntry {
+  const parsed = parseSyncWrite({
+    entity: write.entity,
+    op: write.op,
+    payload: JSON.stringify(write.payload),
+  });
+  return {
+    id,
+    userId,
+    entity: parsed.entity,
+    entityKey: entityKeyOf(parsed),
+    op: parsed.op,
+    payload: JSON.stringify(parsed.payload),
+  };
+}
+
+/**
+ * La escritura que lleva una fila de la cola. Lanza `validation` (rechazo definitivo: repetir no lo arregla) si la entidad o la
+ * operación no se conocen, si el JSON no se lee o si el `payload` no cumple el contrato. Nunca repite el contenido en el error.
+ */
+export function parseSyncWrite(entry: Pick<OutboxEntry, 'entity' | 'op' | 'payload'>): SyncWrite {
+  let json: unknown;
+  try {
+    json = JSON.parse(entry.payload);
+  } catch {
+    throw new AppError('validation');
+  }
+  if (entry.entity === 'meal_completion') {
+    if (entry.op === 'upsert') {
+      const payload = upsertMealCompletionSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'meal_completion', op: 'upsert', payload: payload.data };
+      }
+    } else if (entry.op === 'delete') {
+      const payload = deleteMealCompletionSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'meal_completion', op: 'delete', payload: payload.data };
+      }
+    }
+  }
+  throw new AppError('validation');
+}

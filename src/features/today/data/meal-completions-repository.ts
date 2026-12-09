@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
+import { enqueueSyncWrite } from '@/core/offline';
 
 import {
   COMPLETION_STATUSES,
@@ -24,10 +25,9 @@ const markRow = z.object({
 
 /** Lo que hace falta para marcar una comida como hecha. El `id` y la hora los pone el dispositivo (ver `markDone`). */
 export type MarkMealDoneInput = {
-  /** UUIDv7 de la fila: el de la marca que ya había (se actualiza) o uno nuevo (se crea). */
+  /** UUIDv7 de la marca: el de la que ya había (se actualiza) o uno nuevo (se crea). Es la clave de idempotencia del envío. */
   readonly id: string;
   readonly clientId: string;
-  readonly planId: string;
   readonly mealId: string;
   /** El día del dispositivo (`YYYY-MM-DD`). */
   readonly localDate: string;
@@ -35,19 +35,30 @@ export type MarkMealDoneInput = {
   readonly clientUpdatedAt: string;
 };
 
+/** Lo que hace falta para quitar la marca de una comida: la clave natural del registro (comida y día) y la hora del toque. */
+export type UnmarkMealInput = {
+  readonly clientId: string;
+  readonly mealId: string;
+  readonly localDate: string;
+  readonly clientUpdatedAt: string;
+};
+
 /**
- * Lo que el cliente marca de las comidas de su dieta (T5.2, ADR 0048). Consultas directas bajo RLS, sin RPC ni migración (la
- * 008 ya da los permisos y el trigger que comprueba que la comida es del plan activo del cliente). Todo lanza `AppError`
- * (nunca el mensaje del servidor).
+ * Lo que el cliente marca de las comidas de su dieta (T5.2, ADR 0048; escritura por la outbox desde T6.6, ADR 0002). Las lecturas son
+ * consultas directas bajo RLS; las escrituras GUARDAN la operación en la cola del dispositivo y la mandan a las RPC de la migración
+ * 022 (`upsert_meal_completion` y `delete_meal_completion`), con último escritor gana por la clave natural `(cliente, comida, día)`.
+ * Todo lanza `AppError` (nunca el mensaje del servidor).
  *   - `forDate(userId, localDate)`: las marcas de ese día (una por comida como mucho). Pide el cliente de forma explícita: la
  *     RLS también deja leer al profesional vinculado, y esta consulta no debe depender de quién la haga.
  *   - `forPeriod(userId, from, to)` (T5.9, ADR 0056): las marcas de los días `from` a `to` (los dos incluidos), cada una con su día,
  *     en UNA consulta: es lo que la vista semanal y la adherencia cuentan. Mismo cliente explícito que `forDate`.
- *   - `markDone(input)`: marca la comida como hecha con un upsert por `id`, NO por la clave natural `(client_id, meal_id,
- *     local_date)`: con la natural, una fila que ya existe con otro id intentaría cambiar su `id` y el trigger lo rechaza
- *     («key is immutable»). Por `id`, repetir la misma escritura es inocua (reintentos) y actualizar una marca conocida (p. ej.
- *     omitida → hecha) también. Si otro dispositivo creó la misma comida y día con otro id, da `conflict` (clave natural).
- *   - `unmark(id)`: la desmarca borrando la fila. Idempotente: si ya no está (otro dispositivo, un reintento) no es un error.
+ *   - `markDone(input)`: guarda «hecha» en la cola. Resuelve cuando está GUARDADA en el dispositivo (sin red, espera allí y sale al
+ *     volver la conexión), no cuando llegó al servidor; lanza `local_storage` si no se pudo guardar. Repetirla es inocuo (la RPC es
+ *     idempotente) y si otro dispositivo creó la misma comida y día con otro id queda UNA fila con el primer id. El plan no se
+ *     manda: la RPC lo saca de la comida.
+ *   - `unmark(input)`: la desmarca (la RPC borra por la clave natural, sin id). Idempotente: si ya no está no es un error.
+ * Un rechazo definitivo del servidor (p. ej. el profesional publicó otro plan, `plan_archived`) NO llega aquí: deja la fila en
+ * `failed` y se ve en la pantalla de pendientes (T6.9).
  */
 export const mealCompletionsRepository = {
   async forDate(userId: string, localDate: string): Promise<readonly MealCompletion[]> {
@@ -86,23 +97,28 @@ export const mealCompletionsRepository = {
   },
 
   async markDone(input: MarkMealDoneInput): Promise<void> {
-    await execute(() =>
-      getSupabase().from('meal_completions').upsert(
-        {
-          id: input.id,
-          client_id: input.clientId,
-          plan_id: input.planId,
-          meal_id: input.mealId,
-          local_date: input.localDate,
-          status: 'done',
-          client_updated_at: input.clientUpdatedAt,
-        },
-        { onConflict: 'id' },
-      ),
-    );
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'meal_completion',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        meal_id: input.mealId,
+        local_date: input.localDate,
+        status: 'done',
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 
-  async unmark(id: string): Promise<void> {
-    await execute(() => getSupabase().from('meal_completions').delete().eq('id', id));
+  async unmark(input: UnmarkMealInput): Promise<void> {
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'meal_completion',
+      op: 'delete',
+      payload: {
+        meal_id: input.mealId,
+        local_date: input.localDate,
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 };

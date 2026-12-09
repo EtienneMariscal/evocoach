@@ -1,0 +1,93 @@
+import { AppError } from '@/core/errors';
+import { logger } from '@/core/logging';
+import { uuidv7 } from '@/core/utils/uuid';
+
+import type { SyncSession } from './sync-session';
+import { toNewEntry, type SyncWrite } from './sync-writes';
+
+/**
+ * La sesión de sincronización en marcha, que es a quien escriben los repositorios (T6.6, ADR 0002). Es un valor del módulo, como el
+ * cliente de Supabase (`getSupabase`): los repositorios no son componentes y no pueden pedirla por React. La monta quien la
+ * arranca (`SyncHost`, `features/sync`) y la retira al irse la cuenta.
+ */
+let active: SyncSession | null = null;
+
+/** Fija (o, con `null`, retira) la sesión a la que escriben los repositorios. */
+export function setActiveSyncSession(session: SyncSession | null): void {
+  active = session;
+}
+
+/**
+ * Retira `session` si SIGUE siendo la activa (la que arrancó otra cuenta o una sesión nueva no se toca): quien cierra una sesión no
+ * debe dejar sin cola a la que la sustituyó.
+ */
+export function clearActiveSyncSession(session: SyncSession): void {
+  if (active === session) {
+    active = null;
+  }
+}
+
+/** Quien sabe abrir la sesión de una cuenta (lo registra `SyncHost`): `open` comparte la apertura en curso o reintenta una fallida. */
+export type SyncSessionOpener = {
+  readonly userId: string;
+  readonly open: () => Promise<void>;
+};
+
+let opener: SyncSessionOpener | null = null;
+
+/** Fija (o, con `null`, retira) quien abre la sesión: lo que hace que una escritura espere la apertura o la reintente. */
+export function setSyncSessionOpener(next: SyncSessionOpener | null): void {
+  opener = next;
+}
+
+/** Retira `current` si SIGUE siendo el registrado (como `clearActiveSyncSession`). */
+export function clearSyncSessionOpener(current: SyncSessionOpener): void {
+  if (opener === current) {
+    opener = null;
+  }
+}
+
+/** Lo máximo que una escritura espera a que la sesión se abra: pasado esto falla con `local_storage` en vez de quedarse colgada. */
+export const SESSION_OPEN_WAIT_MS = 5_000;
+
+/** La sesión de ESA cuenta: la activa o, si aún no hay (abriéndose, o la apertura falló), la que sale de esperar o reintentar. */
+async function sessionFor(userId: string): Promise<SyncSession | null> {
+  if (active !== null && active.userId === userId) {
+    return active;
+  }
+  const current = opener;
+  if (current === null || current.userId !== userId) {
+    return null;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SESSION_OPEN_WAIT_MS);
+  });
+  try {
+    await Promise.race([current.open().catch(() => undefined), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+  return active !== null && active.userId === userId ? active : null;
+}
+
+/**
+ * Guarda una escritura del cliente en su cola (en el dispositivo) y manda enviar. Resuelve cuando está GUARDADA, no cuando ha
+ * llegado al servidor (sin red, espera): lo que la persona ve como «hecho» es lo guardado. Lanza `validation` si la escritura no
+ * cumple su contrato (un fallo del código) y `local_storage` si no se pudo guardar: no hay sesión de sincronización de ESA cuenta
+ * o la base falló. Si la sesión aún se está abriendo, ESPERA a que termine (hasta `SESSION_OPEN_WAIT_MS`); si la apertura había
+ * fallado, la REINTENTA con esta escritura. En ningún fallo se manda nada al servidor.
+ */
+export async function enqueueSyncWrite(userId: string, write: SyncWrite): Promise<void> {
+  const session = await sessionFor(userId);
+  if (session === null) {
+    throw new AppError('local_storage');
+  }
+  const entry = toNewEntry(userId, write, uuidv7());
+  try {
+    await session.enqueue(entry);
+  } catch (error) {
+    logger.warn('sync.enqueue_failed', error);
+    throw new AppError('local_storage');
+  }
+}
