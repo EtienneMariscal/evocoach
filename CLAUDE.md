@@ -192,7 +192,19 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   un 5xx o un rechazo son de la fila y no frenan a las demás. Un 401 renueva la sesión (`refreshSession`: `renewed` | `expired` |
   `offline`) y reenvía ya; `expired`, o un segundo 401 tras renovar sin que nada saliera bien, PAUSA la cola (`phase: 'paused'`, las filas se
   conservan) hasta `resume()`; `offline` no pausa, espera. `getState()`/`subscribe()` dan la fase (`idle` | `syncing` | `held` |
-  `paused`) para la insignia de T6.9. Los disparadores (NetInfo, primer plano, tras encolar, botón) son de T6.4: llaman a `run()`/`wake()`.
+  `paused`) para la insignia de T6.9.
+  Disparadores (T6.4, ADR 0002): `startSyncTriggers(engine, sources)` (`sync-triggers.ts`) despierta al motor al arrancar (`wake`), cuando vuelve
+  la red (`wake`, sin freno; perder la red no hace nada: el primer envío que falle lo detecta), al volver a primer plano (`wake`, como mucho cada
+  10 s: sin el freno, saltar entre apps reenviaría cada vez una fila en espera), tras encolar (`afterEnqueue()` = `run`) y a mano
+  (`syncNow()` = `wake`). No hay sincronización en segundo plano. Ningún aviso lanza ni deja una promesa suelta, y una fuente que no se puede
+  escuchar se registra y las demás siguen. `startSyncSession({ userId, openOutbox, closeOutbox, send, refreshSession, sources })`
+  (`sync-session.ts`) une outbox + motor + disparadores de UNA cuenta y garantiza UN motor por cuenta (arrancar la misma otra vez da la
+  sesión que ya corre; si se está cerrando, espera al cierre y abre una nueva). `session.enqueue(entrada)` es el ÚNICO camino para escribir en
+  la cola desde la app (guarda con el reloj de la sesión y manda enviar); `session.repository` es solo para leer y para la pantalla de
+  pendientes (T6.9). `stop()` deja de escuchar, para el motor y cierra la outbox (conserva la base). Lo que monta la app es
+  `startRuntimeSyncSession(userId, { send, refreshSession })` de `@/core/offline/runtime` (fuera del índice: carga `expo-network`, `AppState` y
+  `native.ts`); la red sale de `expo-network` como en las consultas (solo `isConnected === false` es «sin red»). Falta montarla (T6.6, junto con
+  los adaptadores de `send`) y cablear `refreshSession` con Supabase y el cierre de sesión (T6.10).
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

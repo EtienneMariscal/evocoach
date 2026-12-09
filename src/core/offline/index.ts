@@ -29,6 +29,14 @@ export {
   type SyncRunSummary,
   type SyncState,
 } from './sync-engine';
+export { startSyncSession, type SyncSession, type SyncSessionDeps } from './sync-session';
+export {
+  FOREGROUND_WAKE_MIN_INTERVAL_MS,
+  startSyncTriggers,
+  type SyncTriggerSources,
+  type SyncTriggers,
+  type SyncTriggersOptions,
+} from './sync-triggers';
 export {
   wrapConnection,
   type SqlDatabase,
