@@ -1,7 +1,11 @@
 import { addNetworkStateListener } from 'expo-network';
 import { AppState } from 'react-native';
 
+import { getSupabase } from '@/core/supabase';
+
 import { closeOutbox, openOutbox } from './native';
+import { createRpcSender, type RpcClient } from './rpc-sender';
+import { createSessionRefresher } from './session-refresher';
 import type { OutboxSender, SessionRefresher } from './sync-engine';
 import { startSyncSession, type SyncSession } from './sync-session';
 import type { SyncTriggerSources } from './sync-triggers';
@@ -52,5 +56,26 @@ export function startRuntimeSyncSession(
     send: deps.send,
     refreshSession: deps.refreshSession,
     sources: createRuntimeTriggerSources(),
+  });
+}
+
+/** El cliente de Supabase que usa el emisor: cada RPC de sincronización con los tipos de la base y la señal de aborto. */
+export const supabaseRpcClient: RpcClient = {
+  upsert_meal_completion: (args, signal) =>
+    getSupabase().rpc('upsert_meal_completion', args).abortSignal(signal),
+  delete_meal_completion: (args, signal) =>
+    getSupabase().rpc('delete_meal_completion', args).abortSignal(signal),
+};
+
+/**
+ * La sincronización de la cuenta `userId` tal como la monta la app (T6.6): outbox cifrada del dispositivo, avisos reales, el `send`
+ * que reparte cada fila a su RPC y la renovación de la sesión de Supabase. Ver `startRuntimeSyncSession`.
+ */
+export function startAppSyncSession(userId: string): Promise<SyncSession> {
+  return startRuntimeSyncSession(userId, {
+    send: createRpcSender(supabaseRpcClient),
+    refreshSession: createSessionRefresher({
+      refreshSession: () => getSupabase().auth.refreshSession(),
+    }),
   });
 }

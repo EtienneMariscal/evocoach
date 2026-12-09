@@ -203,8 +203,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   la cola desde la app (guarda con el reloj de la sesión y manda enviar); `session.repository` es solo para leer y para la pantalla de
   pendientes (T6.9). `stop()` deja de escuchar, para el motor y cierra la outbox (conserva la base). Lo que monta la app es
   `startRuntimeSyncSession(userId, { send, refreshSession })` de `@/core/offline/runtime` (fuera del índice: carga `expo-network`, `AppState` y
-  `native.ts`); la red sale de `expo-network` como en las consultas (solo `isConnected === false` es «sin red»). Falta montarla (T6.6, junto con
-  los adaptadores de `send`) y cablear `refreshSession` con Supabase y el cierre de sesión (T6.10).
+  `native.ts`); la red sale de `expo-network` como en las consultas (solo `isConnected === false` es «sin red»). La monta `SyncHost` (T6.6a, ver
+  abajo); el cierre de sesión con pendientes es de T6.10.
   RPC de sincronización (T6.5, ADR 0002, migración 022): lo que llamará el `send` de T6.6. `upsert_meal_completion`, `upsert_workout_log`,
   `upsert_set_logs` (lote de 1 a 200), `upsert_measurement` y `submit_checkin` son idempotentes y de ÚLTIMO ESCRITOR GANA (`client_updated_at`
   más nuevo; con la misma hora o más antigua no cambian nada y devuelven la fila que ganó) y por CLAVE NATURAL: otro dispositivo con otro `id`
@@ -219,6 +219,17 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (defensa en la pasarela, T10.5).
   Sus contratos Zod están en `shared/contracts/sync.ts` (un esquema por RPC, con las claves de los argumentos sin `p_`, y
   `clientSnapshotSchema`; su prueba valida una instantánea real guardada en `__tests__/fixtures/`).
+  Escribir por la cola (T6.6a, ADR 0002; T6.6b: peso y medidas, T6.6c: entrenos): `SyncWrite` (`core/offline/sync-writes.ts`) es el ÚNICO registro de
+  escrituras (`entity` + `op` + `payload` del contrato; `toNewEntry` y `parseSyncWrite` pasan por el mismo esquema; la clave de orden es la clave
+  natural, `meal_completion:<comida>:<día>`). `createRpcSender(RpcClient)` (`rpc-sender.ts`) es el `send` del motor: un método por RPC con los
+  argumentos generados y la `AbortSignal` del motor. Un repositorio escribe con `enqueueSyncWrite(userId, write)` (`sync-writer.ts`, sesión
+  ACTIVA a nivel de módulo, como `getSupabase()`): sin sesión o con la de otra cuenta lanza `local_storage` (código del catálogo, reintentable).
+  `SyncHost` (`features/sync`, en el `_layout` de `client/`) abre la sesión con `startAppSyncSession(userId)` y la retira al irse la cuenta.
+  El hook que escribe por la cola NO invalida al guardar (releer traería el servidor sin la escritura y pisaría la casilla): `SyncHost` invalida
+  las consultas de la cuenta (`queryKey[1] === userId`) cuando el motor sale de `syncing` y la cola no tiene `pending` ni `sending`. Comidas: el
+  repositorio ya no escribe en la base (`markDone`/`unmark({clientId, mealId, localDate, clientUpdatedAt})` encolan; desmarcar es por clave
+  natural, sin id). En Jest, `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Límites hasta T6.7–T6.10: las lecturas no mezclan lo
+  pendiente y un rechazo permanente no avisa hasta la pantalla de pendientes.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

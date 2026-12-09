@@ -249,3 +249,59 @@ migración 022 es el lado del servidor de ese contrato: ocho RPC que cumplen lo 
 (T6.7), el prefetch del snapshot (T6.8), cancelar los check-ins pendientes al desvincular (`end_link`, T9.4) y `review_checkin`
 (T7.10). **No probado contra PostgREST real ni en un móvil:** `030_sync_rpcs.test.sql` (155 pruebas) llama a las funciones con el rol
 `authenticated` simulado; que PostgREST las exponga con los nombres de parámetro y los tipos generados está por comprobar en staging.
+
+## Actualización (T6.6a): la cola se monta en la app y las comidas escriben por ella
+
+T6.6 («adaptadores de mutación vía outbox») se parte en tres PR independientes desde `main`, para no apilar ni pasar de ~400 líneas:
+**T6.6a** (esta: la infraestructura y las comidas), **T6.6b** (peso y medidas) y **T6.6c** (entrenos y series). Cada una añade su
+entidad al MISMO registro; la infraestructura no cambia.
+
+- **Un solo registro de escrituras** (`core/offline/sync-writes.ts`): la unión `SyncWrite` (`entity` + `op` + `payload` con la forma del
+  contrato de `shared/contracts/sync.ts`) es la ÚNICA fuente de verdad. `toNewEntry(userId, write, id)` la convierte en la fila de la
+  cola y `parseSyncWrite(fila)` la lee de vuelta (la usa el emisor): los dos pasan por el mismo esquema Zod, así que lo que se guarda es
+  siempre lo que el contrato acepta y lo que no encaja es `validation` antes de tocar el disco. En la cola solo viaja el contrato
+  (ni plan, ni cliente: la RPC los saca de la comida y de la sesión). La clave de orden (`entityKey`) es la clave NATURAL del registro
+  (`meal_completion:<comida>:<día>`): marcar, desmarcar y volver a marcar la misma comida van en orden, y un rechazo permanente de una
+  comida no frena las demás. Para entrenos (T6.6c) la clave será UNA por entreno (`workout:<id>`), de modo que alta, series, cierre y
+  descarte vayan en orden.
+- **El emisor** (`core/offline/rpc-sender.ts`): `createRpcSender(client)` devuelve el `OutboxSender` del motor. `RpcClient` tiene un
+  método por RPC, tipado con los argumentos GENERADOS de la base (`database.types.ts`: si una RPC cambia, deja de compilar). Cada
+  llamada recibe la `AbortSignal` del motor (el tiempo máximo de un envío sigue siendo suyo) y pasa por `execute`: el error de Supabase
+  sale como `AppError` con su código y el motor decide con él (red/5xx se reintentan; `forbidden`, `plan_archived`… son permanentes).
+  `runtime.ts` monta el cliente real (`supabaseRpcClient`) y `startAppSyncSession(userId)` lo junta con la renovación de sesión.
+- **Escribir desde un repositorio** (`core/offline/sync-writer.ts`): los repositorios son módulos sin React, como `getSupabase()`, así
+  que escriben con `enqueueSyncWrite(userId, write)`, que usa la sesión de sincronización ACTIVA (`setActiveSyncSession`). Sin sesión
+  activa, o con la de OTRA cuenta (cambio de cuenta a medias), no escribe en ninguna cola ajena: lanza `local_storage`. Un fallo del
+  disco también sale como `local_storage` (código nuevo del catálogo, `unknown`, reintentable: el aviso ofrece «Reintentar»), con la
+  causa en el registro y sin datos de salud. `clearActiveSyncSession(sesión)` solo retira la que sigue siendo la activa.
+- **`SyncHost`** (`features/sync`, montado en el `_layout` de la zona del cliente; el profesional edita siempre con conexión y no tiene
+  cola): mientras haya cuenta abre su sesión de sincronización, la deja activa para los repositorios y, al irse la cuenta o
+  desmontarse, la retira y la cierra. Lo pendiente se conserva en el disco hasta que esa cuenta vuelva a iniciar sesión. Si la base no
+  se pudo abrir, lo registra y las escrituras dan `local_storage`: la pantalla no se rompe. Una sesión que termina de abrirse DESPUÉS
+  de desmontarse se para sin llegar a activarse.
+- **Cuándo se vuelve a leer del servidor.** Con una cola, releer justo al guardar trae el estado del servidor SIN la escritura, que
+  todavía no ha salido, y pisa la casilla que la persona acaba de tocar. Por eso los hooks que escriben por la cola ya NO invalidan
+  al terminar (se quitó el `onSettled` de «marcar comida»). La relectura es de `SyncHost` (`reconcileWhenDrained`): cuando el motor
+  termina un envío (sale de `syncing`) y la cola no tiene filas `pending` ni `sending`, invalida todas las consultas de la cuenta
+  (`queryKey[1] === userId`). Las filas `failed` no cuentan: lo que enseñe el servidor manda y la fila queda en la pantalla de
+  pendientes (T6.9). Un fallo al contar se registra y no relee.
+- **Pruebas**: cada pieza tiene la suya y `sync-flow.test.ts` repite el criterio de aceptación de punta a punta con la outbox SQL REAL
+  (SQLite de Node), el motor y el emisor reales y un cliente de RPC de mentira que aplica la misma regla LWW: sin red se guarda, al
+  volver la red llega UNA vez y la cola queda vacía; una respuesta perdida se reenvía idéntica; marcar/desmarcar/marcar llega en orden;
+  un `plan_archived` deja UNA fila `failed` sin frenar otra comida (pero sí un borrado posterior de la misma). En Jest,
+  `src/testing/jest-setup.ts` sustituye `@/core/offline/runtime` (necesita módulos nativos) y `runtime.test.ts` lo restaura.
+
+**Límites conocidos (hasta que lleguen sus tareas):**
+- **Las lecturas aún no mezclan lo pendiente de la cola.** Si la persona toca una casilla y, antes de que salga, otra consulta
+  vuelve a leer ESA fila (otra pantalla, otro refresco), verá lo del servidor sin su toque. Lo resuelven la caché persistida (T6.7) y
+  el prefetch (T6.8).
+- **La vista semanal y la adherencia** (`useMealMarks`, T5.9) tampoco se actualizan al guardar una marca, sino cuando la cola se vacía:
+  en línea es un instante; sin red, hasta que vuelva la conexión.
+- **La cola puede no estar lista o no abrirse.** Una escritura hecha mientras la sesión aún se abre da `local_storage` en vez de esperar
+  (hoy no se alcanza: «Hoy» necesita una lectura de red antes; con la caché persistida de T6.7 sí), y si la base no se abre no se
+  reintenta hasta salir de la zona del cliente (T6.10 completa el ciclo de vida de la sesión).
+- **Un rechazo permanente no avisa** hasta la pantalla de pendientes (T6.9): la casilla vuelve a lo del servidor al vaciarse la cola y
+  la fila queda `failed`.
+- **`refreshSession` es mínimo**: renueva con Supabase y distingue sesión caducada de sin red, pero el cierre de sesión con pendientes,
+  la reanudación y el aviso son de T6.10.
+- **No probado en un móvil ni contra PostgREST real**: la prueba de punta a punta usa la base de Node y un cliente de RPC simulado.

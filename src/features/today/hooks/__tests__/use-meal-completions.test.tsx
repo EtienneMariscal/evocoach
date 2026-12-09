@@ -24,7 +24,6 @@ import {
   setMealDoneKey,
 } from '../today-keys';
 import { useMealCompletions, useMealMarks, useSetMealDone } from '../use-meal-completions';
-import { todayPlanKey } from '../use-today-plan';
 
 jest.mock('../../data/meal-completions-repository', () => ({
   mealCompletionsRepository: {
@@ -68,9 +67,8 @@ function useFakeServer() {
     server = withCompletion(server, { id: input.id, mealId: input.mealId, status: 'done' });
     return Promise.resolve();
   });
-  repo.unmark.mockImplementation((id) => {
-    const gone = server.find((completion) => completion.id === id);
-    server = gone === undefined ? server : withoutCompletion(server, gone.mealId);
+  repo.unmark.mockImplementation((input) => {
+    server = withoutCompletion(server, input.mealId);
     return Promise.resolve();
   });
 }
@@ -85,10 +83,9 @@ function holdNextMarkDone(gate: Promise<void>) {
 
 /** Lo mismo para el borrado. */
 function holdNextUnmark(gate: Promise<void>) {
-  repo.unmark.mockImplementationOnce(async (id) => {
+  repo.unmark.mockImplementationOnce(async (input) => {
     await gate;
-    const gone = server.find((completion) => completion.id === id);
-    server = gone === undefined ? server : withoutCompletion(server, gone.mealId);
+    server = withoutCompletion(server, input.mealId);
   });
 }
 
@@ -172,7 +169,7 @@ describe('useSetMealDone · marcar', () => {
     const before = Date.now();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     // La escritura aún no ha terminado, y la casilla ya está marcada.
@@ -184,7 +181,6 @@ describe('useSetMealDone · marcar', () => {
     expect(input).toEqual({
       id: 'uuid-1',
       clientId: 'cli-1',
-      planId: 'plan-1',
       mealId: 'm-1',
       localDate: DAY,
       clientUpdatedAt: expect.stringMatching(
@@ -196,8 +192,10 @@ describe('useSetMealDone · marcar', () => {
     expect(at).toBeLessThanOrEqual(Date.now());
     write.resolve();
     await waitFor(() => {
-      expect(repo.forDate).toHaveBeenCalledTimes(1);
+      expect(client.isMutating()).toBe(0);
     });
+    // Guardar en la cola no relee: el servidor aún no tiene la marca y pisaría la casilla (se relee al vaciarse la cola, `SyncHost`).
+    expect(repo.forDate).not.toHaveBeenCalled();
     expect(cached()).toEqual([done('uuid-1', 'm-1')]);
   });
 
@@ -205,7 +203,7 @@ describe('useSetMealDone · marcar', () => {
     const { result } = await setup([{ id: 'c-9', mealId: 'm-1', status: 'skipped' }]);
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
@@ -220,7 +218,7 @@ describe('useSetMealDone · marcar', () => {
     const { result } = await setup([done('c-1', 'm-1')]);
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-2', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-2', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
@@ -230,32 +228,38 @@ describe('useSetMealDone · marcar', () => {
 });
 
 describe('useSetMealDone · desmarcar', () => {
-  it('quita la marca al tocar y borra esa fila por su id', async () => {
+  it('quita la marca al tocar y guarda un borrado por la clave natural (comida y día)', async () => {
     const write = deferred();
     holdNextUnmark(write.promise);
     const { result } = await setup([done('c-1', 'm-1'), done('c-2', 'm-2')]);
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: false });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: false });
     });
 
     await waitFor(() => {
       expect(cached()).toEqual([done('c-2', 'm-2')]);
     });
     expect(repo.unmark).toHaveBeenCalledTimes(1);
-    expect(repo.unmark).toHaveBeenCalledWith('c-1');
+    expect(repo.unmark).toHaveBeenCalledWith({
+      clientId: 'cli-1',
+      mealId: 'm-1',
+      localDate: DAY,
+      clientUpdatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as string,
+    });
     expect(repo.markDone).not.toHaveBeenCalled();
     write.resolve();
     await waitFor(() => {
-      expect(repo.forDate).toHaveBeenCalledTimes(1);
+      expect(client.isMutating()).toBe(0);
     });
+    expect(repo.forDate).not.toHaveBeenCalled();
   });
 
   it('desmarcar una comida que no tiene marca no hace nada', async () => {
     const { result } = await setup([done('c-2', 'm-2')]);
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: false });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: false });
     });
 
     expect(repo.unmark).not.toHaveBeenCalled();
@@ -272,7 +276,7 @@ describe('useSetMealDone · cuándo no hace nada', () => {
     });
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     expect(repo.markDone).not.toHaveBeenCalled();
@@ -282,7 +286,7 @@ describe('useSetMealDone · cuándo no hace nada', () => {
     const { result } = await renderHook(() => useSetMealDone(), { wrapper });
 
     await act(async () => {
-      result.current({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     expect(repo.markDone).not.toHaveBeenCalled();
@@ -294,7 +298,6 @@ describe('useSetMealDone · cuándo no hace nada', () => {
 
     await act(async () => {
       result.current.setDone({
-        planId: 'plan-1',
         mealId: 'm-1',
         localDate: '2026-12-08',
         done: true,
@@ -313,8 +316,8 @@ describe('useSetMealDone · si falla', () => {
     freezeReads();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-2', localDate: DAY, done: true });
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-3', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-2', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-3', localDate: DAY, done: true });
     });
     await waitFor(() => {
       expect(cached()).toEqual([done('c-1', 'm-1'), done('uuid-1', 'm-2'), done('uuid-2', 'm-3')]);
@@ -338,7 +341,7 @@ describe('useSetMealDone · si falla', () => {
     freezeReads();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: false });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: false });
     });
 
     await waitFor(() => {
@@ -358,7 +361,7 @@ describe('useSetMealDone · si falla', () => {
     freezeReads();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
@@ -374,7 +377,7 @@ describe('useSetMealDone · si falla', () => {
     const { result } = await setup();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
@@ -390,7 +393,7 @@ describe('useSetMealDone · si falla', () => {
     repo.markDone.mockRejectedValueOnce(new AppError('network'));
     const { result } = await setup();
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
     await waitFor(() => {
       expect(useToastStore.getState().toast?.onRetry).toBeDefined();
@@ -411,38 +414,22 @@ describe('useSetMealDone · si falla', () => {
     });
   });
 
-  it('un fallo que repetir no arregla relee también la dieta: lo más probable es que haya cambiado', async () => {
-    repo.markDone.mockRejectedValueOnce(new AppError('forbidden'));
+  it('un fallo local no relee la dieta ni lo marcado: lo hecho se deshace y se ofrece «Reintentar»', async () => {
+    repo.markDone.mockRejectedValueOnce(new AppError('local_storage'));
     const { result } = await setup();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
-    });
-
-    await waitFor(() => {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: todayPlanKey('cli-1') });
-    });
-    // Y no ofrece «Reintentar»: repetirlo no cambia nada.
-    expect(useToastStore.getState().toast?.onRetry).toBeUndefined();
-  });
-
-  it('un fallo de red NO relee la dieta (sin red no habría nada que leer)', async () => {
-    repo.markDone.mockRejectedValueOnce(new AppError('network'));
-    const { result } = await setup();
-    const invalidate = jest.spyOn(client, 'invalidateQueries');
-
-    await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
       expect(useToastStore.getState().toast).not.toBeNull();
     });
-    await waitFor(() => {
-      expect(repo.forDate).toHaveBeenCalled();
-    });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: todayPlanKey('cli-1') });
+    expect(useToastStore.getState().toast?.onRetry).toBeDefined();
+    expect(cached()).toEqual([]);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(repo.forDate).not.toHaveBeenCalled();
   });
 });
 
@@ -453,8 +440,8 @@ describe('useSetMealDone · varias a la vez', () => {
     const { result } = await setup();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-2', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-2', localDate: DAY, done: true });
     });
 
     await waitFor(() => {
@@ -474,38 +461,40 @@ describe('useSetMealDone · varias a la vez', () => {
     const { result } = await setup();
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
     await waitFor(() => {
       expect(cached()).toEqual([done('uuid-1', 'm-1')]);
     });
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: false });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: false });
     });
     await waitFor(() => {
       expect(cached()).toEqual([]);
     });
-    // El borrado espera al alta y usa el MISMO id que ella (el que generó el dispositivo).
+    // El borrado espera a que el alta quede guardada (van en orden) y lleva la misma comida y día que ella.
     expect(repo.unmark).not.toHaveBeenCalled();
     first.resolve();
 
     await waitFor(() => {
-      expect(repo.unmark).toHaveBeenCalledWith('uuid-1');
+      expect(repo.unmark).toHaveBeenCalledWith(
+        expect.objectContaining({ clientId: 'cli-1', mealId: 'm-1', localDate: DAY }),
+      );
     });
     await waitFor(() => {
       expect(server).toEqual([]);
     });
   });
 
-  it('relee lo marcado solo al terminar la ÚLTIMA escritura, no a mitad', async () => {
+  it('no relee lo marcado al terminar de guardar, ni a mitad ni al final: de eso se encarga la cola al vaciarse', async () => {
     const first = deferred();
     const second = deferred();
     holdNextMarkDone(first.promise);
     holdNextMarkDone(second.promise);
     const { result } = await setup();
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-2', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-2', localDate: DAY, done: true });
     });
     await waitFor(() => {
       expect(repo.markDone).toHaveBeenCalledTimes(1);
@@ -515,13 +504,14 @@ describe('useSetMealDone · varias a la vez', () => {
     await waitFor(() => {
       expect(repo.markDone).toHaveBeenCalledTimes(2);
     });
-    // Terminó la primera pero queda la segunda: leer ahora pisaría la casilla de la segunda.
     expect(repo.forDate).not.toHaveBeenCalled();
 
     second.resolve();
     await waitFor(() => {
-      expect(repo.forDate).toHaveBeenCalledTimes(1);
+      expect(client.isMutating()).toBe(0);
     });
+    expect(repo.forDate).not.toHaveBeenCalled();
+    expect(cached()).toEqual([done('uuid-1', 'm-1'), done('uuid-2', 'm-2')]);
   });
 
   it('una lectura en curso que trae lo anterior no pisa la casilla recién tocada', async () => {
@@ -543,7 +533,7 @@ describe('useSetMealDone · varias a la vez', () => {
     });
 
     await act(async () => {
-      result.current.setDone({ planId: 'plan-1', mealId: 'm-1', localDate: DAY, done: true });
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
     });
     await waitFor(() => {
       expect(cached()).toEqual([done('uuid-1', 'm-1')]);

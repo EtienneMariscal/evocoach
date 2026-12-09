@@ -129,7 +129,7 @@ export function TodayMeals({ plan, day, number, today }: DayProps) {
               done={marked !== undefined && isMealDone(marked, meal.id)}
               disabled={marked === undefined}
               onDoneChange={(done) => {
-                setMealDone({ planId: plan.id, mealId: meal.id, localDate: today, done });
+                setMealDone({ mealId: meal.id, localDate: today, done });
               }}
             />
           ))}

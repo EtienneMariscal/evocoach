@@ -50,6 +50,8 @@ export const ERROR_CATALOG = {
   validation: fixed('validation'),
   rate_limited: fixed('rate_limited'),
   server: transient('server'),
+  // No se pudo guardar en el dispositivo (la cola de escrituras sin conexión, ADR 0002): repetir puede salir bien (p. ej. si aún estaba abriéndose).
+  local_storage: transient('unknown'),
   // Alta e invitaciones (migración 007).
   already_onboarded: fixed('conflict'),
   invalid_onboarding: fixed('validation'),

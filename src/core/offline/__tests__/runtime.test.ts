@@ -1,13 +1,24 @@
 import { addNetworkStateListener } from 'expo-network';
 import type { AppStateStatus } from 'react-native';
 
-import { createRuntimeTriggerSources, startRuntimeSyncSession } from '../runtime';
+import { getSupabase } from '@/core/supabase';
+
+import {
+  createRuntimeTriggerSources,
+  startAppSyncSession,
+  startRuntimeSyncSession,
+  supabaseRpcClient,
+} from '../runtime';
 import * as native from '../native';
 import * as sessionModule from '../sync-session';
+
+// La suite entera sustituye este módulo (`src/testing/jest-setup.ts`); aquí se prueba el de verdad.
+jest.unmock('../runtime');
 
 // Los módulos nativos no se cargan en Jest: `native.ts` (SQLite, SecureStore, Crypto) y `expo-network`.
 jest.mock('../native', () => ({ openOutbox: jest.fn(), closeOutbox: jest.fn() }));
 jest.mock('expo-network', () => ({ addNetworkStateListener: jest.fn() }));
+jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
 
 type AppStateArg = NonNullable<Parameters<typeof createRuntimeTriggerSources>[0]>;
 
@@ -124,6 +135,56 @@ describe('startRuntimeSyncSession', () => {
     });
     expect(typeof deps?.sources.subscribeConnectivity).toBe('function');
     expect(typeof deps?.sources.subscribeForeground).toBe('function');
+    startSession.mockRestore();
+  });
+});
+
+describe('supabaseRpcClient y startAppSyncSession', () => {
+  function fakeSupabase() {
+    const abortSignal = jest.fn(() => Promise.resolve({ data: null, error: null }));
+    const rpc = jest.fn(() => ({ abortSignal }));
+    const refreshSession = jest.fn(() => Promise.resolve({ data: { session: {} }, error: null }));
+    jest.mocked(getSupabase).mockReturnValue({ rpc, auth: { refreshSession } } as never);
+    return { rpc, abortSignal, refreshSession };
+  }
+
+  it('cada RPC llama a la de la base con sus argumentos y aborta con la señal del motor', async () => {
+    const { rpc, abortSignal } = fakeSupabase();
+    const signal = new AbortController().signal;
+    const upsertArgs = {
+      p_id: 'a',
+      p_meal_id: 'b',
+      p_local_date: '2026-12-09',
+      p_status: 'done' as const,
+      p_client_updated_at: '2026-12-09T10:00:00.000Z',
+    };
+    await supabaseRpcClient.upsert_meal_completion(upsertArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('upsert_meal_completion', upsertArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
+
+    const deleteArgs = {
+      p_meal_id: 'b',
+      p_local_date: '2026-12-09',
+      p_client_updated_at: '2026-12-09T10:00:00.000Z',
+    };
+    await supabaseRpcClient.delete_meal_completion(deleteArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('delete_meal_completion', deleteArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
+  });
+
+  it('startAppSyncSession arranca la sesión con el emisor de RPC y la renovación de la sesión de Supabase', async () => {
+    const { refreshSession } = fakeSupabase();
+    const startSession = jest
+      .spyOn(sessionModule, 'startSyncSession')
+      .mockResolvedValue({} as sessionModule.SyncSession);
+
+    await startAppSyncSession('user-1');
+
+    const deps = startSession.mock.calls[0]?.[0];
+    expect(deps?.userId).toBe('user-1');
+    expect(typeof deps?.send).toBe('function');
+    expect(await deps?.refreshSession()).toBe('renewed');
+    expect(refreshSession).toHaveBeenCalledTimes(1);
     startSession.mockRestore();
   });
 });
