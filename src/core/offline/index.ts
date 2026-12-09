@@ -16,6 +16,20 @@ export {
   type OutboxRepository,
 } from './outbox-repository';
 export {
+  SEND_TIMEOUT_MS,
+  createSyncEngine,
+  type OutboxSender,
+  type SendContext,
+  type SessionRefresh,
+  type SessionRefresher,
+  type SyncEngine,
+  type SyncEngineDeps,
+  type SyncOutcome,
+  type SyncPhase,
+  type SyncRunSummary,
+  type SyncState,
+} from './sync-engine';
+export {
   wrapConnection,
   type SqlDatabase,
   type SqliteConnection,

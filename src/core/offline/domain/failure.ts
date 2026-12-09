@@ -25,6 +25,18 @@ export type OutboxFailure = {
  */
 export type FailureClass = 'retry' | 'auth' | 'duplicate' | 'permanent' | 'uncertain';
 
+/**
+ * El fallo dice algo de TODOS los envíos, no de esta fila: sin conexión o con el límite de peticiones alcanzado. Seguir probando
+ * con las demás filas solo gasta intentos y batería, así que el motor corta la tanda (a diferencia de un 5xx, que puede ser de una
+ * sola fila y no debe frenar a las otras).
+ */
+export function isGlobalFailure(failure: OutboxFailure): boolean {
+  return (
+    classifyFailure(failure) === 'retry' &&
+    (failure.kind === 'network' || failure.kind === 'rate_limited')
+  );
+}
+
 /** Violación de clave única de PostgreSQL: la fila ya está. */
 const UNIQUE_VIOLATION = '23505';
 /** `insufficient_privilege`: una política de RLS o un trigger que rechaza la escritura. */

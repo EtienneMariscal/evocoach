@@ -1,5 +1,5 @@
 export { BACKOFF_BASE_MS, BACKOFF_MAX_MS, backoffDelayMs } from './backoff';
-export { classifyFailure, type FailureClass, type OutboxFailure } from './failure';
+export { classifyFailure, isGlobalFailure, type FailureClass, type OutboxFailure } from './failure';
 export {
   OUTBOX_STATUSES,
   compareEntries,
