@@ -223,13 +223,15 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   escrituras (`entity` + `op` + `payload` del contrato; `toNewEntry` y `parseSyncWrite` pasan por el mismo esquema; la clave de orden es la clave
   natural, `meal_completion:<comida>:<día>`). `createRpcSender(RpcClient)` (`rpc-sender.ts`) es el `send` del motor: un método por RPC con los
   argumentos generados y la `AbortSignal` del motor. Un repositorio escribe con `enqueueSyncWrite(userId, write)` (`sync-writer.ts`, sesión
-  ACTIVA a nivel de módulo, como `getSupabase()`): sin sesión o con la de otra cuenta lanza `local_storage` (código del catálogo, reintentable).
+  ACTIVA a nivel de módulo, como `getSupabase()`): sin sesión o con la de otra cuenta lanza `local_storage` (código del catálogo, reintentable);
+  si la sesión aún se abre, ESPERA (hasta 5 s) y, si la apertura falló, la REINTENTA (el «abridor» que registra `SyncHost`).
   `SyncHost` (`features/sync`, en el `_layout` de `client/`) abre la sesión con `startAppSyncSession(userId)` y la retira al irse la cuenta.
   El hook que escribe por la cola NO invalida al guardar (releer traería el servidor sin la escritura y pisaría la casilla): `SyncHost` invalida
   las consultas de la cuenta (`queryKey[1] === userId`) cuando el motor sale de `syncing` y la cola no tiene `pending` ni `sending`. Comidas: el
   repositorio ya no escribe en la base (`markDone`/`unmark({clientId, mealId, localDate, clientUpdatedAt})` encolan; desmarcar es por clave
-  natural, sin id). En Jest, `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Límites hasta T6.7–T6.10: las lecturas no mezclan lo
-  pendiente y un rechazo permanente no avisa hasta la pantalla de pendientes.
+  natural, sin id) y actualizan al instante las marcas de periodo que incluyen el día (`mealMarksCovering`, vista semanal y adherencia). En Jest,
+  `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Límites hasta T6.7–T6.10: las lecturas no mezclan lo pendiente y un rechazo
+  permanente no avisa hasta la pantalla de pendientes.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

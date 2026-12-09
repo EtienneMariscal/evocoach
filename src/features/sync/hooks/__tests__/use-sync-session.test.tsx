@@ -3,7 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { AppError } from '@/core/errors';
-import { enqueueSyncWrite, type SyncSession, type SyncState, type SyncWrite } from '@/core/offline';
+import {
+  enqueueSyncWrite,
+  setActiveSyncSession,
+  type SyncSession,
+  type SyncState,
+  type SyncWrite,
+} from '@/core/offline';
 import { startAppSyncSession } from '@/core/offline/runtime';
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
@@ -163,11 +169,60 @@ describe('useSyncSession', () => {
     expect(await writeCode('cli-1')).toBe('local_storage');
   });
 
-  it('si no se pudo abrir la base no rompe la pantalla: las escrituras fallan con local_storage', async () => {
+  it('si no se pudo abrir la base no rompe la pantalla: cada escritura reintenta y, si sigue fallando, da local_storage', async () => {
     start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
     await renderHook(() => useSyncSession(), { wrapper });
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
     expect(await writeCode('cli-1')).toBe('local_storage');
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('si la apertura falló, la siguiente escritura la REINTENTA y se guarda (no queda rota hasta salir de la zona)', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockRejectedValueOnce(new Error('SQLITE_CANTOPEN')).mockResolvedValueOnce(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
+    expect(await writeCode('cli-1')).toBe('guardada');
+
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(fake.enqueue).toHaveBeenCalledTimes(1);
+    // Ya abierta, otra escritura no vuelve a abrir.
+    expect(await writeCode('cli-1')).toBe('guardada');
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('con la sesión ya abierta no la abre otra vez aunque la activa se haya retirado por fuera (no duplica la relectura)', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockResolvedValue(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(async () => expect(await writeCode('cli-1')).toBe('guardada'));
+    setActiveSyncSession(null);
+
+    expect(await writeCode('cli-1')).toBe('local_storage');
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(fake.session.engine.subscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('las escrituras hechas mientras se abre esperan y comparten UNA apertura', async () => {
+    const fake = fakeSession('cli-1');
+    let finish!: (session: SyncSession) => void;
+    start.mockReturnValue(new Promise<SyncSession>((resolve) => (finish = resolve)));
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
+    const first = writeCode('cli-1');
+    const second = writeCode('cli-1');
+    await act(async () => {
+      finish(fake.session);
+    });
+
+    expect(await first).toBe('guardada');
+    expect(await second).toBe('guardada');
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(fake.enqueue).toHaveBeenCalledTimes(2);
   });
 });
 

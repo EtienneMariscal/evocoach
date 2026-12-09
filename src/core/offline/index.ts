@@ -32,7 +32,14 @@ export {
 export { createRpcSender, type RpcClient, type SyncRpcName } from './rpc-sender';
 export { createSessionRefresher, type SessionRenewer } from './session-refresher';
 export { startSyncSession, type SyncSession, type SyncSessionDeps } from './sync-session';
-export { clearActiveSyncSession, enqueueSyncWrite, setActiveSyncSession } from './sync-writer';
+export {
+  clearActiveSyncSession,
+  clearSyncSessionOpener,
+  enqueueSyncWrite,
+  setActiveSyncSession,
+  setSyncSessionOpener,
+  type SyncSessionOpener,
+} from './sync-writer';
 export { entityKeyOf, parseSyncWrite, toNewEntry, type SyncWrite } from './sync-writes';
 export {
   FOREGROUND_WAKE_MIN_INTERVAL_MS,

@@ -1,3 +1,5 @@
+import type { QueryFilters } from '@tanstack/react-query';
+
 import { userQueryKeys } from '@/core/query';
 
 /** La familia de claves de «Hoy» (ADR 0023): `['today', cuenta, recurso, ...parámetros]`. */
@@ -17,6 +19,26 @@ export const allMealCompletionsKey = (userId: string) =>
  */
 export const mealMarksKey = (userId: string, from: string, to: string) =>
   todayKeys.scoped(userId, 'meal-completions', 'period', from, to);
+
+/**
+ * Las consultas de PERIODO (`mealMarksKey`) que ya tienen datos y cuyo rango incluye ese día: las que una marca de ese día cambia. Se
+ * filtra por el rango de la clave (`from` y `to`, en las posiciones 4 y 5), sin tocar las que aún cargan (cancelarlas las dejaría
+ * sin datos).
+ */
+export const mealMarksCovering = (userId: string, localDate: string): QueryFilters => ({
+  queryKey: todayKeys.scoped(userId, 'meal-completions', 'period'),
+  predicate: (query) => {
+    const from = query.queryKey[4];
+    const to = query.queryKey[5];
+    return (
+      query.state.data !== undefined &&
+      typeof from === 'string' &&
+      typeof to === 'string' &&
+      from <= localDate &&
+      localDate <= to
+    );
+  },
+});
 
 /** La clave de la escritura de «marcar hecha» (`isMutating` cuenta cuántas hay en curso o en cola). */
 export const setMealDoneKey = (userId: string) => todayKeys.scoped(userId, 'set-meal-done');

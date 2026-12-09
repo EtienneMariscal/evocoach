@@ -271,20 +271,24 @@ entidad al MISMO registro; la infraestructura no cambia.
   `runtime.ts` monta el cliente real (`supabaseRpcClient`) y `startAppSyncSession(userId)` lo junta con la renovación de sesión.
 - **Escribir desde un repositorio** (`core/offline/sync-writer.ts`): los repositorios son módulos sin React, como `getSupabase()`, así
   que escriben con `enqueueSyncWrite(userId, write)`, que usa la sesión de sincronización ACTIVA (`setActiveSyncSession`). Sin sesión
-  activa, o con la de OTRA cuenta (cambio de cuenta a medias), no escribe en ninguna cola ajena: lanza `local_storage`. Un fallo del
-  disco también sale como `local_storage` (código nuevo del catálogo, `unknown`, reintentable: el aviso ofrece «Reintentar»), con la
+  activa, o con la de OTRA cuenta (cambio de cuenta a medias), no escribe en ninguna cola ajena: lanza `local_storage`. Si la sesión
+  aún se está ABRIENDO la escritura ESPERA a que termine (hasta `SESSION_OPEN_WAIT_MS`, 5 s: una apertura colgada no cuelga la
+  escritura) y, si la apertura había FALLADO, la REINTENTA: lo hace el «abridor» que registra `SyncHost` (`setSyncSessionOpener`;
+  `open()` comparte la apertura en curso, y el de otra cuenta no se usa). Un fallo del disco también sale como `local_storage` (código nuevo del catálogo, `unknown`, reintentable: el aviso ofrece «Reintentar»), con la
   causa en el registro y sin datos de salud. `clearActiveSyncSession(sesión)` solo retira la que sigue siendo la activa.
 - **`SyncHost`** (`features/sync`, montado en el `_layout` de la zona del cliente; el profesional edita siempre con conexión y no tiene
   cola): mientras haya cuenta abre su sesión de sincronización, la deja activa para los repositorios y, al irse la cuenta o
   desmontarse, la retira y la cierra. Lo pendiente se conserva en el disco hasta que esa cuenta vuelva a iniciar sesión. Si la base no
-  se pudo abrir, lo registra y las escrituras dan `local_storage`: la pantalla no se rompe. Una sesión que termina de abrirse DESPUÉS
-  de desmontarse se para sin llegar a activarse.
+  se pudo abrir, lo registra (la pantalla no se rompe) y la siguiente escritura reintenta la apertura; si el reintento también falla,
+  esa escritura da `local_storage`. Una sesión que termina de abrirse DESPUÉS de desmontarse se para sin llegar a activarse.
 - **Cuándo se vuelve a leer del servidor.** Con una cola, releer justo al guardar trae el estado del servidor SIN la escritura, que
   todavía no ha salido, y pisa la casilla que la persona acaba de tocar. Por eso los hooks que escriben por la cola ya NO invalidan
   al terminar (se quitó el `onSettled` de «marcar comida»). La relectura es de `SyncHost` (`reconcileWhenDrained`): cuando el motor
   termina un envío (sale de `syncing`) y la cola no tiene filas `pending` ni `sending`, invalida todas las consultas de la cuenta
   (`queryKey[1] === userId`). Las filas `failed` no cuentan: lo que enseñe el servidor manda y la fila queda en la pantalla de
-  pendientes (T6.9). Un fallo al contar se registra y no relee.
+  pendientes (T6.9). Un fallo al contar se registra y no relee. Al marcar o desmarcar, `useSetMealDone` actualiza además al instante
+  las marcas de PERIODO que incluyen ese día (vista semanal y adherencia, `useMealMarks`; solo las que ya tienen datos, y cancela su
+  lectura en curso como la de la casilla) y las deshace si falla.
 - **Pruebas**: cada pieza tiene la suya y `sync-flow.test.ts` repite el criterio de aceptación de punta a punta con la outbox SQL REAL
   (SQLite de Node), el motor y el emisor reales y un cliente de RPC de mentira que aplica la misma regla LWW: sin red se guarda, al
   volver la red llega UNA vez y la cola queda vacía; una respuesta perdida se reenvía idéntica; marcar/desmarcar/marcar llega en orden;
@@ -295,11 +299,9 @@ entidad al MISMO registro; la infraestructura no cambia.
 - **Las lecturas aún no mezclan lo pendiente de la cola.** Si la persona toca una casilla y, antes de que salga, otra consulta
   vuelve a leer ESA fila (otra pantalla, otro refresco), verá lo del servidor sin su toque. Lo resuelven la caché persistida (T6.7) y
   el prefetch (T6.8).
-- **La vista semanal y la adherencia** (`useMealMarks`, T5.9) tampoco se actualizan al guardar una marca, sino cuando la cola se vacía:
-  en línea es un instante; sin red, hasta que vuelva la conexión.
-- **La cola puede no estar lista o no abrirse.** Una escritura hecha mientras la sesión aún se abre da `local_storage` en vez de esperar
-  (hoy no se alcanza: «Hoy» necesita una lectura de red antes; con la caché persistida de T6.7 sí), y si la base no se abre no se
-  reintenta hasta salir de la zona del cliente (T6.10 completa el ciclo de vida de la sesión).
+- **La cola puede seguir sin abrirse.** Una escritura espera hasta 5 s a que la sesión se abra y reintenta una apertura fallida, pero
+  si la base no se abre da `local_storage` cada vez; que la sesión se recupere sola (sin esperar a una escritura) y el aviso al
+  usuario son de T6.10.
 - **Un rechazo permanente no avisa** hasta la pantalla de pendientes (T6.9): la casilla vuelve a lo del servidor al vaciarse la cola y
   la fila queda `failed`.
 - **`refreshSession` es mínimo**: renueva con Supabase y distingue sesión caducada de sin red, pero el cierre de sesión con pendientes,

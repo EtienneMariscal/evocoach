@@ -1,7 +1,14 @@
 import { AppError } from '@/core/errors';
 
 import type { SyncSession } from '../sync-session';
-import { clearActiveSyncSession, enqueueSyncWrite, setActiveSyncSession } from '../sync-writer';
+import {
+  clearActiveSyncSession,
+  clearSyncSessionOpener,
+  enqueueSyncWrite,
+  SESSION_OPEN_WAIT_MS,
+  setActiveSyncSession,
+  setSyncSessionOpener,
+} from '../sync-writer';
 import type { SyncWrite } from '../sync-writes';
 
 const MEAL = '0193c3a4-0000-7000-8000-000000000001';
@@ -36,7 +43,9 @@ async function codeOfRejection(promise: Promise<unknown>): Promise<string> {
 }
 
 afterEach(() => {
+  jest.useRealTimers();
   setActiveSyncSession(null);
+  setSyncSessionOpener(null);
 });
 
 describe('enqueueSyncWrite', () => {
@@ -131,5 +140,122 @@ describe('enqueueSyncWrite', () => {
     } as unknown as SyncWrite;
     expect(await codeOfRejection(enqueueSyncWrite('user-1', bad))).toBe('validation');
     expect(enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe('enqueueSyncWrite · la sesión aún se abre o falló al abrirse', () => {
+  const opening = (userId: string, enqueue: jest.Mock) => {
+    let finish!: () => void;
+    const open = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            setActiveSyncSession(fakeSession(userId, enqueue));
+            resolve();
+          };
+        }),
+    );
+    return { open, finish: () => finish() };
+  };
+
+  it('una escritura hecha mientras la sesión se abre ESPERA a que termine y se guarda', async () => {
+    const enqueue = jest.fn(() => Promise.resolve({}));
+    const { open, finish } = opening('user-1', enqueue);
+    setSyncSessionOpener({ userId: 'user-1', open });
+
+    const pending = enqueueSyncWrite('user-1', WRITE);
+    await Promise.resolve();
+    expect(enqueue).not.toHaveBeenCalled();
+    finish();
+    await pending;
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la apertura termina sin sesión (falló) la escritura da local_storage y no manda nada', async () => {
+    setSyncSessionOpener({ userId: 'user-1', open: () => Promise.resolve() });
+    expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
+
+    setSyncSessionOpener({
+      userId: 'user-1',
+      open: () => Promise.reject(new Error('SQLITE_BUSY')),
+    });
+    expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
+  });
+
+  it('con la sesión ya activa no llama al abridor', async () => {
+    const open = jest.fn(() => Promise.resolve());
+    setSyncSessionOpener({ userId: 'user-1', open });
+    setActiveSyncSession(fakeSession('user-1'));
+
+    await enqueueSyncWrite('user-1', WRITE);
+
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('el abridor de OTRA cuenta no se usa: no se abre ni se espera por ella', async () => {
+    const open = jest.fn(() => Promise.resolve());
+    setSyncSessionOpener({ userId: 'user-2', open });
+
+    expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('una apertura colgada no cuelga la escritura: pasado el tope da local_storage', async () => {
+    jest.useFakeTimers();
+    setSyncSessionOpener({ userId: 'user-1', open: () => new Promise<void>(() => undefined) });
+
+    const result = codeOfRejection(enqueueSyncWrite('user-1', WRITE));
+    await jest.advanceTimersByTimeAsync(SESSION_OPEN_WAIT_MS - 1);
+    expect(jest.getTimerCount()).toBe(1);
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(await result).toBe('local_storage');
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('si la sesión se abre antes del tope no deja el temporizador de espera vivo', async () => {
+    jest.useFakeTimers();
+    const enqueue = jest.fn(() => Promise.resolve({}));
+    const { open, finish } = opening('user-1', enqueue);
+    setSyncSessionOpener({ userId: 'user-1', open });
+
+    const pending = enqueueSyncWrite('user-1', WRITE);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(jest.getTimerCount()).toBe(1);
+    finish();
+    await pending;
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('retirar un abridor que YA no es el registrado no quita el que lo sustituyó', async () => {
+    const enqueue = jest.fn(() => Promise.resolve({}));
+    const old = { userId: 'user-1', open: jest.fn(() => Promise.resolve()) };
+    const { open, finish } = opening('user-1', enqueue);
+    const current = { userId: 'user-1', open };
+    setSyncSessionOpener(old);
+    setSyncSessionOpener(current);
+
+    clearSyncSessionOpener(old);
+    const pending = enqueueSyncWrite('user-1', WRITE);
+    await Promise.resolve();
+    finish();
+    await pending;
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(old.open).not.toHaveBeenCalled();
+  });
+
+  it('retirar el abridor registrado deja las escrituras sin sesión en local_storage', async () => {
+    const open = jest.fn(() => Promise.resolve());
+    const opener = { userId: 'user-1', open };
+    setSyncSessionOpener(opener);
+
+    clearSyncSessionOpener(opener);
+
+    expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
+    expect(open).not.toHaveBeenCalled();
   });
 });

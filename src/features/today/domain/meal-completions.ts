@@ -45,6 +45,20 @@ export function withCompletion(
 }
 
 /** La lista sin la marca de esa comida (desmarcarla). */
+/** Las marcas de un periodo con la de esa comida y día puesta (sustituye la que hubiera, o se añade). */
+export function withMark(marks: readonly MealMark[], mark: MealMark): readonly MealMark[] {
+  return [...marks.filter((m) => m.mealId !== mark.mealId || m.localDate !== mark.localDate), mark];
+}
+
+/** Las marcas de un periodo sin la de esa comida y día. */
+export function withoutMark(
+  marks: readonly MealMark[],
+  mealId: string,
+  localDate: string,
+): readonly MealMark[] {
+  return marks.filter((m) => m.mealId !== mealId || m.localDate !== localDate);
+}
+
 export function withoutCompletion(
   completions: readonly MealCompletion[],
   mealId: string,

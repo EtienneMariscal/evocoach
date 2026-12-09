@@ -2,8 +2,11 @@ import {
   completionOf,
   isMealDone,
   withCompletion,
+  withMark,
   withoutCompletion,
+  withoutMark,
   type MealCompletion,
+  type MealMark,
 } from '../meal-completions';
 
 const DONE_A: MealCompletion = { id: 'c-a', mealId: 'm-a', status: 'done' };
@@ -64,5 +67,29 @@ describe('withoutCompletion', () => {
     expect(withoutCompletion(input, 'm-z')).toEqual([DONE_A]);
     expect(withoutCompletion(input, 'm-a')).toEqual([]);
     expect(input).toEqual([DONE_A]);
+  });
+});
+
+describe('withMark / withoutMark (marcas de un periodo)', () => {
+  const A: MealMark = { mealId: 'm-a', localDate: '2026-12-01', status: 'done' };
+  const A_NEXT_DAY: MealMark = { mealId: 'm-a', localDate: '2026-12-02', status: 'done' };
+  const B: MealMark = { mealId: 'm-b', localDate: '2026-12-01', status: 'skipped' };
+
+  it('withMark añade la de una comida y día que no estaba', () => {
+    expect(withMark([A], B)).toEqual([A, B]);
+  });
+
+  it('withMark sustituye SOLO la de esa comida y ese día (la misma comida otro día no se toca)', () => {
+    const skippedA: MealMark = { ...A, status: 'skipped' };
+
+    expect(withMark([A, A_NEXT_DAY, B], skippedA)).toEqual([A_NEXT_DAY, B, skippedA]);
+  });
+
+  it('withoutMark quita solo la de esa comida y día, y no modifica la lista de entrada', () => {
+    const input = [A, A_NEXT_DAY, B];
+
+    expect(withoutMark(input, 'm-a', '2026-12-01')).toEqual([A_NEXT_DAY, B]);
+    expect(withoutMark(input, 'm-z', '2026-12-01')).toEqual([A, A_NEXT_DAY, B]);
+    expect(input).toEqual([A, A_NEXT_DAY, B]);
   });
 });

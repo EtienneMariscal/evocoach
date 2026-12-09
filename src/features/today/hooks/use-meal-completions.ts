@@ -9,11 +9,13 @@ import { mealCompletionsRepository } from '../data/meal-completions-repository';
 import {
   completionOf,
   withCompletion,
+  withMark,
   withoutCompletion,
+  withoutMark,
   type MealCompletion,
   type MealMark,
 } from '../domain/meal-completions';
-import { mealCompletionsKey, mealMarksKey, setMealDoneKey } from './today-keys';
+import { mealCompletionsKey, mealMarksCovering, mealMarksKey, setMealDoneKey } from './today-keys';
 
 type Completions = readonly MealCompletion[];
 
@@ -29,8 +31,8 @@ export function useMealCompletions(localDate: string) {
 
 /**
  * Las marcas de comidas de los días `from` a `to` (T5.9), cada una con su día. Sin sesión no hay consulta.
- * Se relee cuando la cola de escrituras se vacía (`SyncHost` invalida las consultas de la cuenta, T6.6): marcar una comida
- * no la toca al guardar, así que el periodo puede ir un instante por detrás de la casilla de «Hoy».
+ * Marcar o desmarcar una comida la actualiza al instante (`useSetMealDone`, como la casilla de «Hoy»), y se relee cuando la cola de
+ * escrituras se vacía (`SyncHost` invalida las consultas de la cuenta, T6.6).
  */
 export function useMealMarks(from: string, to: string) {
   const userId = useSessionUser()?.id;
@@ -71,6 +73,8 @@ const SERIAL_SCOPE = { id: 'today-meal-completions' };
  *     natural (comida y día).
  *   - Solo falla lo LOCAL (`local_storage`: la cola aún no está abierta o la base falló): se deshace SOLO esa comida (no se restaura
  *     toda la lista, que pisaría lo marcado mientras tanto) y sale el aviso con el texto de su código y «Reintentar».
+ *   - También se actualizan al instante las marcas de PERIODO que incluyen ese día (vista semanal y adherencia, T5.9) y se deshacen
+ *     igual si falla.
  *   - NO se relee al terminar de guardar: el servidor aún no tiene la marca y pisaría la casilla. Se relee cuando la cola se vacía
  *     (`SyncHost`, `features/sync`). Un rechazo definitivo (`plan_archived`…) se ve entonces porque la casilla vuelve a lo del
  *     servidor, y la fila queda en la pantalla de pendientes (T6.9).
@@ -108,8 +112,21 @@ export function useSetMealDone(): (change: MealDoneChange) => void {
     onMutate: async (variables) => {
       const queryKey = mealCompletionsKey(variables.clientId, variables.localDate);
       // Una lectura en curso (p. ej. la de recuperar el foco) traería lo anterior y pisaría la casilla.
+      const periods = mealMarksCovering(variables.clientId, variables.localDate);
       await queryClient.cancelQueries({ queryKey });
+      await queryClient.cancelQueries(periods);
       const current = queryClient.getQueryData<Completions>(queryKey);
+      queryClient.setQueriesData<readonly MealMark[]>(periods, (old) =>
+        old === undefined
+          ? undefined
+          : variables.done
+            ? withMark(old, {
+                mealId: variables.mealId,
+                localDate: variables.localDate,
+                status: 'done',
+              })
+            : withoutMark(old, variables.mealId, variables.localDate),
+      );
       queryClient.setQueryData<Completions>(queryKey, (old) =>
         old === undefined
           ? undefined
@@ -135,6 +152,19 @@ export function useSetMealDone(): (change: MealDoneChange) => void {
             : previous === undefined
               ? withoutCompletion(old, variables.mealId)
               : withCompletion(old, previous),
+      );
+      queryClient.setQueriesData<readonly MealMark[]>(
+        mealMarksCovering(variables.clientId, variables.localDate),
+        (old) =>
+          old === undefined
+            ? undefined
+            : previous === undefined
+              ? withoutMark(old, variables.mealId, variables.localDate)
+              : withMark(old, {
+                  mealId: variables.mealId,
+                  localDate: variables.localDate,
+                  status: previous.status,
+                }),
       );
       showError(error, {
         onRetry: () => {

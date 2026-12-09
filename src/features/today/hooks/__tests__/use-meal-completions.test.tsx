@@ -20,6 +20,7 @@ import {
 import {
   allMealCompletionsKey,
   mealCompletionsKey,
+  mealMarksCovering,
   mealMarksKey,
   setMealDoneKey,
 } from '../today-keys';
@@ -128,6 +129,25 @@ describe('las claves de las marcas', () => {
     expect(mealCompletionsKey('cli-1', DAY)).toEqual(['today', 'cli-1', 'meal-completions', DAY]);
     expect(mealCompletionsKey('cli-1', DAY)).not.toEqual(mealCompletionsKey('cli-2', DAY));
     expect(mealCompletionsKey('cli-1', DAY)).not.toEqual(mealCompletionsKey('cli-1', '2026-12-08'));
+  });
+
+  it('mealMarksCovering solo alcanza los periodos de ESA cuenta con datos cuyo rango incluye el día (extremos incluidos)', () => {
+    const covers = (userId: string, from: string, to: string, data: unknown, day = DAY) => {
+      const { queryKey, predicate } = mealMarksCovering('cli-1', day);
+      const key = mealMarksKey(userId, from, to);
+      return (
+        key.slice(0, queryKey?.length ?? 0).join('|') === queryKey?.join('|') &&
+        predicate?.({ queryKey: key, state: { data } } as never) === true
+      );
+    };
+
+    expect(covers('cli-1', '2026-12-01', '2026-12-08', [])).toBe(true);
+    expect(covers('cli-1', DAY, DAY, [])).toBe(true);
+    expect(covers('cli-1', '2026-12-08', '2026-12-14', [])).toBe(false);
+    expect(covers('cli-1', '2026-11-01', '2026-12-06', [])).toBe(false);
+    // Una consulta que aún no tiene datos no se toca (cancelarla la dejaría sin ellos), y la de otra cuenta tampoco.
+    expect(covers('cli-1', '2026-12-01', '2026-12-08', undefined)).toBe(false);
+    expect(covers('cli-2', '2026-12-01', '2026-12-08', [])).toBe(false);
   });
 
   it('la de «todos los días» es el prefijo de la de un día, y la de la escritura es aparte', () => {
@@ -551,6 +571,141 @@ describe('useSetMealDone · varias a la vez', () => {
     await waitFor(() => {
       expect(server).toEqual([done('uuid-1', 'm-1')]);
     });
+  });
+});
+
+describe('useSetMealDone · marcas de periodo (vista semanal y adherencia)', () => {
+  const COVERS = ['2026-12-01', '2026-12-08'] as const;
+  const OUTSIDE = ['2026-12-08', '2026-12-14'] as const;
+  const mark = (mealId: string, status: MealMark['status'] = 'done'): MealMark => ({
+    mealId,
+    localDate: DAY,
+    status,
+  });
+
+  /** Pinta el día y dos periodos (uno que incluye el día y otro que no) con las marcas dadas, sin relecturas después. */
+  async function setupPeriods(
+    initial: readonly MealCompletion[],
+    covering: readonly MealMark[],
+    outside: readonly MealMark[] = [],
+  ) {
+    server = initial;
+    repo.forPeriod.mockImplementation((_userId, from) =>
+      Promise.resolve(from === COVERS[0] ? covering : outside),
+    );
+    const rendered = await renderHook(
+      () => ({
+        completions: useMealCompletions(DAY),
+        covering: useMealMarks(...COVERS),
+        outside: useMealMarks(...OUTSIDE),
+        setDone: useSetMealDone(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(rendered.result.current.completions.data).toEqual(initial);
+      expect(rendered.result.current.covering.data).toEqual(covering);
+      expect(rendered.result.current.outside.data).toEqual(outside);
+    });
+    repo.forDate.mockClear();
+    repo.forPeriod.mockClear();
+    return rendered;
+  }
+
+  it('marcar actualiza al instante el periodo que incluye el día, y no el que no lo incluye', async () => {
+    const { result } = await setupPeriods([], [mark('m-9')]);
+
+    await act(async () => {
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.covering.data).toEqual([mark('m-9'), mark('m-1')]);
+    });
+    expect(result.current.outside.data).toEqual([]);
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    // Sin relectura: el servidor aún no tiene la marca.
+    expect(repo.forPeriod).not.toHaveBeenCalled();
+  });
+
+  it('desmarcar la quita del periodo', async () => {
+    const { result } = await setupPeriods([done('c-1', 'm-1')], [mark('m-1'), mark('m-2')]);
+
+    await act(async () => {
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: false });
+    });
+
+    await waitFor(() => {
+      expect(result.current.covering.data).toEqual([mark('m-2')]);
+    });
+  });
+
+  it('si no se pudo guardar el periodo vuelve a como estaba (también una marca omitida que se había pisado)', async () => {
+    repo.markDone.mockRejectedValueOnce(new AppError('local_storage'));
+    const { result } = await setupPeriods(
+      [{ id: 'c-9', mealId: 'm-1', status: 'skipped' }],
+      [mark('m-1', 'skipped')],
+    );
+
+    await act(async () => {
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+    });
+
+    await waitFor(() => {
+      expect(useToastStore.getState().toast).not.toBeNull();
+    });
+    expect(result.current.covering.data).toEqual([mark('m-1', 'skipped')]);
+    expect(result.current.outside.data).toEqual([]);
+  });
+
+  it('una lectura del periodo en curso que trae lo anterior no pisa la marca recién tocada', async () => {
+    const { result } = await setupPeriods([], []);
+    let release!: (value: readonly MealMark[]) => void;
+    repo.forPeriod.mockImplementationOnce(
+      () =>
+        new Promise<readonly MealMark[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: mealMarksKey('cli-1', ...COVERS) });
+    });
+    await waitFor(() => {
+      expect(repo.forPeriod).toHaveBeenCalledTimes(1);
+    });
+
+    await act(async () => {
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+    });
+    await waitFor(() => {
+      expect(result.current.covering.data).toEqual([mark('m-1')]);
+    });
+    // Llega la lectura vieja (sin la marca) mientras tanto: no debe quitarla.
+    await act(async () => {
+      release([]);
+    });
+
+    await waitFor(() => {
+      expect(client.isFetching({ queryKey: mealMarksKey('cli-1', ...COVERS) })).toBe(0);
+    });
+    // Se mira la caché y no `result.current`: este se actualiza con retraso y daría por buena una caché ya pisada.
+    expect(client.getQueryData(mealMarksKey('cli-1', ...COVERS))).toEqual([mark('m-1')]);
+  });
+
+  it('si no se pudo guardar y no había marca, el periodo la pierde', async () => {
+    repo.markDone.mockRejectedValueOnce(new AppError('local_storage'));
+    const { result } = await setupPeriods([], []);
+
+    await act(async () => {
+      result.current.setDone({ mealId: 'm-1', localDate: DAY, done: true });
+    });
+
+    await waitFor(() => {
+      expect(useToastStore.getState().toast).not.toBeNull();
+    });
+    expect(result.current.covering.data).toEqual([]);
   });
 });
 
