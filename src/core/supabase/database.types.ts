@@ -765,6 +765,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"delete_meal_completion":
+{ Args: { "p_client_updated_at": string,"p_local_date": string,"p_meal_id": string }; Returns: undefined
+                           },
+"delete_set_log":
+{ Args: { "p_client_updated_at": string,"p_routine_exercise_id": string,"p_set_index": number,"p_workout_log_id": string }; Returns: undefined
+                           },
 "duplicate_diet_meal":
 { Args: { "p_meal_id": string }; Returns: string
                            },
@@ -798,6 +804,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"get_client_snapshot":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "my_professional":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -889,7 +898,106 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_query"?: string }; Returns: {
               "brand": string,"carbs_100g": number,"fat_100g": number,"fiber_100g": number,"id": string,"is_own": boolean,"kcal_100g": number,"name": string,"protein_100g": number,"source": string
             }[]
-                           }
+                           },
+"submit_checkin":
+{ Args: { "p_answers": Json,"p_checkin_id": string,"p_submitted_at"?: string }; Returns: {
+              "client_id": string,
+"client_role": Database["public"]['Enums']["user_role"],
+"client_updated_at": string,
+"created_at": string,
+"due_on": string,
+"id": string,
+"professional_feedback": string | null,
+"professional_id": string,
+"reviewed_at": string | null,
+"status": Database["public"]['Enums']["checkin_status"],
+"submitted_at": string | null,
+"template_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "checkins"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"upsert_meal_completion":
+{ Args: { "p_client_updated_at": string,"p_id": string,"p_local_date": string,"p_meal_id": string,"p_status": Database["public"]['Enums']["completion_status"] }; Returns: {
+              "client_id": string,
+"client_role": Database["public"]['Enums']["user_role"],
+"client_updated_at": string,
+"created_at": string,
+"id": string,
+"local_date": string,
+"meal_id": string,
+"plan_id": string,
+"status": Database["public"]['Enums']["completion_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "meal_completions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"upsert_measurement":
+{ Args: { "p_client_updated_at": string,"p_id": string,"p_local_date": string,"p_note"?: string,"p_type": Database["public"]['Enums']["measure_type"],"p_value": number }; Returns: {
+              "client_id": string,
+"client_role": Database["public"]['Enums']["user_role"],
+"client_updated_at": string,
+"created_at": string,
+"id": string,
+"local_date": string,
+"note": string | null,
+"type": Database["public"]['Enums']["measure_type"],
+"value": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "body_measurements"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"upsert_set_logs":
+{ Args: { "p_sets": Json }; Returns: {
+              "client_id": string,
+"client_updated_at": string,
+"created_at": string,
+"exercise_name": string,
+"id": string,
+"plan_id": string,
+"reps": number,
+"routine_exercise_id": string,
+"rpe": number | null,
+"set_index": number,
+"weight_kg": number | null,
+"workout_log_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "workout_set_logs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"upsert_workout_log":
+{ Args: { "p_client_updated_at": string,"p_finished_at": string,"p_id": string,"p_local_date": string,"p_notes"?: string,"p_plan_day_id": string,"p_started_at": string,"p_status": Database["public"]['Enums']["workout_status"] }; Returns: {
+              "client_id": string,
+"client_role": Database["public"]['Enums']["user_role"],
+"client_updated_at": string,
+"created_at": string,
+"finished_at": string | null,
+"id": string,
+"local_date": string,
+"notes": string | null,
+"plan_day_id": string,
+"plan_id": string,
+"started_at": string | null,
+"status": Database["public"]['Enums']["workout_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "workout_logs"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "access_action": "view_client"|"view_photo"|"view_measurements"|"view_checkin"|"export_data","checkin_status": "pending"|"submitted"|"reviewed","completion_status": "done"|"skipped","consent_purpose": "terms"|"privacy_policy"|"health_data"|"progress_photos"|"analytics","invitation_status": "pending"|"redeemed"|"expired"|"revoked","link_status": "pending"|"active"|"ended","meal_type": "breakfast"|"mid_morning"|"lunch"|"snack"|"dinner"|"other","measure_type": "weight"|"waist"|"hip"|"chest"|"arm"|"thigh"|"body_fat_pct","notification_kind": "checkin_due"|"plan_published"|"client_inactive"|"invitation_redeemed"|"reminder","notification_status": "queued"|"sent"|"failed"|"cancelled","photo_pose": "front"|"side"|"back","plan_kind": "diet"|"routine","plan_status": "draft"|"active"|"archived","question_type": "scale"|"number"|"yes_no"|"single_choice"|"multi_choice"|"text","sex": "female"|"male"|"other"|"unspecified","specialty": "nutrition"|"training","user_role": "professional"|"client","workout_status": "in_progress"|"completed"|"skipped"
