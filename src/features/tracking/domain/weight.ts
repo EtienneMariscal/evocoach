@@ -35,6 +35,22 @@ export function weightOn(
   return entries.find((entry) => entry.localDate === localDate);
 }
 
+/** El historial con el peso de ese día puesto (sustituye el que hubiera o se añade), en el orden del historial. No modifica la entrada. */
+export function withWeight(
+  entries: readonly WeightEntry[],
+  entry: WeightEntry,
+): readonly WeightEntry[] {
+  return sortWeightEntries([...entries.filter((e) => e.localDate !== entry.localDate), entry]);
+}
+
+/** El historial sin el peso de ese día. No modifica la entrada. */
+export function withoutWeight(
+  entries: readonly WeightEntry[],
+  localDate: string,
+): readonly WeightEntry[] {
+  return entries.filter((e) => e.localDate !== localDate);
+}
+
 /** Kilos → centésimas enteras: las restas se hacen en enteros (`72,4 − 72,1` no da `0,2999…`). */
 const toCents = (kg: number) => Math.round(kg * CENTS);
 

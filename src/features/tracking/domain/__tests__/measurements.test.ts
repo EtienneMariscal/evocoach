@@ -8,6 +8,8 @@ import {
   measurementOn,
   sortMeasurementEntries,
   summarizeMeasurement,
+  withMeasurement,
+  withoutMeasurement,
   type MeasurementEntry,
   type MeasurementType,
 } from '../measurements';
@@ -176,5 +178,36 @@ describe('summarizeMeasurement', () => {
     expect(summary.latest?.id).toBe('waist-2026-12-02');
     expect(summary.previous?.id).toBe('waist-2026-12-01');
     expect(summary.change).toBe(-1);
+  });
+});
+
+describe('withMeasurement / withoutMeasurement', () => {
+  it('withMeasurement añade la medida de un tipo y día que no tenía y deja el historial del más reciente al más antiguo', () => {
+    const input = [entry('waist', '2026-12-08', 80), entry('waist', '2026-12-01', 82)];
+
+    expect(
+      withMeasurement(input, entry('waist', '2026-12-05', 81)).map((e) => e.localDate),
+    ).toEqual(['2026-12-08', '2026-12-05', '2026-12-01']);
+    expect(input).toHaveLength(2);
+  });
+
+  it('withMeasurement sustituye SOLO la de ese tipo y día (otro tipo el mismo día no se toca)', () => {
+    const input = [entry('waist', '2026-12-01', 82), entry('hip', '2026-12-01', 96)];
+
+    const next = withMeasurement(input, entry('waist', '2026-12-01', 80, 'otro'));
+
+    expect(next).toHaveLength(2);
+    expect(next).toContainEqual(entry('waist', '2026-12-01', 80, 'otro'));
+    expect(next).toContainEqual(entry('hip', '2026-12-01', 96));
+  });
+
+  it('withoutMeasurement quita solo la de ese tipo y día, y no modifica la entrada', () => {
+    const input = [entry('waist', '2026-12-01', 82), entry('hip', '2026-12-01', 96)];
+
+    expect(withoutMeasurement(input, 'waist', '2026-12-01')).toEqual([
+      entry('hip', '2026-12-01', 96),
+    ]);
+    expect(withoutMeasurement(input, 'waist', '2026-12-02')).toEqual(input);
+    expect(input).toHaveLength(2);
   });
 });

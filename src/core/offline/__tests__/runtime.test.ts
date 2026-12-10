@@ -170,6 +170,17 @@ describe('supabaseRpcClient y startAppSyncSession', () => {
     await supabaseRpcClient.delete_meal_completion(deleteArgs, signal);
     expect(rpc).toHaveBeenLastCalledWith('delete_meal_completion', deleteArgs);
     expect(abortSignal).toHaveBeenLastCalledWith(signal);
+
+    const measureArgs = {
+      p_id: 'a',
+      p_type: 'weight' as const,
+      p_local_date: '2026-12-09',
+      p_value: 72.5,
+      p_client_updated_at: '2026-12-09T10:00:00.000Z',
+    };
+    await supabaseRpcClient.upsert_measurement(measureArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('upsert_measurement', measureArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
   });
 
   it('startAppSyncSession arranca la sesión con el emisor de RPC y la renovación de la sesión de Supabase', async () => {

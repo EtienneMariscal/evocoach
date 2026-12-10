@@ -36,6 +36,7 @@ export {
   clearActiveSyncSession,
   clearSyncSessionOpener,
   enqueueSyncWrite,
+  hasPendingSyncWrites,
   setActiveSyncSession,
   setSyncSessionOpener,
   type SyncSessionOpener,

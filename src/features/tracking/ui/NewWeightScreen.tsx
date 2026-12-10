@@ -29,8 +29,8 @@ const resolver: Resolver<WeightFormValues> = (values, context, options) =>
 /**
  * Registrar el peso de un día (T5.6, ADR 0050): los kilos (coma o punto) y el día (`dd/mm/aaaa`, hoy por defecto). Un día solo
  * tiene un peso: si ese día ya tiene uno, el campo del día avisa de que se sustituirá (se actualiza SU fila, no se crea otra). Al
- * guardar vuelve a la pantalla anterior con el historial ya releído; si falla, el aviso lleva el texto de su código y
- * «Reintentar», y el formulario conserva lo escrito.
+ * guardar (en la cola del dispositivo, T6.6b: no espera al servidor) vuelve a la pantalla anterior con el historial ya con el peso
+ * nuevo; si falla, el aviso lleva el texto de su código y «Reintentar», y el formulario conserva lo escrito.
  */
 export function NewWeightScreen() {
   const { t } = useTranslation(['tracking']);

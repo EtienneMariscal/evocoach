@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AppError } from '@/core/errors';
+import { enqueueSyncWrite } from '@/core/offline';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
@@ -19,11 +20,9 @@ const historyRow = z.object({
   value: z.number(),
 });
 
-const idRow = z.object({ id: z.string() });
-
 /** Lo que hace falta para guardar el peso de un día. El `id` y la hora los pone el dispositivo (ver `saveWeight`). */
 export type SaveWeightInput = {
-  /** UUIDv7 NUEVO para si ese día aún no tiene peso; si ya lo tiene, se usa el de su fila. */
+  /** UUIDv7 del registro: es el de la fila si ese día aún no tiene peso (si ya lo tiene, el servidor conserva el primer id). */
   readonly id: string;
   readonly clientId: string;
   /** El día del dispositivo (`YYYY-MM-DD`). */
@@ -35,7 +34,7 @@ export type SaveWeightInput = {
 
 /** Lo que hace falta para guardar una medida de un día: como el peso, con el tipo y el valor en la unidad de ese tipo. */
 export type SaveMeasurementInput = {
-  /** UUIDv7 NUEVO para si ese tipo aún no tiene medida ese día; si ya la tiene, se usa el de su fila. */
+  /** UUIDv7 del registro: es el de la fila si ese tipo aún no tiene medida ese día (si ya la tiene, el servidor conserva el primer id). */
   readonly id: string;
   readonly clientId: string;
   readonly type: MeasurementType;
@@ -70,62 +69,19 @@ async function readHistory(
   return rows.data.map((row) => ({ id: row.id, localDate: row.local_date, value: row.value }));
 }
 
-type DayWrite = {
-  readonly id: string;
-  readonly clientId: string;
-  readonly localDate: string;
-  readonly value: number;
-  readonly clientUpdatedAt: string;
-};
-
 /**
- * Guarda el valor de UN tipo en un día (UN valor por tipo y día: la clave natural `(client_id, local_date, type)`). Primero busca
- * la fila de ese tipo y día y luego hace un upsert por `id`, NO por la clave natural: con la natural, una fila que ya existe con
- * otro id intentaría cambiar su `id` y el trigger lo rechaza («key is immutable»). Con el id de la fila que ya había, corregir un
- * día es un `UPDATE`, y repetir la misma escritura (un reintento tras perder la respuesta) es inocuo. Si otro dispositivo crea
- * esa fila entre la búsqueda y la escritura, da `conflict` (clave natural). La búsqueda se hace en la escritura y no con lo que
- * hay en la caché: el historial está acotado y un día antiguo podría no estar en él.
- */
-async function saveForDay(type: 'weight' | MeasurementType, input: DayWrite): Promise<void> {
-  const found = await execute(() =>
-    getSupabase()
-      .from('body_measurements')
-      .select('id')
-      .eq('client_id', input.clientId)
-      .eq('type', type)
-      .eq('local_date', input.localDate)
-      .maybeSingle(),
-  );
-  let id = input.id;
-  if (found !== null) {
-    const row = idRow.safeParse(found);
-    if (!row.success) {
-      throw new AppError('unknown');
-    }
-    id = row.data.id;
-  }
-  await execute(() =>
-    getSupabase().from('body_measurements').upsert(
-      {
-        id,
-        client_id: input.clientId,
-        local_date: input.localDate,
-        type,
-        value: input.value,
-        client_updated_at: input.clientUpdatedAt,
-      },
-      { onConflict: 'id' },
-    ),
-  );
-}
-
-/**
- * Peso y medidas del cliente (`body_measurements`, T5.6 y T5.7, ADR 0050 y 0053). Consultas directas bajo RLS, sin RPC ni
- * migración (la 008 ya da los permisos, el rango por tipo y los triggers). Todo lanza `AppError` (nunca el mensaje del servidor).
+ * Peso y medidas del cliente (`body_measurements`, T5.6 y T5.7, ADR 0050 y 0053; escritura por la outbox desde T6.6b, ADR 0002).
+ * Las lecturas son consultas directas bajo RLS; las escrituras GUARDAN la operación en la cola del dispositivo y la mandan a la RPC
+ * `upsert_measurement` (migración 022): estado completo, último escritor gana por la clave natural `(cliente, día, tipo)`, así que
+ * ya no hace falta buscar antes la fila del día ni queda el `conflict` entre dos dispositivos. El peso es la medida `weight`. Todo
+ * lanza `AppError` (nunca el mensaje del servidor).
  *   - `weightHistory(userId)`, `measurementHistory(userId, type)`: los registros de UN tipo del cliente, del día más reciente al
  *     más antiguo (hasta `WEIGHT_HISTORY_LIMIT` / `MEASUREMENT_HISTORY_LIMIT`). Piden el cliente de forma explícita: la RLS también
  *     deja leer al profesional vinculado, y estas consultas no deben depender de quién las haga.
- *   - `saveWeight(input)`, `saveMeasurement(input)`: guardan el valor de un día (ver `saveForDay`).
+ *   - `saveWeight(input)`, `saveMeasurement(input)`: guardan el valor de un día en la cola. Resuelven cuando está GUARDADO en el
+ *     dispositivo (sin red, espera allí y sale al volver la conexión), no cuando llegó al servidor; lanzan `local_storage` si no se
+ *     pudo guardar. Un valor fuera del rango de su tipo lo rechaza el servidor (`validation`): la fila queda `failed` y se ve en la
+ *     pantalla de pendientes (T6.9); el formulario ya lo valida antes.
  */
 export const bodyMeasurementsRepository = {
   async weightHistory(userId: string): Promise<readonly WeightEntry[]> {
@@ -134,12 +90,16 @@ export const bodyMeasurementsRepository = {
   },
 
   async saveWeight(input: SaveWeightInput): Promise<void> {
-    await saveForDay('weight', {
-      id: input.id,
-      clientId: input.clientId,
-      localDate: input.localDate,
-      value: input.valueKg,
-      clientUpdatedAt: input.clientUpdatedAt,
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'measurement',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        type: 'weight',
+        local_date: input.localDate,
+        value: input.valueKg,
+        client_updated_at: input.clientUpdatedAt,
+      },
     });
   },
 
@@ -157,12 +117,16 @@ export const bodyMeasurementsRepository = {
   },
 
   async saveMeasurement(input: SaveMeasurementInput): Promise<void> {
-    await saveForDay(input.type, {
-      id: input.id,
-      clientId: input.clientId,
-      localDate: input.localDate,
-      value: input.value,
-      clientUpdatedAt: input.clientUpdatedAt,
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'measurement',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        type: input.type,
+        local_date: input.localDate,
+        value: input.value,
+        client_updated_at: input.clientUpdatedAt,
+      },
     });
   },
 };

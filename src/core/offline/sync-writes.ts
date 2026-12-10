@@ -1,8 +1,10 @@
 import {
   deleteMealCompletionSchema,
   upsertMealCompletionSchema,
+  upsertMeasurementSchema,
   type DeleteMealCompletion,
   type UpsertMealCompletion,
+  type UpsertMeasurement,
 } from '@contracts/sync';
 
 import { AppError } from '@/core/errors';
@@ -28,6 +30,12 @@ export type SyncWrite =
       readonly entity: 'meal_completion';
       readonly op: 'delete';
       readonly payload: DeleteMealCompletion;
+    }
+  | {
+      /** El peso es una medida más (`type: 'weight'`): un valor por tipo y día. No hay borrado: la app no quita medidas. */
+      readonly entity: 'measurement';
+      readonly op: 'upsert';
+      readonly payload: UpsertMeasurement;
     };
 
 /**
@@ -39,6 +47,8 @@ export function entityKeyOf(write: SyncWrite): string {
   switch (write.entity) {
     case 'meal_completion':
       return `meal_completion:${write.payload.meal_id}:${write.payload.local_date}`;
+    case 'measurement':
+      return `measurement:${write.payload.type}:${write.payload.local_date}`;
   }
 }
 
@@ -84,6 +94,12 @@ export function parseSyncWrite(entry: Pick<OutboxEntry, 'entity' | 'op' | 'paylo
       if (payload.success) {
         return { entity: 'meal_completion', op: 'delete', payload: payload.data };
       }
+    }
+  }
+  if (entry.entity === 'measurement' && entry.op === 'upsert') {
+    const payload = upsertMeasurementSchema.safeParse(json);
+    if (payload.success) {
+      return { entity: 'measurement', op: 'upsert', payload: payload.data };
     }
   }
   throw new AppError('validation');

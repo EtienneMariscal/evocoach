@@ -8,7 +8,8 @@ type Functions = Database['public']['Functions'];
 type Reply = PromiseLike<{ data: unknown; error: unknown }>;
 
 /** Las RPC de sincronización (migración 022) que sabe llamar el emisor. Una entidad nueva de la cola añade las suyas aquí. */
-export type SyncRpcName = 'upsert_meal_completion' | 'delete_meal_completion';
+export type SyncRpcName =
+  'upsert_meal_completion' | 'delete_meal_completion' | 'upsert_measurement';
 
 /**
  * Lo único que el emisor pide al cliente de Supabase: una función por RPC, con los argumentos tal como los generó la base
@@ -59,6 +60,22 @@ export function createRpcSender(client: RpcClient): OutboxSender {
             ),
           );
         }
+        return;
+      case 'measurement':
+        await execute(() =>
+          client.upsert_measurement(
+            {
+              p_id: write.payload.id,
+              p_type: write.payload.type,
+              p_local_date: write.payload.local_date,
+              p_value: write.payload.value,
+              p_client_updated_at: write.payload.client_updated_at,
+              // La nota es opcional y la app aún no la pide: solo viaja si hay.
+              ...(typeof write.payload.note === 'string' ? { p_note: write.payload.note } : {}),
+            },
+            signal,
+          ),
+        );
         return;
     }
   };

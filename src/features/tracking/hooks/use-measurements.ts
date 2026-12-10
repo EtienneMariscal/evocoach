@@ -3,12 +3,19 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { AppError } from '@/core/errors';
+import { hasPendingSyncWrites } from '@/core/offline';
 import { uuidv7 } from '@/core/utils/uuid';
 import { useSessionUser } from '@/features/auth';
 
 import { bodyMeasurementsRepository } from '../data/body-measurements-repository';
 import type { MeasurementInput } from '../domain/measurement-form';
-import type { MeasurementType } from '../domain/measurements';
+import {
+  measurementOn,
+  withMeasurement,
+  withoutMeasurement,
+  type MeasurementEntry,
+  type MeasurementType,
+} from '../domain/measurements';
 import { measurementHistoryKey, measurementsKey, saveMeasurementKey } from './tracking-keys';
 
 /** El historial de UN tipo de medida del cliente (T5.7), del día más reciente al más antiguo. Sin sesión no hay consulta. */
@@ -27,7 +34,8 @@ export function useMeasurementHistory(type: MeasurementType) {
  * Vuelve a leer las medidas que se ven cada vez que la pantalla recupera el foco (T5.7): las pestañas siguen montadas, así que sin
  * esto una medida guardada desde otro dispositivo no aparecería hasta cerrar la app. Solo se relee lo que está en pantalla (un
  * tipo). `cancelRefetch: false` no cancela una lectura ya en curso (la del primer montaje). Hasta T6.8 es lo único que la mantiene
- * al día.
+ * al día. NO relee si queda algo por enviar en la cola (T6.6b): traería el servidor SIN la medida recién guardada y la pisaría;
+ * cuando la cola se vacía, `SyncHost` ya relee todo.
  */
 export function useRefreshMeasurementsOnFocus() {
   const userId = useSessionUser()?.id;
@@ -35,10 +43,14 @@ export function useRefreshMeasurementsOnFocus() {
   useFocusEffect(
     useCallback(() => {
       if (userId !== undefined) {
-        void queryClient.invalidateQueries(
-          { queryKey: measurementsKey(userId) },
-          { cancelRefetch: false },
-        );
+        void hasPendingSyncWrites(userId).then((pending) => {
+          if (!pending) {
+            void queryClient.invalidateQueries(
+              { queryKey: measurementsKey(userId) },
+              { cancelRefetch: false },
+            );
+          }
+        });
       }
     }, [userId, queryClient]),
   );
@@ -46,15 +58,19 @@ export function useRefreshMeasurementsOnFocus() {
 
 type Variables = MeasurementInput & {
   readonly clientId: string;
-  /** UUIDv7 nuevo: solo se usa si ese tipo aún no tiene medida ese día (si la tiene, se actualiza SU fila). */
+  /** UUIDv7 nuevo: solo es el id de la fila si ese tipo aún no tiene medida ese día (si la tiene, el servidor conserva el primero). */
   readonly id: string;
   readonly clientUpdatedAt: string;
 };
 
+/** Lo que `onMutate` dejó hecho en la caché: si llegó a tocarla y qué medida tenía antes ese tipo y día (para deshacerlo). */
+type Context = { readonly applied: boolean; readonly previous: MeasurementEntry | undefined };
+
 /**
- * Guardar una medida de un día (T5.7, ADR 0053): UN valor por tipo y día, así que repetir un día corrige el que había. Igual que
- * `useSaveWeight` (ADR 0050): sin actualización optimista, `networkMode: 'always'` (sin red falla enseguida: aún no hay outbox,
- * T6.6) y el historial de ESE tipo se relee antes de que la promesa termine, también al fallar (un `conflict` deja la lista vieja).
+ * Guardar una medida de un día (T5.7, ADR 0053; por la outbox desde T6.6b, ADR 0002): UN valor por tipo y día, así que repetir un
+ * día corrige el que había. Igual que `useSaveWeight`: actualización OPTIMISTA del historial de ESE tipo (solo si ya estaba
+ * leído), la operación se GUARDA en la cola del dispositivo y NO se relee al terminar (se relee cuando la cola se vacía,
+ * `SyncHost`). Si no se pudo guardar (`local_storage`), el historial de ese tipo vuelve a lo que tenía ese día.
  *
  * Devuelve `save`, que lanza el `AppError` del fallo, e `isPending`. Se usa `mutateAsync` y no los callbacks de `mutate` porque
  * estos no corren si la pantalla se desmonta antes de que acabe la escritura. Sin sesión lanza `auth`.
@@ -63,14 +79,50 @@ export function useSaveMeasurement() {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<void, unknown, Variables>({
+  const mutation = useMutation<void, unknown, Variables, Context>({
     mutationKey: saveMeasurementKey(userId ?? ''),
+    // Guardar en la cola es LOCAL: no necesita red y no debe quedar en pausa con el botón girando cuando no la hay.
     networkMode: 'always',
     mutationFn: (variables) => bodyMeasurementsRepository.saveMeasurement(variables),
-    onSettled: (_data, _error, variables) =>
-      queryClient.invalidateQueries({
-        queryKey: measurementHistoryKey(variables.clientId, variables.type),
-      }),
+    onMutate: async (variables) => {
+      const queryKey = measurementHistoryKey(variables.clientId, variables.type);
+      if (queryClient.getQueryData<readonly MeasurementEntry[]>(queryKey) === undefined) {
+        return { applied: false, previous: undefined };
+      }
+      // Una lectura en curso traería el servidor sin esta medida y la pisaría.
+      await queryClient.cancelQueries({ queryKey });
+      const current = queryClient.getQueryData<readonly MeasurementEntry[]>(queryKey);
+      if (current === undefined) {
+        return { applied: false, previous: undefined };
+      }
+      const previous = measurementOn(current, variables.type, variables.localDate);
+      queryClient.setQueryData<readonly MeasurementEntry[]>(queryKey, (old) =>
+        old === undefined
+          ? undefined
+          : withMeasurement(old, {
+              id: previous?.id ?? variables.id,
+              type: variables.type,
+              localDate: variables.localDate,
+              value: variables.value,
+            }),
+      );
+      return { applied: true, previous };
+    },
+    onError: (_error, variables, context) => {
+      if (context?.applied !== true) {
+        return;
+      }
+      const previous = context.previous;
+      queryClient.setQueryData<readonly MeasurementEntry[]>(
+        measurementHistoryKey(variables.clientId, variables.type),
+        (old) =>
+          old === undefined
+            ? undefined
+            : previous === undefined
+              ? withoutMeasurement(old, variables.type, variables.localDate)
+              : withMeasurement(old, previous),
+      );
+    },
   });
   const { mutateAsync, isPending } = mutation;
 

@@ -219,7 +219,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (defensa en la pasarela, T10.5).
   Sus contratos Zod están en `shared/contracts/sync.ts` (un esquema por RPC, con las claves de los argumentos sin `p_`, y
   `clientSnapshotSchema`; su prueba valida una instantánea real guardada en `__tests__/fixtures/`).
-  Escribir por la cola (T6.6a, ADR 0002; T6.6b: peso y medidas, T6.6c: entrenos): `SyncWrite` (`core/offline/sync-writes.ts`) es el ÚNICO registro de
+  Escribir por la cola (T6.6a comidas y T6.6b peso y medidas, ADR 0002; T6.6c: entrenos): `SyncWrite` (`core/offline/sync-writes.ts`) es el ÚNICO registro de
   escrituras (`entity` + `op` + `payload` del contrato; `toNewEntry` y `parseSyncWrite` pasan por el mismo esquema; la clave de orden es la clave
   natural, `meal_completion:<comida>:<día>`). `createRpcSender(RpcClient)` (`rpc-sender.ts`) es el `send` del motor: un método por RPC con los
   argumentos generados y la `AbortSignal` del motor. Un repositorio escribe con `enqueueSyncWrite(userId, write)` (`sync-writer.ts`, sesión
@@ -338,9 +338,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Entreno del cliente (T5.3, ADR 0049, sin migración): `src/features/workouts` (separada de `today`, que solo pinta su `TodayWorkout` debajo de la dieta; `workouts` no importa de `today`). `routineRepository.activeRoutine(userId)` lee en UNA consulta la rutina ACTIVA del propio cliente (`kind = routine` y `status = active` explícitos) con días, ejercicios y, embebida, la ficha del catálogo `exercises(muscle_group, equipment, instructions, video_url)` (la RLS solo deja al cliente leer la de los ejercicios de sus planes publicados; `null` si se borró del catálogo, y entonces queda el nombre copiado). `workoutView` (dominio) decide qué enseña «Hoy»: `weekdays` manda; SIN `weekdays` (lo habitual: nada los fija aún) los días NO rotan como las comidas, son sesiones y se elige (`choose`); sin rutina no se enseña nada (`none`). Rutas `client/workout/[dayId]` (id del DÍA) y `client/workout/exercise/[id]` (id de `routine_exercises`), las dos sobre la misma consulta que «Hoy»; si lo pedido ya no está, aviso y «Volver a Hoy». Clave `['workouts', cuenta, 'active-routine']`, releída al recuperar el foco. El vídeo se abre con `Linking.openURL` solo si `safeVideoUrl` lo da por `https://`. Los textos de series/reps/descanso/RPE son los de `plans:builder.routine.*`. Las pruebas que montan «Hoy» mockean también `routineRepository` (`jest.mock('@/features/workouts/data/routine-repository', …)`). Registrar series es T5.4.
 - Peso (`src/features/tracking`, T5.6, ADR 0050, sin migración): el peso es una fila de `body_measurements` (`type = weight`, 20–500 kg, un valor por
   día por `unique (client_id, local_date, type)`). `bodyMeasurementsRepository.weightHistory` lee los del cliente (más recientes primero, tope 400) y
-  `saveWeight` BUSCA la fila de ese día y hace upsert POR ID: por la clave natural el trigger rechaza el cambio de `id` («key is immutable»);
-  otro dispositivo en medio da `conflict`. `useSaveWeight().save` lanza el `AppError` (mutación `networkMode: 'always'`, sin optimista) y relee
-  el historial antes de resolver. Dominio (`weight.ts`, `weight-form.ts`): el cambio se resta en centésimas enteras, el rango se mira con el
+  `saveWeight` ENCOLA un `SyncWrite` `measurement` (`type: 'weight'`; T6.6b, ADR 0002): la RPC `upsert_measurement` es por clave natural, así que ya
+  no se busca antes la fila del día ni hay `conflict` entre dispositivos. `useSaveWeight().save` lanza el `AppError` (`local_storage` si no se pudo
+  guardar; mutación `networkMode: 'always'`), actualiza el historial AL INSTANTE (optimista, solo si ya estaba leído; lo deshace si falla) y NO relee
+  al guardar: lo hace `SyncHost` al vaciarse la cola, y `useRefreshWeightOnFocus` no relee mientras `hasPendingSyncWrites(userId)`. Dominio (`weight.ts`, `weight-form.ts`): el cambio se resta en centésimas enteras, el rango se mira con el
   valor ya redondeado y el día no puede ser posterior a hoy ni anterior a 2000; `buildWeightChart` pone el CALENDARIO en el eje horizontal
   (últimos 90). La gráfica usa `react-native-svg` (**módulo nativo nuevo: pide un cliente de desarrollo nuevo**); es una imagen para el lector
   de pantalla con una frase, y el rango y las fechas van también en texto. «Progreso» es `ProgressScreen` (`FlashList` con `WeightPanel`; las
@@ -357,8 +358,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Medidas (`src/features/tracking`, T5.7, ADR 0053, sin migración): los otros seis tipos de `body_measurements` (`waist`, `hip`, `chest`, `arm`, `thigh`,
   `body_fat_pct`; un valor por TIPO y día, cada uno con SU rango: 20–300, 5–100, 10–150 cm y 1–75 %; `MEASUREMENT_RANGES` repite la base y una prueba los
   fija). `bodyMeasurementsRepository.measurementHistory(userId, type)` lee UN tipo (tope 400 por tipo: mezclados, uno frecuente agotaría el tope) y
-  `saveMeasurement` hace lo del peso (buscar la fila de ese tipo y día y upsert POR ID; `readHistory` y `saveForDay` son las funciones comunes con el
-  peso). Claves `['tracking', cuenta, 'measurements', tipo]`: guardar invalida solo ese tipo. El formulario (`measurement-form.ts`) valida el rango del
+  `saveMeasurement` hace lo del peso (encola un `SyncWrite` `measurement` con SU tipo; `readHistory` es la función común de lectura con el
+  peso). Claves `['tracking', cuenta, 'measurements', tipo]`: guardar actualiza al instante solo ese tipo y no invalida (ver el peso). El formulario (`measurement-form.ts`) valida el rango del
   tipo sobre el valor redondeado y el error cita el nombre y los límites; el campo del día es `domain/day-field.ts` (compartido con el peso). La pestaña
   «Progreso» tiene un selector Peso | Medidas fijo (`ProgressScreen`); `MeasurementsPanel` es UNA `FlashList` en todos los estados con el selector de tipo
   arriba (no se vuelve a montar al cambiar de tipo) y `NewMeasurementScreen`, la ruta `client/measurements/new?type=` (un tipo que no existe abre con la

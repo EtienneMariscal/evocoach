@@ -23,6 +23,20 @@ const upsert = (overrides: Record<string, unknown> = {}): SyncWrite =>
     },
   }) as SyncWrite;
 
+const measure = (overrides: Record<string, unknown> = {}): SyncWrite =>
+  ({
+    entity: 'measurement',
+    op: 'upsert',
+    payload: {
+      id: RECORD,
+      type: 'weight',
+      local_date: DAY,
+      value: 72.5,
+      client_updated_at: AT,
+      ...overrides,
+    },
+  }) as SyncWrite;
+
 const remove = (overrides: Record<string, unknown> = {}): SyncWrite =>
   ({
     entity: 'meal_completion',
@@ -122,5 +136,68 @@ describe('parseSyncWrite', () => {
       expect(JSON.stringify(error)).not.toContain('72,5');
       expect((error as Error).message).toBe('validation');
     }
+  });
+});
+
+describe('medidas (el peso incluido)', () => {
+  const rowOf = (write: SyncWrite) => {
+    const { entity, op, payload } = toNewEntry('user-1', write, ROW);
+    return { entity, op, payload };
+  };
+
+  it('da la fila de la cola con la clave natural: tipo y día', () => {
+    expect(toNewEntry('user-1', measure(), ROW)).toEqual({
+      id: ROW,
+      userId: 'user-1',
+      entity: 'measurement',
+      entityKey: `measurement:weight:${DAY}`,
+      op: 'upsert',
+      payload: JSON.stringify({
+        id: RECORD,
+        type: 'weight',
+        local_date: DAY,
+        value: 72.5,
+        client_updated_at: AT,
+      }),
+    });
+  });
+
+  it('corregir el mismo tipo y día comparte clave (van en orden); otro tipo u otro día, no; y no se cruza con una comida', () => {
+    const key = (write: SyncWrite): string => toNewEntry('user-1', write, ROW).entityKey;
+    expect(key(measure({ value: 73 }))).toBe(key(measure()));
+    expect(key(measure({ type: 'waist' }))).not.toBe(key(measure()));
+    expect(key(measure({ local_date: '2026-12-08' }))).not.toBe(key(measure()));
+    expect(key(measure())).not.toBe(key(upsert()));
+  });
+
+  it('solo viaja lo del contrato (una clave de más no llega a la cola) y la nota solo si la hay', () => {
+    const stored = JSON.parse(
+      toNewEntry('user-1', measure({ client_id: 'no-viaja', note: 'x' }), ROW).payload,
+    );
+    expect(Object.keys(stored).sort()).toEqual(
+      ['client_updated_at', 'id', 'local_date', 'note', 'type', 'value'].sort(),
+    );
+  });
+
+  it.each([
+    ['un valor que no es un número', { value: '72' }],
+    ['un tipo que no existe', { type: 'calf' }],
+    ['un día mal escrito', { local_date: '9/12/2026' }],
+    ['un id que no es un UUID', { id: 'no-uuid' }],
+    ['una nota de más de 200 caracteres', { note: 'x'.repeat(201) }],
+  ])('lanza validation con %s', (_caso, overrides) => {
+    expect(codeOf(() => toNewEntry('user-1', measure(overrides), ROW))).toBe('validation');
+  });
+
+  it('devuelve lo que se encoló (ida y vuelta), y un borrado de medida no existe (rechazo definitivo)', () => {
+    expect(parseSyncWrite(rowOf(measure()))).toEqual(measure());
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(measure()), op: 'delete' }))).toBe('validation');
+    // El payload de una comida no vale como medida, ni al revés.
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(upsert()), entity: 'measurement' }))).toBe(
+      'validation',
+    );
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(measure()), entity: 'meal_completion' }))).toBe(
+      'validation',
+    );
   });
 });

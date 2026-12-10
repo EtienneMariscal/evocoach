@@ -307,3 +307,31 @@ entidad al MISMO registro; la infraestructura no cambia.
 - **`refreshSession` es mínimo**: renueva con Supabase y distingue sesión caducada de sin red, pero el cierre de sesión con pendientes,
   la reanudación y el aviso son de T6.10.
 - **No probado en un móvil ni contra PostgREST real**: la prueba de punta a punta usa la base de Node y un cliente de RPC simulado.
+
+## Actualización (T6.6b): el peso y las medidas escriben por la cola
+
+Segunda de las tres partes de T6.6 (T6.6c: entrenos y series). Sin migración ni dependencias nuevas: usa `upsert_measurement` de la 022.
+
+- **Una entidad, `measurement`** (`core/offline/sync-writes.ts`): el peso es la medida `type: 'weight'`, así que peso y medidas comparten
+  variante, clave de orden y RPC. La clave de orden es la natural, `measurement:<tipo>:<día>`: corregir el mismo tipo y día va EN ORDEN y
+  otro tipo u otro día no se espera. No hay `delete`: la app no quita medidas, y una fila `delete` de medida sería un rechazo definitivo
+  (`validation`). El emisor manda `p_id`, `p_type`, `p_local_date`, `p_value` y `p_client_updated_at`, y `p_note` solo si la nota existe
+  (la app aún no la pide). `supabaseRpcClient` añade `upsert_measurement`.
+- **Ya no se busca antes la fila del día** (`saveForDay` desaparece): la RPC es por clave natural y, si otro dispositivo creó la misma
+  medida con otro id, queda UNA fila con el primer id, así que tampoco hay `conflict` entre dispositivos. El `id` que viaja es el de un
+  UUIDv7 nuevo; el hook conserva en la caché el id de la fila que ya había ese día.
+- **Actualización optimista** (`useSaveWeight`, `useSaveMeasurement`): al guardar, el historial (el de ESE tipo) ya lleva el valor nuevo
+  (sustituye el de ese día; `withWeight` y `withMeasurement` lo dejan ordenado) cuando la promesa termina, sin esperar al servidor, y si no
+  se pudo guardar (`local_storage`) vuelve a lo que tenía ese día. Solo se toca el historial si ya estaba leído: cancelar una primera lectura
+  en curso lo dejaría sin datos, y deshacer sobre una caché que no se tocó podría quitar un valor del servidor. Se cancela la lectura en
+  curso del historial (traería el servidor sin el valor). Ya NO se relee al terminar (se quitó el `onSettled`): lo hace `SyncHost` al
+  vaciarse la cola.
+- **Recargar al recuperar el foco, solo sin pendientes.** Al guardar, el formulario vuelve a «Progreso», cuyo `useFocusEffect` releía el
+  historial: esa lectura puede llegar ANTES de que la cola mande el valor y lo pisaría (el peso desaparecería un instante hasta que la cola
+  se vacía). `hasPendingSyncWrites(userId)` (`core/offline/sync-writer.ts`: filas `pending` o `sending` de la sesión activa de esa cuenta;
+  sin sesión o si no se puede contar, `false`) hace que `useRefreshWeightOnFocus` y `useRefreshMeasurementsOnFocus` no relean mientras quede
+  algo por enviar; al vaciarse, `SyncHost` ya relee todo. Las filas `failed` no cuentan.
+
+**Límites conocidos:** los de T6.6a siguen (las lecturas no mezclan lo pendiente: solo se evita la del foco; el «Reintentar» de un error de
+lectura o una lectura de otra pantalla pueden traer el servidor sin el valor hasta que se vacíe la cola, T6.7/T6.8; un rechazo permanente
+no avisa hasta T6.9). Además, un valor guardado con el historial aún SIN leer no sale hasta que la cola se vacía. **No probado en un móvil.**
