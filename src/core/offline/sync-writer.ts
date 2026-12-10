@@ -1,7 +1,7 @@
 import { AppError } from '@/core/errors';
 import { logger } from '@/core/logging';
-import { uuidv7 } from '@/core/utils/uuid';
 
+import { nextEntryId } from './entry-id';
 import type { SyncSession } from './sync-session';
 import { toNewEntry, type SyncWrite } from './sync-writes';
 
@@ -103,7 +103,7 @@ export async function enqueueSyncWrite(userId: string, write: SyncWrite): Promis
   if (session === null) {
     throw new AppError('local_storage');
   }
-  const entry = toNewEntry(userId, write, uuidv7());
+  const entry = toNewEntry(userId, write, nextEntryId());
   try {
     await session.enqueue(entry);
   } catch (error) {

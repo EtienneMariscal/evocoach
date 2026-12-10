@@ -332,6 +332,12 @@ Segunda de las tres partes de T6.6 (T6.6c: entrenos y series). Sin migración ni
   sin sesión o si no se puede contar, `false`) hace que `useRefreshWeightOnFocus` y `useRefreshMeasurementsOnFocus` no relean mientras quede
   algo por enviar; al vaciarse, `SyncHost` ya relee todo. Las filas `failed` no cuentan.
 
+- **Los ids de fila de la cola crecen dentro del mismo milisegundo** (`core/offline/entry-id.ts`, `nextEntryId`). El orden de la cola desempata
+  por `id` cuando dos filas tienen la misma milésima de creación y daba por hecho que un UUIDv7 ordena por creación, pero `uuidv7` rellena
+  el resto con azar: en el CI, tres escrituras seguidas de la misma comida (marcar, desmarcar, marcar) salieron `upsert, upsert, delete`.
+  Ahora cada id de fila es mayor que el anterior del proceso (si el azar da uno menor o igual, se usa el anterior más uno, RFC 9562) aunque
+  el reloj retroceda. Solo afecta al id de la FILA; el `id` del registro (`p_id`) sigue siendo un `uuidv7` normal.
+
 **Límites conocidos:** los de T6.6a siguen (las lecturas no mezclan lo pendiente: solo se evita la del foco; el «Reintentar» de un error de
 lectura o una lectura de otra pantalla pueden traer el servidor sin el valor hasta que se vacíe la cola, T6.7/T6.8; un rechazo permanente
 no avisa hasta T6.9). Además, un valor guardado con el historial aún SIN leer no sale hasta que la cola se vacía. **No probado en un móvil.**

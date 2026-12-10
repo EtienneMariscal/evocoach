@@ -76,6 +76,20 @@ describe('enqueueSyncWrite', () => {
     expect(first).not.toBe(RECORD);
   });
 
+  it('en el MISMO milisegundo los ids de fila crecen en el orden de las escrituras (el desempate de la cola es por id)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-09T10:00:00.000Z'));
+    const enqueue = jest.fn((_entry: { id: string }) => Promise.resolve({}));
+    setActiveSyncSession(fakeSession('user-1', enqueue));
+    // Con 40 ids al azar en el mismo milisegundo, que salieran ya ordenados sin ayuda sería 1 entre 40!.
+    for (let count = 0; count < 40; count += 1) {
+      await enqueueSyncWrite('user-1', WRITE);
+    }
+    const ids = enqueue.mock.calls.map(([entry]) => entry.id);
+    for (let index = 1; index < ids.length; index += 1) {
+      expect((ids[index] ?? '') > (ids[index - 1] ?? '')).toBe(true);
+    }
+  });
+
   it('sin sesión de sincronización lanza local_storage (no se manda nada al servidor)', async () => {
     expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
   });
