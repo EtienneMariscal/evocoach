@@ -70,3 +70,10 @@ trigger lo rechaza.
   `saveMeasurement` va a la base).
 - **No probado en un móvil** (seis botones de tipo con fuente grande, el `radiogroup` con TalkBack, el teclado sobre los campos) ni
   contra el PostgREST de staging: las consultas son estándar de la librería y su SQL equivalente está en pgTAP.
+
+## Actualización (T6.6b)
+
+Guardar las medidas pasa por la outbox (ADR 0002, «Actualización (T6.6b)»): `saveWeight`/`saveMeasurement` encolan un `SyncWrite` `measurement`
+y la RPC `upsert_measurement` (por clave natural) sustituye la búsqueda previa y el upsert por id de esta decisión; ya no hay `conflict`
+entre dispositivos. El historial se actualiza al instante (optimista) en vez de releerse al guardar, y sin conexión SÍ se puede guardar:
+queda en la cola y sale al volver la red. Lo demás de este ADR sigue igual.

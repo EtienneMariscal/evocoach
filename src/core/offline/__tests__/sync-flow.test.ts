@@ -35,6 +35,16 @@ const mark = (meal: string, n: number, second: number): SyncWrite => ({
     client_updated_at: at(second),
   },
 });
+const measure = (
+  n: number,
+  value: number,
+  second: number,
+  type: 'weight' | 'waist' = 'weight',
+): SyncWrite => ({
+  entity: 'measurement',
+  op: 'upsert',
+  payload: { id: rec(n), type, local_date: DAY, value, client_updated_at: at(second) },
+});
 const unmark = (meal: string, second: number): SyncWrite => ({
   entity: 'meal_completion',
   op: 'delete',
@@ -61,6 +71,10 @@ function fakeServer() {
     delete_meal_completion: (args) => {
       calls.push({ name: 'delete_meal_completion', args: { ...args } });
       return behave('delete_meal_completion', { ...args });
+    },
+    upsert_measurement: (args) => {
+      calls.push({ name: 'upsert_measurement', args: { ...args } });
+      return behave('upsert_measurement', { ...args });
     },
   };
   return {
@@ -218,5 +232,70 @@ describe('escribir sin red y sincronizar al volver', () => {
     const [row] = await repository.list();
     expect(row?.lastError).toBe('validation');
     expect(JSON.stringify(row)).not.toContain('72,5');
+  });
+});
+
+describe('el peso y las medidas por la cola', () => {
+  it('el peso guardado sin red espera; al volver la red llega UNA vez con su tipo y valor y la cola queda vacía', async () => {
+    const { repository, fake, server } = await setup();
+    server.behaves(() => Promise.reject(new TypeError('Network request failed')));
+
+    await enqueueSyncWrite(USER, measure(1, 72.5, 1));
+    await until(() => session?.engine.getState().phase === 'held');
+    expect(await repository.counts()).toEqual({ pending: 1, sending: 0, failed: 0 });
+
+    server.behaves(() => Promise.resolve(OK));
+    fake.online(true);
+    await until(noPending(repository));
+
+    const last = server.calls[server.calls.length - 1];
+    expect(last).toEqual({
+      name: 'upsert_measurement',
+      args: {
+        p_id: rec(1),
+        p_type: 'weight',
+        p_local_date: DAY,
+        p_value: 72.5,
+        p_client_updated_at: at(1),
+      },
+    });
+    expect(await repository.counts()).toEqual({ pending: 0, sending: 0, failed: 0 });
+  });
+
+  it('corregir el peso del mismo día sin red: salen los dos EN ORDEN y el valor que queda es el último', async () => {
+    const { repository, fake, server } = await setup();
+    server.behaves(() => Promise.reject(new TypeError('Network request failed')));
+    await enqueueSyncWrite(USER, measure(1, 72, 1));
+    await until(() => session?.engine.getState().phase === 'held');
+    await enqueueSyncWrite(USER, measure(2, 72.5, 2));
+    server.calls.length = 0;
+
+    server.behaves(() => Promise.resolve(OK));
+    fake.online(true);
+    await until(noPending(repository));
+
+    expect(server.calls.map((call) => call.args.p_value)).toEqual([72, 72.5]);
+  });
+
+  it('un peso rechazado para siempre queda a la vista y no frena otra medida ni una comida', async () => {
+    const { repository, server } = await setup();
+    server.behaves((name, args) =>
+      Promise.resolve(
+        name === 'upsert_measurement' && args.p_type === 'weight' ? rejected('validation') : OK,
+      ),
+    );
+
+    await enqueueSyncWrite(USER, measure(1, 72, 1));
+    await enqueueSyncWrite(USER, measure(2, 81, 2, 'waist'));
+    await enqueueSyncWrite(USER, mark(MEAL_A, 3, 3));
+    await until(async () => (await repository.counts()).failed === 1);
+    await until(noPending(repository));
+
+    const rows = await repository.list();
+    expect(rows.filter((row) => row.status === 'failed').map((row) => row.entityKey)).toEqual([
+      `measurement:weight:${DAY}`,
+    ]);
+    expect(server.calls.map((call) => call.name)).toContain('upsert_meal_completion');
+    expect(server.calls.some((call) => call.args.p_type === 'waist')).toBe(true);
   });
 });

@@ -42,9 +42,9 @@ function initialTypeFrom(param: string | string[] | undefined): MeasurementType 
 /**
  * Registrar una medida de un día (T5.7, ADR 0053): el tipo (cintura, cadera, pecho, brazo, muslo o % de grasa), el valor (coma o
  * punto, en la unidad del tipo) y el día (`dd/mm/aaaa`, hoy por defecto). Cada tipo tiene su rango. Un tipo solo tiene una medida
- * por día: si ese día ya tiene una, el campo del día avisa de que se sustituirá (se actualiza SU fila). Al guardar vuelve a la
- * pantalla anterior con el historial ya releído; si falla, el aviso lleva el texto de su código y «Reintentar», y el formulario
- * conserva lo escrito.
+ * por día: si ese día ya tiene una, el campo del día avisa de que se sustituirá (se actualiza SU fila). Al guardar (en la cola del
+ * dispositivo, T6.6b: no espera al servidor) vuelve a la pantalla anterior con el historial ya con la medida nueva; si falla, el
+ * aviso lleva el texto de su código y «Reintentar», y el formulario conserva lo escrito.
  */
 export function NewMeasurementScreen() {
   const { t } = useTranslation(['tracking']);

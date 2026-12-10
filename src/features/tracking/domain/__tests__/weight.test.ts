@@ -7,6 +7,8 @@ import {
   sortWeightEntries,
   summarizeWeight,
   weightOn,
+  withWeight,
+  withoutWeight,
   type ChartBox,
   type WeightEntry,
 } from '../weight';
@@ -254,5 +256,35 @@ describe('buildWeightChart · casos límite', () => {
     const chart = buildWeightChart([entry('x', 70), entry('y', 71)], BOX);
     expect(chart?.points.map(({ x }) => x)).toEqual([10, 10]);
     expect(chart?.polyline).not.toContain('NaN');
+  });
+});
+
+describe('withWeight / withoutWeight', () => {
+  it('withWeight añade el peso de un día que no tenía y deja el historial del más reciente al más antiguo', () => {
+    const input = [entry('2026-12-08', 72), entry('2026-12-01', 73)];
+
+    expect(withWeight(input, entry('2026-12-05', 72.5)).map((e) => e.localDate)).toEqual([
+      '2026-12-08',
+      '2026-12-05',
+      '2026-12-01',
+    ]);
+    expect(input).toHaveLength(2);
+  });
+
+  it('withWeight sustituye el peso de ese día (no deja dos del mismo día)', () => {
+    const input = [entry('2026-12-08', 72), entry('2026-12-01', 73)];
+
+    expect(withWeight(input, entry('2026-12-01', 74, 'otro'))).toEqual([
+      entry('2026-12-08', 72),
+      entry('2026-12-01', 74, 'otro'),
+    ]);
+  });
+
+  it('withoutWeight quita solo el de ese día, y no modifica la entrada', () => {
+    const input = [entry('2026-12-08', 72), entry('2026-12-01', 73)];
+
+    expect(withoutWeight(input, '2026-12-08')).toEqual([entry('2026-12-01', 73)]);
+    expect(withoutWeight(input, '2026-12-02')).toEqual(input);
+    expect(input).toHaveLength(2);
   });
 });

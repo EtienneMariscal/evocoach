@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
 
 import '@/core/i18n';
@@ -7,6 +7,8 @@ import '@/core/i18n';
 // caché de Jest fría (el CI siempre empieza así) y pasaría de los 5 s de una prueba. Al recoger el fichero no hay límite por prueba.
 import '@/features/tracking';
 import { AppError } from '@/core/errors';
+import type * as OfflineModule from '@/core/offline';
+import { hasPendingSyncWrites } from '@/core/offline';
 import errorsTexts from '@/core/i18n/locales/es/errors.json';
 import trackingTexts from '@/core/i18n/locales/es/tracking.json';
 import { formatLongDate } from '@/core/utils/format-date';
@@ -38,6 +40,13 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+// Lo único de la cola que usan estas pantallas es saber si queda algo por enviar (para no releer encima de un guardado).
+jest.mock('@/core/offline', () => ({
+  ...jest.requireActual<typeof OfflineModule>('@/core/offline'),
+  hasPendingSyncWrites: jest.fn(),
+}));
+const pendingWrites = jest.mocked(hasPendingSyncWrites);
+
 jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
   WEIGHT_HISTORY_LIMIT: 400,
   bodyMeasurementsRepository: { weightHistory: jest.fn(), saveWeight: jest.fn() },
@@ -107,6 +116,7 @@ afterEach(() => {
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
+  pendingWrites.mockReset().mockResolvedValue(false);
   mockNativeSettings();
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(null);
@@ -396,6 +406,26 @@ describe('«Progreso» · el peso (T5.6)', () => {
     expect(await screen.findByTestId('weight-row-2026-12-09')).toBeOnTheScreen();
   });
 
+  it('al recuperar el foco con escrituras sin enviar en la cola NO relee el historial (traería el servidor sin el peso)', async () => {
+    server = [entry('2026-12-08', 72.4)];
+    await openProgress();
+    await screen.findByTestId('weight-latest');
+    const reads = repo.weightHistory.mock.calls.length;
+    pendingWrites.mockResolvedValue(true);
+
+    await testRouter.navigate('/client/check-in');
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/check-in');
+    });
+    await testRouter.navigate('/client/progress');
+    await waitFor(() => {
+      expect(pendingWrites).toHaveBeenCalledWith('cli-1');
+    });
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(repo.weightHistory.mock.calls.length).toBe(reads);
+  });
+
   it('«Registrar peso» abre el formulario', async () => {
     await openProgress();
 
@@ -642,12 +672,14 @@ describe('Registrar peso (T5.6)', () => {
     });
     const reads = repo.weightHistory.mock.calls.length;
 
-    finish();
-
-    await waitFor(() => {
-      expect(repo.weightHistory.mock.calls.length).toBeGreaterThan(reads);
+    await act(async () => {
+      finish();
     });
+    await jest.advanceTimersByTimeAsync(0);
+
     expect(screen).toHavePathname('/client/progress');
+    // Guardar en la cola no relee: el servidor aún no tiene el peso y lo pisaría (se relee al vaciarse la cola).
+    expect(repo.weightHistory.mock.calls.length).toBe(reads);
   });
 
   it('abierto sin pantalla anterior, al guardar lleva a «Progreso»', async () => {

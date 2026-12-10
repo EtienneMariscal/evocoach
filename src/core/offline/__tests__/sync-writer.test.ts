@@ -5,6 +5,7 @@ import {
   clearActiveSyncSession,
   clearSyncSessionOpener,
   enqueueSyncWrite,
+  hasPendingSyncWrites,
   SESSION_OPEN_WAIT_MS,
   setActiveSyncSession,
   setSyncSessionOpener,
@@ -73,6 +74,20 @@ describe('enqueueSyncWrite', () => {
     expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(second).not.toBe(first);
     expect(first).not.toBe(RECORD);
+  });
+
+  it('en el MISMO milisegundo los ids de fila crecen en el orden de las escrituras (el desempate de la cola es por id)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-09T10:00:00.000Z'));
+    const enqueue = jest.fn((_entry: { id: string }) => Promise.resolve({}));
+    setActiveSyncSession(fakeSession('user-1', enqueue));
+    // Con 40 ids al azar en el mismo milisegundo, que salieran ya ordenados sin ayuda sería 1 entre 40!.
+    for (let count = 0; count < 40; count += 1) {
+      await enqueueSyncWrite('user-1', WRITE);
+    }
+    const ids = enqueue.mock.calls.map(([entry]) => entry.id);
+    for (let index = 1; index < ids.length; index += 1) {
+      expect((ids[index] ?? '') > (ids[index - 1] ?? '')).toBe(true);
+    }
   });
 
   it('sin sesión de sincronización lanza local_storage (no se manda nada al servidor)', async () => {
@@ -257,5 +272,32 @@ describe('enqueueSyncWrite · la sesión aún se abre o falló al abrirse', () =
 
     expect(await codeOfRejection(enqueueSyncWrite('user-1', WRITE))).toBe('local_storage');
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('hasPendingSyncWrites', () => {
+  const withCounts = (userId: string, counts: () => Promise<unknown>): SyncSession =>
+    ({ userId, repository: { counts: jest.fn(counts) } }) as unknown as SyncSession;
+
+  it('sí si queda alguna fila pendiente o enviándose, y no si solo hay rechazadas para siempre', async () => {
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 1, sending: 0, failed: 0 })));
+    expect(await hasPendingSyncWrites('user-1')).toBe(true);
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 0, sending: 1, failed: 0 })));
+    expect(await hasPendingSyncWrites('user-1')).toBe(true);
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 0, sending: 0, failed: 3 })));
+    expect(await hasPendingSyncWrites('user-1')).toBe(false);
+  });
+
+  it('sin sesión, o con la de OTRA cuenta, dice que no sin contar nada', async () => {
+    expect(await hasPendingSyncWrites('user-1')).toBe(false);
+    const other = withCounts('user-2', async () => ({ pending: 5, sending: 0, failed: 0 }));
+    setActiveSyncSession(other);
+    expect(await hasPendingSyncWrites('user-1')).toBe(false);
+    expect(other.repository.counts).not.toHaveBeenCalled();
+  });
+
+  it('si no se pueden contar dice que no (no bloquea la relectura) en vez de lanzar', async () => {
+    setActiveSyncSession(withCounts('user-1', () => Promise.reject(new Error('SQLITE_BUSY'))));
+    expect(await hasPendingSyncWrites('user-1')).toBe(false);
   });
 });

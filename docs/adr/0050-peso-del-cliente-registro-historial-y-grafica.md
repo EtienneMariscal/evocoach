@@ -80,3 +80,10 @@ cambiar el `id` de la fila que ya existe y el trigger lo rechaza.
   «mañana UTC», y la pantalla no deja pasar de «hoy» local.
 - No se ha probado en un móvil (fuente grande, TalkBack con la gráfica, contraste de la línea sobre el fondo) ni contra el PostgREST de
   staging: las consultas son estándar de la librería y su SQL equivalente está en pgTAP.
+
+## Actualización (T6.6b)
+
+Guardar el peso pasa por la outbox (ADR 0002, «Actualización (T6.6b)»): `saveWeight`/`saveMeasurement` encolan un `SyncWrite` `measurement`
+y la RPC `upsert_measurement` (por clave natural) sustituye la búsqueda previa y el upsert por id de esta decisión; ya no hay `conflict`
+entre dispositivos. El historial se actualiza al instante (optimista) en vez de releerse al guardar, y sin conexión SÍ se puede guardar:
+queda en la cola y sale al volver la red. Lo demás de este ADR sigue igual.

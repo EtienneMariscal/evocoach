@@ -68,6 +68,26 @@ export function measurementOn(
   return entries.find((entry) => entry.type === type && entry.localDate === localDate);
 }
 
+/** El historial con la medida de ese tipo y día puesta (sustituye la que hubiera o se añade), en el orden del historial. */
+export function withMeasurement(
+  entries: readonly MeasurementEntry[],
+  entry: MeasurementEntry,
+): readonly MeasurementEntry[] {
+  return sortMeasurementEntries([
+    ...entries.filter((e) => e.type !== entry.type || e.localDate !== entry.localDate),
+    entry,
+  ]);
+}
+
+/** El historial sin la medida de ese tipo y día. No modifica la entrada. */
+export function withoutMeasurement(
+  entries: readonly MeasurementEntry[],
+  type: MeasurementType,
+  localDate: string,
+): readonly MeasurementEntry[] {
+  return entries.filter((e) => e.type !== type || e.localDate !== localDate);
+}
+
 /** Valor → centésimas enteras: las restas se hacen en enteros (`81,3 − 81,1` no da `0,2000…1`). */
 const toCents = (value: number) => Math.round(value * CENTS);
 

@@ -1,7 +1,7 @@
 import { AppError } from '@/core/errors';
 import { logger } from '@/core/logging';
-import { uuidv7 } from '@/core/utils/uuid';
 
+import { nextEntryId } from './entry-id';
 import type { SyncSession } from './sync-session';
 import { toNewEntry, type SyncWrite } from './sync-writes';
 
@@ -72,6 +72,26 @@ async function sessionFor(userId: string): Promise<SyncSession | null> {
 }
 
 /**
+ * ¿Quedan escrituras de esa cuenta sin enviar (`pending` o `sending`) en su cola? Las `failed` no cuentan: ya no van a salir. Sin
+ * sesión de esa cuenta, o si no se pueden contar, dice que no. Lo usan las pantallas que releen al recuperar el foco: releer
+ * mientras queda algo por enviar trae el servidor SIN ello y pisa lo que la persona acaba de guardar (la cola, al vaciarse, ya relee
+ * todo: `SyncHost`).
+ */
+export async function hasPendingSyncWrites(userId: string): Promise<boolean> {
+  const session = active;
+  if (session === null || session.userId !== userId) {
+    return false;
+  }
+  try {
+    const counts = await session.repository.counts();
+    return counts.pending + counts.sending > 0;
+  } catch (error) {
+    logger.warn('sync.count_failed', error);
+    return false;
+  }
+}
+
+/**
  * Guarda una escritura del cliente en su cola (en el dispositivo) y manda enviar. Resuelve cuando está GUARDADA, no cuando ha
  * llegado al servidor (sin red, espera): lo que la persona ve como «hecho» es lo guardado. Lanza `validation` si la escritura no
  * cumple su contrato (un fallo del código) y `local_storage` si no se pudo guardar: no hay sesión de sincronización de ESA cuenta
@@ -83,7 +103,7 @@ export async function enqueueSyncWrite(userId: string, write: SyncWrite): Promis
   if (session === null) {
     throw new AppError('local_storage');
   }
-  const entry = toNewEntry(userId, write, uuidv7());
+  const entry = toNewEntry(userId, write, nextEntryId());
   try {
     await session.enqueue(entry);
   } catch (error) {

@@ -15,12 +15,14 @@ const ok = { data: null, error: null };
 function setup(reply: unknown = ok) {
   const upsert = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
   const remove = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
+  const measure = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
   const client: RpcClient = {
     upsert_meal_completion: upsert as RpcClient['upsert_meal_completion'],
     delete_meal_completion: remove as RpcClient['delete_meal_completion'],
+    upsert_measurement: measure as RpcClient['upsert_measurement'],
   };
   const context: SendContext = { signal: new AbortController().signal };
-  return { send: createRpcSender(client), upsert, remove, context };
+  return { send: createRpcSender(client), upsert, remove, measure, context };
 }
 
 const rowOf = (write: SyncWrite) => ({
@@ -38,6 +40,20 @@ const DELETE: SyncWrite = {
   op: 'delete',
   payload: { meal_id: MEAL, local_date: DAY, client_updated_at: AT },
 };
+
+const MEASURE = (overrides: Record<string, unknown> = {}): SyncWrite =>
+  ({
+    entity: 'measurement',
+    op: 'upsert',
+    payload: {
+      id: RECORD,
+      type: 'weight',
+      local_date: DAY,
+      value: 72.5,
+      client_updated_at: AT,
+      ...overrides,
+    },
+  }) as SyncWrite;
 
 async function codeOfRejection(promise: Promise<unknown>): Promise<string> {
   try {
@@ -77,6 +93,47 @@ describe('createRpcSender', () => {
     );
     expect(remove.mock.calls[0]?.[1]).toBe(context.signal);
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('guardar el peso llama a upsert_measurement con el tipo y el valor, sin nota, y con la señal (y a nada más)', async () => {
+    const { send, upsert, remove, measure, context } = setup();
+    await send(rowOf(MEASURE()), context);
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(measure).toHaveBeenCalledWith(
+      {
+        p_id: RECORD,
+        p_type: 'weight',
+        p_local_date: DAY,
+        p_value: 72.5,
+        p_client_updated_at: AT,
+      },
+      context.signal,
+    );
+    expect(measure.mock.calls[0]?.[1]).toBe(context.signal);
+    expect(Object.keys(measure.mock.calls[0]?.[0] as object)).not.toContain('p_note');
+    expect(upsert).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('una medida con otro tipo manda ese tipo, y la nota solo si la hay', async () => {
+    const { send, measure, context } = setup();
+    await send(rowOf(MEASURE({ type: 'waist', value: 81, note: 'en ayunas' })), context);
+    expect(measure).toHaveBeenCalledWith(
+      {
+        p_id: RECORD,
+        p_type: 'waist',
+        p_local_date: DAY,
+        p_value: 81,
+        p_client_updated_at: AT,
+        p_note: 'en ayunas',
+      },
+      context.signal,
+    );
+  });
+
+  it('un fallo de la RPC de medidas sale como AppError con su código (reintentable o definitivo)', async () => {
+    const network = setup({ data: null, error: { code: 'PGRST301', message: 'jwt' } });
+    expect(await codeOfRejection(network.send(rowOf(MEASURE()), network.context))).toBe('auth');
   });
 
   it('reenviar la misma fila manda EXACTAMENTE lo mismo (la RPC es idempotente)', async () => {

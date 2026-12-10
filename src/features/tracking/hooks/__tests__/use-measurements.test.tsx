@@ -176,7 +176,7 @@ describe('useSaveMeasurement', () => {
     expect(at).toBeLessThanOrEqual(Date.now());
   });
 
-  it('cuando la promesa termina, el historial de ESE tipo ya está releído con la medida nueva', async () => {
+  it('cuando la promesa termina, el historial de ESE tipo ya lleva la medida nueva', async () => {
     const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
     await waitFor(() => {
       expect(history.result.current.data).toEqual([entry('waist', '2026-12-01', 82)]);
@@ -193,7 +193,7 @@ describe('useSaveMeasurement', () => {
     ).toEqual([entry('waist', '2026-12-07', 81.5, 'uuid-1'), entry('waist', '2026-12-01', 82)]);
   });
 
-  it('guardar un tipo relee el historial de ESE tipo (no siempre el de la cintura)', async () => {
+  it('guardar un tipo actualiza el historial de ESE tipo (no siempre el de la cintura)', async () => {
     const hip = await renderHook(() => useMeasurementHistory('hip'), { wrapper });
     await waitFor(() => {
       expect(hip.result.current.data).toEqual([entry('hip', '2026-12-01', 96)]);
@@ -210,7 +210,7 @@ describe('useSaveMeasurement', () => {
     ).toEqual([entry('hip', '2026-12-07', 95.5, 'uuid-1'), entry('hip', '2026-12-01', 96)]);
   });
 
-  it('guardar un tipo no relee el historial de otro', async () => {
+  it('guardar un tipo no lee ni toca el historial de otro', async () => {
     const hip = await renderHook(() => useMeasurementHistory('hip'), { wrapper });
     await waitFor(() => {
       expect(hip.result.current.isSuccess).toBe(true);
@@ -226,40 +226,115 @@ describe('useSaveMeasurement', () => {
     expect(repo.measurementHistory).not.toHaveBeenCalled();
   });
 
-  it('la promesa de guardar no termina hasta que el historial está releído', async () => {
+  it('NO relee el historial al terminar de guardar: el servidor aún no tiene la medida y la pisaría', async () => {
+    const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
+    await waitFor(() => {
+      expect(history.result.current.isSuccess).toBe(true);
+    });
+    repo.measurementHistory.mockClear();
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+
+    await act(async () => {
+      await result.current.save(INPUT);
+    });
+    await settled(result);
+
+    expect(repo.measurementHistory).not.toHaveBeenCalled();
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-07', 81.5, 'uuid-1'),
+      entry('waist', '2026-12-01', 82),
+    ]);
+  });
+
+  it('la medida está en el historial de su tipo en cuanto se toca guardar, sin esperar a la escritura', async () => {
     const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
     await waitFor(() => {
       expect(history.result.current.isSuccess).toBe(true);
     });
     let release!: () => void;
-    repo.measurementHistory.mockImplementationOnce(
+    repo.saveMeasurement.mockImplementationOnce(
       () =>
-        new Promise<readonly MeasurementEntry[]>((resolve) => {
-          release = () => {
-            resolve(server);
-          };
+        new Promise<void>((resolve) => {
+          release = resolve;
         }),
     );
     const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
-    let finished = false;
 
     let saved!: Promise<void>;
     await act(async () => {
-      saved = result.current.save(INPUT).then(() => {
-        finished = true;
-      });
-    });
-    await waitFor(() => {
-      expect(repo.measurementHistory).toHaveBeenCalledTimes(2);
+      saved = result.current.save(INPUT);
     });
 
-    expect(finished).toBe(false);
+    await waitFor(() => {
+      expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+        entry('waist', '2026-12-07', 81.5, 'uuid-1'),
+        entry('waist', '2026-12-01', 82),
+      ]);
+    });
     await act(async () => {
       release();
       await saved;
     });
-    expect(finished).toBe(true);
     await settled(result);
+  });
+
+  it('corregir un día que ya tenía esa medida sustituye el valor y conserva su id; las de otro tipo no se tocan', async () => {
+    const waist = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
+    const hip = await renderHook(() => useMeasurementHistory('hip'), { wrapper });
+    await waitFor(() => {
+      expect(waist.result.current.isSuccess).toBe(true);
+      expect(hip.result.current.isSuccess).toBe(true);
+    });
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+
+    await act(async () => {
+      await result.current.save({ type: 'waist', value: 80, localDate: '2026-12-01' });
+    });
+    await settled(result);
+
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-01', 80),
+    ]);
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'hip'))).toEqual([
+      entry('hip', '2026-12-01', 96),
+    ]);
+  });
+
+  it('una lectura del historial en curso que trae lo anterior no pisa la medida recién guardada', async () => {
+    const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
+    await waitFor(() => {
+      expect(history.result.current.isSuccess).toBe(true);
+    });
+    let release!: (value: readonly MeasurementEntry[]) => void;
+    repo.measurementHistory.mockImplementationOnce(
+      () =>
+        new Promise<readonly MeasurementEntry[]>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: measurementHistoryKey('cli-1', 'waist') });
+    });
+    await waitFor(() => {
+      expect(repo.measurementHistory).toHaveBeenCalledTimes(2);
+    });
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+
+    await act(async () => {
+      await result.current.save(INPUT);
+    });
+    await act(async () => {
+      release([entry('waist', '2026-12-01', 82)]);
+    });
+    await waitFor(() => {
+      expect(client.isFetching({ queryKey: measurementHistoryKey('cli-1', 'waist') })).toBe(0);
+    });
+
+    // Se mira la caché y no `result.current`: este se actualiza con retraso y daría por buena una caché ya pisada.
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-07', 81.5, 'uuid-1'),
+      entry('waist', '2026-12-01', 82),
+    ]);
   });
 
   it('está ocupado mientras la escritura va en curso', async () => {
@@ -290,13 +365,13 @@ describe('useSaveMeasurement', () => {
     });
   });
 
-  it('si falla, lanza el mismo error y relee el historial (un conflicto deja la lista vieja)', async () => {
+  it('si no se pudo guardar, lanza el mismo error, el historial de ese tipo vuelve a como estaba y no se relee', async () => {
     const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
     await waitFor(() => {
       expect(history.result.current.isSuccess).toBe(true);
     });
     repo.measurementHistory.mockClear();
-    const failure = new AppError('conflict');
+    const failure = new AppError('local_storage');
     repo.saveMeasurement.mockRejectedValueOnce(failure);
     const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
 
@@ -307,7 +382,76 @@ describe('useSaveMeasurement', () => {
     await settled(result);
 
     expect(caught).toBe(failure);
-    expect(repo.measurementHistory).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-01', 82),
+    ]);
+    expect(repo.measurementHistory).not.toHaveBeenCalled();
+  });
+
+  it('si no se pudo corregir un día que ya tenía medida, vuelve la que tenía (no la pierde)', async () => {
+    const history = await renderHook(() => useMeasurementHistory('waist'), { wrapper });
+    await waitFor(() => {
+      expect(history.result.current.isSuccess).toBe(true);
+    });
+    repo.saveMeasurement.mockRejectedValueOnce(new AppError('local_storage'));
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+
+    await act(async () => {
+      await result.current
+        .save({ type: 'waist', value: 80, localDate: '2026-12-01' })
+        .catch(() => undefined);
+    });
+    await settled(result);
+
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-01', 82),
+    ]);
+  });
+
+  it('con el historial de ese tipo sin leer no inventa uno: ni al guardar ni, si falla, al deshacer', async () => {
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+    await act(async () => {
+      await result.current.save(INPUT);
+    });
+    await settled(result);
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toBeUndefined();
+
+    repo.saveMeasurement.mockRejectedValueOnce(new AppError('local_storage'));
+    await act(async () => {
+      await result.current.save(INPUT).catch(() => undefined);
+    });
+    await settled(result);
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toBeUndefined();
+  });
+
+  it('si el historial llega MIENTRAS se guarda y la escritura falla, no quita la medida del servidor de ese día', async () => {
+    let fail!: (error: unknown) => void;
+    repo.saveMeasurement.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    const { result } = await renderHook(() => useSaveMeasurement(), { wrapper });
+    let saved!: Promise<void>;
+    await act(async () => {
+      saved = result.current.save(INPUT).catch(() => undefined);
+    });
+    await act(async () => {
+      client.setQueryData(measurementHistoryKey('cli-1', 'waist'), [
+        entry('waist', '2026-12-07', 80, 'del-servidor'),
+      ]);
+    });
+
+    await act(async () => {
+      fail(new AppError('local_storage'));
+      await saved;
+    });
+    await settled(result);
+
+    expect(client.getQueryData(measurementHistoryKey('cli-1', 'waist'))).toEqual([
+      entry('waist', '2026-12-07', 80, 'del-servidor'),
+    ]);
   });
 
   it('un fallo sin red sale enseguida (no queda en pausa) y no se reintenta solo', async () => {

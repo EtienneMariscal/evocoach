@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
 
 import '@/core/i18n';
@@ -7,6 +7,8 @@ import '@/core/i18n';
 // caché de Jest fría (el CI siempre empieza así) y pasaría de los 5 s de una prueba. Al recoger el fichero no hay límite por prueba.
 import '@/features/tracking';
 import { AppError } from '@/core/errors';
+import type * as OfflineModule from '@/core/offline';
+import { hasPendingSyncWrites } from '@/core/offline';
 import errorsTexts from '@/core/i18n/locales/es/errors.json';
 import trackingTexts from '@/core/i18n/locales/es/tracking.json';
 import { formatLongDate } from '@/core/utils/format-date';
@@ -42,6 +44,13 @@ jest.mock('@/features/links/data/links-repository', () => ({
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
+// Lo único de la cola que usan estas pantallas es saber si queda algo por enviar (para no releer encima de un guardado).
+jest.mock('@/core/offline', () => ({
+  ...jest.requireActual<typeof OfflineModule>('@/core/offline'),
+  hasPendingSyncWrites: jest.fn(),
+}));
+const pendingWrites = jest.mocked(hasPendingSyncWrites);
+
 jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
   WEIGHT_HISTORY_LIMIT: 400,
   MEASUREMENT_HISTORY_LIMIT: 400,
@@ -138,6 +147,7 @@ afterEach(() => {
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
+  pendingWrites.mockReset().mockResolvedValue(false);
   mockNativeSettings();
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(null);
@@ -452,6 +462,26 @@ describe('«Progreso» · las medidas (T5.7)', () => {
       expect(repo.measurementHistory.mock.calls.length).toBeGreaterThan(reads);
     });
     expect(await screen.findByTestId('measurement-row-2026-12-09')).toBeOnTheScreen();
+  });
+
+  it('al recuperar el foco con escrituras sin enviar en la cola NO relee el historial (traería el servidor sin la medida)', async () => {
+    server = [entry('waist', '2026-12-08', 80.4)];
+    await openMeasurements();
+    await screen.findByTestId('measurement-latest');
+    const reads = repo.measurementHistory.mock.calls.length;
+    pendingWrites.mockResolvedValue(true);
+
+    await testRouter.navigate('/client/check-in');
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/check-in');
+    });
+    await testRouter.navigate('/client/progress');
+    await waitFor(() => {
+      expect(pendingWrites).toHaveBeenCalledWith('cli-1');
+    });
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(repo.measurementHistory.mock.calls.length).toBe(reads);
   });
 
   it('«Registrar medida» abre el formulario con el tipo que se está viendo', async () => {
@@ -840,12 +870,14 @@ describe('Registrar medida (T5.7)', () => {
     });
     const reads = repo.measurementHistory.mock.calls.length;
 
-    finish();
-
-    await waitFor(() => {
-      expect(repo.measurementHistory.mock.calls.length).toBeGreaterThan(reads);
+    await act(async () => {
+      finish();
     });
+    await jest.advanceTimersByTimeAsync(0);
+
     expect(screen).toHavePathname('/client/progress');
+    // Guardar en la cola no relee: el servidor aún no tiene la medida y la pisaría (se relee al vaciarse la cola).
+    expect(repo.measurementHistory.mock.calls.length).toBe(reads);
   });
 
   it('abierto sin pantalla anterior, al guardar lleva a «Progreso»', async () => {

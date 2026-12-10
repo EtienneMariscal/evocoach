@@ -65,6 +65,8 @@ export const supabaseRpcClient: RpcClient = {
     getSupabase().rpc('upsert_meal_completion', args).abortSignal(signal),
   delete_meal_completion: (args, signal) =>
     getSupabase().rpc('delete_meal_completion', args).abortSignal(signal),
+  upsert_measurement: (args, signal) =>
+    getSupabase().rpc('upsert_measurement', args).abortSignal(signal),
 };
 
 /**

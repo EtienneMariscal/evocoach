@@ -1,4 +1,5 @@
 import { AppError } from '@/core/errors';
+import { enqueueSyncWrite } from '@/core/offline';
 import { getSupabase } from '@/core/supabase';
 
 import {
@@ -10,8 +11,10 @@ import {
 } from '../body-measurements-repository';
 
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
+jest.mock('@/core/offline', () => ({ enqueueSyncWrite: jest.fn() }));
 
 const mockGetSupabase = jest.mocked(getSupabase);
+const mockEnqueue = jest.mocked(enqueueSyncWrite);
 
 type Reply = { data: unknown; error: { code?: string; message?: string } | null };
 
@@ -36,6 +39,7 @@ const INPUT: SaveWeightInput = {
 };
 
 beforeEach(() => {
+  mockEnqueue.mockReset().mockResolvedValue(undefined);
   replies = [];
   const thenable = () => ({
     eq,
@@ -142,99 +146,42 @@ describe('bodyMeasurementsRepository.weightHistory', () => {
 });
 
 describe('bodyMeasurementsRepository.saveWeight', () => {
-  it('busca la fila de ese cliente, tipo y día y, si no hay, la crea con el id nuevo (upsert por id)', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: null },
-    ];
-
+  it('guarda en la cola una medida de tipo weight con el estado COMPLETO (el id es la clave de idempotencia)', async () => {
     await bodyMeasurementsRepository.saveWeight(INPUT);
 
-    expect(from.mock.calls).toEqual([['body_measurements'], ['body_measurements']]);
-    expect(select).toHaveBeenCalledWith('id');
-    expect(eq.mock.calls).toEqual([
-      ['client_id', 'cli-1'],
-      ['type', 'weight'],
-      ['local_date', '2026-12-07'],
-    ]);
-    expect(maybeSingle).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledWith(
-      {
+    expect(mockEnqueue).toHaveBeenCalledTimes(1);
+    expect(mockEnqueue).toHaveBeenCalledWith('cli-1', {
+      entity: 'measurement',
+      op: 'upsert',
+      payload: {
         id: INPUT.id,
-        client_id: 'cli-1',
-        local_date: '2026-12-07',
         type: 'weight',
+        local_date: '2026-12-07',
         value: 72.5,
         client_updated_at: '2026-12-07T09:30:00.000Z',
       },
-      { onConflict: 'id' },
-    );
+    });
   });
 
-  it('si ese día ya tenía peso, actualiza SU fila: usa el id que ya tiene, no el nuevo', async () => {
-    replies = [
-      { data: { id: 'w-existente' }, error: null },
-      { data: null, error: null },
-    ];
-
+  it('no toca la base (ni busca antes la fila del día): el envío es de la cola, que manda solo lo que pide la RPC', async () => {
     await bodyMeasurementsRepository.saveWeight(INPUT);
 
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'w-existente', local_date: '2026-12-07', value: 72.5 }),
-      { onConflict: 'id' },
-    );
+    expect(from).not.toHaveBeenCalled();
+    const write = mockEnqueue.mock.calls[0]?.[1];
+    expect(Object.keys(write?.payload ?? {}).sort()).toEqual([
+      'client_updated_at',
+      'id',
+      'local_date',
+      'type',
+      'value',
+    ]);
   });
 
-  it('la búsqueda con una forma rara es `unknown` y no escribe nada', async () => {
-    for (const data of [{ id: 7 }, { otro: 'x' }, 'w-1', []]) {
-      replies = [{ data, error: null }];
-      upsert.mockClear();
-
-      await expect(bodyMeasurementsRepository.saveWeight(INPUT)).rejects.toMatchObject({
-        code: 'unknown',
-      });
-      expect(upsert).not.toHaveBeenCalled();
-    }
-  });
-
-  it('un fallo al buscar lanza su código y no escribe nada', async () => {
-    replies = [{ data: null, error: { code: 'PGRST301', message: 'jwt expired' } }];
+  it('si no se pudo guardar en el dispositivo lanza ese error tal cual (local_storage), sin esconderlo', async () => {
+    mockEnqueue.mockRejectedValueOnce(new AppError('local_storage'));
 
     await expect(bodyMeasurementsRepository.saveWeight(INPUT)).rejects.toMatchObject({
-      code: 'auth',
-    });
-    expect(upsert).not.toHaveBeenCalled();
-  });
-
-  it('otro dispositivo creó ese día entre la búsqueda y la escritura: `conflict` (clave natural)', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: { code: '23505', message: 'duplicate key' } },
-    ];
-
-    await expect(bodyMeasurementsRepository.saveWeight(INPUT)).rejects.toMatchObject({
-      code: 'conflict',
-    });
-  });
-
-  it('un valor o un día que la base rechaza (23514) es `validation`', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: { code: '23514', message: 'log date is in the future' } },
-    ];
-
-    await expect(bodyMeasurementsRepository.saveWeight(INPUT)).rejects.toMatchObject({
-      code: 'validation',
-    });
-  });
-
-  it('una petición de escritura que lanza (sin red) sale como `network`', async () => {
-    replies = [{ data: null, error: null }];
-    upsert.mockImplementationOnce(() => Promise.reject(new TypeError('Network request failed')));
-
-    await expect(bodyMeasurementsRepository.saveWeight(INPUT)).rejects.toMatchObject({
-      code: 'network',
+      code: 'local_storage',
     });
   });
 });
@@ -333,114 +280,43 @@ describe('bodyMeasurementsRepository.saveMeasurement', () => {
     clientUpdatedAt: '2026-12-07T09:30:00.000Z',
   };
 
-  it('busca la fila de ese cliente, TIPO y día y, si no hay, la crea con el id nuevo (upsert por id)', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: null },
-    ];
-
+  it('guarda en la cola la medida con SU tipo y el estado completo (no con otro tipo)', async () => {
     await bodyMeasurementsRepository.saveMeasurement(MEASUREMENT);
+    await bodyMeasurementsRepository.saveMeasurement({
+      ...MEASUREMENT,
+      type: 'body_fat_pct',
+      value: 18,
+    });
 
-    expect(from.mock.calls).toEqual([['body_measurements'], ['body_measurements']]);
-    expect(select).toHaveBeenCalledWith('id');
-    expect(eq.mock.calls).toEqual([
-      ['client_id', 'cli-1'],
-      ['type', 'waist'],
-      ['local_date', '2026-12-07'],
-    ]);
-    expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert).toHaveBeenCalledWith(
-      {
+    expect(mockEnqueue).toHaveBeenCalledTimes(2);
+    expect(mockEnqueue).toHaveBeenNthCalledWith(1, 'cli-1', {
+      entity: 'measurement',
+      op: 'upsert',
+      payload: {
         id: MEASUREMENT.id,
-        client_id: 'cli-1',
-        local_date: '2026-12-07',
         type: 'waist',
+        local_date: '2026-12-07',
         value: 81.5,
         client_updated_at: '2026-12-07T09:30:00.000Z',
       },
-      { onConflict: 'id' },
-    );
+    });
+    expect(mockEnqueue.mock.calls[1]?.[1]).toMatchObject({
+      payload: { type: 'body_fat_pct', value: 18 },
+    });
   });
 
-  it('busca y escribe con el tipo que se le da, no con otro', async () => {
-    for (const type of ['hip', 'chest', 'arm', 'thigh', 'body_fat_pct'] as const) {
-      eq.mockClear();
-      upsert.mockClear();
-      replies = [
-        { data: null, error: null },
-        { data: null, error: null },
-      ];
-
-      await bodyMeasurementsRepository.saveMeasurement({ ...MEASUREMENT, type });
-
-      expect(eq.mock.calls[1]).toEqual(['type', type]);
-      expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ type }), { onConflict: 'id' });
-    }
-  });
-
-  it('si ese día ya tenía esa medida, actualiza SU fila: usa el id que ya tiene, no el nuevo', async () => {
-    replies = [
-      { data: { id: 'm-existente' }, error: null },
-      { data: null, error: null },
-    ];
-
+  it('no toca la base: ni busca antes la fila ni escribe en la tabla', async () => {
     await bodyMeasurementsRepository.saveMeasurement(MEASUREMENT);
 
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'm-existente', local_date: '2026-12-07', value: 81.5 }),
-      { onConflict: 'id' },
-    );
-  });
-
-  it('la búsqueda con una forma rara es `unknown` y no escribe nada', async () => {
-    for (const data of [{ id: 7 }, { otro: 'x' }, 'm-1', []]) {
-      replies = [{ data, error: null }];
-      upsert.mockClear();
-
-      await expect(bodyMeasurementsRepository.saveMeasurement(MEASUREMENT)).rejects.toMatchObject({
-        code: 'unknown',
-      });
-      expect(upsert).not.toHaveBeenCalled();
-    }
-  });
-
-  it('un fallo al buscar lanza su código y no escribe nada', async () => {
-    replies = [{ data: null, error: { code: 'PGRST301', message: 'jwt expired' } }];
-
-    await expect(bodyMeasurementsRepository.saveMeasurement(MEASUREMENT)).rejects.toMatchObject({
-      code: 'auth',
-    });
+    expect(from).not.toHaveBeenCalled();
     expect(upsert).not.toHaveBeenCalled();
   });
 
-  it('otro dispositivo creó esa medida entre la búsqueda y la escritura: `conflict`', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: { code: '23505', message: 'duplicate key' } },
-    ];
+  it('si no se pudo guardar en el dispositivo lanza local_storage', async () => {
+    mockEnqueue.mockRejectedValueOnce(new AppError('local_storage'));
 
     await expect(bodyMeasurementsRepository.saveMeasurement(MEASUREMENT)).rejects.toMatchObject({
-      code: 'conflict',
-    });
-  });
-
-  it('un valor fuera del rango de su tipo (23514) es `validation`', async () => {
-    replies = [
-      { data: null, error: null },
-      { data: null, error: { code: '23514', message: 'violates check constraint' } },
-    ];
-
-    await expect(bodyMeasurementsRepository.saveMeasurement(MEASUREMENT)).rejects.toMatchObject({
-      code: 'validation',
-    });
-  });
-
-  it('una petición de escritura que lanza (sin red) sale como `network`', async () => {
-    replies = [{ data: null, error: null }];
-    upsert.mockImplementationOnce(() => Promise.reject(new TypeError('Network request failed')));
-
-    await expect(bodyMeasurementsRepository.saveMeasurement(MEASUREMENT)).rejects.toMatchObject({
-      code: 'network',
+      code: 'local_storage',
     });
   });
 });
