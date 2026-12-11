@@ -3,7 +3,8 @@ import type { SqlDatabase } from './sql-database';
 /**
  * El esquema de la base local de CADA usuario (ADR 0002, ADR 0009), por versiones: el paso `n` (empezando en 1) lleva la base de
  * la versión `n - 1` a la `n`, y la versión vive en `PRAGMA user_version`. Solo hacia delante, como las migraciones de Supabase:
- * un paso ya publicado no se edita, se añade otro. T6.7 (la caché de consultas) añadirá el suyo al final.
+ * un paso ya publicado no se edita, se añade otro. La caché de consultas (T6.7) NO añade su tabla aquí: vive en su propio fichero
+ * (`DatabaseKind` `cache`, `query-cache-store.ts`) para que lo desechable no comparta base ni clave con la cola.
  *
  * `outbox` guarda las filas de `OutboxEntry` (dominio, T6.1). Los CHECK repiten lo que el dominio da por hecho para que una
  * fila imposible no llegue a existir: solo tres estados, intentos sin signo y `failed_at` si y solo si la fila es definitiva.

@@ -84,8 +84,10 @@ Las operaciones por fila no se distinguen del ruido (±15 %). El blob de 2 MB ta
 - Los números absolutos son pesimistas. Cada `runAsync` costó ~2,3 ms incluso sin cifrar (5.000 inserciones: 11,7 s),
   así que T6.2 debe medir en un build `preview` y probar escrituras por lotes (`execAsync` o sentencias preparadas, no
   medidas aquí) antes de dar por buenos los presupuestos de §8.1.
-- La caché de Query persistida (T6.7) queda bajo el mismo cifrado; con el _throttle_ de 1 s del plan, ~124 ms por
-  escritura de 2 MB es asumible.
+- La caché de Query persistida (T6.7) queda bajo el mismo cifrado, pero en SU propio fichero (`evocoach-cache.<id>.db`) y con su propia
+  clave (`evocoach.dbkey.cache.<id>`), no como una tabla de la base de la cola: es desechable (si la clave se pierde se empieza otra sin
+  avisar) y no debe poner en riesgo la cola. Con el _throttle_ de 1 s del plan, ~124 ms por escritura de 2 MB es asumible
+  (ADR 0002, «Actualización (T6.7)»).
 - Si la clave falta o queda invalidada (SecureStore devuelve `null` en ambos casos), se pierden las escrituras sin
   sincronizar. Se acepta porque la base es caché más cola de reintento.
 - Android: el APK crece ~26 MB en el dev client. No se midió el tamaño del AAB por ABI.

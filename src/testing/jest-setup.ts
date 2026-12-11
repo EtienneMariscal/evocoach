@@ -9,4 +9,9 @@ jest.mock('@/core/offline/runtime', () => ({
   startRuntimeSyncSession: jest.fn(() => new Promise(() => undefined)),
   createRuntimeTriggerSources: jest.fn(),
   supabaseRpcClient: {},
+  // La caché persistida (T6.7) tampoco existe en Jest: sin almacén, el anfitrión de la caché no restaura ni guarda nada.
+  openQueryCacheStore: jest.fn(() =>
+    Promise.reject(new Error('query cache store: not available in Jest')),
+  ),
+  deleteQueryCacheStore: jest.fn(() => Promise.resolve()),
 }));

@@ -12,7 +12,8 @@ import { useSessionUser } from './use-session';
  * cambia). Se monta una vez, dentro del `QueryClientProvider` y debajo de `SessionGate`, antes de cualquier hook que lea
  * consultas de la cuenta: su efecto corre antes que el de ellos y no borra lo que la cuenta nueva empieza a pedir.
  *
- * Solo cubre la memoria. La caché persistida en disco (T6.7) y la base local de la cola (T6.2) se vaciarán por su lado.
+ * Solo cubre la memoria. La caché persistida en disco la borra `usePersistedQueryCache` (T6.7, `features/sync`) al irse la cuenta, y la
+ * base local de la cola (T6.2) se vaciará por su lado (T6.10).
  */
 export function useClearQueriesOnAccountChange(): void {
   const queryClient = useQueryClient();

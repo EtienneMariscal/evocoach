@@ -92,8 +92,8 @@ decididas:
 - El arranque espera a leer el tema antes de montar el árbol, con un tope de 3 s (`STORED_THEME_TIMEOUT_MS`): si
   `expo-secure-store` no contesta (un Keystore bloqueado), se arranca con `system` y una respuesta tardía se ignora; ante un error
   rechaza y también se usa `system`. La lectura de la sesión (ADR 0014) sigue sin ese tope.
-- **Pendiente para quien añada más almacenamiento por cuenta**: la caché de consultas persistida (T6.7) y la base local de la
-  outbox (T6.2, T6.10: cierre de sesión con pendientes) tendrán que vaciarse o aislarse por su lado; este ADR solo cubre la
-  memoria. El borrador del alta ya se vacía con `useDiscardDraftWhenFinished` (ADR 0016).
+- **Pendiente para quien añada más almacenamiento por cuenta**: la caché de consultas persistida (T6.7, hecha: se borra al irse la
+  cuenta, ADR 0002) y la base local de la outbox (T6.2, T6.10: cierre de sesión con pendientes) tendrán que vaciarse o aislarse por su
+  lado; este ADR solo cubre la memoria. El borrador del alta ya se vacía con `useDiscardDraftWhenFinished` (ADR 0016).
 - `renderApp` (`src/testing/render-app.tsx`) guarda el tema como la app real, pero arranca siempre en `system`: no lee el almacén.
   Una prueba que pulse el tema debe simular `@/core/storage/device-preferences`.

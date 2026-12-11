@@ -134,7 +134,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   tenerlo, con un tope de 3 s tras el cual vale `system`) y escrito en cada cambio (`saveThemePreference`). Una preferencia nueva del dispositivo = una clave más de
   `DevicePreferenceKey`. Cerrar sesión: `useSignOutAction` (en `features/auth`, no en navigation). La caché de TanStack Query se
   vacía cuando la cuenta se va (`useClearQueriesOnAccountChange`, llamado por `AppNavigator` antes de `useAppAccess`): cubre cierre,
-  caducidad y A → B, no solo el botón; la caché en disco (T6.7) y la base de la outbox (T6.2) se vaciarán por su lado.
+  caducidad y A → B, no solo el botón; la caché en disco (T6.7: la borra `usePersistedQueryCache` al irse la cuenta) y la base de la
+  outbox (T6.2, T6.10) van por su lado.
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
 - Errores (`src/core/errors`, ADR 0018): UN catálogo de códigos (`ERROR_CATALOG`: tipo `kind` + `retryable`) con su texto en
   `errors.json` (una prueba exige que coincidan). Los repositorios traducen con `mapSupabaseError(error)` (Auth, PostgREST,
@@ -177,7 +178,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   borra base y clave (cerrar sesión descartando lo pendiente: lo cablea T6.10). La apertura (`encrypted-database.ts`) FALLA CERRADO: sin
   `PRAGMA cipher_version` no se escribe nada; una clave que falta o no abre el fichero borra la base y la recrea (`recreated: true`: se perdió
   lo no sincronizado y la interfaz debe avisar); migrar con una base de versión más nueva lanza sin borrar. El esquema va por versiones en
-  `PRAGMA user_version` (`DATABASE_MIGRATIONS`: un paso nuevo = un elemento más, T6.7 añadirá el suyo). `OutboxRepository`
+  `PRAGMA user_version` (`DATABASE_MIGRATIONS`: un paso nuevo = un elemento más; la caché de T6.7 tiene el suyo aparte, ver su viñeta). `OutboxRepository`
   (`createOutboxRepository(db, userId)`) serializa TODAS sus operaciones y todo cambio de estado pasa por `apply(id, hecho, ctx)`, que lee,
   deja decidir a `transition` y escribe en UNA transacción; ningún otro camino cambia un estado. Nada de `withExclusiveTransactionAsync`:
   abre otra conexión sin la clave. Las pruebas usan SQL real con `node:sqlite` (`src/testing/node-sqlite.ts`) y el SQLCipher simulado de
@@ -233,8 +234,19 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Entrenos (T6.6c): entidades `workout` (`upsert` por `upsert_workout_log`, con el estado
   completo; `delete` = descartar, un `DELETE` directo de `workout_logs` en curso, NO una RPC) y `workout_set` (`upsert_set_logs` en un lote de una;
   `delete` por clave natural), las dos con UNA clave de orden por entreno (`workout:<id>`). Los hooks de entreno actualizan la caché al guardar
-  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.7–T6.10: las lecturas no mezclan lo pendiente y un rechazo
+  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.8–T6.10: las lecturas no mezclan lo pendiente y un rechazo
   permanente no avisa hasta la pantalla de pendientes.
+- Caché de consultas persistida (`src/core/query/query-cache-persistence.ts` + `features/sync`, T6.7, ADR 0002): UN volcado JSON `{ key, data,
+  updatedAt }` de las consultas con datos de la cuenta (`queryKey[1] === userId`), tope 2 MB, como mucho una escritura por segundo y al pasar a
+  segundo plano, en un SEGUNDO fichero cifrado por usuario (`evocoach-cache.<id>.db`, `DatabaseKind` `cache`, `openQueryCacheStore`/
+  `deleteQueryCacheStore` en `native.ts`; desechable: una clave perdida empieza otra sin avisar y la cola no se toca). `PersistedQueryCache`
+  (montada en `_layout.tsx` entre `SessionGate` y `AppNavigator`, para los DOS roles) restaura ANTES de pintar si la app arranca con cuenta
+  (tope 3 s) y marca lo restaurado como invalidado (se vuelve a pedir al abrirlo aunque `staleTime` sea infinito); al irse la cuenta borra el
+  fichero y NO vuelca en memoria lo que se leía. El `gcTime` por defecto del cliente es `QUERY_CACHE_MAX_AGE_MS` (14 días). Reglas: lo que
+  devuelve una consulta debe sobrevivir a `JSON.stringify` (nada de `Date`/`Map`), y **si cambias la forma de lo que devuelve un repositorio o
+  de una clave de consulta sin subir la versión de la app, sube `QUERY_CACHE_VERSION`** (el buster descarta lo viejo). Nunca se registra su
+  contenido (solo cuántas). Pruebas: `renderApp(url, { persistedCache: true })` con `openQueryCacheStore` simulado sobre `node:sqlite`
+  (`today-offline.test.tsx`: «Hoy» sin red). NO probado en un móvil.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

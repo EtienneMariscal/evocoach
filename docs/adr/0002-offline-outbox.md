@@ -15,7 +15,8 @@ sobre el plan: solo añade registros.
 Caché de lectura persistida de TanStack Query + **outbox propia** en `expo-sqlite` para las escrituras del cliente:
 registros idempotentes con UUIDv7 generado en el dispositivo y `client_updated_at`; el servidor resuelve con
 último-escritor-gana (`ON CONFLICT … DO UPDATE … WHERE excluded.client_updated_at > …`). Un único procesador
-single-flight, con orden garantizado por entidad. Una base SQLite por usuario. Fotos y edición de planes: solo online.
+single-flight, con orden garantizado por entidad. Una base SQLite por usuario para la cola (y, desde T6.7, otra para la caché de
+consultas: ver su actualización). Fotos y edición de planes: solo online.
 El acceso a datos va tras repositorios intercambiables.
 
 ## Alternativas descartadas
@@ -382,8 +383,8 @@ no avisa hasta T6.9). Además, un valor guardado con el historial aún SIN leer 
 
 **Límites conocidos** (los de T6.6a/b siguen):
 
-- No hay caché en disco hasta T6.7: tras reiniciar la app con escrituras sin enviar, un entreno que aún no llegó al servidor no está en
-  la caché y no se ofrece «Continuar entreno» ni se abre su sesión («no encontramos este entreno») hasta que la cola lo envíe. T6.7/T6.8.
+- ~~No hay caché en disco hasta T6.7~~ (resuelto por T6.7, con los límites de su actualización): tras reiniciar la app con escrituras sin
+  enviar, un entreno que aún no llegó al servidor sigue en la caché y se ofrece «Continuar entreno».
 - Un rechazo permanente del alta (o de una serie; p. ej. `plan_archived`: el profesional archivó la rutina) deja la fila `failed` y
   bloquea las posteriores de ESE entreno (series, terminar, descartar); no hay aviso hasta T6.9 (pantalla de pendientes con
   reintentar/descartar). Como las filas `failed` no cuentan como pendientes, en la siguiente relectura de `SyncHost` el entreno deja de
@@ -396,3 +397,85 @@ no avisa hasta T6.9). Además, un valor guardado con el historial aún SIN leer 
   de estas dos lecturas, que es lo correcto, pero también retrasa la relectura de un entreno ya sincronizado.
 - **No probado en un móvil** ni contra PostgREST real (el vuelo de punta a punta usa la SQLite de Node y un cliente de RPC falso; las
   tres RPC ya están probadas en pgTAP y en staging desde T6.5).
+
+## Actualización (T6.7): la caché de consultas persistida en SQLite
+
+Sin migración de Supabase ni dependencias nuevas (no se instala `@tanstack/react-query-persist-client`: se usan solo `setQueryData`
+y los eventos de la caché de TanStack Query; ver «Por qué no `dehydrate`»). Criterio de aceptación del plan: **«Hoy» abre en modo avión**.
+
+- **Un fichero de caché por usuario, aparte de la cola** (`evocoach-cache.<id>.db`, con su propia clave `evocoach.dbkey.cache.<id>`).
+  `openEncryptedDatabase` / `deleteEncryptedDatabase` / `databaseName` / `keyName` reciben un `DatabaseKind` (`'outbox'` por defecto,
+  `'cache'`). Lo valioso (lo no enviado) y lo desechable (lo que se puede volver a leer) no comparten fichero, clave ni conexión: una
+  caché corrupta o una clave perdida empieza una caché nueva SIN avisar de nada (a diferencia de la cola, que sí avisa con `recreated`),
+  un volcado de 2 MB no hace esperar a la cola ni al revés, y al irse la cuenta se borra el fichero entero sin tocar la cola. El nombre lleva
+  un `.` tras `cache` que un id de usuario no puede tener (`USER_ID_PATTERN`): ningún usuario puede hacer que su base de la cola se llame
+  como la caché de otro. Su esquema (`CACHE_DATABASE_MIGRATIONS`, tabla `query_cache` de UNA fila) está en `query-cache-store.ts` y es
+  independiente del de la cola; `native.ts` sigue siendo el único que importa módulos nativos (`openQueryCacheStore`,
+  `deleteQueryCacheStore`; abrir y borrar de un usuario van en una cola por usuario, así borrar al cerrar sesión y abrir al iniciarla no
+  se pisan).
+- **Qué se guarda** (`core/query/query-cache-persistence.ts`, TS puro y sin hora ni almacén propios): UN texto JSON con
+  `{ v, userId, buster, savedAt, queries: [{ key, data, updatedAt }] }`. Entran las consultas con datos de ESA cuenta
+  (`queryKey[1] === userId`, la convención de ADR 0023), también las que tienen datos y fallaron en su última lectura (siguen valiendo lo
+  último bien leído); no entran las que aún no cargaron nada ni las de otra cuenta. Lo más reciente primero y hasta
+  `QUERY_CACHE_MAX_CHARS` (2 millones de caracteres ≈ 2 MB, plan §8.1): una consulta que no cabe se descarta y se sigue con las más
+  pequeñas que vienen detrás; el volcado siempre es JSON válido y solo se registra CUÁNTAS se dejaron fuera.
+- **Cuándo se guarda** (`startQueryCachePersistence`): se escucha la caché de consultas y solo cuentan `success` (una lectura nueva o un
+  `setQueryData`, que incluye todos los cambios optimistas) y `removed` de consultas de la cuenta; abrir una pantalla, invalidar o un fallo
+  no cambian lo guardado. Como mucho UNA escritura por segundo (la ráfaga se junta; el intervalo corre desde el primer cambio), una tras
+  otra, y un fallo del disco se registra y no para las siguientes. Hay una primera escritura al empezar aunque nada cambie (lo leído
+  mientras se restauraba no estaba en el disco y lo descartado debe salir de él). Al pasar la app a segundo plano se escribe ya
+  (`flush`): es lo que cubre que el sistema mate la app.
+- **Cuándo se restaura y qué se hace con lo restaurado** (`PersistedQueryCache`, en `features/sync`, montada en `_layout.tsx` entre
+  `SessionGate` y `AppNavigator` para AMBOS roles: el profesional no tiene cola pero sí caché). Si la app arranca CON cuenta, no
+  pinta nada hasta restaurar (tope de 3 s; el disco no debe dejar la pantalla en blanco: pasado el tiempo se pinta sin ella y, si la caché
+  llega después, se restaura igualmente y nunca pisa un dato más reciente). Iniciar sesión DESPUÉS no oculta nada (la caché de una cuenta
+  que acaba de entrar está vacía) y la navegación no se reinicia. Cada consulta se restaura con SU `updatedAt` y queda **invalidada**:
+  se vuelve a pedir en cuanto una pantalla la abre aunque su `staleTime` sea infinito (el estado del alta lo es: sin esto un rol cambiado
+  desde otro dispositivo no se enteraría nunca) y, mientras llega la respuesta o si no hay red, la pantalla enseña lo guardado. Con esto
+  `useOnboardingState` ya sabe la zona en un arranque en frío sin red (era el límite de ADR 0017).
+- **Buster**: `queryCacheBuster(readAppVersion())` = `<versión de la app>/<QUERY_CACHE_VERSION>`. Un volcado hecho con otro buster se
+  descarta entero. Cada actualización de la app parte de cero (la versión viene de `expo.version`), y **quien cambie la FORMA de lo
+  que devuelve un repositorio o la de una clave de consulta sin subir la versión de la app debe subir `QUERY_CACHE_VERSION`**: si no,
+  una app actualizada por OTA pintaría con la forma vieja. También se descarta un volcado de otra cuenta, de otro formato o ilegible, y
+  una consulta de más de `QUERY_CACHE_MAX_AGE_MS` (14 días). Descartar nunca es un error.
+- **Memoria**: `gcTime` por defecto del cliente = `QUERY_CACHE_MAX_AGE_MS` (era 5 minutos). Lo restaurado no tiene observadores y,
+  con 5 minutos, se borraba de la memoria (y del siguiente volcado) antes de que la persona volviera a esa pantalla. Cabe en un
+  `setTimeout` (24,8 días).
+- **Al irse la cuenta** (cerrar sesión, caducar, pasar de una cuenta a otra; no al entrar): se deja de guardar, se espera a la escritura
+  en curso y se BORRA el fichero de caché con su clave (`deleteQueryCacheStore`), igual que `useClearQueriesOnAccountChange` vacía la
+  memoria. Si la cuenta se va mientras se lee el disco, lo leído NO se vuelca en la memoria (`isCancelled`): serían datos de salud de la
+  persona anterior en el cliente de la siguiente. El fichero NO se cierra al desmontarse la puerta sin irse la cuenta: la apertura
+  es una sola por usuario y cerrarlo en la limpieza de un efecto podía cerrar la base que acaba de abrir el siguiente montaje.
+- **Por qué no `dehydrate`/`persistQueryClient`**: guardar `{ key, data, updatedAt }` y restaurar con `setQueryData` no depende de la
+  forma interna del estado de la librería (subir de versión no invalida lo guardado), deja el tope de tamaño, el filtro por cuenta, el
+  `updatedAt` y el buster en manos de funciones pequeñas y probadas, y evita una dependencia más. A cambio, lo que devuelve una
+  consulta debe sobrevivir a `JSON.stringify` (texto, números, listas y objetos; nada de `Date`, `Map` ni un `undefined` con
+  significado): los repositorios ya devuelven JSON, y un dato que no se puede escribir solo hace perder esa consulta (se cuenta).
+- **Privacidad**: lo guardado puede ser un dato de salud (plan, peso, entrenos) y va SOLO en el fichero cifrado del usuario (ADR 0009: SQLCipher,
+  clave en `expo-secure-store` solo de este dispositivo). El `logger` recibe únicamente cuántas consultas se restauraron, se dejaron fuera o
+  por qué se descartó un volcado (`query_cache.restored | discarded | truncated | load_failed | save_failed | start_failed | delete_failed`),
+  nunca su contenido ni la cuenta.
+
+**Límites conocidos**:
+
+- **Ventana de pérdida**: si el sistema mata la app dentro del segundo siguiente a un cambio sin que pase por segundo plano (batería,
+  fallo del proceso), ese cambio no llegó al disco. Lo ya guardado en la COLA no se pierde (es otra base); lo que se pierde es solo
+  su reflejo optimista en la caché, hasta que la cola lo envíe y `SyncHost` relea.
+- Una fila de la cola `failed` no cuenta como pendiente (límite de T6.6c): la caché restaurada la ignora igual que antes.
+- La caché es de lectura: no es una fuente de verdad. Un dato restaurado se enseña tal cual hasta que se vuelve a leer; sin red, ese
+  «hasta» puede ser hasta 14 días. T6.8 (snapshot de ±7 días) y T6.9 (indicador de «última sincronización») lo acotarán para el usuario.
+- Un volcado se escribe entero (hasta 2 MB) en la hebra de JS cada vez que se escribe: una ráfaga de lecturas de muchas pantallas es una
+  sola escritura por segundo, pero no es incremental. El tope cuenta CARACTERES del texto JSON, no bytes: con muchas tildes o emojis
+  ocupa algo más en disco (es una aproximación de los ~2 MB del plan §8.1).
+- **Fichero huérfano**: el borrado de la caché de una cuenta solo se pide cuando la app VE que la cuenta se va. Si el proceso muere antes
+  de que acabe (o la cuenta se va con la app parada), el fichero cifrado y su clave quedan en el dispositivo hasta la próxima vez que esa
+  cuenta salga; al arrancar sin sesión no se barre nada (no hay forma de listar los ficheros de usuario). Sigue cifrado con una clave que
+  solo está en este dispositivo, pero incumple lo ideal de «al irse la cuenta no queda nada suyo»: el barrido es de T6.10 (sesión offline).
+- **Consultas por texto libre** (las búsquedas de alimentos y ejercicios, una por texto escrito): con el `gcTime` de 14 días viven en
+  memoria y, por ser recientes, entran las primeras en el volcado; una sesión de muchísimas búsquedas puede dejar fuera del volcado
+  consultas más viejas y más valiosas (la lista de clientes, el perfil). Hoy solo afecta al profesional (sin requisito offline en el
+  MVP); si se nota, se excluyen sus claves del volcado o se les baja el `gcTime`.
+- `PersistedQueryCache` no se prueba montada en el `_layout.tsx` real (ninguna prueba lo monta: arranca Sentry, la pantalla de carga, etc.);
+  sí la misma composición con `renderApp(url, { persistedCache: true })` y una prueba estática de su orden en el raíz.
+- **No probado en un móvil**: el cifrado (SQLCipher) y el vuelo de la caché por `expo-sqlite` real; en Jest se usa la SQLite de Node y un
+  `expo-sqlite` simulado. «Hoy» en modo avión en el dispositivo falta por comprobar.

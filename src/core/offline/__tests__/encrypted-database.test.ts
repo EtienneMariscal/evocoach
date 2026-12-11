@@ -414,3 +414,97 @@ describe('deleteEncryptedDatabase', () => {
     expect(s.store.has('evocoach.dbkey.other-user')).toBe(true);
   });
 });
+
+describe('la base de la caché de consultas (T6.7)', () => {
+  const CACHE_FILE = `evocoach-cache.${USER}.db`;
+  const CACHE_KEY_ID = `evocoach.dbkey.cache.${USER}`;
+  const SCHEMA = ['create table query_cache (id integer primary key, payload text not null)'];
+
+  it('su fichero y su clave llevan «cache.» antes del id, un punto que un id nunca puede tener', () => {
+    expect(databaseName(USER, 'cache')).toBe(CACHE_FILE);
+    expect(keyName(USER, 'cache')).toBe(CACHE_KEY_ID);
+    expect(databaseName(USER, 'outbox')).toBe(FILE);
+    expect(keyName(USER, 'outbox')).toBe(KEY_ID);
+  });
+
+  it('ningún id de usuario puede llamarse como la caché de otro', () => {
+    // `evocoach-cache.<id>.db` tiene puntos y `evocoach-<id>.db` con `id = "cache.x"` también, pero un id no los admite.
+    expect(() => databaseName('cache.other', 'outbox')).toThrow(RangeError);
+  });
+
+  it.each(['', '../otro', 'a/b', 'a.b', 'x'.repeat(65)])(
+    'un id que no sirve para un nombre de fichero se rechaza también para la caché (%j)',
+    async (userId) => {
+      const { deps, store, sqlite } = setup();
+      expect(() => databaseName(userId, 'cache')).toThrow(RangeError);
+      expect(() => keyName(userId, 'cache')).toThrow(RangeError);
+      await expect(openEncryptedDatabase(userId, deps, SCHEMA, 'cache')).rejects.toThrow(
+        RangeError,
+      );
+      await expect(deleteEncryptedDatabase(userId, deps, 'cache')).rejects.toThrow(RangeError);
+      expect(store.size).toBe(0);
+      expect(sqlite.files.size).toBe(0);
+    },
+  );
+
+  it('se abre con SU esquema, en su fichero y con su propia clave de 256 bits', async () => {
+    const { deps, store, sqlite } = setup();
+    const { db, recreated } = await openEncryptedDatabase(USER, deps, SCHEMA, 'cache');
+    expect(recreated).toBe(false);
+    expect(await tablesOf(db)).toEqual([{ name: 'query_cache' }]);
+    expect(store.get(CACHE_KEY_ID)).toBe(KEY_1);
+    expect(store.has(KEY_ID)).toBe(false);
+    expect(sqlite.files.get(CACHE_FILE)?.key).toBe(KEY_1);
+    expect(sqlite.files.has(FILE)).toBe(false);
+  });
+
+  it('la cola y la caché de un mismo usuario son dos ficheros con dos claves distintas', async () => {
+    const { deps, store, sqlite } = setup();
+    const outbox = await openEncryptedDatabase(USER, deps);
+    const cache = await openEncryptedDatabase(USER, deps, SCHEMA, 'cache');
+    expect([...sqlite.files.keys()].sort()).toEqual([CACHE_FILE, FILE].sort());
+    expect(store.get(KEY_ID)).toBe(KEY_1);
+    expect(store.get(CACHE_KEY_ID)).toBe(KEY_2);
+    expect(await tablesOf(outbox.db)).toEqual([{ name: 'outbox' }]);
+    expect(await tablesOf(cache.db)).toEqual([{ name: 'query_cache' }]);
+  });
+
+  it('perder la clave de la caché empieza una caché nueva y no toca la cola', async () => {
+    const s = setup();
+    const outbox = await openEncryptedDatabase(USER, s.deps);
+    await outbox.db.run(
+      "insert into outbox (id, user_id, entity, entity_key, op, payload, created_at, next_attempt_at, status) values ('r', 'u', 'weight', 'k', 'upsert', '{}', 1, 1, 'pending')",
+    );
+    await outbox.db.close();
+    await (await openEncryptedDatabase(USER, s.deps, SCHEMA, 'cache')).db.close();
+    s.store.delete(CACHE_KEY_ID);
+
+    const cache = await openEncryptedDatabase(USER, s.deps, SCHEMA, 'cache');
+    expect(cache.recreated).toBe(true);
+    const again = await openEncryptedDatabase(USER, s.deps);
+    expect(again.recreated).toBe(false);
+    expect(await again.db.all('select id from outbox')).toEqual([{ id: 'r' }]);
+  });
+
+  it('borrar la caché no toca la cola ni su clave', async () => {
+    const s = setup();
+    await (await openEncryptedDatabase(USER, s.deps)).db.close();
+    await (await openEncryptedDatabase(USER, s.deps, SCHEMA, 'cache')).db.close();
+
+    await deleteEncryptedDatabase(USER, s.deps, 'cache');
+    expect([...s.sqlite.files.keys()]).toEqual([FILE]);
+    expect(s.store.has(CACHE_KEY_ID)).toBe(false);
+    expect(s.store.get(KEY_ID)).toBe(KEY_1);
+  });
+
+  it('borrar la cola no toca la caché ni su clave', async () => {
+    const s = setup();
+    await (await openEncryptedDatabase(USER, s.deps)).db.close();
+    await (await openEncryptedDatabase(USER, s.deps, SCHEMA, 'cache')).db.close();
+
+    await deleteEncryptedDatabase(USER, s.deps);
+    expect([...s.sqlite.files.keys()]).toEqual([CACHE_FILE]);
+    expect(s.store.has(KEY_ID)).toBe(false);
+    expect(s.store.has(CACHE_KEY_ID)).toBe(true);
+  });
+});

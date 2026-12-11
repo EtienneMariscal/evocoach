@@ -3,6 +3,7 @@ import { MutationObserver, onlineManager, type QueryClient } from '@tanstack/rea
 import { AppError, retryDelay, shouldRetry } from '@/core/errors';
 import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
 
+import { QUERY_CACHE_MAX_AGE_MS } from '../query-cache-persistence';
 import { createQueryClient } from '../query-client';
 
 let client: QueryClient;
@@ -50,6 +51,23 @@ describe('createQueryClient', () => {
     const { queries, mutations } = client.getDefaultOptions();
     expect(queries?.networkMode).toBe('offlineFirst');
     expect(mutations?.networkMode).toBe('always');
+  });
+
+  it('las consultas siguen en memoria sin observadores tanto como la caché persistida (T6.7), no los 5 minutos de siempre', () => {
+    const { queries } = client.getDefaultOptions();
+    expect(queries?.gcTime).toBe(QUERY_CACHE_MAX_AGE_MS);
+    expect(queries?.gcTime).toBeGreaterThan(5 * 60 * 1000);
+  });
+
+  it('una consulta restaurada del disco que nadie mira no se borra de la memoria al cabo de unos minutos', async () => {
+    jest.useFakeTimers();
+    try {
+      client.setQueryData(['today', 'u-1', 'plan'], 'del disco');
+      await jest.advanceTimersByTimeAsync(60 * 60 * 1000);
+      expect(client.getQueryData(['today', 'u-1', 'plan'])).toBe('del disco');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('reintenta un fallo de red hasta que sale bien', async () => {

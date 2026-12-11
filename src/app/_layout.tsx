@@ -12,6 +12,7 @@ import { SessionGate, holdSplash } from '@/features/auth';
 import { ToastHost } from '@/features/feedback';
 import { AppNavigator } from '@/features/navigation';
 import { saveThemePreference, useStoredThemePreference } from '@/features/settings';
+import { PersistedQueryCache } from '@/features/sync';
 import { ThemeProvider, useAppFonts, useTheme } from '@/ui/theme';
 
 // Si falla la propia raíz (los proveedores) se enseña la pantalla de error, con su propio tema (ADR 0018).
@@ -66,8 +67,11 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <SessionGate assetsReady={fontsReady}>
           <SystemChrome />
-          {/* Las zonas y sus guardas (acceso, alta, profesional, cliente) están en `AppNavigator`. */}
-          <AppNavigator />
+          {/* Las zonas y sus guardas (acceso, alta, profesional, cliente) están en `AppNavigator`. La caché de consultas del disco
+              (T6.7) se restaura antes de pintarlas, para que un arranque sin red enseñe lo último que se vio. */}
+          <PersistedQueryCache>
+            <AppNavigator />
+          </PersistedQueryCache>
           <ToastHost />
         </SessionGate>
       </QueryClientProvider>

@@ -101,3 +101,7 @@ export function startAppSyncSession(userId: string): Promise<SyncSession> {
     }),
   });
 }
+
+// La caché de consultas persistida (T6.7): se re-exporta desde aquí para que las pantallas y las pruebas tengan UN solo módulo nativo
+// que sustituir (`@/core/offline/runtime`, ver `src/testing/jest-setup.ts`).
+export { deleteQueryCacheStore, openQueryCacheStore } from './native';

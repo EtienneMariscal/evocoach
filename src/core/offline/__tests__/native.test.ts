@@ -1,9 +1,17 @@
+import { DatabaseSync } from 'node:sqlite';
+
 import * as ExpoSqlite from 'expo-sqlite';
 
 import type { FakeSecureStore } from '@/core/supabase/testing/fake-secure-store';
 import type { FakeSqlite } from '@/testing/fake-expo-sqlite';
 
-import { closeOutbox, deleteOutbox, openOutbox } from '../native';
+import {
+  closeOutbox,
+  deleteOutbox,
+  deleteQueryCacheStore,
+  openOutbox,
+  openQueryCacheStore,
+} from '../native';
 
 jest.mock('expo-sqlite', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock se eleva sobre los import
@@ -41,6 +49,9 @@ const NEW_ROW = (userId: string, id = 'row-1') => ({
 afterEach(async () => {
   await closeOutbox(A);
   await closeOutbox(B);
+  // La caché no tiene `close` público: se borra, que la cierra primero (y deja el módulo como nuevo para la prueba siguiente).
+  await deleteQueryCacheStore(A);
+  await deleteQueryCacheStore(B);
   sqlite.files.clear();
   sqlite.open.clear();
   secureStore.reset();
@@ -185,5 +196,147 @@ describe('deleteOutbox', () => {
 
   it('borrar la de un usuario que nunca se abrió no falla', async () => {
     await expect(deleteOutbox(A)).resolves.toBeUndefined();
+  });
+});
+
+describe('openQueryCacheStore (T6.7)', () => {
+  const CACHE_FILE = (userId: string) => `evocoach-cache.${userId}.db`;
+  const CACHE_KEY = (userId: string) => `evocoach.dbkey.cache.${userId}`;
+
+  it('abre la caché del usuario en SU fichero cifrado, con su propia clave solo de este dispositivo', async () => {
+    const store = await openQueryCacheStore(A);
+    await store.save('{"v":1}');
+    expect(await store.load()).toBe('{"v":1}');
+
+    expect(sqlite.files.get(CACHE_FILE(A))?.key).toBe(KEY_7);
+    expect(secureStore.entries.get(CACHE_KEY(A))).toBe(KEY_7);
+    expect(secureStore.setItemAsync).toHaveBeenCalledWith(
+      CACHE_KEY(A),
+      KEY_7,
+      expect.objectContaining({ keychainAccessible: secureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+    );
+    // La cola de ese usuario ni se ha abierto: la caché no depende de ella.
+    expect(sqlite.files.has(`evocoach-${A}.db`)).toBe(false);
+  });
+
+  it('abre la base una sola vez: las llamadas siguientes devuelven el mismo almacén', async () => {
+    const [first, second] = await Promise.all([openQueryCacheStore(A), openQueryCacheStore(A)]);
+    expect(second).toBe(first);
+    expect(await openQueryCacheStore(A)).toBe(first);
+    expect(sqlite.files.size).toBe(1);
+  });
+
+  it('cada usuario tiene la suya', async () => {
+    const a = await openQueryCacheStore(A);
+    const b = await openQueryCacheStore(B);
+    await a.save('de A');
+    expect(await b.load()).toBeNull();
+    expect([...sqlite.files.keys()].sort()).toEqual([CACHE_FILE(A), CACHE_FILE(B)].sort());
+  });
+
+  it('convive con la cola del mismo usuario sin tocarla', async () => {
+    const { repository } = await openOutbox(A);
+    await repository.enqueue(NEW_ROW(A), 1_000);
+    const cache = await openQueryCacheStore(A);
+    await cache.save('x');
+
+    expect((await repository.list()).map((entry) => entry.id)).toEqual(['row-1']);
+    expect(await cache.load()).toBe('x');
+    expect([...sqlite.open].sort()).toEqual([CACHE_FILE(A), `evocoach-${A}.db`].sort());
+  });
+
+  it('un usuario que no sirve para un nombre de fichero se rechaza y no se recuerda', async () => {
+    await expect(openQueryCacheStore('../otro')).rejects.toThrow(RangeError);
+    await expect(openQueryCacheStore('../otro')).rejects.toThrow(RangeError);
+    expect(sqlite.files.size).toBe(0);
+  });
+
+  it('una apertura que falla no se recuerda: la siguiente llamada vuelve a probar', async () => {
+    secureStore.getItemAsync.mockRejectedValueOnce(new Error('Keystore no disponible'));
+    await expect(openQueryCacheStore(A)).rejects.toThrow('Keystore no disponible');
+    const store = await openQueryCacheStore(A);
+    expect(await store.load()).toBeNull();
+  });
+
+  it('si se perdió la clave empieza una caché nueva sin avisar de nada: solo hay que volver a leer del servidor', async () => {
+    // Un fichero de caché que ya existía, cifrado con una clave que el móvil ya no tiene.
+    sqlite.files.set(`evocoach-cache.${A}.db`, {
+      database: new DatabaseSync(':memory:'),
+      key: 'aa'.repeat(32),
+    });
+
+    const store = await openQueryCacheStore(A);
+    expect(await store.load()).toBeNull();
+    expect(sqlite.files.get(`evocoach-cache.${A}.db`)?.key).toBe(KEY_7);
+    expect(secureStore.entries.get(`evocoach.dbkey.cache.${A}`)).toBe(KEY_7);
+  });
+});
+
+describe('deleteQueryCacheStore (T6.7)', () => {
+  it('cierra y borra la caché y su clave de ese usuario, y la siguiente apertura empieza de cero', async () => {
+    const first = await openQueryCacheStore(A);
+    await first.save('de A');
+    await openQueryCacheStore(B);
+
+    await deleteQueryCacheStore(A);
+    expect(sqlite.files.has(`evocoach-cache.${A}.db`)).toBe(false);
+    expect(secureStore.entries.has(`evocoach.dbkey.cache.${A}`)).toBe(false);
+    expect(sqlite.files.has(`evocoach-cache.${B}.db`)).toBe(true);
+
+    const second = await openQueryCacheStore(A);
+    expect(second).not.toBe(first);
+    expect(await second.load()).toBeNull();
+  });
+
+  it('no toca la cola del mismo usuario', async () => {
+    const { repository } = await openOutbox(A);
+    await repository.enqueue(NEW_ROW(A), 1_000);
+    await openQueryCacheStore(A);
+
+    await deleteQueryCacheStore(A);
+    expect(sqlite.files.has(`evocoach-${A}.db`)).toBe(true);
+    expect(secureStore.entries.has(`evocoach.dbkey.${A}`)).toBe(true);
+    expect((await repository.list()).map((entry) => entry.id)).toEqual(['row-1']);
+  });
+
+  it('borrar la de un usuario que nunca se abrió no falla', async () => {
+    await expect(deleteQueryCacheStore(A)).resolves.toBeUndefined();
+  });
+
+  it('borrar mientras se está abriendo espera a que acabe de abrirse y la borra: no queda nada', async () => {
+    const opening = openQueryCacheStore(A);
+    const deleting = deleteQueryCacheStore(A);
+    await opening;
+    await deleting;
+    expect(sqlite.files.size).toBe(0);
+    expect(secureStore.entries.size).toBe(0);
+  });
+
+  it('abrir justo después de borrar espera al borrado: no se abre un fichero a medio borrar', async () => {
+    await openQueryCacheStore(A);
+    const deleting = deleteQueryCacheStore(A);
+    const reopening = openQueryCacheStore(A);
+    await deleting;
+    const store = await reopening;
+    expect(await store.load()).toBeNull();
+    expect(sqlite.files.has(`evocoach-cache.${A}.db`)).toBe(true);
+  });
+
+  it('un borrado que falla no impide el siguiente intento', async () => {
+    await (await openQueryCacheStore(A)).save('x');
+    secureStore.deleteItemAsync.mockRejectedValueOnce(new Error('Keystore no disponible'));
+    await expect(deleteQueryCacheStore(A)).rejects.toThrow('Keystore no disponible');
+    await expect(deleteQueryCacheStore(A)).resolves.toBeUndefined();
+    expect(sqlite.files.has(`evocoach-cache.${A}.db`)).toBe(false);
+  });
+
+  it('borrar un usuario que no sirve para un nombre de fichero falla', async () => {
+    await expect(deleteQueryCacheStore('../otro')).rejects.toThrow(RangeError);
+  });
+
+  it('borrar una caché cuya apertura falló no falla (no hay nada abierto que cerrar)', async () => {
+    secureStore.getItemAsync.mockRejectedValueOnce(new Error('Keystore no disponible'));
+    await expect(openQueryCacheStore(A)).rejects.toThrow('Keystore no disponible');
+    await expect(deleteQueryCacheStore(A)).resolves.toBeUndefined();
   });
 });

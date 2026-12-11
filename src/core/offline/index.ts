@@ -1,10 +1,16 @@
 export * from './domain';
 export { DATABASE_MIGRATIONS, migrateDatabase } from './database-schema';
 export {
+  CACHE_DATABASE_MIGRATIONS,
+  createQueryCacheStore,
+  type QueryCacheStoreHandle,
+} from './query-cache-store';
+export {
   databaseName,
   deleteEncryptedDatabase,
   keyName,
   openEncryptedDatabase,
+  type DatabaseKind,
   type EncryptedDatabaseDeps,
   type KeyStore,
   type OpenedDatabase,

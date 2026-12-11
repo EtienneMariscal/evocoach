@@ -14,6 +14,11 @@ import {
   type EncryptedDatabaseDeps,
 } from './encrypted-database';
 import { createOutboxRepository, type OutboxRepository } from './outbox-repository';
+import {
+  CACHE_DATABASE_MIGRATIONS,
+  createQueryCacheStore,
+  type QueryCacheStoreHandle,
+} from './query-cache-store';
 
 /**
  * El único fichero de `core/offline` que importa los módulos nativos (`expo-sqlite`, `expo-secure-store`, `expo-crypto`; la
@@ -83,4 +88,68 @@ export async function closeOutbox(userId: string): Promise<void> {
 export async function deleteOutbox(userId: string): Promise<void> {
   await closeOutbox(userId);
   await deleteEncryptedDatabase(userId, deps);
+}
+
+/**
+ * La caché de consultas persistida de cada usuario (T6.7, ADR 0002), en SU fichero cifrado (`DatabaseKind` `cache`, con su propia
+ * clave): desechable, así que si hay que empezar una base nueva (clave perdida) no se avisa de nada, solo se vuelve a leer del
+ * servidor. Abrir y borrar la de UN usuario se ejecutan una tras otra (`inLifecycle`): borrar al cerrar sesión y volver a abrir
+ * al iniciarla no pueden pisarse (el fichero no se borra abierto ni se abre a medio borrar).
+ */
+const cacheHandles = new Map<string, Promise<QueryCacheStoreHandle>>();
+const cacheLifecycle = new Map<string, Promise<unknown>>();
+
+function inLifecycle<Result>(userId: string, work: () => Promise<Result>): Promise<Result> {
+  const previous = cacheLifecycle.get(userId) ?? Promise.resolve();
+  const run = previous.then(work, work);
+  const settled = run.catch(() => undefined);
+  cacheLifecycle.set(userId, settled);
+  void settled.then(() => {
+    if (cacheLifecycle.get(userId) === settled) {
+      cacheLifecycle.delete(userId);
+    }
+  });
+  return run;
+}
+
+/**
+ * La caché persistida de `userId`, abierta (una sola vez: las llamadas siguientes devuelven la misma). Si la apertura falla se
+ * olvida el intento y la siguiente llamada vuelve a probar. Lanza con un `userId` que no sirve para un nombre de fichero.
+ */
+export function openQueryCacheStore(userId: string): Promise<QueryCacheStoreHandle> {
+  return inLifecycle(userId, () => {
+    const existing = cacheHandles.get(userId);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const opening = openEncryptedDatabase(userId, deps, CACHE_DATABASE_MIGRATIONS, 'cache').then(
+      ({ db }) => createQueryCacheStore(db),
+    );
+    cacheHandles.set(userId, opening);
+    opening.catch(() => {
+      if (cacheHandles.get(userId) === opening) {
+        cacheHandles.delete(userId);
+      }
+    });
+    return opening;
+  });
+}
+
+async function closeCache(userId: string): Promise<void> {
+  const opening = cacheHandles.get(userId);
+  if (opening === undefined) {
+    return;
+  }
+  cacheHandles.delete(userId);
+  // Una apertura que falló no deja nada abierto que cerrar.
+  const handle = await opening.catch(() => null);
+  await handle?.close();
+}
+
+/** Cierra y BORRA la caché de `userId` y su clave: al irse la cuenta no queda nada suyo en el dispositivo (CLAUDE.md, T2.12). */
+export function deleteQueryCacheStore(userId: string): Promise<void> {
+  return inLifecycle(userId, async () => {
+    await closeCache(userId);
+    await deleteEncryptedDatabase(userId, deps, 'cache');
+  });
 }
