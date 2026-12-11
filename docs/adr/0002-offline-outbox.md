@@ -341,3 +341,58 @@ Segunda de las tres partes de T6.6 (T6.6c: entrenos y series). Sin migración ni
 **Límites conocidos:** los de T6.6a siguen (las lecturas no mezclan lo pendiente: solo se evita la del foco; el «Reintentar» de un error de
 lectura o una lectura de otra pantalla pueden traer el servidor sin el valor hasta que se vacíe la cola, T6.7/T6.8; un rechazo permanente
 no avisa hasta T6.9). Además, un valor guardado con el historial aún SIN leer no sale hasta que la cola se vacía. **No probado en un móvil.**
+
+## Actualización (T6.6c): los entrenos y las series escriben por la cola
+
+Última de las tres partes de T6.6 (con ella, T6.6 queda completa). Sin migración ni dependencias nuevas: usa `upsert_workout_log`,
+`upsert_set_logs` y `delete_set_log` de la 022.
+
+- **Dos entidades, `workout` y `workout_set`, con UNA sola clave de orden por entreno**: `workout:<id>` para el entreno y
+  `workout:<workout_log_id>` para todas sus series. La RPC de series exige que el entreno exista (si no, `forbidden`), así que el alta, las
+  series, sus correcciones, terminar y descartar de un MISMO entreno salen EN ORDEN; otro entreno no espera. Un rechazo permanente (p. ej.
+  `plan_archived` al empezar, porque el profesional archivó la rutina) bloquea solo las filas posteriores de ESE entreno.
+- **Empezar y terminar son la misma RPC con el estado completo**: `upsert_workout_log` recibe `p_id`, `p_plan_day_id`, `p_local_date`,
+  `p_status`, `p_started_at`, `p_finished_at` y `p_client_updated_at` (y `p_notes` solo si hay). Empezar manda `in_progress` sin hora de fin
+  y terminar `completed` con el mismo día, fecha e inicio y la hora de fin acotada (`finishTime`). La RPC es por id y último escritor gana,
+  así que repetirlo es inocuo. El plan ya no viaja: la RPC lo saca del día de la rutina (por eso desaparece `planId` del repositorio y de
+  `StartWorkout`). Si el entreno se hubiera borrado desde otro dispositivo, terminar lo vuelve a crear en lugar de dar `not_found`.
+- **Series**: `upsert_set_logs` por lote, pero cada fila de la cola es un lote de UNA (una serie mala no tira las demás). Va por la clave
+  natural `(entreno, ejercicio, nº de serie)`: dos dispositivos que registren la misma serie con ids distintos terminan en UNA fila y ya
+  no hay `conflict`. Borrar es `workout_set/delete` por esa clave natural, sin id (`delete_set_log`; si ya no está no es un error).
+- **Descartar no es una RPC**: no hay RPC que borre un entreno. La fila `workout/delete` (contrato `deleteWorkoutLogSchema`,
+  `{id, client_updated_at}`) la envía `supabaseRpcClient.delete_workout_log` como un `DELETE` directo de `workout_logs` con
+  `.eq('id').eq('status', 'in_progress')` bajo RLS (en cascada se van sus series; uno ya terminado o ya borrado no toca nada y no es un error,
+  y la rutina archivada no lo impide). Como comparte la clave de orden del entreno, sale DETRÁS de lo que ese entreno tenga pendiente:
+  sin red, empezar, registrar series y descartar quedan en la cola y se envían en orden (se crea y se borra, sin efecto neto). El
+  `RpcClient` lleva un tipo propio (`SyncRpcArgs`) porque `upsert_workout_log` admite `null` en las dos horas aunque el generador no lo
+  marque, y `delete_workout_log` no existe en el esquema generado.
+- **Optimista** (`useStartSession`, `useSaveSet`, `useFinishSession`, `useDiscardSession`): cuando la escritura está GUARDADA en el
+  dispositivo, las cachés ya lo reflejan, y antes se cancela la lectura en curso que corresponda (traería el servidor sin esta escritura).
+  Empezar siembra el entreno (sin series) y «el entreno en curso de hoy»; guardar o borrar una serie la pone o la quita en el entreno;
+  terminar lo pasa a `completed` y deja «el entreno en curso» de ese día en `null`; descartar deja «el entreno en curso» en `null` y NO
+  toca el propio entreno (la pantalla sale de él y se vería «no encontramos este entreno» un instante). Se quitaron todas las relecturas
+  (series, entreno, en curso, recientes, historial y días entrenados): la hace `SyncHost` cuando la cola se vacía.
+- **Las lecturas respetan lo local mientras haya algo sin enviar** (`readUnlessPending`, en `use-workout-session.ts`): el servidor aún
+  no tiene el entreno recién empezado (o lo tiene sin las últimas series) y `useWorkoutSession`/`useOpenSession` se vuelven a leer
+  al montar (`staleTime` 0), así que traerían «no existe» («no encontramos este entreno», «Empezar entreno» otra vez) o pisarían las
+  series. Con `hasPendingSyncWrites(userId)` verdadero y un valor ya en la caché, la lectura devuelve ese valor (también un `null` de
+  «ya no hay entreno en curso»); si la caché no lo tiene, lee del servidor como siempre.
+- **«Guardada» pasa a significar guardada en el dispositivo** (antes, «la base lo ha confirmado»). Los fallos que enseña la fila son
+  `local_storage` (no se pudo escribir en la cola), ya no `network`/`conflict`; sin red se puede empezar, registrar y terminar.
+
+**Límites conocidos** (los de T6.6a/b siguen):
+
+- No hay caché en disco hasta T6.7: tras reiniciar la app con escrituras sin enviar, un entreno que aún no llegó al servidor no está en
+  la caché y no se ofrece «Continuar entreno» ni se abre su sesión («no encontramos este entreno») hasta que la cola lo envíe. T6.7/T6.8.
+- Un rechazo permanente del alta (o de una serie; p. ej. `plan_archived`: el profesional archivó la rutina) deja la fila `failed` y
+  bloquea las posteriores de ESE entreno (series, terminar, descartar); no hay aviso hasta T6.9 (pantalla de pendientes con
+  reintentar/descartar). Como las filas `failed` no cuentan como pendientes, en la siguiente relectura de `SyncHost` el entreno deja de
+  verse («no encontramos este entreno») aunque sus series sigan guardadas en el dispositivo (antes el error salía al empezar).
+- El historial, los recientes («última vez»), los días entrenados y la semana van por detrás del último entreno hasta que la cola se
+  vacía y `SyncHost` relee; el profesional no ve el entreno hasta entonces.
+- Hay una ventana de milisegundos entre guardar en la cola y poner el valor en la caché en la que una lectura lanzada justo antes
+  (que no vio la fila pendiente) puede dejar la serie sin pintar hasta la siguiente relectura (la misma que en T6.6b).
+- La guarda de lectura es global a la cola (no por entreno): una escritura de otro tipo atascada en reintento mantiene la caché local
+  de estas dos lecturas, que es lo correcto, pero también retrasa la relectura de un entreno ya sincronizado.
+- **No probado en un móvil** ni contra PostgREST real (el vuelo de punta a punta usa la SQLite de Node y un cliente de RPC falso; las
+  tres RPC ya están probadas en pgTAP y en staging desde T6.5).

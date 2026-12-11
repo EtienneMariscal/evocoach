@@ -95,3 +95,11 @@ escrito hasta que exista la outbox.
 | Contar los segundos con un contador en vez de contra el reloj      | En segundo plano se pierden ticks y al volver el reloj marcaría de más.                                                          |
 | Anunciar el reloj cada segundo con una región viva                 | Inaguantable con un lector de pantalla; basta anunciar «Descanso terminado».                                                     |
 | Nueva RPC de sincronización para series                            | No hace falta: la 008 ya da permisos y triggers; la RPC con último-escritor-gana es T6.5 y la resolverá de una vez.              |
+
+## Actualización (T6.6c)
+
+Empezar el entreno, guardar y borrar series pasa por la outbox (ADR 0002, «Actualización (T6.6c)»): `start`/`saveSet`/`removeSet` ENCOLAN
+`SyncWrite` `workout` y `workout_set`, y las RPC `upsert_workout_log`, `upsert_set_logs` y `delete_set_log` (por clave natural) sustituyen
+los upserts por id de esta decisión: ya no se manda el plan (lo saca la RPC del día) ni hay `conflict` entre dispositivos. «Guardada» es ahora
+guardada en el dispositivo, las cachés se actualizan al instante (sin relecturas hasta que la cola se vacía) y las lecturas del entreno y
+del «en curso» devuelven lo local mientras quede algo sin enviar. Sin red SÍ se puede empezar y registrar. Lo demás sigue igual.

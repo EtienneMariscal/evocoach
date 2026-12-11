@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { AppError } from '@/core/errors';
+import { hasPendingSyncWrites } from '@/core/offline';
+import type * as OfflineModule from '@/core/offline';
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
@@ -15,21 +17,26 @@ import {
   useDiscardSession,
   useFinishSession,
   useIsSavingSets,
+  useOpenSession,
   useRecentWorkouts,
   useSaveSet,
   useWorkoutSession,
 } from '../use-workout-session';
 import {
-  allCompletedDaysKey,
-  allOpenSessionsKey,
-  allRecentWorkoutsKey,
   completedDaysKey,
   discardSessionKey,
   finishSessionKey,
+  openSessionKey,
   recentWorkoutsKey,
   sessionKey,
   workoutHistoryKey,
 } from '../workout-keys';
+
+// Lo único de la cola que usan las lecturas es saber si queda algo por enviar.
+jest.mock('@/core/offline', () => ({
+  ...jest.requireActual<typeof OfflineModule>('@/core/offline'),
+  hasPendingSyncWrites: jest.fn(),
+}));
 
 jest.mock('../../data/workout-sessions-repository', () => ({
   workoutSessionsRepository: {
@@ -93,10 +100,12 @@ afterEach(() => {
 beforeEach(() => {
   client = createTestQueryClient();
   repo.read.mockReset();
+  repo.openFor.mockReset();
   repo.saveSet.mockReset().mockResolvedValue(undefined);
   repo.finish.mockReset().mockResolvedValue(undefined);
   repo.discard.mockReset().mockResolvedValue(undefined);
   repo.recentCompleted.mockReset();
+  jest.mocked(hasPendingSyncWrites).mockReset().mockResolvedValue(false);
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -105,7 +114,6 @@ describe('claves', () => {
     expect(recentWorkoutsKey('cli-1', 'day-1')).toEqual(['workouts', 'cli-1', 'recent', 'day-1']);
     expect(recentWorkoutsKey('cli-1', 'day-1')).not.toEqual(recentWorkoutsKey('cli-2', 'day-1'));
     expect(recentWorkoutsKey('cli-1', 'day-1')).not.toEqual(recentWorkoutsKey('cli-1', 'day-2'));
-    expect(allRecentWorkoutsKey('cli-1')).toEqual(['workouts', 'cli-1', 'recent']);
     expect(finishSessionKey('cli-1')).toEqual(['workouts', 'cli-1', 'finish-session']);
     expect(discardSessionKey('cli-1')).toEqual(['workouts', 'cli-1', 'discard-session']);
   });
@@ -156,18 +164,32 @@ describe('useRecentWorkouts', () => {
 });
 
 describe('useFinishSession', () => {
-  it('termina el entreno con la cuenta y la hora de ahora', async () => {
+  /** El entreno en curso que se termina, empezado hace `minutes` minutos. */
+  const sessionStartedAgo = (minutes: number): WorkoutSession => ({
+    ...SESSION,
+    startedAt: startedAgo(minutes),
+  });
+  const OPEN_KEY = openSessionKey('cli-1', 'day-1', '2026-12-09');
+
+  it('encola el estado completo del entreno terminado: su día de la rutina, su fecha, su inicio y la hora de ahora', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const session = sessionStartedAgo(45);
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
     const before = Date.now();
 
     await act(async () => {
-      await result.current.finish(startedAgo(45));
+      await result.current.finish(session);
     });
 
     expect(repo.finish).toHaveBeenCalledTimes(1);
     const sent = repo.finish.mock.calls[0]?.[0];
-    expect(sent).toMatchObject({ id: 'log-1', clientId: 'cli-1' });
+    expect(sent).toMatchObject({
+      id: 'log-1',
+      clientId: 'cli-1',
+      planDayId: 'day-1',
+      localDate: '2026-12-09',
+      startedAt: session.startedAt,
+    });
     const finishedAt = Date.parse(sent?.finishedAt ?? '');
     expect(finishedAt).toBeGreaterThanOrEqual(before);
     expect(finishedAt - before).toBeLessThan(5000);
@@ -176,46 +198,48 @@ describe('useFinishSession', () => {
 
   it('acota la hora de fin a las 24 h que admite la base cuando el entreno se abandonó', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const started = startedAgo(3 * 24 * 60);
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const session = sessionStartedAgo(3 * 24 * 60);
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(started);
+      await result.current.finish(session);
     });
 
     expect(Date.parse(repo.finish.mock.calls[0]?.[0].finishedAt ?? '')).toBe(
-      Date.parse(started) + DAY_MS,
+      Date.parse(session.startedAt ?? '') + DAY_MS,
     );
     // La hora de la escritura sigue siendo la del dispositivo, no la acotada.
     expect(Date.parse(repo.finish.mock.calls[0]?.[0].clientUpdatedAt ?? '')).toBeGreaterThan(
-      Date.parse(started) + DAY_MS,
+      Date.parse(session.startedAt ?? '') + DAY_MS,
     );
   });
 
   it('nunca termina antes de empezar (un reloj atrasado): usa la hora de inicio', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const started = new Date(Date.now() + 60 * MINUTE_MS).toISOString();
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(started);
+      await result.current.finish({ ...SESSION, startedAt: started });
     });
 
     expect(repo.finish.mock.calls[0]?.[0].finishedAt).toBe(started);
   });
 
-  it('sin hora de inicio termina con la de ahora', async () => {
+  it('sin hora de inicio termina con la de ahora y no se inventa un inicio', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
     const before = Date.now();
 
     await act(async () => {
-      await result.current.finish(null);
+      await result.current.finish({ ...SESSION, startedAt: null });
     });
 
-    const finishedAt = Date.parse(repo.finish.mock.calls[0]?.[0].finishedAt ?? '');
+    const sent = repo.finish.mock.calls[0]?.[0];
+    const finishedAt = Date.parse(sent?.finishedAt ?? '');
     expect(finishedAt).toBeGreaterThanOrEqual(before);
     expect(finishedAt - before).toBeLessThan(5000);
+    expect(sent?.startedAt).toBeNull();
   });
 
   it('un reintento toma SU hora: no repite la del intento que falló', async () => {
@@ -235,16 +259,18 @@ describe('useFinishSession', () => {
       ],
     });
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    repo.finish.mockRejectedValueOnce(new AppError('network'));
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
-    const started = '2026-12-09T10:15:00.000Z';
+    repo.finish.mockRejectedValueOnce(new AppError('local_storage'));
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
+    const session = { ...SESSION, startedAt: '2026-12-09T10:15:00.000Z' };
 
     await act(async () => {
-      await expect(result.current.finish(started)).rejects.toMatchObject({ code: 'network' });
+      await expect(result.current.finish(session)).rejects.toMatchObject({
+        code: 'local_storage',
+      });
     });
     jest.setSystemTime(new Date('2026-12-09T11:20:00.000Z'));
     await act(async () => {
-      await result.current.finish(started);
+      await result.current.finish(session);
     });
 
     expect(repo.finish.mock.calls.map((call) => call[0].finishedAt)).toEqual([
@@ -253,13 +279,13 @@ describe('useFinishSession', () => {
     ]);
   });
 
-  it('al guardar bien pone el entreno como terminado en la caché, sin esperar a releer', async () => {
+  it('al guardar pone el entreno como terminado en la caché, sin esperar al servidor', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     client.setQueryData(sessionKey('cli-1', 'log-1'), SESSION);
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(SESSION.startedAt);
+      await result.current.finish(SESSION);
     });
 
     const cached = client.getQueryData<WorkoutSession>(sessionKey('cli-1', 'log-1'));
@@ -272,12 +298,31 @@ describe('useFinishSession', () => {
     expect(cached?.startedAt).toBe(SESSION.startedAt);
   });
 
-  it('si el entreno no está en la caché, no inventa uno', async () => {
+  it('al guardar, ya no hay un entreno en curso ese día (la caché de «continuar» pasa a null)', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    client.setQueryData(OPEN_KEY, 'log-1');
+    // Otro día de la rutina y otro día del calendario no se tocan.
+    const otherDay = openSessionKey('cli-1', 'day-2', '2026-12-09');
+    const otherDate = openSessionKey('cli-1', 'day-1', '2026-12-10');
+    client.setQueryData(otherDay, 'log-7');
+    client.setQueryData(otherDate, 'log-8');
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(startedAgo(45));
+      await result.current.finish(SESSION);
+    });
+
+    expect(client.getQueryData(OPEN_KEY)).toBeNull();
+    expect(client.getQueryData(otherDay)).toBe('log-7');
+    expect(client.getQueryData(otherDate)).toBe('log-8');
+  });
+
+  it('si el entreno no está en la caché, no inventa uno', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
+
+    await act(async () => {
+      await result.current.finish(sessionStartedAgo(45));
     });
 
     expect(client.getQueryData(sessionKey('cli-1', 'log-1'))).toBeUndefined();
@@ -286,181 +331,253 @@ describe('useFinishSession', () => {
   it('si el entreno que había en la caché era «no existe» (null), sigue siendo null', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     client.setQueryData(sessionKey('cli-1', 'log-1'), null);
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(startedAgo(45));
+      await result.current.finish(sessionStartedAgo(45));
     });
 
     expect(client.getQueryData(sessionKey('cli-1', 'log-1'))).toBeNull();
   });
 
-  it('al terminar relee el entreno, los entrenos en curso, los recientes y el historial de la cuenta', async () => {
-    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
-
-    await act(async () => {
-      await result.current.finish(startedAgo(45));
-    });
-
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
-    // Y el historial de Progreso: este entreno ya figura en él.
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
-    // Y los días entrenados de la vista semanal y la adherencia (T5.9).
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allCompletedDaysKey('cli-1') });
-  });
-
-  it('al terminar deja desactualizados los días entrenados de cualquier rango de la cuenta, y solo los suyos', async () => {
+  it('NO relee nada al terminar: el servidor aún no tiene el entreno (SyncHost lo relee al vaciarse la cola)', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const mine = completedDaysKey('cli-1', '2026-12-02', '2026-12-09');
-    const other = completedDaysKey('cli-2', '2026-12-02', '2026-12-09');
     client.setQueryData(mine, ['2026-12-07']);
-    client.setQueryData(other, ['2026-12-07']);
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    client.setQueryData(workoutHistoryKey('cli-1'), []);
+    client.setQueryData(recentWorkoutsKey('cli-1', 'day-1'), HISTORY);
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await result.current.finish(startedAgo(45));
+      await result.current.finish(sessionStartedAgo(45));
     });
 
-    expect(client.getQueryState(mine)?.isInvalidated).toBe(true);
-    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(client.getQueryState(mine)?.isInvalidated).toBe(false);
+    expect(client.getQueryState(workoutHistoryKey('cli-1'))?.isInvalidated).toBe(false);
+    expect(client.getQueryState(recentWorkoutsKey('cli-1', 'day-1'))?.isInvalidated).toBe(false);
   });
 
-  it('un fallo lanza el AppError, deja la caché como estaba y relee igualmente', async () => {
+  it('una lectura del entreno o del «en curso» lanzada antes no pisa el entreno ya terminado', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     client.setQueryData(sessionKey('cli-1', 'log-1'), SESSION);
-    repo.finish.mockRejectedValue(new AppError('forbidden'));
-    const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    client.setQueryData(OPEN_KEY, 'log-1');
+    let releaseSession!: (value: WorkoutSession | null) => void;
+    let releaseOpen!: (value: string | null) => void;
+    repo.read.mockImplementationOnce(
+      () =>
+        new Promise<WorkoutSession | null>((resolve) => {
+          releaseSession = resolve;
+        }),
+    );
+    repo.openFor.mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolve) => {
+          releaseOpen = resolve;
+        }),
+    );
+    await renderHook(
+      () => ({ session: useWorkoutSession('log-1'), open: useOpenSession('day-1', '2026-12-09') }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(repo.read).toHaveBeenCalledTimes(1);
+      expect(repo.openFor).toHaveBeenCalledTimes(1);
+    });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.finish(SESSION.startedAt)).rejects.toMatchObject({
-        code: 'forbidden',
+      await result.current.finish(SESSION);
+    });
+    // Llegan las lecturas viejas (el entreno aún en curso): no deben deshacer lo guardado.
+    await act(async () => {
+      releaseSession(SESSION);
+      releaseOpen('log-1');
+    });
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(0);
+    });
+
+    // Se mira la caché y no `result.current`: este se actualiza con retraso y daría por buena una caché ya pisada.
+    expect(client.getQueryData<WorkoutSession>(sessionKey('cli-1', 'log-1'))?.status).toBe(
+      'completed',
+    );
+    expect(client.getQueryData(OPEN_KEY)).toBeNull();
+  });
+
+  it('un fallo lanza el AppError y deja las cachés como estaban', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    client.setQueryData(sessionKey('cli-1', 'log-1'), SESSION);
+    client.setQueryData(OPEN_KEY, 'log-1');
+    repo.finish.mockRejectedValue(new AppError('local_storage'));
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.finish(SESSION)).rejects.toMatchObject({
+        code: 'local_storage',
       });
     });
 
     expect(client.getQueryData(sessionKey('cli-1', 'log-1'))).toEqual(SESSION);
-    // La primera escritura pudo llegar aunque se perdiera la respuesta: se vuelve a leer SIEMPRE.
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allRecentWorkoutsKey('cli-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allCompletedDaysKey('cli-1') });
+    expect(client.getQueryData(OPEN_KEY)).toBe('log-1');
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it('isPending dura hasta que se ha vuelto a leer el entreno, no solo hasta que se escribe', async () => {
+  it('isPending se enciende mientras guarda y se apaga al terminar', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    repo.read.mockResolvedValueOnce(SESSION);
-    const rendered = await renderHook(
-      () => ({ session: useWorkoutSession('log-1'), finishing: useFinishSession('log-1') }),
-      { wrapper },
-    );
-    await waitFor(() => {
-      expect(rendered.result.current.session.data).toEqual(SESSION);
-    });
-    const reread = gate();
-    repo.read.mockReturnValueOnce(reread.promise.then(() => ({ ...SESSION, status: 'completed' })));
+    const writing = gate();
+    repo.finish.mockReturnValueOnce(writing.promise);
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
+    expect(result.current.isPending).toBe(false);
 
     let finished: Promise<void> = Promise.resolve();
     await act(async () => {
-      finished = rendered.result.current.finishing.finish(SESSION.startedAt);
+      finished = result.current.finish(SESSION);
     });
     await waitFor(() => {
-      expect(repo.read).toHaveBeenCalledTimes(2);
-    });
-
-    // La escritura ya terminó; falta la relectura.
-    expect(repo.finish).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(rendered.result.current.finishing.isPending).toBe(true);
+      expect(result.current.isPending).toBe(true);
     });
     await act(async () => {
-      reread.open();
+      writing.open();
       await finished;
     });
     await waitFor(() => {
-      expect(rendered.result.current.finishing.isPending).toBe(false);
+      expect(result.current.isPending).toBe(false);
     });
-    expect(rendered.result.current.session.data?.status).toBe('completed');
   });
 
-  it('sin red falla enseguida con el error de red: no se queda en pausa', async () => {
+  it('sin red guarda igualmente (es local) y no se queda en pausa', async () => {
     onlineManager.setOnline(false);
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    repo.finish.mockRejectedValueOnce(new AppError('network'));
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    client.setQueryData(sessionKey('cli-1', 'log-1'), SESSION);
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.finish(startedAgo(45))).rejects.toMatchObject({
-        code: 'network',
-      });
+      await result.current.finish(SESSION);
     });
 
     expect(repo.finish).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData<WorkoutSession>(sessionKey('cli-1', 'log-1'))?.status).toBe(
+      'completed',
+    );
   });
 
   it('sin sesión lanza un error de autenticación y no escribe nada', async () => {
     useSessionStore.getState().applySession(null);
-    const { result } = await renderHook(() => useFinishSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.finish(startedAgo(45))).rejects.toMatchObject({ code: 'auth' });
+      await expect(result.current.finish(SESSION)).rejects.toMatchObject({ code: 'auth' });
     });
     expect(repo.finish).not.toHaveBeenCalled();
   });
 });
 
 describe('useDiscardSession', () => {
-  it('borra el entreno por su id', async () => {
+  const OPEN_KEY = openSessionKey('cli-1', 'day-1', '2026-12-09');
+
+  it('encola el borrado del entreno por su id, con la cuenta y la hora de ahora', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
 
     await act(async () => {
-      await result.current.discard();
+      await result.current.discard(SESSION);
     });
 
     expect(repo.discard).toHaveBeenCalledTimes(1);
-    expect(repo.discard).toHaveBeenCalledWith('log-1');
+    const sent = repo.discard.mock.calls[0]?.[0];
+    expect(sent).toMatchObject({ id: 'log-1', clientId: 'cli-1' });
+    expect(new Date(sent?.clientUpdatedAt ?? '').toISOString()).toBe(sent?.clientUpdatedAt);
+    expect(Math.abs(Date.parse(sent?.clientUpdatedAt ?? '') - Date.now())).toBeLessThan(5000);
   });
 
-  it('al terminar relee los entrenos en curso, pero NO el propio entreno (ya no existe)', async () => {
+  it('al guardar, ya no hay un entreno en curso ese día; el propio entreno de la caché NO se toca', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    client.setQueryData(sessionKey('cli-1', 'log-1'), SESSION);
+    client.setQueryData(OPEN_KEY, 'log-1');
+    const otherDay = openSessionKey('cli-1', 'day-2', '2026-12-09');
+    client.setQueryData(otherDay, 'log-7');
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
+
+    await act(async () => {
+      await result.current.discard(SESSION);
+    });
+
+    expect(client.getQueryData(OPEN_KEY)).toBeNull();
+    expect(client.getQueryData(otherDay)).toBe('log-7');
+    // La pantalla sale de él con `router.dismissTo`: dejarlo evita un «no encontramos este entreno» de un instante.
+    expect(client.getQueryData(sessionKey('cli-1', 'log-1'))).toEqual(SESSION);
+  });
+
+  it('NO relee nada al terminar: la cola envía el borrado después de lo que el entreno tenga pendiente', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
 
     await act(async () => {
-      await result.current.discard();
+      await result.current.discard(SESSION);
     });
 
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: allOpenSessionsKey('cli-1') });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: sessionKey('cli-1', 'log-1') });
-    // Solo se descarta un entreno EN CURSO: nunca figuró en el historial de terminados.
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: workoutHistoryKey('cli-1') });
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it('un fallo lanza el AppError', async () => {
+  it('una lectura del «en curso» lanzada antes no lo vuelve a poner', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    repo.discard.mockRejectedValue(new AppError('network'));
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    client.setQueryData(OPEN_KEY, 'log-1');
+    let release!: (value: string | null) => void;
+    repo.openFor.mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await renderHook(() => useOpenSession('day-1', '2026-12-09'), { wrapper });
+    await waitFor(() => {
+      expect(repo.openFor).toHaveBeenCalledTimes(1);
+    });
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.discard()).rejects.toMatchObject({ code: 'network' });
+      await result.current.discard(SESSION);
     });
+    await act(async () => {
+      release('log-1');
+    });
+    await waitFor(() => {
+      expect(client.isFetching({ queryKey: OPEN_KEY })).toBe(0);
+    });
+
+    // Se mira la caché y no `result.current`: este se actualiza con retraso y daría por buena una caché ya pisada.
+    expect(client.getQueryData(OPEN_KEY)).toBeNull();
   });
 
-  it('isPending se enciende mientras borra y se apaga al terminar', async () => {
+  it('un fallo lanza el AppError y no toca las cachés', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    client.setQueryData(OPEN_KEY, 'log-1');
+    repo.discard.mockRejectedValue(new AppError('local_storage'));
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.discard(SESSION)).rejects.toMatchObject({
+        code: 'local_storage',
+      });
+    });
+
+    expect(client.getQueryData(OPEN_KEY)).toBe('log-1');
+  });
+
+  it('isPending se enciende mientras guarda y se apaga al terminar', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const writing = gate();
     repo.discard.mockReturnValueOnce(writing.promise);
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
     expect(result.current.isPending).toBe(false);
 
     let discarded: Promise<void> = Promise.resolve();
     await act(async () => {
-      discarded = result.current.discard();
+      discarded = result.current.discard(SESSION);
     });
     await waitFor(() => {
       expect(result.current.isPending).toBe(true);
@@ -474,25 +591,26 @@ describe('useDiscardSession', () => {
     });
   });
 
-  it('sin red falla enseguida con el error de red: no se queda en pausa', async () => {
+  it('sin red guarda igualmente (es local) y no se queda en pausa', async () => {
     onlineManager.setOnline(false);
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
-    repo.discard.mockRejectedValueOnce(new AppError('network'));
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    client.setQueryData(OPEN_KEY, 'log-1');
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.discard()).rejects.toMatchObject({ code: 'network' });
+      await result.current.discard(SESSION);
     });
 
     expect(repo.discard).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(OPEN_KEY)).toBeNull();
   });
 
   it('sin sesión lanza un error de autenticación y no borra nada', async () => {
     useSessionStore.getState().applySession(null);
-    const { result } = await renderHook(() => useDiscardSession('log-1'), { wrapper });
+    const { result } = await renderHook(() => useDiscardSession(), { wrapper });
 
     await act(async () => {
-      await expect(result.current.discard()).rejects.toMatchObject({ code: 'auth' });
+      await expect(result.current.discard(SESSION)).rejects.toMatchObject({ code: 'auth' });
     });
     expect(repo.discard).not.toHaveBeenCalled();
   });
@@ -500,6 +618,7 @@ describe('useDiscardSession', () => {
 
 describe('useIsSavingSets', () => {
   const INPUT = { id: 's2', routineExerciseId: 'e1', setIndex: 2, reps: 6, weightKg: 45, rpe: 8 };
+  const FIRST_SET = SESSION.sets[0] ?? { ...INPUT, id: 's1', setIndex: 1 };
 
   it('es false sin ninguna escritura de series en curso', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
@@ -545,7 +664,7 @@ describe('useIsSavingSets', () => {
 
     let removed: Promise<void> = Promise.resolve();
     await act(async () => {
-      removed = result.current.sets.remove('s1');
+      removed = result.current.sets.remove(FIRST_SET);
     });
     await waitFor(() => {
       expect(result.current.saving).toBe(true);

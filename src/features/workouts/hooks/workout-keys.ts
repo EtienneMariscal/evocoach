@@ -11,9 +11,6 @@ export const sessionKey = (userId: string, logId: string) =>
 export const openSessionKey = (userId: string, planDayId: string, localDate: string) =>
   workoutKeys.scoped(userId, 'open-session', planDayId, localDate);
 
-/** Todos los entrenos en curso de la cuenta: el prefijo con el que se relee cuál hay, sea el día que sea. */
-export const allOpenSessionsKey = (userId: string) => workoutKeys.scoped(userId, 'open-session');
-
 /** La clave de la escritura de «empezar entreno». */
 export const startSessionKey = (userId: string) => workoutKeys.scoped(userId, 'start-session');
 
@@ -23,9 +20,6 @@ export const saveSetKey = (userId: string) => workoutKeys.scoped(userId, 'save-s
 /** Los últimos entrenos terminados de un día de la rutina (T5.5): de ahí sale la «última vez» de cada ejercicio. */
 export const recentWorkoutsKey = (userId: string, planDayId: string) =>
   workoutKeys.scoped(userId, 'recent', planDayId);
-
-/** Todos los entrenos recientes de la cuenta: el prefijo con el que se relee al terminar uno, sea de qué día sea. */
-export const allRecentWorkoutsKey = (userId: string) => workoutKeys.scoped(userId, 'recent');
 
 /** La clave de la escritura de «terminar entreno». */
 export const finishSessionKey = (userId: string) => workoutKeys.scoped(userId, 'finish-session');
@@ -37,7 +31,7 @@ export const discardSessionKey = (userId: string) => workoutKeys.scoped(userId, 
 export const completedDaysKey = (userId: string, from: string, to: string) =>
   workoutKeys.scoped(userId, 'completed-days', from, to);
 
-/** Todos los rangos de días entrenados de la cuenta: el prefijo con el que se relee al terminar un entreno. */
+/** Todos los rangos de días entrenados de la cuenta: el prefijo con el que se relee al recuperar el foco la pestaña «Plan». */
 export const allCompletedDaysKey = (userId: string) => workoutKeys.scoped(userId, 'completed-days');
 
 /** El historial de entrenos terminados del cliente (T5.8): la lista de la sección «Entrenos» de Progreso. */

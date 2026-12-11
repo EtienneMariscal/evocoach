@@ -10,8 +10,7 @@ import { useOpenSession, useStartSession } from '../hooks/use-workout-session';
 import { RoutineStatus } from './RoutineStatus';
 
 type Props = {
-  /** La rutina (`plans.id`) y el día (`plan_days.id`) que se van a entrenar. */
-  readonly planId: string;
+  /** El día de la rutina (`plan_days.id`) que se va a entrenar: el servidor saca de él la rutina. */
   readonly dayId: string;
 };
 
@@ -21,7 +20,7 @@ type Props = {
  * series cada uno por su lado). Hasta saber si hay uno en curso no ofrece nada (mientras lee, «cargando»; si falla, el error con
  * «Reintentar»). Empezar crea el entreno y abre su sesión; si falla, el aviso lleva el texto de su código y «Reintentar».
  */
-export function StartWorkout({ planId, dayId }: Props) {
+export function StartWorkout({ dayId }: Props) {
   const { t } = useTranslation(['workouts']);
   const router = useRouter();
   const { showError } = useToast();
@@ -60,7 +59,7 @@ export function StartWorkout({ planId, dayId }: Props) {
   // `start` lanza el fallo (y no un callback de `mutate`): el aviso sale aunque la pantalla se haya cerrado mientras empezaba.
   const begin = async () => {
     try {
-      const id = await start({ planId, planDayId: dayId });
+      const id = await start({ planDayId: dayId });
       if (mounted.current) {
         router.push(`/client/workout/session/${id}`);
       }

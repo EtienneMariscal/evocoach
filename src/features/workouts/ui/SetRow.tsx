@@ -33,7 +33,7 @@ type Props = {
 /**
  * Una serie de un ejercicio del entreno (T5.4, ADR 0052): carga (kg), repeticiones y RPE, con su botón de guardar. Cada serie se
  * guarda por separado, en cuanto se pulsa su botón (nada espera al final del entreno). Ya guardada, el botón pasa a «Actualizar» y
- * aparece «Borrar». La fila dice «Guardada» en TEXTO cuando la base de datos lo ha confirmado. Si falla, el aviso lleva el texto
+ * aparece «Borrar». La fila dice «Guardada» en TEXTO cuando la serie está guardada en el dispositivo (la cola la envía al servidor). Si falla, el aviso lleva el texto
  * de su código y «Reintentar», y los campos conservan lo escrito.
  */
 export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Props) {
@@ -74,13 +74,13 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
   };
   const submit = () => handleSubmit(send)();
 
-  const removeSaved = async (id: string) => {
+  const removeSaved = async (set: SetLog) => {
     try {
-      await remove(id);
+      await remove(set);
     } catch (error) {
       showError(error, {
         onRetry: () => {
-          void removeSaved(id);
+          void removeSaved(set);
         },
       });
     }
@@ -89,7 +89,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
     if (saved === undefined) {
       return;
     }
-    const { id } = saved;
+    const set = saved;
     Alert.alert(
       t('workouts:session.set.removeTitle', { number: setIndex, name: exercise.name }),
       t('workouts:session.set.removeMessage'),
@@ -99,7 +99,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
           text: t('workouts:session.set.removeConfirm'),
           style: 'destructive',
           onPress: () => {
-            void removeSaved(id);
+            void removeSaved(set);
           },
         },
       ],

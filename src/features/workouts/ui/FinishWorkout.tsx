@@ -21,13 +21,12 @@ export function FinishWorkout({ session }: { session: WorkoutSession }) {
   const { t } = useTranslation(['workouts']);
   const router = useRouter();
   const { showError } = useToast();
-  const { finish, isPending: finishing } = useFinishSession(session.id);
-  const { discard, isPending: discarding } = useDiscardSession(session.id);
+  const { finish, isPending: finishing } = useFinishSession();
+  const { discard, isPending: discarding } = useDiscardSession();
   const savingSets = useIsSavingSets();
   const mounted = useRef(true);
   const ready = canFinish(session.sets);
   const busy = finishing || discarding || savingSets;
-  const { startedAt } = session;
 
   useEffect(() => {
     mounted.current = true;
@@ -39,7 +38,7 @@ export function FinishWorkout({ session }: { session: WorkoutSession }) {
   // `finish` lanza el fallo (y no un callback de `mutate`): el aviso sale aunque la pantalla se haya cerrado mientras se guardaba.
   const finishNow = async () => {
     try {
-      await finish(startedAt);
+      await finish(session);
     } catch (error) {
       showError(error, {
         onRetry: () => {
@@ -62,7 +61,7 @@ export function FinishWorkout({ session }: { session: WorkoutSession }) {
 
   const discardNow = async () => {
     try {
-      await discard();
+      await discard(session);
       if (mounted.current) {
         router.dismissTo('/client');
       }

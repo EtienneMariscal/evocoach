@@ -76,6 +76,22 @@ function fakeServer() {
       calls.push({ name: 'upsert_measurement', args: { ...args } });
       return behave('upsert_measurement', { ...args });
     },
+    upsert_workout_log: (args) => {
+      calls.push({ name: 'upsert_workout_log', args: { ...args } });
+      return behave('upsert_workout_log', { ...args });
+    },
+    upsert_set_logs: (args) => {
+      calls.push({ name: 'upsert_set_logs', args: { ...args } });
+      return behave('upsert_set_logs', { ...args });
+    },
+    delete_set_log: (args) => {
+      calls.push({ name: 'delete_set_log', args: { ...args } });
+      return behave('delete_set_log', { ...args });
+    },
+    delete_workout_log: (args) => {
+      calls.push({ name: 'delete_workout_log', args: { ...args } });
+      return behave('delete_workout_log', { ...args });
+    },
   };
   return {
     client,
@@ -297,5 +313,180 @@ describe('el peso y las medidas por la cola', () => {
     ]);
     expect(server.calls.map((call) => call.name)).toContain('upsert_meal_completion');
     expect(server.calls.some((call) => call.args.p_type === 'waist')).toBe(true);
+  });
+});
+
+describe('un entreno por la cola', () => {
+  const LOG = '0193c3a4-0000-7000-8000-000000000a01';
+  const OTHER_LOG = '0193c3a4-0000-7000-8000-000000000a02';
+  const PLAN_DAY = '0193c3a4-0000-7000-8000-000000000b01';
+  const EXERCISE = '0193c3a4-0000-7000-8000-000000000c01';
+
+  const start = (second: number, log = LOG): SyncWrite => ({
+    entity: 'workout',
+    op: 'upsert',
+    payload: {
+      id: log,
+      plan_day_id: PLAN_DAY,
+      local_date: DAY,
+      status: 'in_progress',
+      started_at: at(0),
+      finished_at: null,
+      client_updated_at: at(second),
+    },
+  });
+  const finish = (second: number): SyncWrite => ({
+    entity: 'workout',
+    op: 'upsert',
+    payload: {
+      id: LOG,
+      plan_day_id: PLAN_DAY,
+      local_date: DAY,
+      status: 'completed',
+      started_at: at(0),
+      finished_at: at(second),
+      client_updated_at: at(second),
+    },
+  });
+  const discard = (second: number): SyncWrite => ({
+    entity: 'workout',
+    op: 'delete',
+    payload: { id: LOG, client_updated_at: at(second) },
+  });
+  const setOf = (n: number, index: number, reps: number, second: number): SyncWrite => ({
+    entity: 'workout_set',
+    op: 'upsert',
+    payload: {
+      id: rec(n),
+      workout_log_id: LOG,
+      routine_exercise_id: EXERCISE,
+      set_index: index,
+      reps,
+      weight_kg: 40,
+      rpe: null,
+      client_updated_at: at(second),
+    },
+  });
+  const unset = (index: number, second: number): SyncWrite => ({
+    entity: 'workout_set',
+    op: 'delete',
+    payload: {
+      workout_log_id: LOG,
+      routine_exercise_id: EXERCISE,
+      set_index: index,
+      client_updated_at: at(second),
+    },
+  });
+
+  it('empezar, dos series, corregir una, terminar y descartar sin red salen EN ORDEN: el entreno antes que sus series', async () => {
+    const { repository, fake, server } = await setup();
+    server.behaves(() => Promise.reject(new TypeError('Network request failed')));
+    await enqueueSyncWrite(USER, start(1));
+    await until(() => session?.engine.getState().phase === 'held');
+    await enqueueSyncWrite(USER, setOf(1, 1, 8, 2));
+    await enqueueSyncWrite(USER, setOf(2, 2, 6, 3));
+    await enqueueSyncWrite(USER, setOf(1, 1, 10, 4));
+    await enqueueSyncWrite(USER, unset(2, 5));
+    await enqueueSyncWrite(USER, finish(6));
+    server.calls.length = 0;
+
+    server.behaves(() => Promise.resolve(OK));
+    fake.online(true);
+    await until(noPending(repository));
+
+    expect(
+      server.calls.map((call) => [
+        call.name,
+        call.args.p_client_updated_at ??
+          (call.args.p_sets as { client_updated_at: string }[])[0]?.client_updated_at,
+      ]),
+    ).toEqual([
+      ['upsert_workout_log', at(1)],
+      ['upsert_set_logs', at(2)],
+      ['upsert_set_logs', at(3)],
+      ['upsert_set_logs', at(4)],
+      ['delete_set_log', at(5)],
+      ['upsert_workout_log', at(6)],
+    ]);
+    expect(await repository.counts()).toEqual({ pending: 0, sending: 0, failed: 0 });
+  });
+
+  it('descartar un entreno encolado detrás de su alta y sus series lo manda al final, con su id', async () => {
+    const { repository, fake, server } = await setup();
+    server.behaves(() => Promise.reject(new TypeError('Network request failed')));
+    await enqueueSyncWrite(USER, start(1));
+    await until(() => session?.engine.getState().phase === 'held');
+    await enqueueSyncWrite(USER, setOf(1, 1, 8, 2));
+    await enqueueSyncWrite(USER, discard(3));
+    server.calls.length = 0;
+
+    server.behaves(() => Promise.resolve(OK));
+    fake.online(true);
+    await until(noPending(repository));
+
+    expect(server.calls.map((call) => call.name)).toEqual([
+      'upsert_workout_log',
+      'upsert_set_logs',
+      'delete_workout_log',
+    ]);
+    expect(server.calls[2]?.args).toEqual({ p_id: LOG });
+  });
+
+  it('un entreno rechazado para siempre (plan archivado) frena SUS series y su cierre, pero no otro entreno ni una comida', async () => {
+    const { repository, server } = await setup();
+    server.behaves((name, args) =>
+      Promise.resolve(
+        name === 'upsert_workout_log' && args.p_id === LOG ? rejected('plan_archived') : OK,
+      ),
+    );
+
+    await enqueueSyncWrite(USER, start(1));
+    await enqueueSyncWrite(USER, setOf(1, 1, 8, 2));
+    await enqueueSyncWrite(USER, finish(3));
+    await enqueueSyncWrite(USER, start(4, OTHER_LOG));
+    await enqueueSyncWrite(USER, mark(MEAL_A, 9, 5));
+    await until(async () => (await repository.counts()).failed === 1);
+    // Lo de los demás sale; lo de ESE entreno queda esperando detrás de su alta rechazada (la cola no se vacía).
+    await until(
+      () =>
+        server.calls.some((call) => call.args.p_id === OTHER_LOG) &&
+        server.calls.some((call) => call.name === 'upsert_meal_completion'),
+    );
+    await until(async () => (await repository.counts()).pending === 2);
+
+    const rows = await repository.list();
+    expect(rows.filter((row) => row.status === 'failed').map((row) => row.entityKey)).toEqual([
+      `workout:${LOG}`,
+    ]);
+    // Las series y el cierre de ESE entreno esperan detrás de su alta rechazada: no se mandaron.
+    expect(rows.filter((row) => row.status === 'pending').map((row) => row.entity)).toEqual([
+      'workout_set',
+      'workout',
+    ]);
+    const names = server.calls.map((call) => call.name);
+    expect(names.filter((name) => name === 'upsert_set_logs')).toHaveLength(0);
+    expect(server.calls.some((call) => call.args.p_id === OTHER_LOG)).toBe(true);
+    expect(names).toContain('upsert_meal_completion');
+  });
+
+  it('si la respuesta de una serie se pierde, el reenvío manda el mismo lote (la RPC es idempotente)', async () => {
+    const { repository, fake, server } = await setup();
+    let first = true;
+    server.behaves((name) => {
+      if (name === 'upsert_set_logs' && first) {
+        first = false;
+        return Promise.reject(new TypeError('Network request failed'));
+      }
+      return Promise.resolve(OK);
+    });
+    await enqueueSyncWrite(USER, start(1));
+    await enqueueSyncWrite(USER, setOf(1, 1, 8, 2));
+    await until(() => session?.engine.getState().phase === 'held');
+    fake.online(true);
+    await until(noPending(repository));
+
+    const sets = server.calls.filter((call) => call.name === 'upsert_set_logs');
+    expect(sets).toHaveLength(2);
+    expect(sets[1]).toEqual(sets[0]);
   });
 });

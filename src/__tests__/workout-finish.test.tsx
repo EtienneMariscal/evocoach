@@ -4,6 +4,8 @@ import { testRouter } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import '@/core/i18n';
+import { hasPendingSyncWrites } from '@/core/offline';
+import type * as OfflineModule from '@/core/offline';
 // Se cargan aquí las pantallas del entreno: la primera prueba que llega a ellas las transformaría con la caché de Jest fría (el CI
 // siempre empieza así) y pasaría de los 5 s de una prueba. Al recoger el fichero no hay límite por prueba.
 import '@/features/workouts';
@@ -20,15 +22,15 @@ import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import type { PastSet, PastWorkout } from '@/features/workouts/domain/last-time';
 import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from '@/features/workouts/domain/routine';
-import {
-  withoutSet,
-  withSet,
-  type SetLog,
-  type WorkoutSession,
-} from '@/features/workouts/domain/session';
+import { withSet, type SetLog, type WorkoutSession } from '@/features/workouts/domain/session';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
+// De la cola solo se usa saber si queda algo por enviar (las escrituras de estas pruebas van a un «servidor» falso).
+jest.mock('@/core/offline', () => ({
+  ...jest.requireActual<typeof OfflineModule>('@/core/offline'),
+  hasPendingSyncWrites: jest.fn(),
+}));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
     readState: jest.fn(),
@@ -62,6 +64,7 @@ jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
 // Ids distintos y predecibles: con el reloj parado el generador real daría el mismo id dos veces.
 jest.mock('@/core/utils/uuid', () => ({ uuidv7: jest.fn() }));
 
+const pendingWrites = jest.mocked(hasPendingSyncWrites);
 const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
@@ -76,7 +79,8 @@ const LINKED = {
   businessName: 'Entrenos Ana',
 };
 
-const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
+// Terminar y descartar van a la cola del dispositivo: lo que puede fallar es guardar allí, no la red.
+const LOCAL_TEXT = 'No se ha podido guardar en este dispositivo. Inténtalo de nuevo.';
 
 // Un reloj fijo (miércoles 9 de diciembre de 2026): el día en que se empieza no depende del día en que se ejecutan las pruebas.
 const NOW = new Date(2026, 11, 9, 12, 0, 0);
@@ -184,19 +188,22 @@ function setUpServer(
     });
     return Promise.resolve();
   });
-  sessions.removeSet.mockImplementation((id) => {
-    serverSets = withoutSet(serverSets, id);
+  sessions.removeSet.mockImplementation((input) => {
+    // La cola borra por la clave natural (entreno, ejercicio y número), no por el id de la serie.
+    serverSets = serverSets.filter(
+      (saved) =>
+        !(saved.routineExerciseId === input.routineExerciseId && saved.setIndex === input.setIndex),
+    );
     return Promise.resolve();
   });
   sessions.finish.mockImplementation((input) => {
-    if (log === null || log.id !== input.id) {
-      return Promise.reject(new AppError('not_found'));
+    if (log !== null && log.id === input.id) {
+      log = { ...log, status: 'completed', finishedAt: input.finishedAt };
     }
-    log = { ...log, status: 'completed', finishedAt: input.finishedAt };
     return Promise.resolve();
   });
-  sessions.discard.mockImplementation((id) => {
-    if (log !== null && log.id === id && log.status === 'in_progress') {
+  sessions.discard.mockImplementation((input) => {
+    if (log !== null && log.id === input.id && log.status === 'in_progress') {
       log = null;
       serverSets = [];
     }
@@ -317,6 +324,7 @@ beforeEach(() => {
   sessions.finish.mockReset();
   sessions.discard.mockReset();
   sessions.recentCompleted.mockReset();
+  pendingWrites.mockReset().mockResolvedValue(false);
   setUpServer();
   let uuidCounter = 0;
   uuidv7.mockReset().mockImplementation(() => `uuid-${(uuidCounter += 1)}`);
@@ -384,7 +392,14 @@ describe('terminar el entreno (T5.5)', () => {
     expect(await screen.findByTestId('workout-summary')).toBeOnTheScreen();
     expect(sessions.finish).toHaveBeenCalledTimes(1);
     const sent = sessions.finish.mock.calls[0]?.[0];
-    expect(sent).toMatchObject({ id: 'log-1', clientId: 'cli-1' });
+    // La cola manda el estado COMPLETO del entreno: su día de la rutina, su fecha y su inicio van también.
+    expect(sent).toMatchObject({
+      id: 'log-1',
+      clientId: 'cli-1',
+      planDayId: 'd1',
+      localDate: TODAY,
+      startedAt: STARTED_AT,
+    });
     const finishedAt = Date.parse(sent?.finishedAt ?? '');
     expect(finishedAt).toBeGreaterThanOrEqual(NOW.getTime());
     expect(finishedAt - NOW.getTime()).toBeLessThan(10_000);
@@ -453,7 +468,7 @@ describe('terminar el entreno (T5.5)', () => {
 
   it('si terminar falla, avisa con el texto del error, el entreno sigue en curso y «Reintentar» lo termina', async () => {
     setUpServer({ log: OPEN_LOG, sets: THREE_SETS });
-    sessions.finish.mockRejectedValueOnce(new AppError('network'));
+    sessions.finish.mockRejectedValueOnce(new AppError('local_storage'));
     const alert = spyOnAlert();
     await continueSession();
     await fireEvent.press(finishButton());
@@ -461,7 +476,7 @@ describe('terminar el entreno (T5.5)', () => {
     await pressAlertButton(alert, 'Terminar');
 
     const toast = await screen.findByTestId('toast');
-    expect(within(toast).getByText(NETWORK_TEXT)).toBeOnTheScreen();
+    expect(within(toast).getByText(LOCAL_TEXT)).toBeOnTheScreen();
     expect(screen.getByTestId('workout-session')).toBeOnTheScreen();
     expect(screen.queryByTestId('workout-summary')).toBeNull();
 
@@ -471,36 +486,6 @@ describe('terminar el entreno (T5.5)', () => {
     expect(sessions.finish).toHaveBeenCalledTimes(2);
     // No se vuelve a pedir confirmación en el reintento.
     expect(alert).toHaveBeenCalledTimes(1);
-  });
-
-  it('si la escritura sí llegó y solo se perdió la respuesta, la pantalla enseña igualmente el resumen', async () => {
-    setUpServer({ log: OPEN_LOG, sets: THREE_SETS });
-    const normal = sessions.finish.getMockImplementation();
-    sessions.finish.mockImplementationOnce(async (input) => {
-      await normal?.(input);
-      throw new AppError('network');
-    });
-    const alert = spyOnAlert();
-    await continueSession();
-    await fireEvent.press(finishButton());
-
-    await pressAlertButton(alert, 'Terminar');
-
-    expect(await screen.findByTestId('workout-summary')).toBeOnTheScreen();
-    expect(within(await screen.findByTestId('toast')).getByText(NETWORK_TEXT)).toBeOnTheScreen();
-  });
-
-  it('si el entreno ya no existe en el servidor, avisa y no enseña el resumen', async () => {
-    setUpServer({ log: OPEN_LOG, sets: THREE_SETS });
-    const alert = spyOnAlert();
-    await continueSession();
-    await fireEvent.press(finishButton());
-    log = null;
-
-    await pressAlertButton(alert, 'Terminar');
-
-    expect(await screen.findByTestId('toast')).toBeOnTheScreen();
-    expect(screen.queryByTestId('workout-summary')).toBeNull();
   });
 
   it('al terminar, «Hoy» deja de ofrecer «Continuar entreno» para ese día', async () => {
@@ -513,6 +498,23 @@ describe('terminar el entreno (T5.5)', () => {
 
     await testRouter.back('/client/workout/d1');
 
+    expect(await screen.findByRole('button', { name: 'Empezar entreno' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continuar entreno' })).toBeNull();
+  });
+
+  it('con el envío pendiente (el servidor aún tiene el entreno en curso) el resumen se mantiene y «Hoy» no ofrece continuar', async () => {
+    pendingWrites.mockResolvedValue(true);
+    setUpServer({ log: OPEN_LOG, sets: THREE_SETS });
+    // El «servidor» no se entera de que se ha terminado: la cola lo enviará después.
+    sessions.finish.mockResolvedValue(undefined);
+    const alert = spyOnAlert();
+    await continueSession();
+    await fireEvent.press(finishButton());
+
+    await pressAlertButton(alert, 'Terminar');
+
+    expect(await screen.findByTestId('workout-summary')).toBeOnTheScreen();
+    await testRouter.back('/client/workout/d1');
     expect(await screen.findByRole('button', { name: 'Empezar entreno' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar entreno' })).toBeNull();
   });
@@ -736,7 +738,8 @@ describe('descartar el entreno (T5.5)', () => {
     await waitFor(() => {
       expect(screen).toHavePathname('/client');
     });
-    expect(sessions.discard).toHaveBeenCalledWith('log-1');
+    expect(sessions.discard).toHaveBeenCalledTimes(1);
+    expect(sessions.discard.mock.calls[0]?.[0]).toMatchObject({ id: 'log-1', clientId: 'cli-1' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Empuje, 2 ejercicios' }));
     expect(await screen.findByRole('button', { name: 'Empezar entreno' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar entreno' })).toBeNull();
@@ -782,7 +785,7 @@ describe('descartar el entreno (T5.5)', () => {
 
   it('si descartar falla, avisa con el texto del error, el entreno sigue y «Reintentar» lo borra', async () => {
     setUpServer({ log: OPEN_LOG, sets: THREE_SETS });
-    sessions.discard.mockRejectedValueOnce(new AppError('network'));
+    sessions.discard.mockRejectedValueOnce(new AppError('local_storage'));
     const alert = spyOnAlert();
     await continueSession();
     await fireEvent.press(discardButton());
@@ -790,7 +793,7 @@ describe('descartar el entreno (T5.5)', () => {
     await pressAlertButton(alert, 'Descartar');
 
     const toast = await screen.findByTestId('toast');
-    expect(within(toast).getByText(NETWORK_TEXT)).toBeOnTheScreen();
+    expect(within(toast).getByText(LOCAL_TEXT)).toBeOnTheScreen();
     expect(screen.getByTestId('workout-session')).toBeOnTheScreen();
 
     await fireEvent.press(within(toast).getByRole('button', { name: 'Reintentar' }));
@@ -900,21 +903,5 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     expect(screen.getByTestId('set-save-e1-1')).toBeOnTheScreen();
     expect(screen.queryByTestId('last-time-e1')).toBeNull();
     expect(screen.queryByTestId('toast')).toBeNull();
-  });
-
-  it('al terminar, vuelve a leer los entrenos recientes (el recién terminado cuenta para la próxima vez)', async () => {
-    setUpServer({ log: OPEN_LOG, sets: THREE_SETS, history: [OLDER] });
-    const alert = spyOnAlert();
-    await continueSession();
-    await screen.findByTestId('last-time-e1');
-    await fireEvent.press(finishButton());
-    const callsBefore = sessions.recentCompleted.mock.calls.length;
-
-    await pressAlertButton(alert, 'Terminar');
-    await screen.findByTestId('workout-summary');
-
-    await waitFor(() => {
-      expect(sessions.recentCompleted.mock.calls.length).toBeGreaterThan(callsBefore);
-    });
   });
 });

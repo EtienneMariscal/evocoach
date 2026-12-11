@@ -88,3 +88,12 @@ T5.4 (ADR 0052) deja el entreno `in_progress` y registra las series una a una. D
 - **No probado en un móvil** (la hoja de confirmación nativa, TalkBack con las cifras del resumen y con los botones desactivados, fuente
   grande en la fila de cifras) ni contra el PostgREST de staging: las consultas son estándar de la librería y su SQL equivalente está en
   pgTAP.
+
+## Actualización (T6.6c)
+
+Terminar y descartar el entreno pasan por la outbox (ADR 0002, «Actualización (T6.6c)»): `finish` encola el estado COMPLETO del entreno
+(`upsert_workout_log` con `status: 'completed'`, su día de la rutina, fecha, inicio y la hora de fin acotada) y deja de ser un `UPDATE`
+(no hay `not_found`: si el entreno se hubiera borrado desde otro dispositivo, se vuelve a crear). `discard` encola un borrado
+(`workout/delete`) que el cliente real envía como `DELETE` directo con `status = 'in_progress'`, detrás de lo que el entreno tenga
+pendiente. Terminar pasa el entreno a `completed` en la caché y deja «el entreno en curso» de ese día en `null` sin esperar al servidor;
+los recientes, el historial y los días entrenados NO se releen al terminar (lo hace `SyncHost` al vaciarse la cola). Lo demás sigue igual.

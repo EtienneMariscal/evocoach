@@ -201,3 +201,177 @@ describe('medidas (el peso incluido)', () => {
     );
   });
 });
+
+describe('entrenos y series', () => {
+  const LOG = '0193c3a4-0000-7000-8000-000000000010';
+  const OTHER_LOG = '0193c3a4-0000-7000-8000-000000000020';
+  const PLAN_DAY = '0193c3a4-0000-7000-8000-000000000011';
+  const EXERCISE = '0193c3a4-0000-7000-8000-000000000012';
+
+  const workout = (overrides: Record<string, unknown> = {}): SyncWrite =>
+    ({
+      entity: 'workout',
+      op: 'upsert',
+      payload: {
+        id: LOG,
+        plan_day_id: PLAN_DAY,
+        local_date: DAY,
+        status: 'in_progress',
+        started_at: AT,
+        finished_at: null,
+        client_updated_at: AT,
+        ...overrides,
+      },
+    }) as SyncWrite;
+  const discard = (overrides: Record<string, unknown> = {}): SyncWrite =>
+    ({
+      entity: 'workout',
+      op: 'delete',
+      payload: { id: LOG, client_updated_at: AT, ...overrides },
+    }) as SyncWrite;
+  const setOf = (overrides: Record<string, unknown> = {}): SyncWrite =>
+    ({
+      entity: 'workout_set',
+      op: 'upsert',
+      payload: {
+        id: RECORD,
+        workout_log_id: LOG,
+        routine_exercise_id: EXERCISE,
+        set_index: 1,
+        reps: 8,
+        weight_kg: 40,
+        rpe: null,
+        client_updated_at: AT,
+        ...overrides,
+      },
+    }) as SyncWrite;
+  const unset = (overrides: Record<string, unknown> = {}): SyncWrite =>
+    ({
+      entity: 'workout_set',
+      op: 'delete',
+      payload: {
+        workout_log_id: LOG,
+        routine_exercise_id: EXERCISE,
+        set_index: 1,
+        client_updated_at: AT,
+        ...overrides,
+      },
+    }) as SyncWrite;
+
+  const key = (write: SyncWrite): string => toNewEntry('user-1', write, ROW).entityKey;
+  const rowOf = (write: SyncWrite) => {
+    const { entity, op, payload } = toNewEntry('user-1', write, ROW);
+    return { entity, op, payload };
+  };
+
+  it('el entreno, sus series, terminarlo y descartarlo comparten UNA clave: salen en orden', () => {
+    const shared = `workout:${LOG}`;
+    expect(key(workout())).toBe(shared);
+    expect(key(workout({ status: 'completed', finished_at: AT }))).toBe(shared);
+    expect(key(discard())).toBe(shared);
+    expect(key(setOf())).toBe(shared);
+    expect(key(setOf({ set_index: 2 }))).toBe(shared);
+    expect(key(unset())).toBe(shared);
+  });
+
+  it('otro entreno tiene otra clave (no se esperan entre sí), y no se cruza con comidas ni medidas', () => {
+    expect(key(workout({ id: OTHER_LOG }))).not.toBe(key(workout()));
+    expect(key(setOf({ workout_log_id: OTHER_LOG }))).toBe(`workout:${OTHER_LOG}`);
+    expect(key(workout())).not.toBe(key(upsert()));
+    expect(key(workout())).not.toBe(key(measure()));
+  });
+
+  it('da la fila de la cola con su entidad y operación (workout / workout_set)', () => {
+    expect(toNewEntry('user-1', workout(), ROW)).toMatchObject({
+      entity: 'workout',
+      op: 'upsert',
+      entityKey: `workout:${LOG}`,
+    });
+    expect(toNewEntry('user-1', discard(), ROW)).toMatchObject({ entity: 'workout', op: 'delete' });
+    expect(toNewEntry('user-1', setOf(), ROW)).toMatchObject({
+      entity: 'workout_set',
+      op: 'upsert',
+    });
+    expect(toNewEntry('user-1', unset(), ROW)).toMatchObject({
+      entity: 'workout_set',
+      op: 'delete',
+    });
+  });
+
+  it('un entreno en curso lleva la hora de fin nula y uno terminado, la hora; las notas solo si las hay', () => {
+    const inProgress = JSON.parse(toNewEntry('user-1', workout(), ROW).payload) as Record<
+      string,
+      unknown
+    >;
+    expect(inProgress.finished_at).toBeNull();
+    expect(Object.keys(inProgress)).not.toContain('notes');
+    const done = JSON.parse(
+      toNewEntry('user-1', workout({ status: 'completed', finished_at: AT, notes: 'bien' }), ROW)
+        .payload,
+    ) as Record<string, unknown>;
+    expect(done.finished_at).toBe(AT);
+    expect(done.notes).toBe('bien');
+  });
+
+  it('solo viaja lo del contrato: una clave de más no llega a la cola', () => {
+    const stored = JSON.parse(toNewEntry('user-1', setOf({ client_id: 'no-viaja' }), ROW).payload);
+    expect(Object.keys(stored).sort()).toEqual(
+      [
+        'client_updated_at',
+        'id',
+        'reps',
+        'routine_exercise_id',
+        'rpe',
+        'set_index',
+        'weight_kg',
+        'workout_log_id',
+      ].sort(),
+    );
+  });
+
+  it.each([
+    ['un entreno con un estado que no existe', () => workout({ status: 'paused' })],
+    ['un entreno con un id que no es un UUID', () => workout({ id: 'no-uuid' })],
+    ['un entreno con el día mal escrito', () => workout({ local_date: '9/12/2026' })],
+    ['un descarte sin hora', () => discard({ client_updated_at: undefined })],
+    ['una serie con el número 0', () => setOf({ set_index: 0 })],
+    ['una serie con el número 51', () => setOf({ set_index: 51 })],
+    ['una serie con repeticiones decimales', () => setOf({ reps: 8.5 })],
+    ['una serie con más de 500 repeticiones', () => setOf({ reps: 501 })],
+    ['una serie con carga negativa', () => setOf({ weight_kg: -1 })],
+    ['una serie con RPE de 11', () => setOf({ rpe: 11 })],
+    ['una serie sin entreno', () => setOf({ workout_log_id: 'no-uuid' })],
+    ['quitar una serie sin su número', () => unset({ set_index: undefined })],
+  ])('lanza validation con %s', (_caso, build) => {
+    expect(codeOf(() => toNewEntry('user-1', build(), ROW))).toBe('validation');
+  });
+
+  it('una serie sin carga (peso corporal) y un RPE con decimales valen', () => {
+    expect(codeOf(() => toNewEntry('user-1', setOf({ weight_kg: null, rpe: 7.5 }), ROW))).toBe(
+      undefined,
+    );
+  });
+
+  it('devuelve lo que se encoló (ida y vuelta) para las cuatro operaciones', () => {
+    for (const write of [workout(), discard(), setOf(), unset()]) {
+      expect(parseSyncWrite(rowOf(write))).toEqual(write);
+    }
+  });
+
+  it('la entidad y la operación tienen que casar con su payload (rechazo definitivo si no)', () => {
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(workout()), op: 'remove' }))).toBe('validation');
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(setOf()), op: 'remove' }))).toBe('validation');
+    // Un descarte (solo id y hora) no vale como alta de entreno, ni una serie como un entreno, ni al revés.
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(discard()), op: 'upsert' }))).toBe('validation');
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(setOf()), entity: 'workout' }))).toBe(
+      'validation',
+    );
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(workout()), entity: 'workout_set' }))).toBe(
+      'validation',
+    );
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(unset()), op: 'upsert' }))).toBe('validation');
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(measure()), entity: 'workout' }))).toBe(
+      'validation',
+    );
+  });
+});
