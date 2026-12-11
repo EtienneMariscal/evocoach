@@ -1,10 +1,18 @@
 import {
   deleteMealCompletionSchema,
+  deleteSetLogSchema,
+  deleteWorkoutLogSchema,
+  setLogSchema,
   upsertMealCompletionSchema,
   upsertMeasurementSchema,
+  upsertWorkoutLogSchema,
   type DeleteMealCompletion,
+  type DeleteSetLog,
+  type DeleteWorkoutLog,
+  type SetLog,
   type UpsertMealCompletion,
   type UpsertMeasurement,
+  type UpsertWorkoutLog,
 } from '@contracts/sync';
 
 import { AppError } from '@/core/errors';
@@ -36,6 +44,29 @@ export type SyncWrite =
       readonly entity: 'measurement';
       readonly op: 'upsert';
       readonly payload: UpsertMeasurement;
+    }
+  | {
+      /** Empezar, terminar u omitir un entreno: siempre su estado COMPLETO (el día del plan y del calendario no cambian). */
+      readonly entity: 'workout';
+      readonly op: 'upsert';
+      readonly payload: UpsertWorkoutLog;
+    }
+  | {
+      /** Descartar un entreno en curso: un `DELETE` directo (no hay RPC) que se lleva sus series en cascada. */
+      readonly entity: 'workout';
+      readonly op: 'delete';
+      readonly payload: DeleteWorkoutLog;
+    }
+  | {
+      /** Una serie de un entreno, con su estado completo. Se manda como un lote de UNA a `upsert_set_logs`. */
+      readonly entity: 'workout_set';
+      readonly op: 'upsert';
+      readonly payload: SetLog;
+    }
+  | {
+      readonly entity: 'workout_set';
+      readonly op: 'delete';
+      readonly payload: DeleteSetLog;
     };
 
 /**
@@ -49,6 +80,12 @@ export function entityKeyOf(write: SyncWrite): string {
       return `meal_completion:${write.payload.meal_id}:${write.payload.local_date}`;
     case 'measurement':
       return `measurement:${write.payload.type}:${write.payload.local_date}`;
+    // UNA clave por entreno para todo lo suyo: el alta antes que sus series (la RPC de series exige que el entreno exista), terminar
+    // después de la última serie y descartar al final. Un rechazo definitivo de una fila frena solo lo posterior de ESE entreno.
+    case 'workout':
+      return `workout:${write.payload.id}`;
+    case 'workout_set':
+      return `workout:${write.payload.workout_log_id}`;
   }
 }
 
@@ -100,6 +137,32 @@ export function parseSyncWrite(entry: Pick<OutboxEntry, 'entity' | 'op' | 'paylo
     const payload = upsertMeasurementSchema.safeParse(json);
     if (payload.success) {
       return { entity: 'measurement', op: 'upsert', payload: payload.data };
+    }
+  }
+  if (entry.entity === 'workout') {
+    if (entry.op === 'upsert') {
+      const payload = upsertWorkoutLogSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'workout', op: 'upsert', payload: payload.data };
+      }
+    } else if (entry.op === 'delete') {
+      const payload = deleteWorkoutLogSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'workout', op: 'delete', payload: payload.data };
+      }
+    }
+  }
+  if (entry.entity === 'workout_set') {
+    if (entry.op === 'upsert') {
+      const payload = setLogSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'workout_set', op: 'upsert', payload: payload.data };
+      }
+    } else if (entry.op === 'delete') {
+      const payload = deleteSetLogSchema.safeParse(json);
+      if (payload.success) {
+        return { entity: 'workout_set', op: 'delete', payload: payload.data };
+      }
     }
   }
   throw new AppError('validation');

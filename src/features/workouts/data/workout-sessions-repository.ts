@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AppError } from '@/core/errors';
+import { enqueueSyncWrite } from '@/core/offline';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
@@ -63,7 +64,6 @@ export type StartSessionInput = {
   /** UUIDv7 del entreno: el mismo en cada reintento, así repetir la escritura no crea otro. */
   readonly id: string;
   readonly clientId: string;
-  readonly planId: string;
   readonly planDayId: string;
   /** El día del dispositivo (`YYYY-MM-DD`). */
   readonly localDate: string;
@@ -72,12 +72,25 @@ export type StartSessionInput = {
   readonly clientUpdatedAt: string;
 };
 
-/** Lo que hace falta para terminar un entreno. La hora la pone el dispositivo (ver `finish`). */
+/**
+ * Lo que hace falta para terminar un entreno. La cola manda el estado COMPLETO del entreno (no un parche), así que lleva también lo
+ * que no cambia: el día de la rutina, el del calendario y cuándo empezó.
+ */
 export type FinishSessionInput = {
   readonly id: string;
   readonly clientId: string;
+  readonly planDayId: string;
+  readonly localDate: string;
+  readonly startedAt: string | null;
   /** ISO 8601: cuándo terminó, ya acotada a las 24 h que admite la base (`finishTime`). */
   readonly finishedAt: string;
+  readonly clientUpdatedAt: string;
+};
+
+/** Lo que hace falta para descartar un entreno en curso. */
+export type DiscardSessionInput = {
+  readonly id: string;
+  readonly clientId: string;
   readonly clientUpdatedAt: string;
 };
 
@@ -95,25 +108,33 @@ export type SaveSetInput = {
   readonly clientUpdatedAt: string;
 };
 
+/** Lo que hace falta para quitar una serie: la clave natural (entreno, ejercicio y número), no su `id`. */
+export type RemoveSetInput = {
+  readonly clientId: string;
+  readonly workoutLogId: string;
+  readonly routineExerciseId: string;
+  readonly setIndex: number;
+  readonly clientUpdatedAt: string;
+};
+
 /**
- * Los entrenos del cliente y sus series (`workout_logs` y `workout_set_logs`, T5.4, ADR 0052). Consultas directas bajo RLS, sin
- * RPC ni migración (la 008 da los permisos y los triggers: el día tiene que ser de una rutina ACTIVA del cliente y el ejercicio,
- * del día del entreno). Todo lanza `AppError` (nunca el mensaje del servidor).
+ * Los entrenos del cliente y sus series (`workout_logs` y `workout_set_logs`, T5.4, ADR 0052; escritura por la outbox desde T6.6c,
+ * ADR 0002). Las lecturas son consultas directas bajo RLS; las escrituras GUARDAN la operación en la cola del dispositivo y la cola la
+ * manda a las RPC de la migración 022 (`upsert_workout_log`, `upsert_set_logs`, `delete_set_log`) o, para descartar, a un borrado
+ * directo. Resuelven cuando está GUARDADO en el dispositivo (sin red, espera allí y sale al volver la conexión), no cuando llegó al
+ * servidor, y lanzan `local_storage` si no se pudo guardar. Todo lanza `AppError` (nunca el mensaje del servidor).
  *   - `read(userId, logId)`: el entreno con todas sus series, en UNA consulta; `null` si no existe. Pide el cliente de forma
  *     explícita: la RLS también deja leer al profesional vinculado, y esta consulta no debe depender de quién la haga.
  *   - `openFor(userId, planDayId, localDate)`: el id del entreno EN CURSO de ese día de la rutina y ese día del calendario (el más
  *     reciente si hubiera varios), o `null`. Es lo que ofrece «Continuar entreno».
- *   - `start(input)`: crea el entreno en curso con un upsert por `id`: repetir la misma escritura (un reintento tras perder la
- *     respuesta) es inocua y no crea un segundo entreno.
- *   - `saveSet(input)`: guarda una serie con un upsert por `id`, NO por la clave natural `(workout_log_id, routine_exercise_id,
- *     set_index)`: con la natural, una serie que ya existe con otro id intentaría cambiar su `id` y el trigger lo rechaza («key is
- *     immutable»). Por `id`, corregir una serie es un `UPDATE` y repetir la escritura es inocua. Si otro dispositivo registró esa
- *     misma serie con otro id, da `conflict`. El plan y el nombre del ejercicio no se mandan: los copia el trigger.
- *   - `removeSet(id)`: borra una serie. Idempotente: si ya no está (otro dispositivo, un reintento) no es un error.
- *   - `finish(input)` (T5.5, ADR 0054): pasa el entreno a `completed` con su hora de fin. Es un `UPDATE` de ese entreno (con solo las
- *     columnas que cambian) y NO filtra por estado: repetir la misma escritura (un reintento tras perder la respuesta) es inocuo. Sin
- *     fila tocada (borrado desde otro dispositivo) es `not_found`; una rutina ya archivada lo rechaza la RLS (`forbidden`).
- *   - `discard(id)`: borra un entreno EN CURSO y, en cascada, sus series. Idempotente, y no toca uno ya terminado.
+ *   - `start(input)`: encola el alta del entreno en curso. Repetir la misma escritura (un reintento) es inocuo: la RPC es por `id`.
+ *   - `saveSet(input)`: encola una serie con su estado completo. La RPC la guarda por la clave natural `(entreno, ejercicio,
+ *     número)`, así que dos dispositivos que registren la misma serie con ids distintos terminan en UNA fila (la primera) y ya no
+ *     hay `conflict`. El plan y el nombre del ejercicio no se mandan: los copia el trigger.
+ *   - `removeSet(input)`: encola el borrado de una serie por su clave natural. Idempotente: si ya no está no es un error.
+ *   - `finish(input)` (T5.5, ADR 0054): encola el estado completo del entreno ya `completed` con su hora de fin. Repetirlo es inocuo.
+ *   - `discard(input)`: encola el borrado de un entreno EN CURSO (en cascada, sus series). Va detrás de lo que ese entreno tenga
+ *     pendiente (misma clave de orden), así que no hay que sacar nada de la cola. Idempotente, y no toca uno ya terminado.
  *   - `recentCompleted(userId, planDayId)`: los últimos entrenos TERMINADOS de ese día de la rutina con sus series (en UNA consulta),
  *     del más reciente al más antiguo: de ahí sale la «última vez» de cada ejercicio.
  *   - `history(clientId)` (T5.8, ADR 0055): los últimos `WORKOUT_HISTORY_LIMIT` entrenos TERMINADOS del cliente, de cualquier día de
@@ -180,73 +201,73 @@ export const workoutSessionsRepository = {
   },
 
   async start(input: StartSessionInput): Promise<void> {
-    await execute(() =>
-      getSupabase().from('workout_logs').upsert(
-        {
-          id: input.id,
-          client_id: input.clientId,
-          plan_id: input.planId,
-          plan_day_id: input.planDayId,
-          local_date: input.localDate,
-          status: 'in_progress',
-          started_at: input.startedAt,
-          client_updated_at: input.clientUpdatedAt,
-        },
-        { onConflict: 'id' },
-      ),
-    );
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'workout',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        plan_day_id: input.planDayId,
+        local_date: input.localDate,
+        status: 'in_progress',
+        started_at: input.startedAt,
+        finished_at: null,
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 
   async saveSet(input: SaveSetInput): Promise<void> {
-    await execute(() =>
-      getSupabase().from('workout_set_logs').upsert(
-        // @ts-expect-error El tipo generado exige plan_id y exercise_name, pero los rellena el trigger prepare_workout_set_log (no están en el GRANT de insert).
-        {
-          id: input.id,
-          workout_log_id: input.workoutLogId,
-          client_id: input.clientId,
-          routine_exercise_id: input.routineExerciseId,
-          set_index: input.setIndex,
-          reps: input.reps,
-          weight_kg: input.weightKg,
-          rpe: input.rpe,
-          client_updated_at: input.clientUpdatedAt,
-        },
-        { onConflict: 'id' },
-      ),
-    );
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'workout_set',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        workout_log_id: input.workoutLogId,
+        routine_exercise_id: input.routineExerciseId,
+        set_index: input.setIndex,
+        reps: input.reps,
+        weight_kg: input.weightKg,
+        rpe: input.rpe,
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 
-  async removeSet(id: string): Promise<void> {
-    await execute(() => getSupabase().from('workout_set_logs').delete().eq('id', id));
+  async removeSet(input: RemoveSetInput): Promise<void> {
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'workout_set',
+      op: 'delete',
+      payload: {
+        workout_log_id: input.workoutLogId,
+        routine_exercise_id: input.routineExerciseId,
+        set_index: input.setIndex,
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 
   async finish(input: FinishSessionInput): Promise<void> {
-    const data = await execute(() =>
-      getSupabase()
-        .from('workout_logs')
-        .update({
-          status: 'completed',
-          finished_at: input.finishedAt,
-          client_updated_at: input.clientUpdatedAt,
-        })
-        .eq('id', input.id)
-        .eq('client_id', input.clientId)
-        .select('id'),
-    );
-    const rows = z.array(idRow).safeParse(data);
-    if (!rows.success) {
-      throw new AppError('unknown');
-    }
-    if (rows.data.length === 0) {
-      throw new AppError('not_found');
-    }
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'workout',
+      op: 'upsert',
+      payload: {
+        id: input.id,
+        plan_day_id: input.planDayId,
+        local_date: input.localDate,
+        status: 'completed',
+        started_at: input.startedAt,
+        finished_at: input.finishedAt,
+        client_updated_at: input.clientUpdatedAt,
+      },
+    });
   },
 
-  async discard(id: string): Promise<void> {
-    await execute(() =>
-      getSupabase().from('workout_logs').delete().eq('id', id).eq('status', 'in_progress'),
-    );
+  async discard(input: DiscardSessionInput): Promise<void> {
+    await enqueueSyncWrite(input.clientId, {
+      entity: 'workout',
+      op: 'delete',
+      payload: { id: input.id, client_updated_at: input.clientUpdatedAt },
+    });
   },
 
   async recentCompleted(userId: string, planDayId: string): Promise<readonly PastWorkout[]> {

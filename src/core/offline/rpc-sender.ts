@@ -7,17 +7,34 @@ import { parseSyncWrite } from './sync-writes';
 type Functions = Database['public']['Functions'];
 type Reply = PromiseLike<{ data: unknown; error: unknown }>;
 
-/** Las RPC de sincronización (migración 022) que sabe llamar el emisor. Una entidad nueva de la cola añade las suyas aquí. */
-export type SyncRpcName =
-  'upsert_meal_completion' | 'delete_meal_completion' | 'upsert_measurement';
+/**
+ * Los argumentos de cada llamada que sabe hacer el emisor. Casi todos son los que generó la base (`database.types.ts`: un cambio de la
+ * RPC rompe aquí al compilar), con dos excepciones: `upsert_workout_log` admite `null` en las dos horas (un entreno en curso no ha
+ * terminado; el generador no marca nulos los argumentos de una función) y `delete_workout_log` no es una RPC (ver abajo).
+ */
+type SyncRpcArgs = {
+  readonly upsert_meal_completion: Functions['upsert_meal_completion']['Args'];
+  readonly delete_meal_completion: Functions['delete_meal_completion']['Args'];
+  readonly upsert_measurement: Functions['upsert_measurement']['Args'];
+  readonly upsert_workout_log: Omit<
+    Functions['upsert_workout_log']['Args'],
+    'p_started_at' | 'p_finished_at'
+  > & { readonly p_started_at: string | null; readonly p_finished_at: string | null };
+  readonly upsert_set_logs: Functions['upsert_set_logs']['Args'];
+  readonly delete_set_log: Functions['delete_set_log']['Args'];
+  /** NO es una RPC: un `DELETE` directo de `workout_logs` (solo EN CURSO) bajo RLS; en cascada se van sus series. */
+  readonly delete_workout_log: { readonly p_id: string };
+};
+
+/** Las llamadas de sincronización (migración 022) que sabe hacer el emisor. Una entidad nueva de la cola añade las suyas aquí. */
+export type SyncRpcName = keyof SyncRpcArgs;
 
 /**
- * Lo único que el emisor pide al cliente de Supabase: una función por RPC, con los argumentos tal como los generó la base
- * (`database.types.ts`: un cambio de la RPC rompe aquí al compilar) y una señal para abortar. Así se prueba con uno de mentira y
- * `core/offline` no depende de cómo se obtiene el cliente real (`supabaseRpcClient` de `runtime.ts`).
+ * Lo único que el emisor pide al cliente de Supabase: una función por llamada, con sus argumentos y una señal para abortar. Así se
+ * prueba con uno de mentira y `core/offline` no depende de cómo se obtiene el cliente real (`supabaseRpcClient` de `runtime.ts`).
  */
 export type RpcClient = {
-  readonly [Name in SyncRpcName]: (args: Functions[Name]['Args'], signal: AbortSignal) => Reply;
+  readonly [Name in SyncRpcName]: (args: SyncRpcArgs[Name], signal: AbortSignal) => Reply;
 };
 
 /**
@@ -76,6 +93,48 @@ export function createRpcSender(client: RpcClient): OutboxSender {
             signal,
           ),
         );
+        return;
+      case 'workout':
+        if (write.op === 'upsert') {
+          await execute(() =>
+            client.upsert_workout_log(
+              {
+                p_id: write.payload.id,
+                p_plan_day_id: write.payload.plan_day_id,
+                p_local_date: write.payload.local_date,
+                p_status: write.payload.status,
+                p_started_at: write.payload.started_at,
+                p_finished_at: write.payload.finished_at,
+                p_client_updated_at: write.payload.client_updated_at,
+                // Las notas son opcionales y la app aún no las pide: solo viajan si hay.
+                ...(typeof write.payload.notes === 'string'
+                  ? { p_notes: write.payload.notes }
+                  : {}),
+              },
+              signal,
+            ),
+          );
+        } else {
+          await execute(() => client.delete_workout_log({ p_id: write.payload.id }, signal));
+        }
+        return;
+      case 'workout_set':
+        if (write.op === 'upsert') {
+          // La RPC guarda un lote (1 a 200): cada fila de la cola es un lote de UNA, así una serie mala no tira las demás.
+          await execute(() => client.upsert_set_logs({ p_sets: [write.payload] }, signal));
+        } else {
+          await execute(() =>
+            client.delete_set_log(
+              {
+                p_workout_log_id: write.payload.workout_log_id,
+                p_routine_exercise_id: write.payload.routine_exercise_id,
+                p_set_index: write.payload.set_index,
+                p_client_updated_at: write.payload.client_updated_at,
+              },
+              signal,
+            ),
+          );
+        }
         return;
     }
   };

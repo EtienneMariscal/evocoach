@@ -2,6 +2,7 @@ import { addNetworkStateListener } from 'expo-network';
 import { AppState } from 'react-native';
 
 import { getSupabase } from '@/core/supabase';
+import type { Database } from '@/core/supabase/database.types';
 
 import { closeOutbox, openOutbox } from './native';
 import { createRpcSender, type RpcClient } from './rpc-sender';
@@ -9,6 +10,8 @@ import { createSessionRefresher } from './session-refresher';
 import type { OutboxSender, SessionRefresher } from './sync-engine';
 import { startSyncSession, type SyncSession } from './sync-session';
 import type { SyncTriggerSources } from './sync-triggers';
+
+type Functions = Database['public']['Functions'];
 
 type AppStateLike = Pick<typeof AppState, 'addEventListener'>;
 
@@ -67,6 +70,23 @@ export const supabaseRpcClient: RpcClient = {
     getSupabase().rpc('delete_meal_completion', args).abortSignal(signal),
   upsert_measurement: (args, signal) =>
     getSupabase().rpc('upsert_measurement', args).abortSignal(signal),
+  // El generador de tipos no marca nulos los argumentos de una función, pero la base sí admite `null` en las dos horas (un entreno
+  // en curso no ha terminado): el cuerpo JSON lleva `null` tal cual.
+  upsert_workout_log: (args, signal) =>
+    getSupabase()
+      .rpc('upsert_workout_log', args as Functions['upsert_workout_log']['Args'])
+      .abortSignal(signal),
+  upsert_set_logs: (args, signal) => getSupabase().rpc('upsert_set_logs', args).abortSignal(signal),
+  delete_set_log: (args, signal) => getSupabase().rpc('delete_set_log', args).abortSignal(signal),
+  // No es una RPC: descartar un entreno EN CURSO es un DELETE directo bajo RLS (sus series se van en cascada). Un entreno que ya no
+  // está (o ya terminado) no toca ninguna fila y no es un error: reenviarlo es inocuo.
+  delete_workout_log: (args, signal) =>
+    getSupabase()
+      .from('workout_logs')
+      .delete()
+      .eq('id', args.p_id)
+      .eq('status', 'in_progress')
+      .abortSignal(signal),
 };
 
 /**

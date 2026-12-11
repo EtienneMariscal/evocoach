@@ -143,9 +143,14 @@ describe('supabaseRpcClient y startAppSyncSession', () => {
   function fakeSupabase() {
     const abortSignal = jest.fn(() => Promise.resolve({ data: null, error: null }));
     const rpc = jest.fn(() => ({ abortSignal }));
+    // `from('workout_logs').delete().eq().eq().abortSignal()`: el borrado directo del entreno descartado.
+    const secondEq = jest.fn(() => ({ abortSignal }));
+    const firstEq = jest.fn(() => ({ eq: secondEq }));
+    const remove = jest.fn(() => ({ eq: firstEq }));
+    const from = jest.fn(() => ({ delete: remove }));
     const refreshSession = jest.fn(() => Promise.resolve({ data: { session: {} }, error: null }));
-    jest.mocked(getSupabase).mockReturnValue({ rpc, auth: { refreshSession } } as never);
-    return { rpc, abortSignal, refreshSession };
+    jest.mocked(getSupabase).mockReturnValue({ rpc, from, auth: { refreshSession } } as never);
+    return { rpc, abortSignal, refreshSession, from, firstEq, secondEq };
   }
 
   it('cada RPC llama a la de la base con sus argumentos y aborta con la señal del motor', async () => {
@@ -181,6 +186,48 @@ describe('supabaseRpcClient y startAppSyncSession', () => {
     await supabaseRpcClient.upsert_measurement(measureArgs, signal);
     expect(rpc).toHaveBeenLastCalledWith('upsert_measurement', measureArgs);
     expect(abortSignal).toHaveBeenLastCalledWith(signal);
+
+    // Un entreno en curso va con las dos horas nulas: llegan como `null` tal cual, sin convertirlas.
+    const workoutArgs = {
+      p_id: 'a',
+      p_plan_day_id: 'b',
+      p_local_date: '2026-12-09',
+      p_status: 'in_progress' as const,
+      p_started_at: '2026-12-09T09:00:00.000Z',
+      p_finished_at: null,
+      p_client_updated_at: '2026-12-09T10:00:00.000Z',
+    };
+    await supabaseRpcClient.upsert_workout_log(workoutArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('upsert_workout_log', workoutArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
+
+    const setsArgs = { p_sets: [{ id: 'a', workout_log_id: 'b', set_index: 1 }] };
+    await supabaseRpcClient.upsert_set_logs(setsArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('upsert_set_logs', setsArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
+
+    const deleteSetArgs = {
+      p_workout_log_id: 'a',
+      p_routine_exercise_id: 'b',
+      p_set_index: 1,
+      p_client_updated_at: '2026-12-09T10:00:00.000Z',
+    };
+    await supabaseRpcClient.delete_set_log(deleteSetArgs, signal);
+    expect(rpc).toHaveBeenLastCalledWith('delete_set_log', deleteSetArgs);
+    expect(abortSignal).toHaveBeenLastCalledWith(signal);
+  });
+
+  it('descartar un entreno NO llama a una RPC: borra de workout_logs ese id y solo si sigue en curso, con la señal', async () => {
+    const { rpc, abortSignal, from, firstEq, secondEq } = fakeSupabase();
+    const signal = new AbortController().signal;
+
+    await supabaseRpcClient.delete_workout_log({ p_id: 'entreno-1' }, signal);
+
+    expect(rpc).not.toHaveBeenCalled();
+    expect(from).toHaveBeenCalledWith('workout_logs');
+    expect(firstEq).toHaveBeenCalledWith('id', 'entreno-1');
+    expect(secondEq).toHaveBeenCalledWith('status', 'in_progress');
+    expect(abortSignal).toHaveBeenCalledWith(signal);
   });
 
   it('startAppSyncSession arranca la sesión con el emisor de RPC y la renovación de la sesión de Supabase', async () => {

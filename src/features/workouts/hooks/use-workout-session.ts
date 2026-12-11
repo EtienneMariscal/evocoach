@@ -4,26 +4,28 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 
 import { AppError } from '@/core/errors';
+import { hasPendingSyncWrites } from '@/core/offline';
 import { toLocalDate } from '@/core/utils/local-date';
 import { uuidv7 } from '@/core/utils/uuid';
 import { useSessionUser } from '@/features/auth';
 
 import {
   workoutSessionsRepository,
+  type DiscardSessionInput,
   type FinishSessionInput,
+  type RemoveSetInput,
   type SaveSetInput,
   type StartSessionInput,
 } from '../data/workout-sessions-repository';
 import { finishTime } from '../domain/finish';
-import { withoutSet, withSet, type WorkoutSession } from '../domain/session';
+import { withoutSet, withSet, type SetLog, type WorkoutSession } from '../domain/session';
 import {
-  allCompletedDaysKey,
-  allOpenSessionsKey,
-  allRecentWorkoutsKey,
   discardSessionKey,
   finishSessionKey,
   openSessionKey,
@@ -31,30 +33,67 @@ import {
   saveSetKey,
   sessionKey,
   startSessionKey,
-  workoutHistoryKey,
 } from './workout-keys';
 
-/** Un entreno del cliente con todas sus series (T5.4). `null` = no existe (o no es suyo). Sin sesión no hay consulta. */
+/**
+ * Lo que dice el servidor, SALVO que la cola tenga algo sin enviar y la caché ya tenga el dato: entonces vale lo local (T6.6c, ADR
+ * 0002). Un entreno recién empezado, o con series aún sin mandar, todavía no está en el servidor (o está a medias): leerlo traería
+ * «no existe» (la pantalla diría «no encontramos este entreno») o pisaría las series que la persona acaba de guardar. Cuando la cola
+ * se vacía, `SyncHost` relee todo y manda lo del servidor. Hasta T6.7/T6.8 (caché en disco y prefetch), lo que no está en la caché
+ * se lee del servidor aunque haya algo pendiente.
+ */
+async function readUnlessPending<Data>(
+  queryClient: QueryClient,
+  userId: string,
+  queryKey: QueryKey,
+  read: () => Promise<Data>,
+): Promise<Data> {
+  const cached = queryClient.getQueryData<Data>(queryKey);
+  if (cached !== undefined && (await hasPendingSyncWrites(userId))) {
+    return cached;
+  }
+  return read();
+}
+
+/**
+ * Un entreno del cliente con todas sus series (T5.4). `null` = no existe (o no es suyo). Sin sesión no hay consulta. Mientras la cola
+ * tenga algo sin enviar, un entreno que ya está en la caché no se vuelve a leer (ver `readUnlessPending`).
+ */
 export function useWorkoutSession(logId: string) {
   const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: sessionKey(userId ?? '', logId),
-    queryFn: userId === undefined ? skipToken : () => workoutSessionsRepository.read(userId, logId),
+    queryFn:
+      userId === undefined
+        ? skipToken
+        : () =>
+            readUnlessPending(queryClient, userId, sessionKey(userId, logId), () =>
+              workoutSessionsRepository.read(userId, logId),
+            ),
   });
 }
 
 /**
  * El id del entreno EN CURSO de un día de la rutina y un día del calendario, o `null` si no hay: es lo que decide entre «Empezar
- * entreno» y «Continuar entreno» (T5.4). Sin sesión no hay consulta.
+ * entreno» y «Continuar entreno» (T5.4). Sin sesión no hay consulta. Igual que el entreno, mientras haya algo sin enviar manda lo de
+ * la caché: un entreno recién empezado aún no está en el servidor y volvería «Empezar» en lugar de «Continuar».
  */
 export function useOpenSession(planDayId: string, localDate: string) {
   const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: openSessionKey(userId ?? '', planDayId, localDate),
     queryFn:
       userId === undefined
         ? skipToken
-        : () => workoutSessionsRepository.openFor(userId, planDayId, localDate),
+        : () =>
+            readUnlessPending(
+              queryClient,
+              userId,
+              openSessionKey(userId, planDayId, localDate),
+              () => workoutSessionsRepository.openFor(userId, planDayId, localDate),
+            ),
   });
 }
 
@@ -74,17 +113,19 @@ export function useRecentWorkouts(planDayId: string) {
 }
 
 /** Un entreno que se va a empezar: el día de la rutina que se entrena. */
-export type StartSessionRequest = { readonly planId: string; readonly planDayId: string };
+export type StartSessionRequest = { readonly planDayId: string };
 
 /**
- * Empezar un entreno (T5.4, ADR 0052): crea el registro EN CURSO del día de la rutina con el día y la hora del dispositivo.
- * Devuelve `start`, que resuelve con el id del entreno (la pantalla abre la sesión con él) y lanza el `AppError` del fallo (la
+ * Empezar un entreno (T5.4, ADR 0052; por la outbox desde T6.6c, ADR 0002): ENCOLA el alta del entreno EN CURSO del día de la rutina con
+ * el día y la hora del dispositivo. Sin red espera en el dispositivo y sale al volver la conexión. Devuelve `start`, que resuelve
+ * con el id del entreno cuando está GUARDADO (la pantalla abre la sesión con él) y lanza el `AppError` del fallo (`local_storage`: la
  * pantalla enseña el aviso con el texto de su código y «Reintentar»), e `isPending`. Se usa `mutateAsync` y no los callbacks de
  * `mutate` porque estos no corren si la pantalla se desmonta antes de que acabe la escritura.
  *
- * Un reintento repite EXACTAMENTE lo mismo (mismo id, mismo día y misma hora): si la primera escritura sí llegó y solo se perdió la
- * respuesta, el upsert por `id` no crea un segundo entreno. Al terminar bien se olvida: la siguiente vez es otro entreno.
- * Aún sin outbox (T6.6): sin red la escritura falla enseguida (ADR 0023). Sin sesión lanza `auth`.
+ * El entreno todavía no está en el servidor: al guardarlo se pone en la caché (la sesión, vacía de series, y «este es el entreno en
+ * curso de hoy»), que es de donde lee la pantalla (ver `readUnlessPending`). Se cancela antes una lectura en curso: traería «no hay
+ * entreno» y lo pisaría. Un reintento repite EXACTAMENTE lo mismo (mismo id, mismo día y misma hora); al terminar bien se olvida: la
+ * siguiente vez es otro entreno. Sin sesión lanza `auth`.
  */
 export function useStartSession() {
   const userId = useSessionUser()?.id;
@@ -93,11 +134,34 @@ export function useStartSession() {
 
   const mutation = useMutation<void, unknown, StartSessionInput>({
     mutationKey: startSessionKey(userId ?? ''),
-    // Sin red FALLA enseguida en vez de quedar en pausa con el botón girando: hasta que haya outbox (T6.6) nada la guardaría.
+    // Guardar en la cola es LOCAL: no necesita red y no debe quedar en pausa con el botón girando cuando no la hay.
     networkMode: 'always',
     mutationFn: (variables) => workoutSessionsRepository.start(variables),
-    onSettled: (_data, _error, variables) =>
-      queryClient.invalidateQueries({ queryKey: allOpenSessionsKey(variables.clientId) }),
+    // Solo se cancela la lectura de «el entreno en curso» de hoy: el entreno es nuevo (id nuevo) y nadie lo está leyendo.
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({
+        queryKey: openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+      });
+    },
+    onSuccess: (_data, variables) => {
+      const started: WorkoutSession = {
+        id: variables.id,
+        planDayId: variables.planDayId,
+        localDate: variables.localDate,
+        status: 'in_progress',
+        startedAt: variables.startedAt,
+        finishedAt: null,
+        sets: [],
+      };
+      queryClient.setQueryData<WorkoutSession | null>(
+        sessionKey(variables.clientId, variables.id),
+        started,
+      );
+      queryClient.setQueryData<string | null>(
+        openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+        variables.id,
+      );
+    },
   });
   const { mutateAsync, isPending } = mutation;
 
@@ -111,13 +175,11 @@ export function useStartSession() {
       const variables: StartSessionInput =
         previous !== null &&
         previous.clientId === userId &&
-        previous.planId === request.planId &&
         previous.planDayId === request.planDayId
           ? previous
           : {
               id: uuidv7(),
               clientId: userId,
-              planId: request.planId,
               planDayId: request.planDayId,
               localDate: toLocalDate(),
               startedAt: now,
@@ -134,32 +196,29 @@ export function useStartSession() {
   return { start, isPending };
 }
 
+/** Quitar una serie: su clave natural para la cola y su `id` para quitarla de la caché. */
+type RemoveSetVariables = RemoveSetInput & { readonly id: string };
+
 /**
- * Guardar una serie y borrarla (T5.4, ADR 0052). Sin actualización optimista: la fila cambia a «guardada» cuando la base de datos
- * lo ha confirmado, así que lo que se ve guardado lo está. Al guardar bien se pone la serie en la caché del entreno y se relee
- * al terminar la ÚLTIMA escritura en curso (leer a mitad pisaría las series de las que aún no han llegado); un fallo (p. ej. un
- * `conflict`: otro dispositivo registró esa serie) también relee. Aún sin outbox (T6.6): sin red la escritura falla enseguida.
+ * Guardar una serie y borrarla (T5.4, ADR 0052; por la outbox desde T6.6c, ADR 0002). Las dos ENCOLAN la operación y, cuando está
+ * GUARDADA en el dispositivo, ponen (o quitan) la serie en la caché del entreno: lo que se ve guardado lo está, sin esperar al
+ * servidor. Antes se cancela una lectura en curso del entreno (traería el servidor sin esta serie y la pisaría). NO se relee al
+ * terminar: el servidor aún no la tiene; se relee cuando la cola se vacía (`SyncHost`).
  *
- * Devuelve `save` y `remove`, que lanzan el `AppError` del fallo (la fila enseña el aviso con el texto de su código y
+ * Devuelve `save` y `remove`, que lanzan el `AppError` del fallo (`local_storage`: la fila enseña el aviso con el texto de su código y
  * «Reintentar», y conserva lo escrito), e `isPending`. Sin sesión lanzan `auth`.
  */
 export function useSaveSet(logId: string) {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
 
-  const refreshWhenLast = useCallback(
-    (clientId: string) => {
-      if (queryClient.isMutating({ mutationKey: saveSetKey(clientId) }) === 1) {
-        void queryClient.invalidateQueries({ queryKey: sessionKey(clientId, logId) });
-      }
-    },
-    [queryClient, logId],
-  );
-
   const saveMutation = useMutation<void, unknown, SaveSetInput>({
     mutationKey: saveSetKey(userId ?? ''),
     networkMode: 'always',
     mutationFn: (variables) => workoutSessionsRepository.saveSet(variables),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: sessionKey(variables.clientId, logId) });
+    },
     onSuccess: (_data, variables) => {
       queryClient.setQueryData<WorkoutSession | null>(
         sessionKey(variables.clientId, logId),
@@ -179,19 +238,15 @@ export function useSaveSet(logId: string) {
               },
       );
     },
-    onSettled: (_data, _error, variables) => {
-      refreshWhenLast(variables.clientId);
-    },
   });
 
-  const removeMutation = useMutation<
-    void,
-    unknown,
-    { readonly id: string; readonly clientId: string }
-  >({
+  const removeMutation = useMutation<void, unknown, RemoveSetVariables>({
     mutationKey: saveSetKey(userId ?? ''),
     networkMode: 'always',
-    mutationFn: (variables) => workoutSessionsRepository.removeSet(variables.id),
+    mutationFn: (variables) => workoutSessionsRepository.removeSet(variables),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: sessionKey(variables.clientId, logId) });
+    },
     onSuccess: (_data, variables) => {
       queryClient.setQueryData<WorkoutSession | null>(
         sessionKey(variables.clientId, logId),
@@ -200,9 +255,6 @@ export function useSaveSet(logId: string) {
             ? old
             : { ...old, sets: withoutSet(old.sets, variables.id) },
       );
-    },
-    onSettled: (_data, _error, variables) => {
-      refreshWhenLast(variables.clientId);
     },
   });
   const { mutateAsync: saveAsync, isPending: isSaving } = saveMutation;
@@ -224,30 +276,37 @@ export function useSaveSet(logId: string) {
   );
 
   const remove = useCallback(
-    async (id: string) => {
+    async (set: SetLog) => {
       if (userId === undefined) {
         throw new AppError('auth');
       }
-      await removeAsync({ id, clientId: userId });
+      await removeAsync({
+        id: set.id,
+        clientId: userId,
+        workoutLogId: logId,
+        routineExerciseId: set.routineExerciseId,
+        setIndex: set.setIndex,
+        clientUpdatedAt: new Date().toISOString(),
+      });
     },
-    [userId, removeAsync],
+    [userId, logId, removeAsync],
   );
 
   return { save, remove, isPending: isSaving || isRemoving };
 }
 
 /**
- * Terminar el entreno (T5.5, ADR 0054): pasa el entreno a `completed` con la hora del dispositivo, acotada a las 24 h que admite la
- * base (`finishTime`). Devuelve `finish(startedAt)`, que lanza el `AppError` del fallo (la pantalla enseña el aviso con el texto de
- * su código y «Reintentar») e `isPending`. A diferencia de empezar, repetirlo es inocuo (es un `UPDATE` del mismo entreno, no crea
- * nada), así que cada intento toma su hora: un reintento tardío no recorta la duración con la hora de un fallo antiguo.
+ * Terminar el entreno (T5.5, ADR 0054; por la outbox desde T6.6c, ADR 0002): ENCOLA el estado completo del entreno ya `completed` con
+ * la hora del dispositivo, acotada a las 24 h que admite la base (`finishTime`). Devuelve `finish(session)`, que lanza el `AppError`
+ * del fallo (`local_storage`: la pantalla enseña el aviso con el texto de su código y «Reintentar») e `isPending`. Repetirlo es inocuo
+ * (la RPC es por `id` y último escritor gana), así que cada intento toma su hora: un reintento tardío no recorta la duración con la
+ * hora de un fallo antiguo.
  *
- * Al guardar bien, el entreno pasa a terminado en la caché (la pantalla enseña el resumen sin esperar) y, SIEMPRE, también si falla,
- * se vuelven a leer el entreno (puede que la primera escritura sí llegara), los entrenos en curso (ya no hay uno que continuar) y
- * los recientes (este ya cuenta para la «última vez») y el historial de Progreso. La mutación no termina hasta releer: el botón sigue ocupado hasta entonces.
- * Aún sin outbox (T6.6): sin red falla enseguida. Sin sesión lanza `auth`.
+ * Cuando está GUARDADO, el entreno pasa a terminado en la caché (la pantalla enseña el resumen sin esperar al servidor) y ya no hay un
+ * entreno en curso ese día. NO se releen los recientes, el historial ni los días entrenados: el servidor aún no tiene este entreno;
+ * `SyncHost` los relee cuando la cola se vacía. Sin sesión lanza `auth`.
  */
-export function useFinishSession(logId: string) {
+export function useFinishSession() {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
 
@@ -255,6 +314,15 @@ export function useFinishSession(logId: string) {
     mutationKey: finishSessionKey(userId ?? ''),
     networkMode: 'always',
     mutationFn: (variables) => workoutSessionsRepository.finish(variables),
+    onMutate: async (variables) => {
+      // Una lectura en curso (del entreno o de «el entreno en curso de hoy») traería el estado anterior y lo pisaría.
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: sessionKey(variables.clientId, variables.id) }),
+        queryClient.cancelQueries({
+          queryKey: openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+        }),
+      ]);
+    },
     onSuccess: (_data, variables) => {
       queryClient.setQueryData<WorkoutSession | null>(
         sessionKey(variables.clientId, variables.id),
@@ -263,64 +331,87 @@ export function useFinishSession(logId: string) {
             ? old
             : { ...old, status: 'completed', finishedAt: variables.finishedAt },
       );
+      queryClient.setQueryData<string | null>(
+        openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+        null,
+      );
     },
-    onSettled: (_data, _error, variables) =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: sessionKey(variables.clientId, variables.id) }),
-        queryClient.invalidateQueries({ queryKey: allOpenSessionsKey(variables.clientId) }),
-        queryClient.invalidateQueries({ queryKey: allRecentWorkoutsKey(variables.clientId) }),
-        // Y el historial de Progreso (T5.8): este entreno ya figura en él.
-        queryClient.invalidateQueries({ queryKey: workoutHistoryKey(variables.clientId) }),
-        // Y los días entrenados de la vista semanal y la adherencia (T5.9).
-        queryClient.invalidateQueries({ queryKey: allCompletedDaysKey(variables.clientId) }),
-      ]),
   });
   const { mutateAsync, isPending } = mutation;
 
   const finish = useCallback(
-    async (startedAt: string | null) => {
+    async (session: WorkoutSession) => {
       if (userId === undefined) {
         throw new AppError('auth');
       }
       const now = new Date();
       await mutateAsync({
-        id: logId,
+        id: session.id,
         clientId: userId,
-        finishedAt: finishTime(startedAt, now),
+        planDayId: session.planDayId,
+        localDate: session.localDate,
+        startedAt: session.startedAt,
+        finishedAt: finishTime(session.startedAt, now),
         clientUpdatedAt: now.toISOString(),
       });
     },
-    [userId, logId, mutateAsync],
+    [userId, mutateAsync],
   );
 
   return { finish, isPending };
 }
 
+/** Descartar un entreno: lo que pide la cola y el día de la rutina y del calendario, para limpiar «el entreno en curso» de ese día. */
+type DiscardVariables = DiscardSessionInput & {
+  readonly planDayId: string;
+  readonly localDate: string;
+};
+
 /**
- * Descartar el entreno (T5.5, ADR 0054): borra un entreno EN CURSO y sus series (el que no se va a terminar: empezado por error o sin
- * ninguna serie). Devuelve `discard`, que lanza el `AppError` del fallo, e `isPending`. Al terminar se relee qué entreno hay en curso
- * (ya no hay uno que continuar). NO se relee el propio entreno: ya no existe y la pantalla saldría de él enseñando «no encontramos
- * este entreno» un instante. Sin sesión lanza `auth`.
+ * Descartar el entreno (T5.5, ADR 0054; por la outbox desde T6.6c, ADR 0002): ENCOLA el borrado de un entreno EN CURSO y, en cascada,
+ * sus series (el que no se va a terminar: empezado por error o sin ninguna serie). Va detrás de lo que ese entreno tenga pendiente
+ * (misma clave de orden), así que funciona igual sin red y no hay que sacar nada de la cola. Devuelve `discard(session)`, que lanza el
+ * `AppError` del fallo e `isPending`. Cuando está guardado ya no hay un entreno en curso ese día (la caché lo dice). NO se toca el
+ * propio entreno de la caché: ya no va a existir y la pantalla saldría de él enseñando «no encontramos este entreno» un instante.
+ * Sin sesión lanza `auth`.
  */
-export function useDiscardSession(logId: string) {
+export function useDiscardSession() {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<void, unknown, { readonly id: string; readonly clientId: string }>({
+  const mutation = useMutation<void, unknown, DiscardVariables>({
     mutationKey: discardSessionKey(userId ?? ''),
     networkMode: 'always',
-    mutationFn: (variables) => workoutSessionsRepository.discard(variables.id),
-    onSettled: (_data, _error, variables) =>
-      queryClient.invalidateQueries({ queryKey: allOpenSessionsKey(variables.clientId) }),
+    mutationFn: (variables) => workoutSessionsRepository.discard(variables),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({
+        queryKey: openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+      });
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.setQueryData<string | null>(
+        openSessionKey(variables.clientId, variables.planDayId, variables.localDate),
+        null,
+      );
+    },
   });
   const { mutateAsync, isPending } = mutation;
 
-  const discard = useCallback(async () => {
-    if (userId === undefined) {
-      throw new AppError('auth');
-    }
-    await mutateAsync({ id: logId, clientId: userId });
-  }, [userId, logId, mutateAsync]);
+  const discard = useCallback(
+    async (session: WorkoutSession) => {
+      if (userId === undefined) {
+        throw new AppError('auth');
+      }
+      await mutateAsync({
+        id: session.id,
+        clientId: userId,
+        planDayId: session.planDayId,
+        localDate: session.localDate,
+        clientUpdatedAt: new Date().toISOString(),
+      });
+    },
+    [userId, mutateAsync],
+  );
 
   return { discard, isPending };
 }

@@ -83,6 +83,16 @@ export const upsertWorkoutLogSchema = z.object({
   notes: z.string().max(500).nullish(),
 });
 
+/**
+ * Descartar un entreno EN CURSO (T6.6c). A diferencia del resto NO es una RPC: no hay `delete_workout_log` en la migración 022, y el
+ * borrado es un `DELETE` directo de `workout_logs` bajo RLS (en cascada se van sus series), como ya lo hacía la app. Va por la cola
+ * para que salga DESPUÉS de lo que ese entreno tenga pendiente (su alta y sus series), sin tener que sacar nada de ella.
+ */
+export const deleteWorkoutLogSchema = z.object({
+  id: uuidSchema,
+  client_updated_at: instantSchema,
+});
+
 /** Una serie de un lote. El plan y el nombre del ejercicio los copia la base. */
 export const setLogSchema = z.object({
   id: uuidSchema,
@@ -288,6 +298,7 @@ export const clientSnapshotSchema = z.object({
 export type UpsertMealCompletion = z.infer<typeof upsertMealCompletionSchema>;
 export type DeleteMealCompletion = z.infer<typeof deleteMealCompletionSchema>;
 export type UpsertWorkoutLog = z.infer<typeof upsertWorkoutLogSchema>;
+export type DeleteWorkoutLog = z.infer<typeof deleteWorkoutLogSchema>;
 export type SetLog = z.infer<typeof setLogSchema>;
 export type DeleteSetLog = z.infer<typeof deleteSetLogSchema>;
 export type UpsertMeasurement = z.infer<typeof upsertMeasurementSchema>;

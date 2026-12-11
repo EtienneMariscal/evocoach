@@ -93,7 +93,7 @@ function HistoryRow({ entry, plan }: RowProps) {
  * La sección «Entrenos» de Progreso (T5.8, ADR 0055): los entrenos terminados del cliente, del más reciente al más antiguo, y cada
  * uno abre su resumen. Es una `FlashList` (hasta `WORKOUT_HISTORY_LIMIT` filas). Sin historial leído enseña la carga o el fallo con
  * «Reintentar» (nunca «cargando» sin red); con el historial ya leído, un refresco que falla deja la lista (obsoleta) y avisa con un
- * aviso de texto. Se relee al recuperar el foco y al terminar un entreno.
+ * aviso de texto. Se relee al recuperar el foco y cuando la cola de envío se vacía (`SyncHost`), no al terminar un entreno.
  */
 export function WorkoutHistoryPanel() {
   const { t } = useTranslation(['workouts']);

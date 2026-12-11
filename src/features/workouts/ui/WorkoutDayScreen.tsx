@@ -75,7 +75,7 @@ export function WorkoutDayScreen() {
         <Text tone="secondary">{t('workouts:day.noExercises')}</Text>
       ) : (
         <>
-          <StartWorkout planId={routine.data.id} dayId={found.day.id} />
+          <StartWorkout dayId={found.day.id} />
           {found.day.exercises.map((exercise) => (
             <ExerciseCard key={exercise.id} exercise={exercise} />
           ))}
