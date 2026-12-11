@@ -43,7 +43,8 @@ export function SyncBadge() {
       accessibilityLabel={t('sync:badge.prefix', { status: badge })}
       accessibilityHint={t('sync:badge.hint')}
       onPress={() => {
-        router.push('/client/pending-sync');
+        // `navigate` y no `push`: un segundo toque sobre la pantalla ya abierta no apila otra copia encima.
+        router.navigate('/client/pending-sync');
       }}
     />
   );

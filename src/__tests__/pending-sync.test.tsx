@@ -518,4 +518,22 @@ describe('abrir «Pendiente de sincronizar» desde la insignia (T6.9)', () => {
     });
     expect(await screen.findByText('Todo está sincronizado')).toBeOnTheScreen();
   });
+
+  it('un segundo toque no apila otra copia de la pantalla', async () => {
+    await openClient();
+    await startSession();
+
+    const badge = await screen.findByTestId('sync-badge');
+    await fireEvent.press(badge);
+    await fireEvent.press(badge);
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/pending-sync');
+    });
+
+    // Con UNA sola copia abierta, un paso atrás devuelve a «Hoy».
+    await testRouter.back();
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client');
+    });
+  });
 });
