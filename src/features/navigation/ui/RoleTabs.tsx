@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { useTheme } from '@/ui/theme';
@@ -67,13 +68,16 @@ export function ProfessionalTabs() {
   );
 }
 
-/** Las pestañas del cliente: Hoy, Plan, Progreso, Check-in y Ajustes. */
-export function ClientTabs() {
+/**
+ * Las pestañas del cliente: Hoy, Plan, Progreso, Check-in y Ajustes. `headerRight` es lo que va al final de la cabecera de todas
+ * ellas (la ruta pasa la insignia de sincronización, T6.9: `navigation` no importa `sync`).
+ */
+export function ClientTabs({ headerRight }: { headerRight?: () => ReactNode }) {
   const { t } = useTranslation(['navigation']);
   const options = useTabsScreenOptions();
 
   return (
-    <Tabs screenOptions={options}>
+    <Tabs screenOptions={headerRight === undefined ? options : { ...options, headerRight }}>
       <Tabs.Screen
         name="index"
         options={{ title: t('navigation:client.today.title'), tabBarButtonTestID: 'tab-today' }}

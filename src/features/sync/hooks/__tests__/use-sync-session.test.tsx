@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { AppError } from '@/core/errors';
+import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
 import {
   enqueueSyncWrite,
   setActiveSyncSession,
@@ -286,13 +287,21 @@ describe('reconcileWhenDrained', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it('si no se pueden contar las filas no lanza ni relee', async () => {
-    const { fake, invalidate } = await setup(() => Promise.reject(new Error('SQLITE_BUSY')));
-    fake.phase('syncing');
-    fake.phase('idle');
-    await waitFor(() => expect(fake.session.repository.counts).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(invalidate).not.toHaveBeenCalled();
+  it('si no se pueden contar las filas no lanza ni relee, y lo registra', async () => {
+    const records: LogRecord[] = [];
+    addLogSink((record) => records.push(record));
+    try {
+      const { fake, invalidate } = await setup(() => Promise.reject(new Error('SQLITE_BUSY')));
+      fake.phase('syncing');
+      fake.phase('idle');
+      await waitFor(() => expect(fake.session.repository.counts).toHaveBeenCalled());
+      await waitFor(() => {
+        expect(records.some((record) => record.event === 'sync.reconcile_failed')).toBe(true);
+      });
+      expect(invalidate).not.toHaveBeenCalled();
+    } finally {
+      resetLogSinks();
+    }
   });
 
   it('devuelve la función que deja de escuchar al motor', async () => {

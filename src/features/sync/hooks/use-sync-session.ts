@@ -13,10 +13,28 @@ import { startAppSyncSession } from '@/core/offline/runtime';
 import { useSessionUser } from '@/features/auth';
 
 /**
+ * Si la cola de `session` ya no tiene nada por enviar (`pending` o `sending`), vuelve a leer las consultas de la cuenta: lo que se ve
+ * ya puede ser lo del servidor. Con algo por enviar no hace nada (releer traería el servidor SIN ello y pisaría lo que la persona
+ * acaba de guardar). Las filas rechazadas para siempre (`failed`) no cuentan como pendientes. Lo usan el motor al vaciarse la cola
+ * (`reconcileWhenDrained`) y la persona al descartar una fila a mano (T6.9): lo que se había enseñado como guardado ya no lo está.
+ */
+export async function invalidateWhenDrained(
+  session: SyncSession,
+  queryClient: QueryClient,
+  userId: string,
+): Promise<void> {
+  const counts = await session.repository.counts();
+  if (counts.pending + counts.sending === 0) {
+    await queryClient.invalidateQueries({ predicate: (query) => query.queryKey[1] === userId });
+  }
+}
+
+/**
  * Cuando la cola termina de enviar y se queda vacía, lo que se ve ya puede ser lo del servidor: se vuelven a leer las consultas
- * de la cuenta. Es el ÚNICO sitio donde se relee tras escribir con la outbox (T6.6, ADR 0002): releer antes (al acabar de
- * guardar una marca, por ejemplo) traería el estado del servidor SIN ella y pisaría lo que la persona acaba de hacer. Las filas
- * rechazadas para siempre (`failed`) no cuentan como pendientes: se releen igual, y lo que enseñe el servidor manda.
+ * de la cuenta. Es el sitio donde se relee tras escribir con la outbox (T6.6, ADR 0002; el otro, descartar a mano una fila rechazada,
+ * T6.9): releer antes (al acabar de guardar una marca, por ejemplo) traería el estado del servidor SIN ella y pisaría lo que la
+ * persona acaba de hacer. Las filas rechazadas para siempre (`failed`) no cuentan como pendientes: se releen igual, y lo que enseñe
+ * el servidor manda.
  */
 export function reconcileWhenDrained(
   session: SyncSession,
@@ -33,19 +51,9 @@ export function reconcileWhenDrained(
       return;
     }
     sending = false;
-    void session.repository
-      .counts()
-      .then((counts) => {
-        if (counts.pending + counts.sending === 0) {
-          return queryClient.invalidateQueries({
-            predicate: (query) => query.queryKey[1] === userId,
-          });
-        }
-        return undefined;
-      })
-      .catch((error: unknown) => {
-        logger.warn('sync.reconcile_failed', error);
-      });
+    invalidateWhenDrained(session, queryClient, userId).catch((error: unknown) => {
+      logger.warn('sync.reconcile_failed', error);
+    });
   });
 }
 

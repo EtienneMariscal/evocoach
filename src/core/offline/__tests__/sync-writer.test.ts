@@ -1,15 +1,18 @@
 import { AppError } from '@/core/errors';
+import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
 
 import type { SyncSession } from '../sync-session';
 import {
   clearActiveSyncSession,
   clearSyncSessionOpener,
   enqueueSyncWrite,
+  getActiveSyncSession,
   hasPendingSyncWrites,
   mayHavePendingSyncWrites,
   SESSION_OPEN_WAIT_MS,
   setActiveSyncSession,
   setSyncSessionOpener,
+  subscribeActiveSyncSession,
 } from '../sync-writer';
 import type { SyncWrite } from '../sync-writes';
 
@@ -370,5 +373,103 @@ describe('mayHavePendingSyncWrites', () => {
     await jest.advanceTimersByTimeAsync(SESSION_OPEN_WAIT_MS);
 
     expect(await answer).toBe(true);
+  });
+});
+
+describe('getActiveSyncSession y subscribeActiveSyncSession (T6.9)', () => {
+  const stops: (() => void)[] = [];
+  /** Suscribe y se acuerda de darse de baja: el aviso es un valor del módulo y no debe pasar a la prueba siguiente. */
+  function listen(listener: () => void): () => void {
+    const stop = subscribeActiveSyncSession(listener);
+    stops.push(stop);
+    return stop;
+  }
+  afterEach(() => {
+    for (const stop of stops.splice(0)) {
+      stop();
+    }
+  });
+
+  it('da la sesión activa solo a la cuenta a la que pertenece', () => {
+    const session = fakeSession('user-1');
+    expect(getActiveSyncSession('user-1')).toBeNull();
+    setActiveSyncSession(session);
+    expect(getActiveSyncSession('user-1')).toBe(session);
+    expect(getActiveSyncSession('user-2')).toBeNull();
+    setActiveSyncSession(null);
+    expect(getActiveSyncSession('user-1')).toBeNull();
+  });
+
+  it('avisa al fijar, al retirar y al sustituir la sesión activa', () => {
+    const listener = jest.fn();
+    listen(listener);
+    const first = fakeSession('user-1');
+    const second = fakeSession('user-2');
+
+    setActiveSyncSession(first);
+    expect(listener).toHaveBeenCalledTimes(1);
+    setActiveSyncSession(second);
+    expect(listener).toHaveBeenCalledTimes(2);
+    clearActiveSyncSession(second);
+    expect(listener).toHaveBeenCalledTimes(3);
+    expect(getActiveSyncSession('user-2')).toBeNull();
+  });
+
+  it('no avisa si no cambia nada: fijar la misma sesión, retirar cuando ya no hay o retirar una que ya no es la activa', () => {
+    const listener = jest.fn();
+    const first = fakeSession('user-1');
+    const second = fakeSession('user-1');
+    setActiveSyncSession(second);
+    listen(listener);
+
+    setActiveSyncSession(second);
+    clearActiveSyncSession(first); // La sustituyó otra: no se toca la nueva.
+    expect(listener).not.toHaveBeenCalled();
+    expect(getActiveSyncSession('user-1')).toBe(second);
+
+    setActiveSyncSession(null);
+    expect(listener).toHaveBeenCalledTimes(1);
+    setActiveSyncSession(null);
+    clearActiveSyncSession(second);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('quien deja de escuchar no recibe más avisos y los demás sí', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    const stopFirst = listen(first);
+    listen(second);
+    setActiveSyncSession(fakeSession('user-1'));
+    stopFirst();
+    stopFirst();
+    setActiveSyncSession(null);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  describe('un oyente que lanza', () => {
+    const records: LogRecord[] = [];
+    beforeEach(() => {
+      records.length = 0;
+      addLogSink((record) => records.push(record));
+    });
+    afterEach(() => {
+      resetLogSinks();
+    });
+
+    it('se registra y no impide ni el cambio ni el aviso a los demás', () => {
+      const after = jest.fn();
+      listen(() => {
+        throw new Error('oyente roto');
+      });
+      listen(after);
+      const session = fakeSession('user-1');
+
+      setActiveSyncSession(session);
+
+      expect(getActiveSyncSession('user-1')).toBe(session);
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(records.some((record) => record.event === 'sync.active_listener_failed')).toBe(true);
+    });
   });
 });

@@ -10,6 +10,7 @@ import navigation from './locales/es/navigation.json';
 import onboarding from './locales/es/onboarding.json';
 import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
+import sync from './locales/es/sync.json';
 import today from './locales/es/today.json';
 import tracking from './locales/es/tracking.json';
 import week from './locales/es/week.json';
@@ -32,6 +33,7 @@ export const resources = {
     onboarding,
     navigation,
     settings,
+    sync,
     invitations,
     clients,
     links,

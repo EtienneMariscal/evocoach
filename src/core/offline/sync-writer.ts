@@ -12,9 +12,24 @@ import { toNewEntry, type SyncWrite } from './sync-writes';
  */
 let active: SyncSession | null = null;
 
+const activeListeners = new Set<() => void>();
+function notifyActiveChanged(): void {
+  for (const listener of activeListeners) {
+    try {
+      listener();
+    } catch (error) {
+      logger.warn('sync.active_listener_failed', error);
+    }
+  }
+}
+
 /** Fija (o, con `null`, retira) la sesión a la que escriben los repositorios. */
 export function setActiveSyncSession(session: SyncSession | null): void {
+  if (active === session) {
+    return;
+  }
   active = session;
+  notifyActiveChanged();
 }
 
 /**
@@ -24,7 +39,27 @@ export function setActiveSyncSession(session: SyncSession | null): void {
 export function clearActiveSyncSession(session: SyncSession): void {
   if (active === session) {
     active = null;
+    notifyActiveChanged();
   }
+}
+
+/**
+ * La sesión activa de ESA cuenta, o `null` si no hay (aún abriéndose, cerrada o de otra cuenta). Solo mira: para escribir está
+ * `enqueueSyncWrite`. Es lo que lee la insignia y la pantalla de pendientes (T6.9).
+ */
+export function getActiveSyncSession(userId: string): SyncSession | null {
+  return active !== null && active.userId === userId ? active : null;
+}
+
+/**
+ * Avisa cuando la sesión activa cambia (se abre, se cierra o la sustituye otra): quien enseña el estado de la cola no puede saber
+ * por otra vía que la sesión acaba de abrirse, porque `SyncHost` la abre sin esperar a nadie. Devuelve la función que deja de avisar.
+ */
+export function subscribeActiveSyncSession(listener: () => void): () => void {
+  activeListeners.add(listener);
+  return () => {
+    activeListeners.delete(listener);
+  };
 }
 
 /** Quien sabe abrir la sesión de una cuenta (lo registra `SyncHost`): `open` comparte la apertura en curso o reintenta una fallida. */

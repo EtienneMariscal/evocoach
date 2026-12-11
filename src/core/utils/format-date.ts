@@ -23,6 +23,23 @@ export function formatLongDate(value: string | Date, locale: string = 'es-ES'): 
 }
 
 /**
+ * La hora de un instante en el idioma de la app (`16:34`), en la zona horaria del dispositivo. Un valor que no es una fecha
+ * devuelve la cadena vacía, y si el motor no tiene `Intl` para el idioma se usa la hora ISO local (`HH:MM`): nunca lanza.
+ */
+export function formatTime(value: string | Date, locale: string = 'es-ES'): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
+  } catch {
+    const pad = (part: number): string => String(part).padStart(2, '0');
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+}
+
+/**
  * Un día «de día» (`local_date`, `YYYY-MM-DD`) como se lee en voz alta (`7 de diciembre de 2026`): sin que la zona horaria lo
  * mueva al día anterior. Si no es un día que exista, el propio texto.
  */

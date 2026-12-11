@@ -47,6 +47,12 @@ export type OutboxRepository = {
   /** Borra las definitivas que llevan 30 días a la vista. Da cuántas. */
   purgeExpired(now: number): Promise<number>;
   counts(): Promise<Record<OutboxStatus, number>>;
+  /**
+   * Avisa cada vez que la cola CAMBIA (se encola una fila, una cambia de estado o se borra, `clear`), ya con el cambio guardado.
+   * Es lo que mantiene al día la insignia y la pantalla de pendientes (T6.9). Un aviso no trae datos: quien lo recibe vuelve a
+   * leer. Un oyente que lanza se registra y no frena a los demás. Devuelve la función que deja de avisar.
+   */
+  subscribe(listener: () => void): () => void;
   /** Vacía la cola (cerrar sesión descartando lo pendiente). */
   clear(): Promise<void>;
   /** Cierra la base cuando acaben las operaciones en curso. */
@@ -68,6 +74,18 @@ export function createOutboxRepository(db: SqlDatabase, userId: string): OutboxR
   }
 
   let reportedInvalid = 0;
+
+  const listeners = new Set<() => void>();
+  /** Se llama TRAS confirmar el cambio (la transacción ya está cerrada): quien relee ve la cola nueva. */
+  function notify(): void {
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch (error) {
+        logger.warn('outbox.listener_failed', error);
+      }
+    }
+  }
 
   async function readAll(): Promise<OutboxEntry[]> {
     const rows = await db.all(SELECT_ALL_SQL);
@@ -122,21 +140,25 @@ export function createOutboxRepository(db: SqlDatabase, userId: string): OutboxR
     ctx: TransitionContext,
     isAffected: (entry: OutboxEntry) => boolean = () => true,
   ): Promise<number> {
-    return serial(() =>
-      db.transaction(async () => {
-        let applied = 0;
+    return serial(async () => {
+      const applied = await db.transaction(async () => {
+        let count = 0;
         for (const entry of await readAll()) {
           if (!isAffected(entry)) {
             continue;
           }
           const result = await applyTo(entry, event, ctx);
           if (result.kind === 'updated' || result.kind === 'removed') {
-            applied += 1;
+            count += 1;
           }
         }
-        return applied;
-      }),
-    );
+        return count;
+      });
+      if (applied > 0) {
+        notify();
+      }
+      return applied;
+    });
   }
 
   return {
@@ -150,6 +172,7 @@ export function createOutboxRepository(db: SqlDatabase, userId: string): OutboxR
           throw new RangeError('outbox: the entry is not valid');
         }
         await db.run(INSERT_OUTBOX_SQL, entryToInsertParams(entry));
+        notify();
         return entry;
       }),
 
@@ -158,36 +181,52 @@ export function createOutboxRepository(db: SqlDatabase, userId: string): OutboxR
     get: (id) => serial(() => readOne(id)),
 
     apply: (id, event, ctx) =>
-      serial(() =>
-        db.transaction(async (): Promise<ApplyResult> => {
+      serial(async () => {
+        const result = await db.transaction(async (): Promise<ApplyResult> => {
           const entry = await readOne(id);
           return entry === null ? { kind: 'missing' } : applyTo(entry, event, ctx);
-        }),
-      ),
+        });
+        if (result.kind === 'updated' || result.kind === 'removed') {
+          notify();
+        }
+        return result;
+      }),
 
     recoverInterrupted: (ctx) => applyToAll({ type: 'recover' }, ctx),
 
     wakeAll: (ctx) => applyToAll({ type: 'wake' }, ctx, (entry) => entry.nextAttemptAt > ctx.now),
 
     purgeExpired: (now) =>
-      serial(() =>
-        db.transaction(async () => {
+      serial(async () => {
+        const purged = await db.transaction(async () => {
           const ids = expiredFailedIds(await readAll(), now);
           for (const id of ids) {
             await db.run('delete from outbox where id = ?', [id]);
           }
           return ids.length;
-        }),
-      ),
+        });
+        if (purged > 0) {
+          notify();
+        }
+        return purged;
+      }),
 
     counts: () =>
       serial(async () =>
         rowsToCounts(await db.all('select status, count(*) as n from outbox group by status')),
       ),
 
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
     clear: () =>
       serial(async () => {
         await db.run('delete from outbox');
+        notify();
       }),
 
     close: () => serial(() => db.close()),
