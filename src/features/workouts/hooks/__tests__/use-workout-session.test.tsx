@@ -380,7 +380,10 @@ describe('useStartSession', () => {
 
     // Se mira la caché y no `result.current`: este se actualiza con retraso y daría por buena una caché ya pisada.
     expect(client.getQueryData(key)).toBe(id);
-    expect(open.result.current.data).toBe(id);
+    // El observador se entera con retraso (las notificaciones de TanStack Query van por temporizador): se espera.
+    await waitFor(() => {
+      expect(open.result.current.data).toBe(id);
+    });
   });
 
   it('si no se pudo guardar lanza el error y no deja nada en la caché', async () => {
