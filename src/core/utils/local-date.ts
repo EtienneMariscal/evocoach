@@ -41,6 +41,22 @@ export function daysBetween(from: string, to: string): number | null {
   return start === null || end === null ? null : end - start;
 }
 
+/**
+ * La fecha que queda al sumar `days` (positivos o negativos) días de calendario a `value`, o `null` si `value` no es una fecha válida,
+ * `days` no es entero o el resultado no cabe en `YYYY-MM-DD` (años 0000–9999). Cuenta días de calendario, no horas: no depende de la
+ * zona horaria ni de los cambios de hora.
+ */
+export function addDays(value: string, days: number): string | null {
+  const start = toEpochDay(value);
+  if (start === null || !Number.isInteger(days)) {
+    return null;
+  }
+  const date = new Date((start + days) * MS_PER_DAY);
+  const result = `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1, 2)}-${pad(date.getUTCDate(), 2)}`;
+  // Fuera de 0000–9999 el año no tiene cuatro cifras (o es negativo) y ya no es una fecha `YYYY-MM-DD`.
+  return toEpochDay(result) === null ? null : result;
+}
+
 /** El día de la semana de una fecha `YYYY-MM-DD` como en la base de datos (`plan_days.weekdays`): 1 = lunes … 7 = domingo. */
 export function isoWeekday(value: string): number | null {
   const day = toEpochDay(value);

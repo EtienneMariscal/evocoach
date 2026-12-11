@@ -22,7 +22,8 @@ export function useActiveRoutine() {
 /**
  * Vuelve a leer la rutina cada vez que la pestaña «Hoy» recupera el foco (T5.3), por lo mismo que la dieta (T5.1): las pestañas
  * siguen montadas al cambiar de una a otra, y sin esto el cliente no vería lo que su profesional publicó hasta reiniciar la app.
- * No reinicia una lectura que ya está en curso. Hasta T6.8 (la invalidación por versión del plan) es lo único que la mantiene al día.
+ * No reinicia una lectura que ya está en curso. El prefetch del snapshot (T6.8) la relee cuando cambia la versión del plan, pero solo
+ * al abrir la app, volver a primer plano o volver la red: con la app abierta y sin salir, esto sigue siendo lo que la mantiene al día.
  */
 export function useRefreshRoutineOnFocus() {
   const userId = useSessionUser()?.id;

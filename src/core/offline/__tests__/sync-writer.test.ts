@@ -6,6 +6,7 @@ import {
   clearSyncSessionOpener,
   enqueueSyncWrite,
   hasPendingSyncWrites,
+  mayHavePendingSyncWrites,
   SESSION_OPEN_WAIT_MS,
   setActiveSyncSession,
   setSyncSessionOpener,
@@ -299,5 +300,75 @@ describe('hasPendingSyncWrites', () => {
   it('si no se pueden contar dice que no (no bloquea la relectura) en vez de lanzar', async () => {
     setActiveSyncSession(withCounts('user-1', () => Promise.reject(new Error('SQLITE_BUSY'))));
     expect(await hasPendingSyncWrites('user-1')).toBe(false);
+  });
+});
+
+describe('mayHavePendingSyncWrites', () => {
+  const withCounts = (userId: string, counts: () => Promise<unknown>): SyncSession =>
+    ({ userId, repository: { counts: jest.fn(counts) } }) as unknown as SyncSession;
+
+  it('sí si queda alguna fila pendiente o enviándose, y no si solo hay rechazadas para siempre o nada', async () => {
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 1, sending: 0, failed: 0 })));
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 0, sending: 1, failed: 0 })));
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 0, sending: 0, failed: 3 })));
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(false);
+    setActiveSyncSession(withCounts('user-1', async () => ({ pending: 0, sending: 0, failed: 0 })));
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(false);
+  });
+
+  it('ante la duda dice que sí: sin sesión de esa cuenta (ni quien la abra) o con la de OTRA', async () => {
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+    const other = withCounts('user-2', async () => ({ pending: 0, sending: 0, failed: 0 }));
+    setActiveSyncSession(other);
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+    expect(other.repository.counts).not.toHaveBeenCalled();
+  });
+
+  it('ante la duda dice que sí: si no se pueden contar las filas', async () => {
+    setActiveSyncSession(withCounts('user-1', () => Promise.reject(new Error('SQLITE_BUSY'))));
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+  });
+
+  it('espera a que la sesión se abra (como una escritura) y entonces cuenta', async () => {
+    let finish: () => void = () => undefined;
+    const open = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = () => {
+            setActiveSyncSession(
+              withCounts('user-1', async () => ({ pending: 0, sending: 0, failed: 0 })),
+            );
+            resolve();
+          };
+        }),
+    );
+    setSyncSessionOpener({ userId: 'user-1', open });
+
+    const answer = mayHavePendingSyncWrites('user-1');
+    await Promise.resolve();
+    expect(open).toHaveBeenCalledTimes(1);
+    finish();
+
+    expect(await answer).toBe(false);
+  });
+
+  it('si la sesión no llega a abrirse (falló) dice que sí, sin lanzar', async () => {
+    setSyncSessionOpener({
+      userId: 'user-1',
+      open: () => Promise.reject(new Error('SQLITE_BUSY')),
+    });
+    expect(await mayHavePendingSyncWrites('user-1')).toBe(true);
+  });
+
+  it('no espera más de SESSION_OPEN_WAIT_MS a una sesión que no termina de abrirse', async () => {
+    jest.useFakeTimers();
+    setSyncSessionOpener({ userId: 'user-1', open: () => new Promise<void>(() => undefined) });
+
+    const answer = mayHavePendingSyncWrites('user-1');
+    await jest.advanceTimersByTimeAsync(SESSION_OPEN_WAIT_MS);
+
+    expect(await answer).toBe(true);
   });
 });

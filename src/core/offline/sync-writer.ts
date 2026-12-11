@@ -92,6 +92,26 @@ export async function hasPendingSyncWrites(userId: string): Promise<boolean> {
 }
 
 /**
+ * Como `hasPendingSyncWrites`, para quien va a PISAR lo local con lo que dice el servidor (el prefetch del snapshot, T6.8): ante la
+ * duda dice que SÍ. Espera a que la sesión de la cuenta termine de abrirse (como una escritura: hasta `SESSION_OPEN_WAIT_MS`) y, si
+ * no hay sesión de esa cuenta o no se pueden contar las filas, no puede asegurar que no quede nada sin enviar (al arrancar, lo
+ * optimista restaurado del disco puede ser de una escritura que aún no salió): `true`.
+ */
+export async function mayHavePendingSyncWrites(userId: string): Promise<boolean> {
+  const session = await sessionFor(userId);
+  if (session === null) {
+    return true;
+  }
+  try {
+    const counts = await session.repository.counts();
+    return counts.pending + counts.sending > 0;
+  } catch (error) {
+    logger.warn('sync.count_failed', error);
+    return true;
+  }
+}
+
+/**
  * Guarda una escritura del cliente en su cola (en el dispositivo) y manda enviar. Resuelve cuando está GUARDADA, no cuando ha
  * llegado al servidor (sin red, espera): lo que la persona ve como «hecho» es lo guardado. Lanza `validation` si la escritura no
  * cumple su contrato (un fallo del código) y `local_storage` si no se pudo guardar: no hay sesión de sincronización de ESA cuenta
