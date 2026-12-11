@@ -542,3 +542,72 @@ de **hoy ± 7 días del DISPOSITIVO** (`snapshotWindow`: 15 días con los dos ex
   `mayHavePendingSyncWrites` reutiliza `sessionFor`, que reintenta una apertura fallida: una comprobación de lectura tiene ese efecto.
 - **No probado en un móvil ni contra PostgREST real**: la RPC se prueba con una instantánea real guardada en el contrato (T6.5) y los
   repositorios de `today`/`workouts` con los de siempre simulados. Falta comprobar «Hoy» y el entreno en modo avión tras cerrar la app.
+
+## Actualización (T6.9): la insignia de sincronización y la pantalla de pendientes
+
+La persona ve ya cómo va su cola. Sin migración ni dependencias nuevas (ni módulos nativos: no hace falta una build nueva). Tres
+piezas en `features/sync` (`SyncBadge`, `PendingSyncScreen`, hooks) y tres APIs nuevas en `core/offline` para que las lean sin
+tocar el motor.
+
+**Qué se ve**:
+
+- **Insignia** en la cabecera de TODAS las pestañas del cliente (`SyncBadge`): «✓ Sincronizado», «↻ Sincronizando», «… 3 pendientes»,
+  «… 2 en espera», «! Sesión caducada» o «! 1 con error». Al pulsarla abre `/client/pending-sync`. No se pinta hasta saber el estado
+  (la sesión de sincronización se abre al entrar en la zona). El estado nunca va solo por color: lleva signo y texto, y el lector de
+  pantalla oye «Sincronización: 3 pendientes» (no el signo) con la pista «Abre la lista de registros pendientes de sincronizar».
+- **Pantalla «Pendiente de sincronizar»** (`PendingSyncScreen`, ruta de pila `src/app/client/pending-sync.tsx`): el estado con su
+  explicación (región viva `polite`), la «Última sincronización», «Sincronizar ahora» y la lista de filas de la cola: tipo de registro
+  (Peso, Comida marcada, Serie…), el día al que se refiere (o el día en que se guardó), en qué punto va (En cola, Enviándose,
+  Reintentando, Rechazado) y, si la hay, la causa con el texto de su código de error.
+- **Reintentar y descartar solo en las filas rechazadas** (`failed`): las demás (`pending`) salen solas, y descartar a mano una que la
+  persona cree guardada sería perder un registro sin que lo sepa; una `sending` ya va de camino y el dominio de la cola no deja
+  descartarla. Descartar pide confirmación (`Alert`, botón destructivo) y avisa de que NO llegará al servidor; reintentar la devuelve a
+  la cola como nueva (0 intentos, sin error) y manda enviar.
+
+**Decisiones**:
+
+- **Un solo estado**: `syncStatus(fase, cuentas)` (dominio, `sync-status.ts`) resume la fase del motor y cuántas filas hay en cada
+  estado en UNA etiqueta, por prioridad: sesión caducada CON filas por enviar → hay rechazadas → sin red CON filas → enviando →
+  pendientes → al día. Una sesión pausada con la cola vacía no se enseña (no hay qué enviar); `pending` + `sending` cuentan como «por
+  enviar» y `failed` aparte (no son «pendientes»: no saldrán solas).
+- **Leer la cola sin hacer sondeo**: `OutboxRepository.subscribe(oyente)` avisa tras cada cambio CONFIRMADO (encolar, cambio de estado,
+  borrado, `clear`; no si el evento no cambió nada) y `engine.subscribe` avisa de la fase. `useQueueValue` (hook genérico) vuelve a leer
+  con cada aviso; si una lectura llega después de otra más reciente, se descarta; un fallo se registra (`sync.queue_read_failed`) y deja
+  lo último enseñado. Lo leído se guarda JUNTO a la sesión de la que salió, así que con otra sesión (otra cuenta, o la misma ya cerrada)
+  nunca se enseña. `useSyncStatus` (insignia) cuenta; `useQueueEntries` (pantalla) lista y deriva el estado de la misma lista.
+- **La sesión activa se puede seguir**: `getActiveSyncSession(userId)` (solo la de ESA cuenta) y `subscribeActiveSyncSession` en
+  `sync-writer.ts` (la sesión se abre sin esperar a nadie y la insignia no tiene otra forma de saberlo). `setActiveSyncSession` avisa
+  solo si cambia la sesión. `useSyncExternalStore` (con la sesión como instantánea) en vez de `useEffect` + `setState`: la regla de
+  React Compiler `react-hooks/set-state-in-effect` prohíbe lo segundo y además daría un pintado con la sesión vieja.
+- **`SyncSession.retry(id)` y `discard(id)`** (en `core/offline`, no en la UI): aplican `retry`/`discard` del dominio con el reloj de la
+  sesión y devuelven su `ApplyResult` (`invalid` si la fila no estaba en `failed` / era una `sending`, `missing` si ya no existe).
+  `retry` manda enviar solo si cambió algo.
+- **«Última sincronización» = `SnapshotMeta.fetchedAt`** de T6.8: el instante de la última lectura COMPLETA del servidor (planes al día
+  y registros de ±7 días), no el del último envío ni el de cualquier consulta. Sale de la consulta persistida
+  `['sync', cuenta, 'snapshot']` (sobrevive a cerrar la app; `useLastSynced` solo la lee: `queryFn: skipToken`, así que invalidar las de
+  la cuenta no la intenta pedir). Sin lectura, «Todavía no se ha sincronizado». El día y la hora se enseñan con `formatLongDate` y el
+  nuevo `formatTime` (`core/utils/format-date`).
+- **Descartar relee lo que se enseñaba como guardado**: tras descartar (`removed`) se llama a `invalidateWhenDrained` (extraída de
+  `reconcileWhenDrained`, la misma comprobación: solo si ya no queda nada `pending`/`sending`; si queda algo, lo hará `SyncHost` al
+  vaciarse la cola). Así la casilla marcada o el peso de una fila descartada vuelven a lo del servidor.
+- **Solo una acción a la vez** (`busy`: `'sync'` o el id de la fila, `useRef` como cerrojo): el resto de botones se desactivan. Un fallo
+  se avisa con el texto de su código (`held` → `network`, error de la cola → `local_storage`), nunca el mensaje del servidor ni el
+  contenido de la fila; se registra como `sync.pending_action_failed`.
+- **La pantalla nunca enseña el contenido de una fila** (regla 4 de `CLAUDE.md`): `describeEntry` solo lee de la carga el tipo de
+  medida (peso u otra) y el `local_date`; una fila de otra versión o con la carga dañada es «Registro» y se puede descartar. Nada de
+  esto llega a los logs.
+- **Composición de rutas**: `ClientTabs` (`features/navigation`) recibe `headerRight` desde `src/app/client/(tabs)/_layout.tsx`, que
+  importa `SyncBadge` de `features/sync`: `navigation` no importa `sync` y las reglas de capas se cumplen sin excepciones.
+
+**Límites conocidos**:
+
+- **Sesión caducada**: la insignia dice «Sesión caducada» y la pantalla explica que los registros siguen guardados, pero NO hay todavía
+  forma de iniciar sesión de nuevo desde ahí ni de reanudar la cola (`resume`/`refreshSession` con Supabase son T6.10).
+- La insignia no anuncia los cambios al lector de pantalla (evita parloteo en cada envío); la pantalla de pendientes sí (región viva
+  `polite` en el resumen y en «Cargando…»).
+- «Cargando…» no distingue «la sesión aún se abre» de «la sesión no pudo abrirse» (no hay señal de fallo para leer): si la base local no
+  abre, la pantalla se queda cargando y «Sincronizar ahora»/reintentar avisan con `local_storage` (el mismo aviso que el resto de la app).
+- Solo la zona del cliente tiene cola (el profesional no escribe por la outbox), así que solo ella lleva insignia.
+- **No probado en un móvil**: ni TalkBack ni fuente grande con la insignia en la cabecera (que además ya lleva el título de la pestaña),
+  ni el aspecto de los estados reales; solo pruebas con la aplicación real, una sesión de sincronización real sobre SQL en memoria y el
+  envío simulado.

@@ -234,8 +234,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Entrenos (T6.6c): entidades `workout` (`upsert` por `upsert_workout_log`, con el estado
   completo; `delete` = descartar, un `DELETE` directo de `workout_logs` en curso, NO una RPC) y `workout_set` (`upsert_set_logs` en un lote de una;
   `delete` por clave natural), las dos con UNA clave de orden por entreno (`workout:<id>`). Los hooks de entreno actualizan la caché al guardar
-  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.9–T6.10: las lecturas no mezclan lo pendiente (el prefetch de T6.8 no siembra mientras haya algo sin enviar) y un rechazo
-  permanente no avisa hasta la pantalla de pendientes.
+  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.10: las lecturas no mezclan lo pendiente (el prefetch de T6.8 no siembra mientras haya algo sin enviar) y un rechazo
+  permanente se avisa en la insignia y la pantalla de pendientes (T6.9).
 - Caché de consultas persistida (`src/core/query/query-cache-persistence.ts` + `features/sync`, T6.7, ADR 0002): UN volcado JSON `{ key, data,
   updatedAt }` de las consultas con datos de la cuenta (`queryKey[1] === userId`), tope 2 MB, como mucho una escritura por segundo y al pasar a
   segundo plano, en un SEGUNDO fichero cifrado por usuario (`evocoach-cache.<id>.db`, `DatabaseKind` `cache`, `openQueryCacheStore`/
@@ -257,6 +257,19 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   si `mayHavePendingSyncWrites` (`core/offline`: ante la duda dice que sí) no ve nada sin enviar ANTES de pedir ni DESPUÉS de recibir, y sin pisar una consulta leída después de
   empezar la petición; (3) apunta lo leído si los dos planes se leyeron bien. No siembra peso, medidas, entrenos en curso ni check-in. En Jest
   `jest-setup.ts` sustituye `snapshotRepository` por uno que responde «sin red». NO probado en un móvil.
+- UI de la sincronización (`features/sync`, T6.9, ADR 0002): `SyncBadge` va en la cabecera de TODAS las pestañas del cliente (la ruta
+  `src/app/client/(tabs)/_layout.tsx` se la pasa a `ClientTabs` en `headerRight`: `navigation` no importa `sync`) y abre
+  `/client/pending-sync` (`PendingSyncScreen`: estado, «Última sincronización», «Sincronizar ahora» y las filas de la cola). Un solo estado
+  (`syncStatus(fase, cuentas)`, dominio: `synced | syncing | pending | waiting | paused | failed`, con signo y texto, nunca solo color); lo leen
+  `useSyncStatus` (insignia) y `useQueueEntries` (pantalla) con el hook genérico `useQueueValue`, que sigue la sesión activa
+  (`getActiveSyncSession(userId)` y `subscribeActiveSyncSession` de `core/offline`; `useSyncExternalStore`, no `useEffect` + `setState`) y se
+  vuelve a leer con `OutboxRepository.subscribe` y `engine.subscribe` (nada de sondeo). Solo las filas `failed` se reintentan
+  (`SyncSession.retry`) o descartan (`SyncSession.discard`, con `Alert` y luego `invalidateWhenDrained`, la misma comprobación que
+  `reconcileWhenDrained`): las demás salen solas. La pantalla enseña tipo de registro y día (`describeEntry`), NUNCA el contenido de una fila.
+  «Última sincronización» = `SnapshotMeta.fetchedAt` (`useLastSynced`, solo lee: `queryFn: skipToken`). Un fallo de una acción se avisa con el
+  texto de su código (`local_storage`, `network`). Pruebas de la app real con sesión de sincronización real: `startTestSyncSession`
+  (`src/testing/test-sync-session.ts`: outbox en SQL en memoria, envío y disparadores simulados) + `setActiveSyncSession`. Límites:
+  la sesión caducada se enseña pero aún no se puede reanudar (T6.10). NO probado en un móvil.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base

@@ -221,6 +221,117 @@ describe('reconectar vacía la cola', () => {
   });
 });
 
+describe('reintentar y descartar a mano (T6.9)', () => {
+  const forbidden = failureOf('forbidden', { code: '42501', status: 403 });
+
+  /** Una sesión con una escritura rechazada para siempre (`failed`). */
+  async function withFailedRow(): Promise<ReturnType<typeof setup> & { session: SyncSession }> {
+    const context = setup();
+    context.send.mockImplementation(() => Promise.reject(forbidden));
+    const session = await context.start();
+    await session.enqueue(input('a'));
+    await until(async () => (await session.repository.get('a'))?.status === 'failed');
+    return { ...context, session };
+  }
+
+  it('retry deja la fila como nueva, con la hora de la sesión, y la manda enviar', async () => {
+    const { session, send } = await withFailedRow();
+    send.mockImplementation(() => Promise.resolve());
+
+    const result = await session.retry('a');
+
+    expect(result).toEqual({
+      kind: 'updated',
+      entry: expect.objectContaining({
+        id: 'a',
+        status: 'pending',
+        attempts: 0,
+        lastError: null,
+        failedAt: null,
+        nextAttemptAt: CLOCK,
+      }),
+    });
+    await until(async () => (await session.repository.list()).length === 0);
+    expect(ids(send)).toEqual(['a', 'a']);
+  });
+
+  it('retry de una fila que no está rechazada no cambia nada ni despierta al motor', async () => {
+    const { start, send } = setup();
+    send.mockImplementation(() => Promise.reject(failureOf('network')));
+    const session = await start();
+    await session.enqueue(input('a'));
+    await until(async () => session.engine.getState().phase === 'held');
+    const before = send.mock.calls.length;
+    const run = jest.spyOn(session.engine, 'run');
+
+    expect(await session.retry('a')).toEqual({ kind: 'invalid', reason: 'wrong_status' });
+    expect(await session.retry('nada')).toEqual({ kind: 'missing' });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(run).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(before);
+    expect(await session.repository.get('a')).toMatchObject({ status: 'pending', attempts: 1 });
+  });
+
+  it('discard borra una fila rechazada y no se vuelve a enviar', async () => {
+    const { session, send } = await withFailedRow();
+    send.mockClear();
+
+    expect(await session.discard('a')).toEqual({ kind: 'removed' });
+    await session.syncNow();
+
+    expect(await session.repository.list()).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('discard borra también una fila que espera su turno', async () => {
+    const { start, send } = setup();
+    send.mockImplementation(() => Promise.reject(failureOf('network')));
+    const session = await start();
+    await session.enqueue(input('a'));
+    await until(async () => session.engine.getState().phase === 'held');
+
+    expect(await session.discard('a')).toEqual({ kind: 'removed' });
+    expect(await session.repository.list()).toEqual([]);
+    expect(await session.discard('a')).toEqual({ kind: 'missing' });
+  });
+
+  it('discard de una fila que se está enviando no la borra: su resultado manda', async () => {
+    const { start, send } = setup();
+    let finish: () => void = () => undefined;
+    send.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const session = await start();
+    await session.enqueue(input('a'));
+    await until(async () => (await session.repository.get('a'))?.status === 'sending');
+
+    expect(await session.discard('a')).toEqual({ kind: 'invalid', reason: 'wrong_status' });
+    expect(await session.repository.get('a')).toMatchObject({ status: 'sending' });
+
+    finish();
+    await until(async () => (await session.repository.list()).length === 0);
+  });
+
+  it('retry y discard avisan a quien mira la cola', async () => {
+    const { session, send } = await withFailedRow();
+    const listener = jest.fn();
+    session.repository.subscribe(listener);
+    send.mockImplementation(() => Promise.reject(forbidden));
+
+    await session.retry('a');
+    expect(listener).toHaveBeenCalled();
+    await until(async () => (await session.repository.get('a'))?.status === 'failed');
+    listener.mockClear();
+
+    await session.discard('a');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('lo que la sesión pasa al motor y a los disparadores', () => {
   it('el freno del primer plano usa el reloj de la sesión', async () => {
     let clock = CLOCK;

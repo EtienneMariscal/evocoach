@@ -1,0 +1,92 @@
+{
+  "badge": {
+    "label": "{{mark}} {{text}}",
+    "prefix": "Sincronización: {{status}}",
+    "hint": "Abre la lista de registros pendientes de sincronizar",
+    "synced": "Sincronizado",
+    "syncing": "Sincronizando",
+    "pending_one": "{{count}} pendiente",
+    "pending_other": "{{count}} pendientes",
+    "waiting_one": "{{count}} en espera",
+    "waiting_other": "{{count}} en espera",
+    "paused": "Sesión caducada",
+    "failed_one": "{{count}} con error",
+    "failed_other": "{{count}} con error"
+  },
+  "screen": {
+    "title": "Pendiente de sincronizar",
+    "loading": "Cargando…",
+    "syncNow": "Sincronizar ahora",
+    "syncNowHint": "Intenta enviar ya lo que está pendiente",
+    "lastSync": {
+      "title": "Última sincronización",
+      "at": "{{date}} a las {{time}}",
+      "never": "Todavía no se ha sincronizado"
+    },
+    "entries": {
+      "title": "Registros en este dispositivo",
+      "empty": "No hay registros pendientes: todo lo que has guardado ya está en el servidor."
+    }
+  },
+  "status": {
+    "synced": {
+      "title": "Todo está sincronizado",
+      "description": "No hay registros pendientes de enviar."
+    },
+    "syncing": {
+      "title": "Sincronizando…",
+      "description": "Se están enviando tus registros al servidor."
+    },
+    "pending": {
+      "title_one": "{{count}} registro por enviar",
+      "title_other": "{{count}} registros por enviar",
+      "description": "Están guardados en este dispositivo y se enviarán solos."
+    },
+    "waiting": {
+      "title_one": "{{count}} registro esperando conexión",
+      "title_other": "{{count}} registros esperando conexión",
+      "description": "Ahora no se puede llegar al servidor. Tus registros están a salvo en este dispositivo y se enviarán solos cuando vuelva la conexión."
+    },
+    "paused": {
+      "title": "Tu sesión ha caducado",
+      "description": "Tus registros siguen guardados en este dispositivo. Inicia sesión de nuevo para enviarlos."
+    },
+    "failed": {
+      "title_one": "{{count}} registro no se ha podido guardar",
+      "title_other": "{{count}} registros no se han podido guardar",
+      "description_one": "El servidor lo ha rechazado: puedes reintentar o descartarlo.",
+      "description_other": "El servidor los ha rechazado: puedes reintentar o descartarlos."
+    }
+  },
+  "entry": {
+    "title": {
+      "meal_done": "Comida marcada",
+      "meal_undone": "Comida desmarcada",
+      "weight": "Peso",
+      "measurement": "Medida corporal",
+      "workout": "Entreno",
+      "workout_discarded": "Entreno descartado",
+      "workout_set": "Serie de un entreno",
+      "workout_set_removed": "Serie quitada de un entreno",
+      "unknown": "Registro"
+    },
+    "forDay": "Día del registro: {{date}}",
+    "savedOn": "Guardado el {{date}}",
+    "progress": {
+      "queued": "En cola",
+      "sending": "Enviándose",
+      "retrying": "Reintentando",
+      "failed": "Rechazado"
+    },
+    "retry": "Reintentar",
+    "retryLabel": "Reintentar: {{title}}, {{details}}",
+    "discard": "Descartar",
+    "discardLabel": "Descartar: {{title}}, {{details}}"
+  },
+  "discard": {
+    "title": "¿Descartar este registro?",
+    "message": "No se enviará al servidor y se perderá. No se puede deshacer.",
+    "cancel": "Cancelar",
+    "confirm": "Descartar"
+  }
+}

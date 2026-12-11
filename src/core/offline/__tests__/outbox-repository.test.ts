@@ -609,3 +609,147 @@ describe('el repositorio con el dominio: la cola en disco', () => {
     expect(await afterRestart.list()).toEqual([]);
   });
 });
+
+describe('subscribe: aviso de que la cola cambió (T6.9)', () => {
+  const records: LogRecord[] = [];
+  beforeEach(() => {
+    records.length = 0;
+    addLogSink((record) => records.push(record));
+  });
+  afterEach(() => {
+    resetLogSinks();
+  });
+
+  async function watch(repository: OutboxRepository): Promise<jest.Mock> {
+    const listener = jest.fn();
+    repository.subscribe(listener);
+    await repository.counts(); // Deja pasar lo que ya estuviera en marcha: la cuenta parte de cero.
+    return listener;
+  }
+
+  it('avisa una vez por cada fila encolada, con la fila ya guardada', async () => {
+    const { repository } = await setup();
+    const seen: Promise<OutboxEntry[]>[] = [];
+    repository.subscribe(() => seen.push(repository.list()));
+    await repository.enqueue(input({ id: 'a', entityKey: 'a' }), NOW);
+    await repository.enqueue(input({ id: 'b', entityKey: 'b' }), NOW + 1);
+    expect((await Promise.all(seen)).map((entries) => entries.length)).toEqual([1, 2]);
+  });
+
+  it('una fila que no se pudo encolar no avisa', async () => {
+    const { repository } = await setup();
+    const listener = await watch(repository);
+    await expect(repository.enqueue(input({ userId: 'user-2' }), NOW)).rejects.toThrow(RangeError);
+    await expect(repository.enqueue(input({ entity: '' }), NOW)).rejects.toThrow(RangeError);
+    await repository.enqueue(input(), NOW);
+    await expect(repository.enqueue(input(), NOW + 1)).rejects.toThrow();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('avisa cuando un hecho cambia o borra una fila, y no cuando no vale o la fila no existe', async () => {
+    const { repository } = await setup();
+    await repository.enqueue(input(), NOW);
+    const listener = await watch(repository);
+
+    await repository.apply('row-1', { type: 'claim' }, ctx);
+    expect(listener).toHaveBeenCalledTimes(1);
+    await repository.apply('row-1', { type: 'discard' }, ctx); // Una fila que se está enviando no se descarta.
+    await repository.apply('nada', { type: 'claim' }, ctx);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await repository.apply('row-1', { type: 'succeed' }, ctx);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('recoverInterrupted, wakeAll y purgeExpired avisan solo si cambiaron algo', async () => {
+    const { repository } = await setup();
+    await repository.enqueue(input({ id: 'a', entityKey: 'a' }), NOW - 10);
+    await repository.enqueue(input({ id: 'b', entityKey: 'b' }), NOW - 20);
+    const listener = await watch(repository);
+
+    expect(await repository.recoverInterrupted(ctx)).toBe(0);
+    expect(await repository.wakeAll(ctx)).toBe(0);
+    expect(await repository.purgeExpired(NOW)).toBe(0);
+    expect(listener).not.toHaveBeenCalled();
+
+    await repository.apply('a', { type: 'claim' }, ctx);
+    listener.mockClear();
+    expect(await repository.recoverInterrupted(ctx)).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await repository.apply('b', { type: 'claim' }, ctx);
+    await repository.apply('b', { type: 'fail', failure: failureOf('network') }, ctx);
+    listener.mockClear();
+    expect(await repository.wakeAll(ctx)).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await repository.apply('a', { type: 'claim' }, ctx);
+    await repository.apply('a', { type: 'fail', failure: forbidden }, ctx);
+    listener.mockClear();
+    expect(await repository.purgeExpired(NOW + FAILED_RETENTION_MS + DAY_MS)).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('clear avisa, aunque la cola ya estuviera vacía', async () => {
+    const { repository } = await setup();
+    const listener = await watch(repository);
+    await repository.clear();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('una operación que falla no avisa', async () => {
+    const { db } = await setup();
+    const seeding = createOutboxRepository(db, USER);
+    await seeding.enqueue(input({ id: 'a', entityKey: 'a' }), NOW);
+    const failing: SqlDatabase = {
+      ...db,
+      run: (sql, params) =>
+        sql.startsWith('update outbox')
+          ? Promise.reject(new Error('disco lleno'))
+          : db.run(sql, params),
+    };
+    const repository = createOutboxRepository(failing, USER);
+    const listener = await watch(repository);
+    await expect(repository.apply('a', { type: 'claim' }, ctx)).rejects.toThrow('disco lleno');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('quien deja de escuchar no recibe más avisos, y los demás sí', async () => {
+    const { repository } = await setup();
+    const first = jest.fn();
+    const second = jest.fn();
+    const stopFirst = repository.subscribe(first);
+    repository.subscribe(second);
+    await repository.enqueue(input({ id: 'a', entityKey: 'a' }), NOW);
+    stopFirst();
+    stopFirst();
+    await repository.enqueue(input({ id: 'b', entityKey: 'b' }), NOW + 1);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  it('un oyente que lanza se registra y no impide el aviso a los demás ni la operación', async () => {
+    const { repository } = await setup();
+    const after = jest.fn();
+    repository.subscribe(() => {
+      throw new Error('con datos: 72,5 kg');
+    });
+    repository.subscribe(after);
+    const entry = await repository.enqueue(input(), NOW);
+    expect(entry.id).toBe('row-1');
+    expect(after).toHaveBeenCalledTimes(1);
+    const warning = records.find((record) => record.event === 'outbox.listener_failed');
+    expect(warning).toBeDefined();
+    expect(JSON.stringify(warning)).not.toContain('72,5');
+  });
+
+  it('un oyente que lee la cola desde el aviso no se queda esperando a sí mismo', async () => {
+    const { repository } = await setup();
+    let counts: Promise<unknown> = Promise.resolve();
+    repository.subscribe(() => {
+      counts = repository.counts();
+    });
+    await repository.enqueue(input(), NOW);
+    await expect(counts).resolves.toEqual({ pending: 1, sending: 0, failed: 0 });
+  });
+});

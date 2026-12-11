@@ -42,10 +42,12 @@ export {
   clearActiveSyncSession,
   clearSyncSessionOpener,
   enqueueSyncWrite,
+  getActiveSyncSession,
   hasPendingSyncWrites,
   mayHavePendingSyncWrites,
   setActiveSyncSession,
   setSyncSessionOpener,
+  subscribeActiveSyncSession,
   type SyncSessionOpener,
 } from './sync-writer';
 export { entityKeyOf, parseSyncWrite, toNewEntry, type SyncWrite } from './sync-writes';

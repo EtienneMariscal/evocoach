@@ -1,4 +1,4 @@
-import { formatLocalDay, formatLocalWeekday, formatLongDate } from '../format-date';
+import { formatLocalDay, formatLocalWeekday, formatLongDate, formatTime } from '../format-date';
 
 describe('formatLongDate', () => {
   it('escribe el día, el mes en letra y el año en español', () => {
@@ -55,6 +55,31 @@ describe('formatLocalWeekday', () => {
   it('un idioma que el motor no conoce no lanza: deja el día ISO', () => {
     expect(formatLocalWeekday('2026-12-07', 'no-valid-locale-xx-yy-zz-1234567890')).toBe(
       '2026-12-07',
+    );
+  });
+});
+
+describe('formatTime', () => {
+  it('escribe la hora y los minutos con dos cifras, en la zona horaria del dispositivo', () => {
+    expect(formatTime(new Date(2026, 11, 11, 16, 34))).toBe('16:34');
+    expect(formatTime(new Date(2026, 11, 11, 9, 5))).toBe('09:05');
+    expect(formatTime(new Date(2026, 11, 11, 0, 0))).toBe('00:00');
+  });
+
+  it('acepta un instante ISO', () => {
+    const instant = new Date(2026, 11, 11, 7, 8);
+    expect(formatTime(instant.toISOString())).toBe('07:08');
+  });
+
+  it('un valor que no es una fecha da la cadena vacía y no lanza', () => {
+    expect(formatTime('')).toBe('');
+    expect(formatTime('mañana')).toBe('');
+    expect(formatTime(new Date(Number.NaN))).toBe('');
+  });
+
+  it('un idioma que el motor no conoce no lanza: usa la hora local en formato de 24 h', () => {
+    expect(formatTime(new Date(2026, 11, 11, 9, 5), 'no-valid-locale-xx-yy-zz-1234567890')).toBe(
+      '09:05',
     );
   });
 });

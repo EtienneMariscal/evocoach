@@ -1,5 +1,5 @@
 import type { NewOutboxEntry, OutboxEntry } from './domain';
-import type { OutboxRepository } from './outbox-repository';
+import type { ApplyResult, OutboxRepository } from './outbox-repository';
 import {
   createSyncEngine,
   type OutboxSender,
@@ -36,6 +36,17 @@ export type SyncSession = {
   readonly engine: SyncEngine;
   /** Encola una escritura del cliente y la manda ya (si no hay red, queda esperando). Lanza si no se pudo guardar. */
   enqueue(input: NewOutboxEntry): Promise<OutboxEntry>;
+  /**
+   * La persona reintenta una escritura que el servidor rechazó para siempre (`failed`, T6.9): vuelve a la cola como nueva (0
+   * intentos, sin error) y se manda enviar. Da lo que dice el dominio: `invalid` si la fila no estaba en `failed`, `missing` si ya
+   * no existe.
+   */
+  retry(id: string): Promise<ApplyResult>;
+  /**
+   * La persona descarta una escritura (`failed` o `pending`, T6.9): se borra y NO llegará al servidor. Una `sending` no se puede
+   * descartar (`invalid`): ya va de camino y su resultado manda.
+   */
+  discard(id: string): Promise<ApplyResult>;
   syncNow(): Promise<SyncRunSummary>;
   /** Deja de escuchar, para el motor (interrumpe el envío en curso) y cierra la outbox. Se puede llamar más de una vez. */
   stop(): Promise<void>;
@@ -96,6 +107,19 @@ async function create(deps: SyncSessionDeps): Promise<SyncSession> {
       triggers.afterEnqueue();
       return entry;
     },
+    retry: async (id) => {
+      const result = await repository.apply(
+        id,
+        { type: 'retry' },
+        { now: clock(), random: deps.random },
+      );
+      if (result.kind === 'updated') {
+        triggers.afterEnqueue();
+      }
+      return result;
+    },
+    discard: (id) =>
+      repository.apply(id, { type: 'discard' }, { now: clock(), random: deps.random }),
     syncNow: triggers.syncNow,
     stop,
   };
