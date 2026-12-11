@@ -43,14 +43,24 @@ const USER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const NOT_A_DATABASE = /file is not a database|error code 26|SQLITE_NOTADB/i;
 const NOT_FOUND = /not found/i;
 
-export function databaseName(userId: string): string {
+/**
+ * Las dos bases que tiene cada usuario (ADR 0002, «Actualización (T6.7)»): la de la cola de escrituras (`outbox`, valiosa: lo que
+ * aún no se ha enviado) y la de la caché de consultas (`cache`, desechable: se puede borrar y volver a leer del servidor). Van en
+ * ficheros y con claves distintos para que lo desechable nunca ponga en riesgo lo valioso (una caché corrupta o una clave perdida
+ * no toca la cola) y para que un volcado grande de la caché no espere a la cola.
+ */
+export type DatabaseKind = 'outbox' | 'cache';
+
+// Los nombres de la caché llevan un `.` que un `userId` no puede tener (ver `USER_ID_PATTERN`): ningún usuario puede hacer que su
+// base de la cola se llame como la caché de otro.
+export function databaseName(userId: string, kind: DatabaseKind = 'outbox'): string {
   assertUserId(userId);
-  return `evocoach-${userId}.db`;
+  return kind === 'cache' ? `evocoach-cache.${userId}.db` : `evocoach-${userId}.db`;
 }
 
-export function keyName(userId: string): string {
+export function keyName(userId: string, kind: DatabaseKind = 'outbox'): string {
   assertUserId(userId);
-  return `evocoach.dbkey.${userId}`;
+  return kind === 'cache' ? `evocoach.dbkey.cache.${userId}` : `evocoach.dbkey.${userId}`;
 }
 
 function assertUserId(userId: string): void {
@@ -130,7 +140,7 @@ async function openWithKey(
 }
 
 /**
- * Abre (y crea si hace falta) la base cifrada de `userId`, con su esquema al día.
+ * Abre (y crea si hace falta) la base cifrada de `userId` (la de la cola por defecto; ver `DatabaseKind`), con su esquema al día.
  *
  *   - Sin clave guardada, o con una que no tiene el formato: si hay un fichero no se puede leer, así que se borra (ADR 0009,
  *     punto 4), y se crea una clave nueva.
@@ -141,9 +151,10 @@ export async function openEncryptedDatabase(
   userId: string,
   deps: EncryptedDatabaseDeps,
   migrations?: readonly string[],
+  kind: DatabaseKind = 'outbox',
 ): Promise<OpenedDatabase> {
-  const name = databaseName(userId);
-  const keyId = keyName(userId);
+  const name = databaseName(userId, kind);
+  const keyId = keyName(userId, kind);
   let recreated = false;
 
   let key = await deps.keys.get(keyId);
@@ -182,7 +193,8 @@ export async function openEncryptedDatabase(
 export async function deleteEncryptedDatabase(
   userId: string,
   deps: EncryptedDatabaseDeps,
+  kind: DatabaseKind = 'outbox',
 ): Promise<void> {
-  await deleteDatabase(deps, databaseName(userId));
-  await deps.keys.remove(keyName(userId));
+  await deleteDatabase(deps, databaseName(userId, kind));
+  await deps.keys.remove(keyName(userId, kind));
 }

@@ -32,8 +32,8 @@ export type OnboardingStateResult = {
  * Lee del perfil si la persona con sesión ya completó el alta y con qué rol. El rol no cambia una vez fijado, así que el
  * dato no caduca (`staleTime` infinito); lo actualiza quien completa el alta o `invalidateQueries`. Lo usa la navegación por
  * rol (`useAppAccess`). Límite conocido: el dato solo vive en memoria, así que un arranque en frío sin red no sabe la zona
- * hasta poder leerlo; T6.7 (caché de consultas persistida) lo resuelve (ADR 0017). Los reintentos los decide la política de
- * la app (`shouldRetry`, en el `QueryClient`): solo lo pasajero (red, servidor), nunca un error de permisos o de datos.
+ * hasta poder leerlo; T6.7 (caché de consultas persistida) lo resuelve (ADR 0017): lo restaurado del disco queda invalidado y se
+ * vuelve a leer aunque el `staleTime` sea infinito. Los reintentos los decide la política de la app (`shouldRetry`, en el `QueryClient`): solo lo pasajero (red, servidor), nunca un error de permisos o de datos.
  */
 export function useOnboardingState(): OnboardingStateResult {
   const user = useSessionUser();

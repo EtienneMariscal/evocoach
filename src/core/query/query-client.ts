@@ -3,6 +3,7 @@ import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { retryDelay, shouldRetry } from '@/core/errors';
 
 import { logQueryError } from './log-query-error';
+import { QUERY_CACHE_MAX_AGE_MS } from './query-cache-persistence';
 
 /**
  * El cliente de TanStack Query de la app (estado del servidor). Qué decide (ADR 0023):
@@ -16,6 +17,9 @@ import { logQueryError } from './log-query-error';
  *   - Un fallo definitivo de una consulta se registra una vez (`logQueryError`); avisar a la persona lo decide cada pantalla.
  *   - Sin refresco al volver a primer plano (`refetchOnWindowFocus: false`): la ventana no existe en móvil. Se activará, con el
  *     `focusManager` de `AppState`, en la primera pantalla que lo necesite.
+ *   - Las consultas viven en memoria `QUERY_CACHE_MAX_AGE_MS` (`gcTime`) aunque nadie las mire (T6.7): lo que se restaura del disco
+ *     no tiene quien lo observe y, con los 5 minutos de TanStack Query, se borraría de la memoria (y del siguiente volcado) antes de
+ *     que la persona vuelva a esa pantalla.
  * Cada consulta decide cuánto tarda en caducar (`staleTime`).
  */
 export function createQueryClient(): QueryClient {
@@ -31,6 +35,7 @@ export function createQueryClient(): QueryClient {
         retryDelay,
         refetchOnWindowFocus: false,
         networkMode: 'offlineFirst',
+        gcTime: QUERY_CACHE_MAX_AGE_MS,
       },
       mutations: { networkMode: 'always' },
     },

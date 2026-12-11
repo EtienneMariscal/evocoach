@@ -72,8 +72,9 @@ en un enlace en frío, abre la primera por orden alfabético).
   «cargando» al volver a primer plano. Si un día el rol pudiera cambiar con la sesión abierta habría que invalidar esa consulta.
 - **Sin red al arrancar no hay zona.** El perfil (rol y alta) solo vive en memoria, así que un arranque en frío sin conexión se
   queda en el fallo de `AccessAnchor` (reintentar o cerrar sesión) aunque la persona ya tuviera su plan en el móvil. Es herencia
-  de T2.7, no de este cambio; lo resuelve T6.7 (caché de consultas persistida): con el perfil en la caché, `useAppAccess` da la
-  zona al instante y la lectura de red solo lo confirma.
+  de T2.7, no de este cambio; lo resuelve T6.7 (caché de consultas persistida, hecho: ADR 0002, «Actualización (T6.7)»): con el
+  perfil en la caché, `useAppAccess` da la zona al instante y la lectura de red solo lo confirma (lo restaurado se marca para volver a
+  pedirse aunque el `staleTime` del perfil sea infinito).
 - **Textos y diseño provisionales.** Los textos de las pestañas vacías son los del marcador de posición; el aspecto de la barra
   de pestañas espera al sistema de diseño.
 - **No verificado en un Android real** (fuente grande, TalkBack, barra de pestañas con cinco entradas): las pruebas son de Jest.

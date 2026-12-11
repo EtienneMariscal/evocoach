@@ -83,5 +83,6 @@ ADR 0016). Tres cosas estaban pendientes y se habían aplazado a T2.11:
   automáticas cubren el `onlineManager`, la pausa y la reanudación de una consulta, y el hook del alta, con `expo-network`
   simulado.
 - Límite que sigue en pie (ADR 0017): un arranque en frío sin red y sin el estado del alta en memoria enseña el error de red del
-  punto 4 hasta que vuelve la conexión. La caché persistida (T6.7) lo resuelve.
+  punto 4 hasta que vuelve la conexión. La caché persistida (T6.7, hecha: ADR 0002) lo resuelve; por ella el `gcTime` por defecto del
+  cliente pasó de 5 minutos a `QUERY_CACHE_MAX_AGE_MS`.
 - La clave del alta cambia de forma (`['onboarding', userId, 'state']`): solo vive en memoria, así que no hay migración.
