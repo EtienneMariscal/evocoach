@@ -216,7 +216,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `not_linked`; en la cola `already_submitted` es ÉXITO, los demás son permanentes (`failed`) y un `40xxx` es `server` (reintentable). Cada
   RPC de escritura pide primero un bloqueo de transacción por cliente (`private.sync_actor`): sus llamadas no se bloquean entre sí.
   `get_client_snapshot(from, to)` (JSON, ventana de 63 días como mucho) trae en UNA llamada los planes activos, las marcas y entrenos de la
-  ventana (más los 5 últimos terminados por día de la rutina), 30 días de medidas y el check-in pendiente (solo con vínculo activo): lo consume T6.8.
+  ventana (más los 5 últimos terminados por día de la rutina), 30 días de medidas y el check-in pendiente (solo con vínculo activo): lo consume el prefetch de T6.8.
   Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (defensa en la pasarela, T10.5).
   Sus contratos Zod están en `shared/contracts/sync.ts` (un esquema por RPC, con las claves de los argumentos sin `p_`, y
   `clientSnapshotSchema`; su prueba valida una instantánea real guardada en `__tests__/fixtures/`).
@@ -234,7 +234,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Entrenos (T6.6c): entidades `workout` (`upsert` por `upsert_workout_log`, con el estado
   completo; `delete` = descartar, un `DELETE` directo de `workout_logs` en curso, NO una RPC) y `workout_set` (`upsert_set_logs` en un lote de una;
   `delete` por clave natural), las dos con UNA clave de orden por entreno (`workout:<id>`). Los hooks de entreno actualizan la caché al guardar
-  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.8–T6.10: las lecturas no mezclan lo pendiente y un rechazo
+  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.9–T6.10: las lecturas no mezclan lo pendiente (el prefetch de T6.8 no siembra mientras haya algo sin enviar) y un rechazo
   permanente no avisa hasta la pantalla de pendientes.
 - Caché de consultas persistida (`src/core/query/query-cache-persistence.ts` + `features/sync`, T6.7, ADR 0002): UN volcado JSON `{ key, data,
   updatedAt }` de las consultas con datos de la cuenta (`queryKey[1] === userId`), tope 2 MB, como mucho una escritura por segundo y al pasar a
@@ -247,6 +247,16 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   de una clave de consulta sin subir la versión de la app, sube `QUERY_CACHE_VERSION`** (el buster descarta lo viejo). Nunca se registra su
   contenido (solo cuántas). Pruebas: `renderApp(url, { persistedCache: true })` con `openQueryCacheStore` simulado sobre `node:sqlite`
   (`today-offline.test.tsx`: «Hoy» sin red). NO probado en un móvil.
+- Prefetch del snapshot (`features/sync`, T6.8, ADR 0002): `SyncHost` monta `useSnapshotPrefetch` (montaje, primer plano y red de vuelta; una
+  petición a la vez; ≥ 60 s entre intentos, salvo tras un fallo por falta de red). `prefetchSnapshot` pide `get_client_snapshot` de hoy ± 7 días
+  del dispositivo (`snapshotWindow`, `addDays` de `core/utils/local-date`) y: (1) relee SOLO el plan cuyo `id`/`version` cambió respecto a lo
+  apuntado en la consulta `['sync', cuenta, 'snapshot']` (`SnapshotMeta`, persistida con T6.7) con `prefetchTodayPlan`/`prefetchActiveRoutine`
+  (`today`/`workouts`: sus repositorios traen la ficha del catálogo que el snapshot no lleva; un plan que desaparece queda `null`; uno sin
+  cambio de versión se lee igual si la caché no tiene su dato); (2) siembra las
+  marcas de comidas de cada día de la ventana y la «última vez» de cada día de la rutina (`seedMealCompletions`, `seedRecentWorkouts`), SOLO
+  si `mayHavePendingSyncWrites` (`core/offline`: ante la duda dice que sí) no ve nada sin enviar ANTES de pedir ni DESPUÉS de recibir, y sin pisar una consulta leída después de
+  empezar la petición; (3) apunta lo leído si los dos planes se leyeron bien. No siembra peso, medidas, entrenos en curso ni check-in. En Jest
+  `jest-setup.ts` sustituye `snapshotRepository` por uno que responde «sin red». NO probado en un móvil.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base
@@ -348,7 +358,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   la copia de la base y se suman con `mealTotals`/`dayTotals` y se pintan con `MacroLine`, que `features/plans` exporta. `todayView` (dominio) decide
   el día que toca con `local_date` del dispositivo: `starts_on` futura → «empieza el…»; si algún día tiene `weekdays` manda el día de la semana (si
   no coincide ninguno, descanso); si no, los días rotan desde el inicio (o desde la publicación). La pestaña vuelve a leer al recuperar el foco
-  (`useRefreshTodayOnFocus`) hasta T6.8, y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
+  (`useRefreshTodayOnFocus`; el prefetch de T6.8 solo relee el plan al abrir, volver a primer plano o volver la red y cuando cambia su versión), y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
 - Marcar comidas (T5.2, ADR 0048, sin migración): cada comida de «Hoy» lleva una casilla (`Checkbox`) que escribe en `meal_completions` (migración 008) con `mealCompletionsRepository` (`features/today`): `markDone` es un upsert POR `id` (`onConflict: 'id'`, NO por la clave natural: otra fila con otro id daría «key is immutable»; el id es el de la marca que ya había o un UUIDv7 nuevo de `core/utils/uuid.ts`, con bytes de `expo-crypto`) y `unmark` borra la fila por su id (idempotente). `useSetMealDone` es OPTIMISTA: cambia la casilla al tocar, deshace SOLO esa comida si falla (`withCompletion`/`withoutCompletion`, nunca la lista entera) con el aviso de su código y «Reintentar» (mismo id y misma hora), escribe de una en una (`scope`), relee solo al terminar la última y falla enseguida sin red (`networkMode: 'always'`). Las casillas están desactivadas mientras no se sabe qué hay marcado (clave `['today', cuenta, 'meal-completions', día]`: lo de ayer no cuenta hoy). Aún sin outbox: T6.6 decidirá cómo se encola «desmarcar». Un `42501` de trigger (`meal not available`) sale hoy como `auth`: pendiente en `core/errors`.
 - Entreno del cliente (T5.3, ADR 0049, sin migración): `src/features/workouts` (separada de `today`, que solo pinta su `TodayWorkout` debajo de la dieta; `workouts` no importa de `today`). `routineRepository.activeRoutine(userId)` lee en UNA consulta la rutina ACTIVA del propio cliente (`kind = routine` y `status = active` explícitos) con días, ejercicios y, embebida, la ficha del catálogo `exercises(muscle_group, equipment, instructions, video_url)` (la RLS solo deja al cliente leer la de los ejercicios de sus planes publicados; `null` si se borró del catálogo, y entonces queda el nombre copiado). `workoutView` (dominio) decide qué enseña «Hoy»: `weekdays` manda; SIN `weekdays` (lo habitual: nada los fija aún) los días NO rotan como las comidas, son sesiones y se elige (`choose`); sin rutina no se enseña nada (`none`). Rutas `client/workout/[dayId]` (id del DÍA) y `client/workout/exercise/[id]` (id de `routine_exercises`), las dos sobre la misma consulta que «Hoy»; si lo pedido ya no está, aviso y «Volver a Hoy». Clave `['workouts', cuenta, 'active-routine']`, releída al recuperar el foco. El vídeo se abre con `Linking.openURL` solo si `safeVideoUrl` lo da por `https://`. Los textos de series/reps/descanso/RPE son los de `plans:builder.routine.*`. Las pruebas que montan «Hoy» mockean también `routineRepository` (`jest.mock('@/features/workouts/data/routine-repository', …)`). Registrar series es T5.4.
 - Peso (`src/features/tracking`, T5.6, ADR 0050, sin migración): el peso es una fila de `body_measurements` (`type = weight`, 20–500 kg, un valor por

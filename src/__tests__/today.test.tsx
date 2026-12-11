@@ -480,12 +480,14 @@ describe('«Hoy» del cliente (T5.1)', () => {
       const app = captureAppState();
       await openToday();
       await screen.findByText('Lunes · día 1 de 2');
-      expect(app.listeners()).toBe(1);
+      // «Hoy» y el anfitrión de la sincronización (el prefetch del snapshot, T6.8) escuchan a la app: al salir se sueltan TODOS.
+      const subscribed = app.listeners();
+      expect(subscribed).toBeGreaterThanOrEqual(1);
       expect(app.remove).not.toHaveBeenCalled();
 
       await screen.unmount();
 
-      expect(app.remove).toHaveBeenCalledTimes(1);
+      expect(app.remove).toHaveBeenCalledTimes(subscribed);
     });
 
     it('al recuperar el foco la pestaña al día siguiente, también', async () => {

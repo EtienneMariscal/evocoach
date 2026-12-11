@@ -25,7 +25,8 @@ export function useWeightHistory() {
 /**
  * Vuelve a leer el historial de peso cada vez que la pantalla recupera el foco (T5.6): las pestañas siguen montadas, así que sin
  * esto un peso guardado desde otro dispositivo no aparecería hasta cerrar la app. `cancelRefetch: false` no cancela una lectura ya
- * en curso (la del primer montaje). Hasta T6.8 (la caché persistida y el prefetch) es lo único que la mantiene al día. NO relee si
+ * en curso (la del primer montaje). El prefetch del snapshot (T6.8) NO siembra el peso (solo trae 30 días y esta consulta es el historial completo): la caché persistida
+ * (T6.7) y esto son lo que lo mantiene al día. NO relee si
  * queda algo por enviar en la cola (T6.6b): traería el servidor SIN el peso recién guardado y lo pisaría; cuando la cola se vacía,
  * `SyncHost` ya relee todo.
  */

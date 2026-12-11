@@ -33,8 +33,8 @@ export function useMeasurementHistory(type: MeasurementType) {
 /**
  * Vuelve a leer las medidas que se ven cada vez que la pantalla recupera el foco (T5.7): las pestañas siguen montadas, así que sin
  * esto una medida guardada desde otro dispositivo no aparecería hasta cerrar la app. Solo se relee lo que está en pantalla (un
- * tipo). `cancelRefetch: false` no cancela una lectura ya en curso (la del primer montaje). Hasta T6.8 es lo único que la mantiene
- * al día. NO relee si queda algo por enviar en la cola (T6.6b): traería el servidor SIN la medida recién guardada y la pisaría;
+ * tipo). `cancelRefetch: false` no cancela una lectura ya en curso (la del primer montaje). El prefetch del snapshot (T6.8) NO siembra
+ * las medidas (solo trae 30 días y esta consulta es el historial completo), así que esto es lo único que la mantiene al día. NO relee si queda algo por enviar en la cola (T6.6b): traería el servidor SIN la medida recién guardada y la pisaría;
  * cuando la cola se vacía, `SyncHost` ya relee todo.
  */
 export function useRefreshMeasurementsOnFocus() {

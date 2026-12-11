@@ -299,7 +299,7 @@ entidad al MISMO registro; la infraestructura no cambia.
 **Límites conocidos (hasta que lleguen sus tareas):**
 - **Las lecturas aún no mezclan lo pendiente de la cola.** Si la persona toca una casilla y, antes de que salga, otra consulta
   vuelve a leer ESA fila (otra pantalla, otro refresco), verá lo del servidor sin su toque. Lo resuelven la caché persistida (T6.7) y
-  el prefetch (T6.8).
+  el prefetch (T6.8: no siembra registros mientras quede algo sin enviar).
 - **La cola puede seguir sin abrirse.** Una escritura espera hasta 5 s a que la sesión se abra y reintenta una apertura fallida, pero
   si la base no se abre da `local_storage` cada vez; que la sesión se recupere sola (sin esperar a una escritura) y el aviso al
   usuario son de T6.10.
@@ -479,3 +479,66 @@ y los eventos de la caché de TanStack Query; ver «Por qué no `dehydrate`»). 
   sí la misma composición con `renderApp(url, { persistedCache: true })` y una prueba estática de su orden en el raíz.
 - **No probado en un móvil**: el cifrado (SQLCipher) y el vuelo de la caché por `expo-sqlite` real; en Jest se usa la SQLite de Node y un
   `expo-sqlite` simulado. «Hoy» en modo avión en el dispositivo falta por comprobar.
+
+## Actualización (T6.8): el prefetch del snapshot y la invalidación por versión del plan
+
+`SyncHost` (zona del cliente) deja ahora la caché de la cuenta lista para abrir sin red. `useSnapshotPrefetch` (`features/sync/hooks`)
+llama a `prefetchSnapshot` al montarse, cuando la app vuelve a primer plano y cuando vuelve la red, y pide `get_client_snapshot` (T6.5)
+de **hoy ± 7 días del DISPOSITIVO** (`snapshotWindow`: 15 días con los dos extremos; las fechas se calculan con `addDays`, nuevo en
+`core/utils/local-date`). Sin migración ni dependencias nuevas.
+
+**Decisiones**:
+
+- **Los planes se releen por sus repositorios; no se siembran desde el snapshot.** El snapshot trae la estructura del plan pero NO la ficha
+  del catálogo (grupo muscular, material, instrucciones, vídeo) que la pantalla de entreno enseña (`info` de `activeRoutine`): sembrarlo la
+  dejaría sin ella. El snapshot solo dice QUÉ versión hay y, si cambió, `prefetchTodayPlan` / `prefetchActiveRoutine` (`today` / `workouts`,
+  exportados por su índice; `fetchQuery` con `staleTime: 0`, así que releen aunque lo guardado sea reciente, y con `retry: false`: el
+  cliente es `offlineFirst` y un reintento sin red se quedaría en pausa con todo el prefetch colgado; si falla, el siguiente aviso lo
+  repite) vuelven a leer ESE plan como siempre. Un plan que desaparece se queda como `null`, no como «sin leer».
+- **Invalidación por versión.** Lo último que se leyó se apunta en una consulta más, `['sync', cuenta, 'snapshot']` (`SnapshotMeta`:
+  `fetchedAt`, `from`, `to` y el sello `{ id, version }` de la dieta y de la rutina, `null` si no hay). Cuelga de la cuenta, así que la
+  caché persistida de T6.7 la guarda y la restaura con lo demás (tras reiniciar sin red se sabe qué versión hay guardada); no cambia la
+  forma de nada ya guardado, así que `QUERY_CACHE_VERSION` sigue en 1. Un plan cambió si su `id` o su `version` no coinciden con el apunte
+  (publicar sube `version`; un plan nuevo trae otro id). Un plan SIN cambio de versión pero sin dato en la caché (el tope de 2 MB del
+  volcado o su antigüedad se llevaron el plan y dejaron el apunte) también se lee (`'if-missing'`). Sin apunte (primera vez, o uno que no se entiende) se leen los dos planes: sin red,
+  «Hoy» enseña «Aún no tienes plan» en vez de un fallo. Si la lectura de un plan falla NO se apunta nada y la próxima vez se repite
+  (`complete: false`); el otro plan ya leído queda en la caché. `fetchedAt` es también el dato de «Última sincronización» de T6.9.
+- **Registros que sí se siembran** (los que el snapshot trae completos): las marcas de comidas de CADA día de la ventana (una lista vacía
+  si el día no tiene ninguna: es lo que permite marcar sin red, `useSetMealDone` no hace nada si las marcas del día no están en la caché) y,
+  por cada día de la rutina, los últimos `RECENT_WORKOUTS_LIMIT` entrenos TERMINADOS (de ahí sale la «última vez» de cada ejercicio). Cada
+  feature siembra lo suyo (`seedMealCompletions`, `seedRecentWorkouts`: conocen sus claves y la forma de lo que guardan);
+  `features/sync` solo orquesta. Los días son los que dice el snapshot (`from`/`to` de la respuesta), no los pedidos, y
+  `daysOfWindow` no acepta un rango de más de `MAX_SNAPSHOT_SPAN_DAYS` (lo que el servidor deja pedir).
+- **Nunca pisar lo local.** Los registros se siembran SOLO si la cola no tiene nada sin enviar, y se mira DOS veces: ANTES de pedir el
+  snapshot (lo enviado antes de ese momento ya está en el servidor cuando lo genere; mirar solo después dejaba una rendija: un envío
+  confirmado mientras llegaba no estaría en él y, sin nada ya pendiente, se sembraría el estado viejo encima de lo que la persona hizo) y
+  DESPUÉS de recibirlo. La primera mirada espera a la sesión de sincronización (hasta 5 s si no termina de abrirse) antes de pedir.
+  `mayHavePendingSyncWrites` (nueva en `core/offline`) es `hasPendingSyncWrites` pero espera a que la sesión se abra (como una escritura) y, ante la duda (sin sesión de la
+  cuenta, o sin poder contar las filas), dice que SÍ: lo optimista restaurado del disco puede ser de una escritura aún no enviada y el
+  servidor no la tiene. Cuando la cola se vacía, `SyncHost` ya relee todo, así que lo omitido se recupera. Además, no se pisa una consulta
+  leída desde que se empezó a pedir el snapshot (`dataUpdatedAt >= startedAt`: una lectura de una pantalla puede traer algo más reciente) y,
+  si la cuenta se va durante una espera (`isCancelled`, tras la red, tras los planes y tras la cola), no se toca ni se apunta nada.
+- **Disparadores**: montaje, primer plano y red de vuelta; una petición a la vez (single-flight); al menos 60 s entre intentos
+  (`shouldFetchSnapshot`), salvo tras un fallo por falta de red, que se repite en cuanto vuelva. NO se dispara al vaciarse la cola (eso ya
+  relee todo). Los fallos se registran (`snapshot.refreshed | offline | failed | plan_failed | plan_offline`: solo códigos y cuántos
+  días, nunca contenido) y no tocan la caché.
+- **Jest**: `src/testing/jest-setup.ts` sustituye `snapshotRepository` por uno que responde «sin red» (el prefetch lo monta `SyncHost` y
+  no hay servidor) y `mayHavePendingSyncWrites` por un «sí» inmediato (la sesión de sincronización no arranca en Jest: sin esto cada
+  montaje de la zona del cliente dejaría un temporizador de 5 s); las pruebas del repositorio lo restauran con `jest.unmock` y las del
+  prefetch lo cambian por el suyo.
+
+**Límites conocidos**:
+
+- **No se siembran** el peso ni las medidas (el snapshot trae 30 días y esas consultas son el historial completo: sembrarlas lo
+  recortaría), ni los entrenos en curso, ni las marcas de periodo de la vista semanal (T5.9; sí las de cada día), ni el check-in (T7.x).
+  Siguen dependiendo de la caché persistida de T6.7.
+- La ventana es la de cuando se pidió: con la app abierta varios días, «hoy ± 7» se queda atrás hasta el siguiente primer plano o red de
+  vuelta (al menos 60 s después). Fuera de la ventana no hay marcas sembradas: esos días se leen del servidor o fallan sin red.
+- Un cambio de versión se detecta al montar, al volver a primer plano y al volver la red; con la app abierta y sin salir de ella lo sigue
+  cubriendo `useRefreshTodayOnFocus` / `useRefreshRoutineOnFocus` (al cambiar de pestaña). No hay aviso en tiempo real (T8.7).
+- Las lecturas de plan necesitan red: si el snapshot llega pero la relectura falla a medias, se enseña lo que había hasta el siguiente intento
+  (y, como el fallo de una relectura no levanta el intervalo mínimo de 60 s, la red de vuelta dentro de ese minuto no lo repite).
+- La mirada previa a la cola espera a la sesión de sincronización (hasta 5 s si no termina de abrirse) antes de pedir el snapshot, y
+  `mayHavePendingSyncWrites` reutiliza `sessionFor`, que reintenta una apertura fallida: una comprobación de lectura tiene ese efecto.
+- **No probado en un móvil ni contra PostgREST real**: la RPC se prueba con una instantánea real guardada en el contrato (T6.5) y los
+  repositorios de `today`/`workouts` con los de siempre simulados. Falta comprobar «Hoy» y el entreno en modo avión tras cerrar la app.

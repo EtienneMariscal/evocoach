@@ -40,7 +40,7 @@ import {
  * 0002). Un entreno recién empezado, o con series aún sin mandar, todavía no está en el servidor (o está a medias): leerlo traería
  * «no existe» (la pantalla diría «no encontramos este entreno») o pisaría las series que la persona acaba de guardar. Cuando la cola
  * se vacía, `SyncHost` relee todo y manda lo del servidor. La caché en disco (T6.7) guarda también lo optimista, así que tras reiniciar
- * sigue estando; lo que de verdad no está en la caché se lee del servidor aunque haya algo pendiente (hasta T6.8, el prefetch).
+ * sigue estando; lo que de verdad no está en la caché se lee del servidor aunque haya algo pendiente (el prefetch de T6.8 solo siembra la «última vez» de cada día de la rutina, no los entrenos en curso).
  */
 async function readUnlessPending<Data>(
   queryClient: QueryClient,

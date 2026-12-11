@@ -43,7 +43,7 @@ Dos cosas distinguen la rutina de la dieta:
    Las dos leen de LA MISMA consulta que «Hoy» (la caché ya la tiene si se llega desde ahí); si lo pedido ya no está en la rutina (el
    profesional publicó otra versión) se dice y se ofrece «Volver a Hoy».
 5. **Claves y refresco**: `['workouts', cuenta, 'active-routine']` (ADR 0023). «Hoy» vuelve a leerla al recuperar el foco, sin reiniciar una
-   lectura en curso, como la dieta (T5.1); hasta T6.8 es lo único que la mantiene al día. Mientras lee se dice «Cargando tu entreno…» y
+   lectura en curso, como la dieta (T5.1); el prefetch de T6.8 la relee cuando cambia su versión, pero solo al abrir la app, volver a primer plano o volver la red: con la app abierta, esto sigue siendo lo que la mantiene al día. Mientras lee se dice «Cargando tu entreno…» y
    un fallo enseña el texto de su código con «Reintentar» (también sin red: la consulta en pausa sigue sola al volver, ADR 0023).
 6. **El vídeo** se abre fuera de la app con `Linking.openURL` (módulo de React Native, sin dependencia nueva) y solo si es `https://` sin
    espacios ni barras invertidas (`safeVideoUrl`, que el repositorio aplica al leer: la base ya lo exige con `exercises_video_url_https`,

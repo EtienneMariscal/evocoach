@@ -53,8 +53,8 @@ cambiar el `id` de la fila que ya existe y el trigger lo rechaza.
    se compara con ningún objetivo (riesgo R11 del plan: sin objetivos automáticos de peso).
 7. **Estados de lectura** como «Hoy»: cargando, fallo con el texto de su código y «Reintentar» (sin red, «sin conexión», nunca «cargando»,
    ADR 0023) y, con el historial ya leído, un refresco que falla deja la lista y avisa. Se relee al recuperar el foco
-   (`useRefreshWeightOnFocus`, sin reiniciar una lectura en curso): las pestañas siguen montadas y hasta T6.8 es lo único que mantiene
-   la lista al día frente a otro dispositivo.
+   (`useRefreshWeightOnFocus`, sin reiniciar una lectura en curso): las pestañas siguen montadas y, como el prefetch de T6.8 NO siembra el peso (trae 30 días y el historial es completo), solo
+   esto mantiene la lista al día frente a otro dispositivo.
 8. **Piezas compartidas que salen de esta tarea**: `core/utils/day-input.ts` (`parseDayInput`, `formatDayInput`: el `dd/mm/aaaa` ↔
    `YYYY-MM-DD` que ya tenía el formulario de asignar plantilla, T4.16, que ahora delega en él) y `core/utils/uuid.ts` (UUIDv7 del
    dispositivo; **copia idéntica** de la de T5.2, ADR 0048: el que se fusione segundo no tendrá conflicto). Y `createTestQueryClient`

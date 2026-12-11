@@ -4,6 +4,8 @@
  * arrancar, así que `SyncHost` (en la zona del cliente) no hace nada y las escrituras sin sesión fallan con `local_storage`.
  * Las pruebas de `runtime.ts` lo restauran con `jest.unmock`, y las que necesitan una sesión la simulan ellas.
  */
+import type { AppError as AppErrorClass } from '@/core/errors';
+
 jest.mock('@/core/offline/runtime', () => ({
   startAppSyncSession: jest.fn(() => new Promise(() => undefined)),
   startRuntimeSyncSession: jest.fn(() => new Promise(() => undefined)),
@@ -15,3 +17,25 @@ jest.mock('@/core/offline/runtime', () => ({
   ),
   deleteQueryCacheStore: jest.fn(() => Promise.resolve()),
 }));
+
+/**
+ * El prefetch del snapshot (T6.8) mira la cola antes de pedir (`mayHavePendingSyncWrites`), que espera hasta 5 s a la sesión de
+ * sincronización: aquí nunca arranca (arriba), así que se respondería con un temporizador pendiente en cada montaje de la zona del
+ * cliente. En Jest ante la duda hay algo pendiente, y al instante. Las pruebas de `sync-writer` importan su módulo directamente.
+ */
+jest.mock('@/core/offline', () => ({
+  ...jest.requireActual<object>('@/core/offline'),
+  mayHavePendingSyncWrites: jest.fn(() => Promise.resolve(true)),
+}));
+
+/**
+ * El prefetch del snapshot (T6.8) lo monta `SyncHost` y llama a Supabase. En Jest no hay servidor: el repositorio responde enseguida
+ * «sin red» (lo que haría un móvil en modo avión), así que nada espera a la sesión de sincronización ni toca la caché de las pruebas.
+ * Las pruebas del repositorio lo restauran con `jest.unmock`, y las del prefetch lo sustituyen por el suyo.
+ */
+jest.mock('@/features/sync/data/snapshot-repository', () => {
+  const { AppError } = jest.requireActual<{ AppError: typeof AppErrorClass }>('@/core/errors');
+  return {
+    snapshotRepository: { get: jest.fn(() => Promise.reject(new AppError('network'))) },
+  };
+});

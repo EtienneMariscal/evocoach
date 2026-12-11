@@ -22,8 +22,9 @@ export function useTodayPlan() {
 /**
  * Vuelve a leer la dieta y lo marcado cada vez que la pestaña «Hoy» recupera el foco (T5.1, T5.2): las pestañas siguen montadas
  * al cambiar de una a otra, y sin esto el cliente no vería lo que su profesional publicó (ni lo que marcó desde otro móvil) hasta
- * reiniciar la app. No reinicia una lectura que ya está en curso (la del primer montaje). Hasta T6.8 (la invalidación por versión
- * del plan) es lo único que mantiene la dieta al día.
+ * reiniciar la app. No reinicia una lectura que ya está en curso (la del primer montaje). El prefetch del snapshot (T6.8) la relee
+ * cuando cambia la versión del plan, pero solo al abrir la app, volver a primer plano o volver la red: con la app abierta y sin salir,
+ * esto sigue siendo lo que la mantiene al día.
  */
 export function useRefreshTodayOnFocus() {
   const userId = useSessionUser()?.id;

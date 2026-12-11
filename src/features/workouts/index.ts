@@ -1,4 +1,5 @@
 export { useActiveRoutine, useRefreshRoutineOnFocus } from './hooks/use-active-routine';
+export { prefetchActiveRoutine, seedRecentWorkouts } from './hooks/seed-snapshot';
 export {
   useCompletedWorkoutDays,
   useRefreshCompletedDaysOnFocus,
