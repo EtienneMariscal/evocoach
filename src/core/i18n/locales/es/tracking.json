@@ -4,6 +4,7 @@
       "weight": "Peso",
       "measurements": "Medidas",
       "workouts": "Entrenos",
+      "photos": "Fotos",
       "selected": "{{name}}, seleccionado"
     }
   },

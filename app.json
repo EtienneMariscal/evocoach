@@ -25,6 +25,14 @@
       ["expo-sqlite", { "useSQLCipher": true }],
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "evocoach usa tus fotos solo cuando eliges una para tu progreso.",
+          "cameraPermission": "evocoach usa la cámara solo cuando haces una foto de progreso.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",
