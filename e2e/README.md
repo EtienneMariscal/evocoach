@@ -1,11 +1,12 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay cuatro: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
+Hoy hay cinco: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
 de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista), el de
 **crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica) y el de
 **registros del cliente** (con un plan publicado, el cliente marca su comida, hace un entreno y registra su peso, y el profesional
-lo ve en la pestaña «Seguimiento» de su ficha).
+lo ve en la pestaña «Seguimiento» de su ficha) y el de **sin conexión** (el cliente registra su peso en modo avión, cierra la app,
+recupera la red y el profesional lo ve; es el único que NO lanza `npm run e2e`, ver «Flujo sin conexión»).
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -13,6 +14,7 @@ lo ve en la pestaña «Seguimiento» de su ficha).
 | `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `client-records.yaml`            | `pro-c` se da de alta, vincula a `cli-c` y le publica una dieta y una rutina (como arriba) → `cli-c` marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina) y registra su peso → `pro-c` abre la ficha, pestaña «Seguimiento», y ve ese peso y un entreno terminado. **Necesita `npx supabase db reset` antes de cada ejecución.** |
+| `offline-sync.yaml`              | `pro-d` se da de alta y vincula a `cli-d` → `cli-d` pone el modo avión, guarda su peso y lo corrige (dos escrituras de la misma clave en la cola), mira «Pendiente de sincronizar», cierra la app a lo bruto y la abre otra vez sin borrar sus datos → quita el modo avión y ve «Sincronizado» sin tocar nada → `pro-d` abre «Seguimiento» y ve el peso corregido. **Necesita `npx supabase db reset` antes de cada ejecución y la app hablando con Supabase por la RED (ver «Flujo sin conexión»).** Lanza `npm run e2e:offline`. |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
@@ -50,8 +52,10 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
    - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
    vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, `plan-builder.yaml` a `pro-b` y a `cli-b` y `client-records.yaml`
-   a `pro-c` y a `cli-c`, así que una sola base sembrada vale para los tres, pero ninguno se puede repetir sin reiniciarla), lanza:
-   `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos) o uno solo: `maestro test e2e/invite-redeem.yaml`. Con varios
+   a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, así que una sola base sembrada vale para los cuatro, pero ninguno se
+   puede repetir sin reiniciarla), lanza:
+   `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos y sin el de sin conexión, que lleva la etiqueta `offline`) o uno solo:
+   `maestro test e2e/invite-redeem.yaml`. Con varios
    dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
 
 Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y contraseña se pueden cambiar con
@@ -59,7 +63,33 @@ Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y con
 `E2E_PASSWORD`, `PRO_NAME` y `CLIENT_NAME` (y en `plan-builder.yaml`, además, `FOOD_NAME`, `EXERCISE_NAME`, `DIET_NAME`,
 `ROUTINE_NAME` y `MEAL_KCAL`: las kcal de 100 g del alimento, la cantidad que propone el formulario; `client-records.yaml` usa
 las mismas y, además, `SET_WEIGHT` y `SET_REPS` —la serie del entreno— y `WEIGHT` —el peso que registra el cliente y que espera
-ver el profesional—).
+ver el profesional—; `offline-sync.yaml` usa `PRO_EMAIL`, `CLIENT_EMAIL`, `E2E_PASSWORD`, `PRO_NAME`, `CLIENT_NAME` y `WEIGHT_FIRST` y
+`WEIGHT_FINAL` —el peso que guarda sin red y el que lo corrige, que es el que ve el profesional—).
+
+## Flujo sin conexión (`offline-sync.yaml`, T6.12)
+
+Es el único que necesita la app hablando con Supabase **por la red** y no por `adb reverse`. Motivo: el modo avión apaga el Wi-Fi y los
+datos del móvil, pero NO el túnel USB de `adb reverse tcp:54321`; con el túnel, las escrituras saldrían igualmente y el flujo no
+vería nunca «en espera». Por eso lleva la etiqueta `offline`: `npm run e2e` la excluye y `npm run e2e:offline` lanza solo ese flujo.
+
+1. El móvil y el PC, en la **misma red Wi-Fi** (no vale la red de datos del móvil).
+2. La IP del PC en esa red, que tiene que ser `192.168.x.x` o `10.x.x.x` (es lo que admite `getEnv()` para `http://`; una `172.16.x.x`
+   la rechaza): `(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi').IPAddress` en PowerShell.
+3. `.env.local` con `EXPO_PUBLIC_SUPABASE_URL=http://<esa IP>:54321` (y la misma clave publicable) y Metro reiniciado con
+   `npm start -- --clear` (Expo incrusta las variables al empaquetar). Los demás flujos también valen con esa URL.
+4. Windows Firewall tiene que dejar entrar el puerto 54321 (Docker Desktop lo publica en todas las interfaces; la primera vez Windows
+   pregunta).
+5. **Metro sigue por `adb reverse tcp:8081 tcp:8081`** (USB): el modo avión no lo corta, y hace falta para volver a abrir el cliente de
+   desarrollo tras cerrarlo (el flujo lo hace sin red). `adb reverse tcp:54321` ya no hace falta.
+6. `npx supabase db reset` y `npm run e2e:offline`.
+
+Qué comprueba, con la aceptación de T6.12: sin conexión el registro se guarda y la insignia dice que espera (no que falló); la cola
+sobrevive a cerrar la app a lo bruto (la base cifrada persiste: lo que T6.2 dejó sin comprobar en un móvil); al volver la conexión la
+cola se vacía SOLA, sin pulsar «Sincronizar ahora» (el aviso de red despierta al motor); y el profesional ve el valor corregido, no el
+primero. El flujo termina SIEMPRE con `setAirplaneMode: disabled` (`onFlowComplete`, también si falla) para no dejar el móvil sin red.
+
+`setAirplaneMode` es solo de Android. Lo que NO recorre: las comidas, los entrenos y las medidas sin red (los cubren Jest y las pruebas
+de caos de T6.11), la pausa por sesión caducada y cerrar sesión con pendientes (un `Alert` nativo; los cubre Jest).
 
 ## Escribir flujos nuevos
 
@@ -129,3 +159,17 @@ Maestro compara el texto entero) y el desplazamiento hasta `finish-workout-butto
 recorre lo que el profesional aún no ve, las comidas marcadas (llegan con el panel y la adherencia, T8.x), ni las medidas por tipo
 ni «Ver más entrenos»: los cubren Jest (`src/__tests__/client-tracking.test.tsx`) y, para la RLS de lectura con vínculo activo,
 `supabase/tests/database/026_weight.test.sql`, `008_client_logs.test.sql` y `081_rls_matrix_logs.test.sql`.
+
+`offline-sync.yaml` (T6.12) también está escrito con la documentación (los comandos `setAirplaneMode`, `stopApp`, las etiquetas y
+`onFlowComplete` se leyeron en docs.maestro.dev) y comprobado de forma estática, **sin ejecutar**: «Flujo E2E verde» sigue pendiente.
+Lo más probable que haya que ajustar: que `setAirplaneMode` funcione en HyperOS (Maestro no dice nada de móviles reales ni de la
+interfaz de Xiaomi: si no, hay que quitar la red a mano, o probar `adb shell cmd connectivity airplane-mode enable`, sin comprobar), y que
+`setAirplaneMode` valga dentro de `onFlowComplete` (la página de «hooks» solo dice que admite los mismos comandos que un subflujo: si no, el
+flujo se marcaría como fallido al final aunque todo lo anterior pasara; habría que moverlo a un subflujo), cuánto tarda el
+Wi-Fi en volver (el flujo espera 120 s a «Sincronizado»), que el aviso de red de `expo-network` llegue al reconectar (si no, el motor
+reintenta por su espera creciente, hasta 5 minutos, y el flujo falla por tiempo: sería un hallazgo de verdad), que el cliente de
+desarrollo vuelva a abrir Metro sin red (el flujo reutiliza `open-dev-client.yaml`), que la sesión y el perfil se restauren sin red al
+reabrir (ADR 0014 y T6.7: si no, saldría el fallo de `AccessAnchor` con «Reintentar») y los selectores por texto de la insignia
+(`.*Sincronizado.*`, `.*(pendiente|en espera).*`: la insignia tiene el texto visible y otro para el lector de pantalla, y cualquiera
+de los dos sirve). Un selector por `id` y texto a la vez solo vale si el `testID` está en el propio texto (por eso se espera
+`weight-latest`, que es un contenedor, aparte de su valor).

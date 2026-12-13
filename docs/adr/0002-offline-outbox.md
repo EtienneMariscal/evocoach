@@ -716,3 +716,16 @@ repite con su número.
 - **Lo que se encontró**: nada que arreglar en el motor; las pruebas confirman el diseño. Un escenario propio pasaba en vacío (la
   escritura entraba antes de que el primer envío del arranque mirara la cola, así que no necesitaba el aviso «tras encolar»); lo
   detectó la mutación y ahora hay una prueba con el motor ya quieto.
+
+## Actualización (T6.12): el recorrido sin conexión en un móvil
+
+`e2e/offline-sync.yaml` (ADR 0025, «Actualización (T6.12)») recorre, con Maestro y la app instalada, lo que hasta ahora solo probaban Jest y
+SQL en memoria: registrar sin red, la insignia «en espera», cerrar la app a lo bruto y abrirla otra vez con la cola intacta, volver la
+red y que todo salga solo, y el profesional viendo el valor corregido. **No se ha ejecutado**: es el flujo que cierra T6.12 cuando se
+lance en un móvil, y es donde se comprobarán por fin la persistencia real de la base cifrada tras matar la app (T6.2) y que el aviso
+de red de `expo-network` despierta al motor (T6.4).
+
+Para que sea una prueba de verdad hace falta que la app llegue a Supabase por la red y no por `adb reverse` (el modo avión no corta el
+túnel USB): esa es la única diferencia de preparación con los otros flujos. Un hallazgo previsible a vigilar: si tras volver la red el
+aviso no llega, la cola se vaciaría por la espera creciente del motor (hasta 5 minutos) y el flujo fallaría por tiempo; sería un fallo de
+la sincronización, no del flujo.

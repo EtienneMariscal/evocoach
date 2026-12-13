@@ -147,3 +147,32 @@ flujos. Lo que se decidió:
   `scrollUntilVisible` hacia arriba al volver a «Hoy», las expresiones regulares de los ids de la serie, `hideKeyboard` entre los
   campos de la serie, el diálogo de «Terminar el entreno» (un `Alert` nativo) y el desplazamiento hasta los botones del final de la
   sesión y del resumen.
+
+## Actualización (T6.12): el flujo sin conexión
+
+`e2e/offline-sync.yaml` es el quinto flujo y el primero que quita la red: el cliente registra su peso en modo avión y lo corrige, cierra
+la app a lo bruto, la abre otra vez sin borrar sus datos, quita el modo avión y ve «Sincronizado» sin tocar nada; después el
+profesional ve el peso corregido. Es la prueba en un móvil de lo que T6.2 (la cola persiste al matar la app), T6.6 (escribir por la
+cola), T6.9 (la insignia) y T6.10 (sesión sin red) solo probaron con Jest y SQL en memoria.
+
+- **El modo avión no corta `adb reverse`.** Con el túnel USB de los otros flujos las escrituras saldrían igualmente y nunca habría
+  «en espera». Este flujo exige la app hablando con Supabase por la red Wi-Fi (`http://<IP del PC>:54321`, que `getEnv()` admite si es
+  `192.168.x.x` o `10.x.x.x`); Metro sigue por `adb reverse tcp:8081`, que no lo corta el modo avión. Se descartó (a) quitar el túnel
+  desde el flujo, porque Maestro no ejecuta órdenes del sistema; (b) un gancho de pruebas dentro de la app que simule «sin red»,
+  porque metería código de pruebas en la ruta de producción (plan §9.3 lo dejaba como plan B); y (c) un guion de Node que alterne
+  `adb reverse` entre tres ejecuciones de Maestro, porque parte el flujo y exige `adb` en el PATH.
+- **Etiqueta `offline`.** `npm run e2e` pasó a `maestro test e2e --exclude-tags=offline` y hay un `npm run e2e:offline`
+  (`--include-tags=offline`): quien lanza todo con la configuración de siempre no recibe un fallo confuso por un flujo que pide otra red.
+  La prueba estática vigila que los dos scripts existan y que solo ese flujo lleve la etiqueta.
+- **El móvil no se queda sin red.** `onFlowComplete: setAirplaneMode: disabled` se ejecuta también si el flujo falla (docs de Maestro,
+  «hooks»), y el flujo empieza quitándolo por si una ejecución anterior lo dejó puesto. `setAirplaneMode` es solo de Android.
+- **Un par propio de la semilla**, `pro-d` y `cli-d` (como los de los otros flujos: el rol se fija una vez).
+- **Sin plan, solo el peso.** Es lo que la cola guarda sin plan y el profesional ya ve en «Seguimiento» (T5.10); el flujo prueba la cola, no el
+  plan. Dos pesos del mismo día dejan dos filas de la misma clave esperando: reconectar las manda en orden y el profesional ve el segundo.
+- **La prueba estática** (`__tests__/e2e-flows.test.ts`) vigila el orden del recorrido (modo avión antes de guardar, cierre brusco sin
+  borrar datos —el único `launchApp` con `clearState` es el primero—, red antes de que el profesional lo mire), que nadie pulse
+  «Sincronizar ahora» tras reconectar, que los dos pesos sean distintos y el profesional espere el segundo y no el primero, y que ningún
+  otro flujo toque el modo avión. 13 mutantes del flujo y de los scripts, todos detectados.
+- **No ejecutado.** Escrito con la documentación de Maestro y comprobado de forma estática, sin móvil: «Flujo E2E verde» sigue
+  pendiente. Lo más probable que haya que ajustar está en `e2e/README.md` («Sin verificar todavía»): `setAirplaneMode` en HyperOS, cuánto
+  tarda el Wi-Fi en volver, el aviso de red de `expo-network` al reconectar y reabrir el cliente de desarrollo sin red.
