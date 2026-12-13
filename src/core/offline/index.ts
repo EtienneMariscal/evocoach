@@ -17,6 +17,16 @@ export {
   type SqliteModule,
 } from './encrypted-database';
 export {
+  LOCAL_DATA_INDEX_KEY,
+  MAX_INDEXED_FILES,
+  createLocalDataIndex,
+  sweepLocalData,
+  type LocalDataFile,
+  type LocalDataIndex,
+  type LocalDataSweepDeps,
+  type LocalDataSweepResult,
+} from './local-data';
+export {
   createOutboxRepository,
   type ApplyResult,
   type OutboxRepository,

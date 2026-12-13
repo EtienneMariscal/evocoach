@@ -16,6 +16,9 @@ jest.mock('@/core/offline/runtime', () => ({
     Promise.reject(new Error('query cache store: not available in Jest')),
   ),
   deleteQueryCacheStore: jest.fn(() => Promise.resolve()),
+  // Barrido de ficheros huérfanos y borrado de la cola al cerrar sesión (T6.10): sin ficheros en Jest, no hay nada que barrar ni borrar.
+  sweepOrphanedLocalData: jest.fn(() => Promise.resolve({ deleted: 0, kept: 0, failed: 0 })),
+  discardLocalQueue: jest.fn(() => Promise.resolve()),
 }));
 
 /**

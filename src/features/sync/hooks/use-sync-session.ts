@@ -1,6 +1,8 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
+import { AppError } from '@/core/errors';
 import { logger } from '@/core/logging';
 import {
   clearActiveSyncSession,
@@ -11,6 +13,7 @@ import {
 } from '@/core/offline';
 import { startAppSyncSession } from '@/core/offline/runtime';
 import { useSessionUser } from '@/features/auth';
+import { useToast } from '@/features/feedback';
 
 /**
  * Si la cola de `session` ya no tiene nada por enviar (`pending` o `sending`), vuelve a leer las consultas de la cuenta: lo que se ve
@@ -60,14 +63,18 @@ export function reconcileWhenDrained(
 /**
  * Arranca la sincronización de la cuenta con sesión mientras esté montado (T6.6): abre su outbox, pone la sesión a disposición de
  * los repositorios (`enqueueSyncWrite`) y relee las consultas cuando la cola se vacía. Al irse la cuenta (cerrar sesión, cambiar de
- * cuenta) o desmontarse, la retira y la cierra: lo pendiente se conserva en el dispositivo hasta que vuelva a iniciar sesión (T6.10
- * lo completa con el aviso de pendientes). Si no se pudo abrir la base, se registra y NO se da por perdida: la siguiente escritura
- * reintenta la apertura (y una escritura hecha mientras se abre espera a que termine, ver `enqueueSyncWrite`). Si el reintento
- * también falla, esa escritura da `local_storage`.
+ * cuenta) o desmontarse, la retira y la cierra: lo pendiente se conserva en el dispositivo hasta que vuelva a iniciar sesión (al
+ * cerrar sesión a mano, `useGuardedSignOut` avisa de lo pendiente y deja elegir, T6.10).
+ *
+ * Si no se pudo abrir la base, se registra, se AVISA una vez (`local_storage`, con «Reintentar») y NO se da por perdida: se vuelve a
+ * intentar al volver la app a primer plano, o con «Reintentar», o con la siguiente escritura (y una escritura hecha mientras se abre
+ * espera a que termine, ver `enqueueSyncWrite`). Si el reintento también falla, esa escritura da `local_storage`. Si la base se abrió
+ * pero hubo que empezar una nueva porque no se podía leer (`recreated`), se avisa de que lo que no se había enviado se perdió.
  */
 export function useSyncSession(): void {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
+  const { showError } = useToast();
 
   useEffect(() => {
     if (userId === undefined) {
@@ -76,10 +83,13 @@ export function useSyncSession(): void {
     let cancelled = false;
     let started: SyncSession | null = null;
     let opening: Promise<void> | null = null;
+    let warnedOpenFailure = false;
     let stopReconciling = (): void => undefined;
 
     // Abre la sesión si no está abierta; las llamadas a la vez comparten la apertura y una que falló se puede volver a pedir.
-    const open = (): Promise<void> => {
+    // `manual` es que la persona lo pidió con «Reintentar»: si vuelve a fallar se le dice siempre; los intentos automáticos
+    // (primer plano) solo avisan la primera vez.
+    const open = (manual = false): Promise<void> => {
       if (started !== null || cancelled) {
         return Promise.resolve();
       }
@@ -93,9 +103,22 @@ export function useSyncSession(): void {
             started = session;
             setActiveSyncSession(session);
             stopReconciling = reconcileWhenDrained(session, queryClient, userId);
+            if (session.recreated) {
+              showError(new AppError('local_data_reset'));
+            }
           },
           (error: unknown) => {
             logger.error('sync.start_failed', error);
+            if (!cancelled && (manual || !warnedOpenFailure)) {
+              // Los intentos automáticos avisan una sola vez por montaje: volver a primer plano con el disco aún roto no debe
+              // avisar cada vez. Quien pulsa «Reintentar» espera una respuesta, y la tiene aunque ya se avisara antes.
+              warnedOpenFailure = true;
+              showError(new AppError('local_storage'), {
+                onRetry: () => {
+                  void open(true);
+                },
+              });
+            }
           },
         )
         .finally(() => {
@@ -107,8 +130,16 @@ export function useSyncSession(): void {
     setSyncSessionOpener(opener);
     void open();
 
+    // Una apertura fallida no espera a una escritura: al volver la app a primer plano se vuelve a intentar (sin efecto si ya abrió).
+    const appState = AppState.addEventListener('change', (status) => {
+      if (status === 'active') {
+        void open();
+      }
+    });
+
     return () => {
       cancelled = true;
+      appState.remove();
       clearSyncSessionOpener(opener);
       stopReconciling();
       if (started !== null) {
@@ -116,5 +147,5 @@ export function useSyncSession(): void {
         void started.stop();
       }
     };
-  }, [userId, queryClient]);
+  }, [userId, queryClient, showError]);
 }

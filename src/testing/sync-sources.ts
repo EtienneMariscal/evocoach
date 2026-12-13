@@ -8,11 +8,14 @@ export function createFakeTriggerSources(): {
   sources: SyncTriggerSources;
   online: (value: boolean) => void;
   foreground: () => void;
-  unsubscribed: { connectivity: number; foreground: number };
+  /** La autenticación da una sesión válida (inicio de sesión o token renovado) a esta cuenta. */
+  renewed: (userId: string) => void;
+  unsubscribed: { connectivity: number; foreground: number; renewed: number };
 } {
   let connectivityListener: ((online: boolean) => void) | undefined;
   let foregroundListener: (() => void) | undefined;
-  const unsubscribed = { connectivity: 0, foreground: 0 };
+  let renewedListener: ((userId: string) => void) | undefined;
+  const unsubscribed = { connectivity: 0, foreground: 0, renewed: 0 };
   return {
     sources: {
       subscribeConnectivity: (listener) => {
@@ -27,9 +30,16 @@ export function createFakeTriggerSources(): {
           unsubscribed.foreground += 1;
         };
       },
+      subscribeSessionRenewed: (listener) => {
+        renewedListener = listener;
+        return () => {
+          unsubscribed.renewed += 1;
+        };
+      },
     },
     online: (value) => connectivityListener?.(value),
     foreground: () => foregroundListener?.(),
+    renewed: (userId) => renewedListener?.(userId),
     unsubscribed,
   };
 }

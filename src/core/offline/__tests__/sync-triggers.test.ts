@@ -14,12 +14,15 @@ type Fakes = {
   engine: {
     run: jest.Mock<Promise<SyncRunSummary>, []>;
     wake: jest.Mock<Promise<SyncRunSummary>, []>;
+    resume: jest.Mock<Promise<SyncRunSummary>, []>;
   };
   sources: SyncTriggerSources;
   online: (value: boolean) => void;
   foreground: () => void;
+  renewed: (userId: string) => void;
   unsubscribeConnectivity: jest.Mock;
   unsubscribeForeground: jest.Mock;
+  unsubscribeRenewed: jest.Mock;
   clock: { now: number };
 };
 
@@ -27,12 +30,15 @@ type Fakes = {
 function fakes(): Fakes {
   let connectivityListener: ((online: boolean) => void) | undefined;
   let foregroundListener: (() => void) | undefined;
+  let renewedListener: ((userId: string) => void) | undefined;
   const unsubscribeConnectivity = jest.fn();
   const unsubscribeForeground = jest.fn();
+  const unsubscribeRenewed = jest.fn();
   return {
     engine: {
       run: jest.fn(() => Promise.resolve(SUMMARY)),
       wake: jest.fn(() => Promise.resolve(SUMMARY)),
+      resume: jest.fn(() => Promise.resolve(SUMMARY)),
     },
     sources: {
       subscribeConnectivity: (listener) => {
@@ -43,11 +49,17 @@ function fakes(): Fakes {
         foregroundListener = listener;
         return unsubscribeForeground;
       },
+      subscribeSessionRenewed: (listener) => {
+        renewedListener = listener;
+        return unsubscribeRenewed;
+      },
     },
     online: (value) => connectivityListener?.(value),
     foreground: () => foregroundListener?.(),
+    renewed: (userId) => renewedListener?.(userId),
     unsubscribeConnectivity,
     unsubscribeForeground,
+    unsubscribeRenewed,
     clock: { now: 1_000_000 },
   };
 }
@@ -220,36 +232,105 @@ describe('tras encolar y a mano', () => {
     expect(f.engine.wake).toHaveBeenCalledTimes(1);
   });
 
-  it('syncNow adelanta lo que espera y da cómo acabó', async () => {
+  it('syncNow quita también la pausa por sesión (resume), adelanta lo que espera y da cómo acabó', async () => {
     const f = fakes();
     const triggers = start(f);
     await flush();
     await expect(triggers.syncNow()).resolves.toBe(SUMMARY);
+    expect(f.engine.resume).toHaveBeenCalledTimes(1);
+    expect(f.engine.wake).toHaveBeenCalledTimes(1); // solo el del arranque
+  });
+});
+
+describe('sesión nueva o renovada (T6.10)', () => {
+  it('una sesión válida de ESTA cuenta reanuda al motor (quita la pausa por sesión)', async () => {
+    const f = fakes();
+    start(f, { userId: 'cli-1' });
+    await flush();
+    f.renewed('cli-1');
+    await flush();
+    expect(f.engine.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('la sesión de OTRA cuenta no reanuda esta cola', async () => {
+    const f = fakes();
+    start(f, { userId: 'cli-1' });
+    await flush();
+    f.renewed('cli-2');
+    await flush();
+    expect(f.engine.resume).not.toHaveBeenCalled();
+  });
+
+  it('sin cuenta indicada, vale cualquier sesión', async () => {
+    const f = fakes();
+    start(f);
+    await flush();
+    f.renewed('cli-9');
+    await flush();
+    expect(f.engine.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('cada renovación reanuda, sin freno (el motor ya une las tandas que se solapan)', async () => {
+    const f = fakes();
+    start(f, { userId: 'cli-1' });
+    await flush();
+    f.renewed('cli-1');
+    f.renewed('cli-1');
+    await flush();
+    expect(f.engine.resume).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin esa fuente (opcional) el resto sigue funcionando', async () => {
+    const f = fakes();
+    const sources: SyncTriggerSources = {
+      subscribeConnectivity: f.sources.subscribeConnectivity,
+      subscribeForeground: f.sources.subscribeForeground,
+    };
+    const triggers = startSyncTriggers(f.engine, sources, { now: () => f.clock.now });
+    await flush();
+    f.online(true);
+    await flush();
+    triggers.stop();
     expect(f.engine.wake).toHaveBeenCalledTimes(2);
+    expect(records.find((r) => r.event === 'sync.trigger_subscribe_failed')).toBeUndefined();
+  });
+
+  it('el aviso no espera al motor: lo despierta un instante después', async () => {
+    const f = fakes();
+    start(f, { userId: 'cli-1' });
+    await flush();
+    f.renewed('cli-1');
+    // Justo al volver del aviso aún no se ha pedido nada al motor: el aviso corre dentro del cerrojo de la autenticación.
+    expect(f.engine.resume).not.toHaveBeenCalled();
+    await flush();
+    expect(f.engine.resume).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('parar', () => {
-  it('deja de escuchar las dos fuentes', async () => {
+  it('deja de escuchar las tres fuentes', async () => {
     const f = fakes();
     const triggers = start(f);
     await flush();
     triggers.stop();
     expect(f.unsubscribeConnectivity).toHaveBeenCalledTimes(1);
     expect(f.unsubscribeForeground).toHaveBeenCalledTimes(1);
+    expect(f.unsubscribeRenewed).toHaveBeenCalledTimes(1);
   });
 
   it('desde entonces ningún aviso despierta al motor', async () => {
     const f = fakes();
-    const triggers = start(f);
+    const triggers = start(f, { userId: 'cli-1' });
     await flush();
     triggers.stop();
     f.online(true);
     f.foreground();
+    f.renewed('cli-1');
     triggers.afterEnqueue();
     await flush();
     expect(f.engine.wake).toHaveBeenCalledTimes(1);
     expect(f.engine.run).not.toHaveBeenCalled();
+    expect(f.engine.resume).not.toHaveBeenCalled();
   });
 
   it('pararlo dos veces deja de escuchar una sola vez', async () => {
@@ -260,7 +341,7 @@ describe('parar', () => {
     expect(f.unsubscribeConnectivity).toHaveBeenCalledTimes(1);
   });
 
-  it('una fuente que falla al dejar de escuchar no impide soltar la otra', async () => {
+  it('una fuente que falla al dejar de escuchar no impide soltar las otras', async () => {
     const f = fakes();
     f.unsubscribeConnectivity.mockImplementation(() => {
       throw new Error('native module gone');
@@ -268,6 +349,7 @@ describe('parar', () => {
     const triggers = start(f);
     triggers.stop();
     expect(f.unsubscribeForeground).toHaveBeenCalledTimes(1);
+    expect(f.unsubscribeRenewed).toHaveBeenCalledTimes(1);
     expect(records.find((r) => r.event === 'sync.trigger_unsubscribe_failed')?.level).toBe('warn');
   });
 });
@@ -309,6 +391,24 @@ describe('fallos', () => {
     expect(f.engine.wake).toHaveBeenCalledTimes(2);
     expect(records.find((r) => r.event === 'sync.trigger_subscribe_failed')?.fields).toMatchObject({
       reason: 'foreground',
+    });
+  });
+
+  it('si no se puede escuchar la sesión, se avisa y la red sigue funcionando', async () => {
+    const f = fakes();
+    const sources: SyncTriggerSources = {
+      ...f.sources,
+      subscribeSessionRenewed: () => {
+        throw new Error('supabase client missing');
+      },
+    };
+    startSyncTriggers(f.engine, sources, { now: () => f.clock.now });
+    await flush();
+    f.online(true);
+    await flush();
+    expect(f.engine.wake).toHaveBeenCalledTimes(2);
+    expect(records.find((r) => r.event === 'sync.trigger_subscribe_failed')?.fields).toMatchObject({
+      reason: 'session',
     });
   });
 

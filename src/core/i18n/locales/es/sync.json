@@ -88,5 +88,16 @@
     "message": "No se enviará al servidor y se perderá. No se puede deshacer.",
     "cancel": "Cancelar",
     "confirm": "Descartar"
+  },
+  "signOut": {
+    "title": "Tienes registros sin enviar",
+    "message_one": "Hay {{count}} registro guardado en este dispositivo que aún no está en el servidor. Si cierras sesión sin enviarlo, se perderá.",
+    "message_other": "Hay {{count}} registros guardados en este dispositivo que aún no están en el servidor. Si cierras sesión sin enviarlos, se perderán.",
+    "messagePaused_one": "Hay {{count}} registro guardado en este dispositivo y tu sesión ha caducado, así que ahora no se puede enviar. Puedes cerrar sesión y conservarlo: saldrá cuando vuelvas a entrar con esta cuenta.",
+    "messagePaused_other": "Hay {{count}} registros guardados en este dispositivo y tu sesión ha caducado, así que ahora no se pueden enviar. Puedes cerrar sesión y conservarlos: saldrán cuando vuelvas a entrar con esta cuenta.",
+    "sync": "Enviar y cerrar sesión",
+    "keep": "Cerrar sesión y conservar",
+    "discard": "Descartar y cerrar sesión",
+    "cancel": "Cancelar"
   }
 }

@@ -135,7 +135,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `DevicePreferenceKey`. Cerrar sesión: `useSignOutAction` (en `features/auth`, no en navigation). La caché de TanStack Query se
   vacía cuando la cuenta se va (`useClearQueriesOnAccountChange`, llamado por `AppNavigator` antes de `useAppAccess`): cubre cierre,
   caducidad y A → B, no solo el botón; la caché en disco (T6.7: la borra `usePersistedQueryCache` al irse la cuenta) y la base de la
-  outbox (T6.2, T6.10) van por su lado.
+  outbox (T6.2) van por su lado (T6.10: `useGuardedSignOut` la borra al cerrar sesión descartando, y el barrido de arranque quita lo huérfano).
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
 - Errores (`src/core/errors`, ADR 0018): UN catálogo de códigos (`ERROR_CATALOG`: tipo `kind` + `retryable`) con su texto en
   `errors.json` (una prueba exige que coincidan). Los repositorios traducen con `mapSupabaseError(error)` (Auth, PostgREST,
@@ -175,7 +175,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   en `expo-secure-store` (`evocoach.dbkey.<userId>`). `openOutbox(userId)` de `@/core/offline/native` (el ÚNICO fichero de `core/offline` que
   importa `expo-sqlite`, `expo-secure-store` y `expo-crypto`: regla `offline-native-only-here`; NO sale del índice para que Jest no cargue
   módulos nativos) da `{ repository, recreated }` y abre una sola vez por usuario; `closeOutbox` cierra y conserva la base, `deleteOutbox`
-  borra base y clave (cerrar sesión descartando lo pendiente: lo cablea T6.10). La apertura (`encrypted-database.ts`) FALLA CERRADO: sin
+  borra base y clave (cerrar sesión descartando lo pendiente: `discardLocalQueue`, T6.10). La apertura (`encrypted-database.ts`) FALLA CERRADO: sin
   `PRAGMA cipher_version` no se escribe nada; una clave que falta o no abre el fichero borra la base y la recrea (`recreated: true`: se perdió
   lo no sincronizado y la interfaz debe avisar); migrar con una base de versión más nueva lanza sin borrar. El esquema va por versiones en
   `PRAGMA user_version` (`DATABASE_MIGRATIONS`: un paso nuevo = un elemento más; la caché de T6.7 tiene el suyo aparte, ver su viñeta). `OutboxRepository`
@@ -205,7 +205,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   pendientes (T6.9). `stop()` deja de escuchar, para el motor y cierra la outbox (conserva la base). Lo que monta la app es
   `startRuntimeSyncSession(userId, { send, refreshSession })` de `@/core/offline/runtime` (fuera del índice: carga `expo-network`, `AppState` y
   `native.ts`); la red sale de `expo-network` como en las consultas (solo `isConnected === false` es «sin red»). La monta `SyncHost` (T6.6a, ver
-  abajo); el cierre de sesión con pendientes es de T6.10.
+  abajo); el cierre de sesión con pendientes es `useGuardedSignOut` (T6.10, ver abajo).
   RPC de sincronización (T6.5, ADR 0002, migración 022): lo que llamará el `send` de T6.6. `upsert_meal_completion`, `upsert_workout_log`,
   `upsert_set_logs` (lote de 1 a 200), `upsert_measurement` y `submit_checkin` son idempotentes y de ÚLTIMO ESCRITOR GANA (`client_updated_at`
   más nuevo; con la misma hora o más antigua no cambian nada y devuelven la fila que ganó) y por CLAVE NATURAL: otro dispositivo con otro `id`
@@ -234,7 +234,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `src/testing/jest-setup.ts` simula `@/core/offline/runtime`. Entrenos (T6.6c): entidades `workout` (`upsert` por `upsert_workout_log`, con el estado
   completo; `delete` = descartar, un `DELETE` directo de `workout_logs` en curso, NO una RPC) y `workout_set` (`upsert_set_logs` en un lote de una;
   `delete` por clave natural), las dos con UNA clave de orden por entreno (`workout:<id>`). Los hooks de entreno actualizan la caché al guardar
-  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites hasta T6.10: las lecturas no mezclan lo pendiente (el prefetch de T6.8 no siembra mientras haya algo sin enviar) y un rechazo
+  (sin releer) y `useWorkoutSession`/`useOpenSession` devuelven lo de la caché mientras `hasPendingSyncWrites` (`readUnlessPending`). Límites (siguen tras T6.10): las lecturas no mezclan lo pendiente (el prefetch de T6.8 no siembra mientras haya algo sin enviar) y un rechazo
   permanente se avisa en la insignia y la pantalla de pendientes (T6.9).
 - Caché de consultas persistida (`src/core/query/query-cache-persistence.ts` + `features/sync`, T6.7, ADR 0002): UN volcado JSON `{ key, data,
   updatedAt }` de las consultas con datos de la cuenta (`queryKey[1] === userId`), tope 2 MB, como mucho una escritura por segundo y al pasar a
@@ -269,7 +269,22 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   «Última sincronización» = `SnapshotMeta.fetchedAt` (`useLastSynced`, solo lee: `queryFn: skipToken`). Un fallo de una acción se avisa con el
   texto de su código (`local_storage`, `network`). Pruebas de la app real con sesión de sincronización real: `startTestSyncSession`
   (`src/testing/test-sync-session.ts`: outbox en SQL en memoria, envío y disparadores simulados) + `setActiveSyncSession`. Límites:
-  la sesión caducada se enseña pero aún no se puede reanudar (T6.10). NO probado en un móvil.
+  la sesión caducada se reanuda sola al volver a iniciar sesión (T6.10, ver abajo). NO probado en un móvil.
+- Sesión offline (T6.10, ADR 0002, sin migración ni módulos nativos): la cola NO se pierde al caducar la sesión (el motor se pausa, la base
+  sigue en el dispositivo) y se REANUDA sola: `createRuntimeTriggerSources` añade `subscribeSessionRenewed` (`onAuthStateChange`, solo
+  `SIGNED_IN`/`TOKEN_REFRESHED` con sesión; nunca se espera una llamada a Supabase dentro del callback, corre en el cerrojo de auth) y
+  `startSyncTriggers({ userId })` llama a `engine.resume()` si es SU cuenta; «Sincronizar ahora» también es `resume()`. Cerrar sesión desde
+  Ajustes es `useGuardedSignOut` (`features/sync`, no `features/auth`: evita el ciclo): `planSignOut` (dominio) cuenta todas las filas
+  (por enviar + enviándose + rechazadas); sin ninguna cierra sin preguntar, con alguna pregunta (`Alert`: Cancelar · «Enviar y cerrar sesión»
+  o, con la sesión caducada, «Cerrar sesión y conservar» · «Descartar y cerrar sesión»; tocar fuera es cancelar). La cola local se BORRA
+  (`discardLocalQueue`, de `runtime`) solo DESPUÉS de cerrar la sesión (`useSignOutAction.run({ afterSignOut })`) y solo si no había nada o
+  se descartó; «conservar» la deja cifrada y sale al volver a entrar con esa cuenta. Cerrar sesión sigue necesitando red. Las pantallas
+  `AccessAnchor` y `RoleScreen` usan `useSignOutAction` sin guarda (no importan `sync`). Ficheros huérfanos: `native.ts` apunta cada fichero
+  cifrado en un índice en SecureStore (`evocoach.dbindex`, máx. 40, `local-data.ts`) ANTES de abrirlo y `useSweepOrphanedLocalData` (en
+  `PersistedQueryCache`) llama UNA vez al arrancar a `sweepOrphanedLocalData(() => cuentaActual)`: borra las cachés de cuentas sin sesión y las
+  colas solo si están vacías; nunca toca lo abierto ni la cuenta actual (se pregunta antes de CADA fichero). `useSyncSession` reintenta la
+  apertura al volver a primer plano, avisa de un fallo (`local_storage`, «Reintentar» avisa siempre) y de una base nueva por clave perdida
+  (`local_data_reset`, sin reintento). Pruebas del cierre con una sesión real: `src/__tests__/sign-out-pending.test.tsx`. NO probado en un móvil.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base
