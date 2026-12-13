@@ -1,4 +1,5 @@
-import { Redirect } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
@@ -23,6 +24,19 @@ function AccessLoading() {
       </Box>
     </Screen>
   );
+}
+
+/**
+ * Lleva a `href` en cuanto el ancla se pinta o cambia el destino. No usa `<Redirect>`: este navega cuando la pantalla recibe el foco, y
+ * con expo-router 58.1 el ancla se pinta ANTES de que el navegador la dé por enfocada (la guarda que acaba de cerrar la ruta anterior aún
+ * no ha actualizado su estado) y el evento de foco no llega después, así que `<Redirect>` se quedaba sin navegar y la persona en `/`.
+ */
+function GoTo({ href }: { href: Href }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(href);
+  }, [router, href]);
+  return null;
 }
 
 /** Sin poder leer el perfil no se sabe a dónde mandar: se ofrece reintentar y, por si la cuenta es otra, cerrar la sesión. */
@@ -68,12 +82,12 @@ export function AccessAnchor() {
     case 'error':
       return <AccessFailed code={errorCode} onRetry={retry} />;
     case 'auth':
-      return <Redirect href="/login" />;
+      return <GoTo href="/login" />;
     case 'onboarding':
-      return <Redirect href="/role" />;
+      return <GoTo href="/role" />;
     case 'professional':
-      return <Redirect href="/professional" />;
+      return <GoTo href="/professional" />;
     case 'client':
-      return <Redirect href="/client" />;
+      return <GoTo href="/client" />;
   }
 }

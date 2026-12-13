@@ -22,13 +22,6 @@
     "prepare": "lefthook install || echo lefthook install omitido",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps && npm run i18n:check && npm run test"
   },
-  "expo": {
-    "install": {
-      "exclude": [
-        "expo-router"
-      ]
-    }
-  },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
@@ -46,7 +39,7 @@
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-network": "~58.0.6",
-    "expo-router": "~58.0.35",
+    "expo-router": "~58.1.0",
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",

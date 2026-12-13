@@ -81,3 +81,27 @@ en un enlace en frío, abre la primera por orden alfabético).
 - **Sigue sin arreglar** el nit de T2.7 (una doble pulsación en «Continuar» apila dos veces la misma pantalla): es del botón de
   cada paso, no de las guardas, y se trata con el resto del pulido de pantallas.
 - Se actualiza el árbol de rutas de `docs/plan/evocoach-plan-v1.md` (§3.2) a los directorios por rol.
+
+## Actualización (expo-router 58.1): el ancla navega con un efecto, no con `<Redirect>`
+
+El SDK 58.1 pide `expo-router ~58.1.0`. Con esa versión las pruebas de navegación (`navigation`, `settings`, `invite-link`) dejaban a
+quien no tenía sesión en `/` en lugar de llevarlo a `/login`; con la 58.0.35 pasaban.
+
+- **Qué pasa.** `<Redirect>` navega dentro de `useFocusEffect`, es decir, cuando su pantalla ya está enfocada o recibe el evento
+  `focus`. Cuando una guarda de `Stack.Protected` cierra la ruta en la que se estaba, el ancla (`index`) se pinta ANTES de que el estado
+  del navegador la dé por enfocada: en el efecto, `navigation.isFocused()` es falso y su estado todavía lista la ruta cerrada. Con la
+  58.0.35 la redirección funcionaba (no se ha inspeccionado por qué); con la 58.1.0 (la última publicada al escribir esto) el evento
+  `focus` no llega después y `<Redirect>` no navega nunca.
+  Las demás `<Redirect>` de la app (pantallas del alta, `VerifyCodeScreen`…) no están en ese caso y siguen funcionando.
+- **Qué se hizo.** `AccessAnchor` usa un componente local, `GoTo`, que llama a `useRouter().replace(href)` en un `useEffect` con
+  `[router, href]` como dependencias: navega al pintarse y cada vez que cambia el destino, sin esperar al foco. Se usa el HOOK
+  `useRouter()` (memorizado) y no el `router` imperativo, que lanza «unavailable before the first render has finished» si se llama en
+  el primer montaje.
+- **Equivalencia (razonada, no medida en un móvil).** El ancla navega con `replace`, que la sustituye por la zona: no debería quedarse
+  debajo y volver a recibir el foco con el mismo acceso, así que «al pintarse o al cambiar el destino» cubre lo que cubría «al
+  recibir el foco». Si se viera lo contrario en un móvil, habría que añadir el foco como segundo disparador. `AccessAnchor.test.tsx` fija el contrato:
+  un `replace` por destino, otro al cambiar de zona y ninguno mientras carga o falla.
+- **No verificado en un móvil**: solo hay pruebas de Jest con la app real. A mirar: arranque en frío con y sin sesión, cerrar sesión
+  desde Ajustes, completar el alta y abrir el enlace `evocoach-development://invite/7K3M9Q2X`.
+- **Otras `<Redirect>`**: si alguna se queda sin navegar en un móvil con la 58.1, la solución es la misma (`GoTo` o un efecto con
+  `useRouter`).

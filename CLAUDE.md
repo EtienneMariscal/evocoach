@@ -22,9 +22,6 @@ Documentos de referencia (léelos antes de tareas grandes):
 - `npm test` · `npm run test:watch` · `npm run test:coverage`
 - `npm start` · `npm run android` (dev client; ver "Entorno" más abajo)
 - `npx expo install <paquete>` (NUNCA `npm i` para paquetes de Expo/RN) · `npx expo install --check` · `npx expo-doctor`
-  `expo-router` queda en `~58.0.35` a PROPÓSITO y está en `expo.install.exclude` de `package.json` (el SDK 58.1 pide `~58.1.0`): con la 58.1.0
-  `<Redirect>` ya no lleva al acceso en las pruebas de navegación (`navigation`, `settings` e `invite-link` fallan: sin sesión la app se
-  queda en `/`). Subirla es una tarea propia: entender el cambio, adaptar `AccessAnchor` y comprobarlo en un móvil; después se quita la exclusión.
 - Supabase (CLI v3 fijado en `package.json`; requiere Docker Desktop en marcha):
   `npx supabase start | stop | status | db reset | test db | migration new <nombre>`.
   Config en `supabase/config.jsonc` (no hay `config.toml`; ver ADR 0012). Los comandos sobre el proyecto alojado
@@ -125,7 +122,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
   (dominio puro) decide cuál a partir de la sesión, la recuperación de contraseña y el estado del alta. `/` es el ANCLA
-  (`AccessAnchor`): carga, fallo con reintento y redirección a la zona. Una dirección que no existe cae en `src/app/+not-found.tsx`
+  (`AccessAnchor`): carga, fallo con reintento y redirección a la zona (con `GoTo`, un `useEffect` + `useRouter().replace`, NO con
+  `<Redirect>`: con expo-router 58.1 el ancla se pinta antes de estar «enfocada» y `<Redirect>`, que navega al recibir el foco, no
+  navegaba; ADR 0017, «Actualización (expo-router 58.1)»). Una dirección que no existe cae en `src/app/+not-found.tsx`
   (`NotFoundScreen`: texto propio y «Ir al inicio» al ancla, sin escribir la dirección, que puede llevar un código de invitación).
   Una pantalla nueva de un rol va dentro de su directorio y
   su pestaña vacía se sustituye cambiando la importación de su ruta; la guarda es de experiencia, la seguridad es la RLS. Las
