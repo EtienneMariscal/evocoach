@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { ConfigContext } from 'expo/config';
 
 import createConfig, {
@@ -232,5 +235,46 @@ describe('app.config', () => {
     } else {
       expect(() => createConfig(context)).toThrow(/bloqueada/);
     }
+  });
+});
+
+describe('app.json · las fotos (T7.1)', () => {
+  const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8')) as {
+    expo: {
+      plugins: unknown[];
+      android?: { blockedPermissions?: string[]; permissions?: string[] };
+    };
+  };
+  const pickerPlugin = appJson.expo.plugins.find(
+    (entry) => Array.isArray(entry) && entry[0] === 'expo-image-picker',
+  );
+  const pickerOptions = (Array.isArray(pickerPlugin) ? pickerPlugin[1] : undefined) as
+    Record<string, unknown> | undefined;
+
+  it('declara el plugin del selector de fotos', () => {
+    expect(pickerOptions).toBeDefined();
+  });
+
+  it('sin permiso de micrófono: el plugin lo añade a Android por defecto y la app no graba audio', () => {
+    expect(pickerOptions?.microphonePermission).toBe(false);
+  });
+
+  it('explica en español para qué usa la cámara y las fotos', () => {
+    expect(pickerOptions?.cameraPermission).toEqual(expect.stringMatching(/cámara/));
+    expect(pickerOptions?.photosPermission).toEqual(expect.stringMatching(/fotos/));
+  });
+
+  // Sin `WRITE_EXTERNAL_STORAGE` la cámara de `expo-image-picker` falla en Android 9 o anterior (su comprobación del permiso lo exige
+  // allí); en Android 10 o posterior no se llega a pedir, y la galería es el selector del sistema (no pide nada). Se deja como viene.
+  it('no bloquea los permisos de almacenamiento que declara el selector de fotos', () => {
+    const blocked = appJson.expo.android?.blockedPermissions ?? [];
+    expect(blocked).not.toContain('android.permission.WRITE_EXTERNAL_STORAGE');
+    expect(blocked).not.toContain('android.permission.CAMERA');
+  });
+
+  it('no declara el permiso de lectura de fotos de Android 13 (el selector del sistema no lo necesita)', () => {
+    expect(appJson.expo.android?.permissions ?? []).not.toContain(
+      'android.permission.READ_MEDIA_IMAGES',
+    );
   });
 });

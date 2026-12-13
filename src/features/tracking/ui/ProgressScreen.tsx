@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { PhotosPanel } from '@/features/photos';
 import { WorkoutHistoryPanel } from '@/features/workouts';
 import { Button, Screen } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
@@ -9,14 +10,14 @@ import { createStyles } from '@/ui/theme';
 import { MeasurementsPanel } from './MeasurementsPanel';
 import { WeightPanel } from './WeightPanel';
 
-type ProgressSection = 'weight' | 'measurements' | 'workouts';
+type ProgressSection = 'weight' | 'measurements' | 'workouts' | 'photos';
 
-const SECTIONS: readonly ProgressSection[] = ['weight', 'measurements', 'workouts'];
+const SECTIONS: readonly ProgressSection[] = ['weight', 'measurements', 'workouts', 'photos'];
 
 const useStyles = createStyles((theme) => ({
   switcher: {
     flexDirection: 'row',
-    // Con la fuente grande los tres botones no caben en una fila: pasan a la siguiente en vez de salirse de la pantalla.
+    // Con la fuente grande los cuatro botones no caben en una fila: pasan a la siguiente en vez de salirse de la pantalla.
     flexWrap: 'wrap',
     gap: theme.space[2],
     paddingHorizontal: theme.density.client.margin,
@@ -38,6 +39,7 @@ function ProgressSwitcher({
     weight: t('tracking:progress.sections.weight'),
     measurements: t('tracking:progress.sections.measurements'),
     workouts: t('tracking:progress.sections.workouts'),
+    photos: t('tracking:progress.sections.photos'),
   };
   return (
     <View style={styles.switcher} testID="progress-switcher">
@@ -67,12 +69,15 @@ function SectionPanel({ section }: { section: ProgressSection }) {
   if (section === 'weight') {
     return <WeightPanel />;
   }
-  return section === 'measurements' ? <MeasurementsPanel /> : <WorkoutHistoryPanel />;
+  if (section === 'measurements') {
+    return <MeasurementsPanel />;
+  }
+  return section === 'workouts' ? <WorkoutHistoryPanel /> : <PhotosPanel />;
 }
 
 /**
- * La pestaña «Progreso» del cliente (T5.6, T5.7, T5.8): el peso, las medidas y los entrenos terminados, con un selector arriba que
- * se queda fijo. Las fotos (T7.x) se sumarán como otra sección. Las tres secciones son una `FlashList` y por eso la pantalla no
+ * La pestaña «Progreso» del cliente (T5.6, T5.7, T5.8): el peso, las medidas, los entrenos terminados y las fotos, con un selector arriba que
+ * se queda fijo. Las fotos (T7.1) son otra sección, que de momento no es una lista. Las tres primeras son una `FlashList` y por eso la pantalla no
  * desplaza por su cuenta: un `ScrollView` alrededor las desvirtualizaría. Solo está montada la sección que se ve, y la elegida
  * se conserva al abrir un entreno y volver (la pestaña sigue montada bajo la pila).
  */

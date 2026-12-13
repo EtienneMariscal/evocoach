@@ -54,6 +54,10 @@ export const ERROR_CATALOG = {
   local_storage: transient('unknown'),
   // La base local de la cola no se pudo leer (clave perdida) y hubo que empezar otra: lo que no se había enviado se perdió (T6.10). Repetir no lo recupera.
   local_data_reset: fixed('unknown'),
+  // Fotos (T7.1, ADR 0058): la cámara o la galería no se abrieron; la foto no se pudo reducir; no cabe en el tope aun a la calidad más baja.
+  photo_unavailable: transient('unknown'),
+  photo_processing_failed: transient('unknown'),
+  photo_too_large: fixed('validation'),
   // Alta e invitaciones (migración 007).
   already_onboarded: fixed('conflict'),
   invalid_onboarding: fixed('validation'),

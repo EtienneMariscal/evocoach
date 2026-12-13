@@ -32,9 +32,15 @@ describe('el catálogo de errores', () => {
     }
   });
 
-  it('solo es pasajero (se puede reintentar) lo de la red, el servidor y el guardado local', () => {
+  it('solo es pasajero (se puede reintentar) lo de la red, el servidor, el guardado local y abrir o preparar una foto', () => {
     const retryable = CODES.filter(isRetryableCode);
-    expect(retryable.sort()).toEqual(['local_storage', 'network', 'server']);
+    expect(retryable.sort()).toEqual([
+      'local_storage',
+      'network',
+      'photo_processing_failed',
+      'photo_unavailable',
+      'server',
+    ]);
   });
 
   it('`auth` es solo «la sesión ya no vale»: las credenciales malas son un dato inválido', () => {

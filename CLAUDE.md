@@ -386,6 +386,17 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `planLifecycle` (dominio) dice qué se puede hacer: borrador → «Publicar»; activo → «Publicar los cambios» y «Archivar»; plantillas y archivados, nada.
   `PublishPlan` en `PlanScreen` pide confirmación (`Alert`) y envía con `mutateAsync` (el aviso de fallo sale aunque se salga de la pantalla);
   `usePublishPlan`/`useArchivePlan` invalidan todo lo de planes de la cuenta. El envío de la notificación es T8.7 y la pantalla del cliente, T5.1.
+- Fotos de progreso I (`src/features/photos` + `src/core/media`, T7.1, ADR 0058, sin migración; **módulos nativos nuevos** `expo-image-picker`,
+  `expo-image-manipulator` y `expo-file-system`: pide un cliente de desarrollo nuevo): `core/media/photo-device.ts` es el ÚNICO fichero que los
+  importa (cámara, selector del sistema, recodificado, borrado, ajustes). Lo de dentro lo decide el dominio (`photo-rules.ts`: lado mayor 1600 px,
+  600 000 bytes, calidades 0,8→0,4) y `photoCapture.prepare` (datos) prueba las calidades sobre UNA imagen cargada y se queda con la primera que
+  cabe. La salida es un JPEG derecho y SIN metadatos (leído del código nativo: Glide aplica la orientación y `Bitmap.compress` no escribe EXIF; el
+  selector se usa con `quality: 1` porque con menos COPIA el EXIF). La cámara se pide al pulsarla (`denied` se puede repetir, `blocked` solo desde
+  los ajustes: «Abrir ajustes») y la galería no pide permisos. Se borra siempre la original, los intentos que no caben, la foto sustituida o
+  descartada y la que quede al salir de la pantalla (también si llega tarde); `deletePhotoFile` solo toca la caché de la app. La foto vive en
+  `usePhotoCapture` (la pantalla), no en un almacén. `app.json`: plugin con `microphonePermission: false`; NO se bloquean los permisos de
+  almacenamiento (`WRITE_EXTERNAL_STORAGE` hace falta en Android ≤ 9; una prueba lo fija). UI: sección «Fotos» de Progreso y ruta
+  `/client/photos/new`. Sube la foto T7.2; la galería, T7.4. NO probado en móvil.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

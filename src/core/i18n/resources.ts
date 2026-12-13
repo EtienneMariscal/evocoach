@@ -8,6 +8,7 @@ import library from './locales/es/library.json';
 import links from './locales/es/links.json';
 import navigation from './locales/es/navigation.json';
 import onboarding from './locales/es/onboarding.json';
+import photos from './locales/es/photos.json';
 import plans from './locales/es/plans.json';
 import settings from './locales/es/settings.json';
 import sync from './locales/es/sync.json';
@@ -38,6 +39,7 @@ export const resources = {
     clients,
     links,
     library,
+    photos,
     plans,
     today,
     tracking,

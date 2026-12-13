@@ -1,0 +1,27 @@
+{
+  "panel": {
+    "title": "Fotos de progreso",
+    "description": "Aquí estarán tus fotos de progreso. Por ahora puedes hacer una o elegirla de la galería y dejarla lista; guardarla en tu cuenta llega en la siguiente versión.",
+    "add": "Añadir una foto",
+    "addHint": "Abre la cámara o la galería para preparar una foto"
+  },
+  "capture": {
+    "title": "Nueva foto",
+    "intro": "La foto se queda en tu móvil. La reducimos y le quitamos la ubicación y los datos de la cámara antes de usarla.",
+    "cameraReason": "La cámara solo se usa cuando pulsas «Hacer una foto».",
+    "camera": "Hacer una foto",
+    "library": "Elegir de la galería",
+    "libraryHint": "Abre el selector de fotos del móvil; no necesita permisos",
+    "preparing": "Preparando la foto…",
+    "previewLabel": "Vista previa de la foto preparada",
+    "ready": "Foto lista",
+    "summary": "{{width}} × {{height}} píxeles · {{kb}} KB",
+    "discard": "Descartar la foto",
+    "notice": {
+      "denied": "Sin acceso a la cámara no podemos hacer la foto. Puedes volver a intentarlo o elegir una de la galería.",
+      "blocked": "El acceso a la cámara está bloqueado en tu móvil. Actívalo en los ajustes de la app o elige una de la galería."
+    },
+    "openSettings": "Abrir ajustes",
+    "openSettingsHint": "Abre los ajustes de la app en el móvil para dar acceso a la cámara"
+  }
+}
