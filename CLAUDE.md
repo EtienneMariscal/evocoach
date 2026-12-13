@@ -22,6 +22,9 @@ Documentos de referencia (léelos antes de tareas grandes):
 - `npm test` · `npm run test:watch` · `npm run test:coverage`
 - `npm start` · `npm run android` (dev client; ver "Entorno" más abajo)
 - `npx expo install <paquete>` (NUNCA `npm i` para paquetes de Expo/RN) · `npx expo install --check` · `npx expo-doctor`
+  `expo-router` queda en `~58.0.35` a PROPÓSITO y está en `expo.install.exclude` de `package.json` (el SDK 58.1 pide `~58.1.0`): con la 58.1.0
+  `<Redirect>` ya no lleva al acceso en las pruebas de navegación (`navigation`, `settings` e `invite-link` fallan: sin sesión la app se
+  queda en `/`). Subirla es una tarea propia: entender el cambio, adaptar `AccessAnchor` y comprobarlo en un móvil; después se quita la exclusión.
 - Supabase (CLI v3 fijado en `package.json`; requiere Docker Desktop en marcha):
   `npx supabase start | stop | status | db reset | test db | migration new <nombre>`.
   Config en `supabase/config.jsonc` (no hay `config.toml`; ver ADR 0012). Los comandos sobre el proyecto alojado
