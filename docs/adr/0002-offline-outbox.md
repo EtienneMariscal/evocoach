@@ -682,3 +682,37 @@ cuenta. T6.10 cierra ese ciclo SIN migración, SIN dependencias y SIN módulos n
 - **No probado en un móvil**: ni el borrado real de ficheros SQLCipher ni de claves de `expo-secure-store`, ni `onAuthStateChange` con un
   token real que se renueva, ni el aviso con TalkBack/fuente grande; solo pruebas con SQL real en memoria (Node), el almacén de claves
   simulado y Supabase simulado.
+
+## Actualización (T6.11): las pruebas de caos
+
+La aceptación de T6.11 es «sin pérdidas ni duplicados» cuando todo sale mal. `src/core/offline/__tests__/sync-chaos.test.ts` usa la outbox
+(SQL real), el motor, los disparadores y el emisor REALES contra un servidor de mentira (`src/testing/chaos-sync.ts`) que repite la
+semántica de la migración 022: último escritor gana por clave natural, borrados con `<=` y sin lápida, series que exigen su entreno y
+`plan_archived` como rechazo definitivo. Con temporizadores falsos de Jest y un azar con semilla, así que una historia que falla se
+repite con su número.
+
+- **Qué se le estropea al servidor** (`WEATHER`): sin red, petición perdida antes de llegar, respuesta perdida DESPUÉS de aplicarse
+  (el cliente no sabe que salió bien: el servidor recibe lo mismo otra vez), 5xx, 401, llamadas colgadas (antes o después de aplicar;
+  el motor las da por perdidas a los 30 s) y, de forma fija, una comida y un entreno rechazados con `plan_archived`.
+- **Cierre brusco de la app**: la conexión a la base deja de responder (sin cierre limpio, `sending` queda en el disco) y se vuelve a abrir
+  sobre la MISMA base. Una escritura a medias de la transacción se pierde o se confirma, como al matar el proceso.
+- **Escenarios con nombre** (duplicados, cierre con un envío en el aire, seis cierres seguidos, sin red al cerrar, reordenación,
+  rechazos definitivos con reintento y descarte) y **24 simulaciones** de 90 pasos al azar (escribir, cambiar el tiempo, dejar pasar
+  horas, «Sincronizar ahora», primer plano, renovar la sesión, cerrar la app) con la mitad de las semillas con rechazos definitivos.
+- **Lo que se comprueba en CADA paso**: nada duplicado en la cola; nada se pierde (una escritura que no está en la cola ha llegado al
+  servidor o la descartó la persona); y las llegadas al servidor de una misma clave nunca van hacia atrás. **Al final**, con buen
+  tiempo: el estado del servidor es el de aplicar lo escrito EN ORDEN (menos lo que depende de lo rechazado y lo descartado); lo rechazado
+  queda a la vista una vez por clave y lo posterior espera detrás sin que nada de ello se haya enviado; y, tras levantar el plan
+  archivado y reintentar o descartar, la cola queda vacía y el servidor tiene todo.
+- **Cómo se sabe que no pasan en vacío**: se mutó el código (17 cambios: sin `recoverInterrupted`, la cola eligiendo la fila más nueva
+  de una clave, una rechazada que no bloquea a las de su clave, un rechazo definitivo reintentado, un 5xx tratado como definitivo, un
+  campo del emisor mal copiado, sin tiempo máximo de envío, sin aviso al volver la red, una serie fuera de la cadena de su entreno…) y
+  los 17 los detecta alguna prueba (uno solo por las pruebas unitarias del dominio: el «un solo envío a la vez» de `selectNext`, que
+  el motor ya cumple por sí mismo).
+- **Lo que NO cubre**: una petición expirada que llega al servidor DESPUÉS de otra posterior de su clave (la limitación de
+  «Actualización (T6.5)»: sin lápidas); dos dispositivos de la misma cuenta; SQLCipher, la red y el servidor reales (eso es de
+  `030_sync_rpcs.test.sql` y de un móvil); el reloj del móvil cambiando hacia atrás; ni `submit_checkin`, que aún no pasa por la cola
+  (T7.9). **No probado en un móvil.**
+- **Lo que se encontró**: nada que arreglar en el motor; las pruebas confirman el diseño. Un escenario propio pasaba en vacío (la
+  escritura entraba antes de que el primer envío del arranque mirara la cola, así que no necesitaba el aviso «tras encolar»); lo
+  detectó la mutación y ahora hay una prueba con el motor ya quieto.

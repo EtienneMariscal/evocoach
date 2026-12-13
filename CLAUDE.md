@@ -287,6 +287,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   colas solo si están vacías; nunca toca lo abierto ni la cuenta actual (se pregunta antes de CADA fichero). `useSyncSession` reintenta la
   apertura al volver a primer plano, avisa de un fallo (`local_storage`, «Reintentar» avisa siempre) y de una base nueva por clave perdida
   (`local_data_reset`, sin reintento). Pruebas del cierre con una sesión real: `src/__tests__/sign-out-pending.test.tsx`. NO probado en un móvil.
+- Pruebas de caos de la sincronización (T6.11, ADR 0002): `src/core/offline/__tests__/sync-chaos.test.ts` y su banco `src/testing/chaos-sync.ts`
+  (`createChaosWorld(semilla)`, con `jest.useFakeTimers()`): la outbox, el motor y el emisor REALES contra un servidor de mentira que repite la
+  migración 022 (LWW por clave natural, borrado con `<=` sin lápida) y al que se le estropea el tiempo (`WEATHER`: sin red, peticiones y
+  respuestas perdidas, 5xx, 401, envíos colgados, `plan_archived` fijo para `POISONED_MEAL`/`POISONED_WORKOUT`). `world.restart()` MATA la app a
+  lo bruto (`sending` queda en el disco) y la abre sobre la misma base. Una escritura nueva de un tipo de entidad = una variante en el generador
+  de `createWriteGenerator` y su RPC en `createChaosServer`; si falla una semilla, se repite con su número. No esperes con `await` una tanda del
+  motor que pueda colgarse (con temporizadores falsos no vuelve): usa `world.flush()` y `world.advance(ms)`.
 - Macros de dieta (`src/features/plans/domain/nutrition.ts`, T4.1): `itemMacros(alimento, gramos)`, `sumMacros`, `mealTotals` y
   `dayTotals` hacen la MISMA cuenta que el trigger `snapshot_diet_item` (centésimas enteras, empate hacia arriba, cantidad redondeada
   a `numeric(7, 2)`); no sumes ni multipliques macros con decimales a mano. `itemMacros` da `null` con una cantidad que la base
