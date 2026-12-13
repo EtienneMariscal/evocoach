@@ -382,6 +382,46 @@ describe('la sesión del servidor', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(ids(send)).toEqual(['a', 'a']);
   });
+
+  describe('la cola pausada por sesión caducada se reanuda sola (T6.10)', () => {
+    async function pausedSession() {
+      const harness = setup();
+      harness.send.mockImplementation(() => Promise.reject(failureOf('auth', { status: 401 })));
+      harness.refresh.mockResolvedValue('expired');
+      const session = await harness.start();
+      await session.enqueue(input('a'));
+      await until(async () => session.engine.getState().phase === 'paused');
+      // Cuando la sesión vuelve a valer, el servidor acepta lo que antes rechazaba.
+      harness.send.mockImplementation(() => Promise.resolve());
+      return { ...harness, session };
+    }
+
+    it('al dar la autenticación una sesión válida a ESTA cuenta, la cola sale sin pulsar nada', async () => {
+      const { session, fake } = await pausedSession();
+
+      fake.renewed(USER);
+      await until(async () => (await session.repository.list()).length === 0);
+
+      expect(session.engine.getState()).toEqual({ phase: 'idle' });
+    });
+
+    it('la sesión de otra cuenta no la reanuda: sigue pausada con todas sus filas', async () => {
+      const { session, fake } = await pausedSession();
+
+      fake.renewed('otra-cuenta');
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+      expect(session.engine.getState()).toEqual({ phase: 'paused' });
+      expect((await session.repository.list()).map((row) => row.id)).toEqual(['a']);
+    });
+
+    it('«Sincronizar ahora» también la reanuda', async () => {
+      const { session } = await pausedSession();
+
+      expect(await session.syncNow()).toMatchObject({ outcome: 'idle', sent: 1 });
+      expect(await session.repository.list()).toEqual([]);
+    });
+  });
 });
 
 describe('un solo motor por cuenta', () => {
@@ -420,7 +460,7 @@ describe('parar', () => {
 
     await session.stop();
 
-    expect(fake.unsubscribed).toEqual({ connectivity: 1, foreground: 1 });
+    expect(fake.unsubscribed).toEqual({ connectivity: 1, foreground: 1, renewed: 1 });
     expect(session.engine.getState()).toEqual({ phase: 'idle' });
     expect(await session.engine.run()).toMatchObject({ outcome: 'stopped' });
     expect(store.closeOutbox).toHaveBeenCalledTimes(1);

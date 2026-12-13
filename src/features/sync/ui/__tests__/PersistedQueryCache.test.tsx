@@ -4,7 +4,11 @@ import { Text } from 'react-native';
 
 import { readAppVersion } from '@/core/config';
 import type { QueryCacheStoreHandle } from '@/core/offline';
-import { deleteQueryCacheStore, openQueryCacheStore } from '@/core/offline/runtime';
+import {
+  deleteQueryCacheStore,
+  openQueryCacheStore,
+  sweepOrphanedLocalData,
+} from '@/core/offline/runtime';
 import { queryCacheBuster, serializeQueryCache } from '@/core/query';
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
@@ -17,6 +21,7 @@ import { PersistedQueryCache } from '../PersistedQueryCache';
 
 const open = jest.mocked(openQueryCacheStore);
 const remove = jest.mocked(deleteQueryCacheStore);
+const sweep = jest.mocked(sweepOrphanedLocalData);
 
 let client: QueryClient;
 
@@ -59,6 +64,7 @@ beforeEach(() => {
   client = createTestQueryClient();
   open.mockReset().mockImplementation(() => Promise.resolve(fakeStore()));
   remove.mockReset().mockResolvedValue(undefined);
+  sweep.mockClear();
   useSessionStore.setState(LOADING_SESSION);
 });
 
@@ -161,5 +167,16 @@ describe('PersistedQueryCache', () => {
     expect(screen.getByText('la app')).toBeOnTheScreen();
     expect(remove).toHaveBeenCalledWith('cli-1');
     expect(remove).toHaveBeenCalledWith('cli-2');
+  });
+  it('al arrancar barre los ficheros de cuentas que ya no tienen sesión, sin hacer esperar a la app (T6.10)', async () => {
+    useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
+    sweep.mockReturnValue(new Promise(() => undefined));
+
+    await render(app());
+    await advance(0);
+
+    expect(sweep).toHaveBeenCalledTimes(1);
+    expect(sweep.mock.calls[0]?.[0]()).toBe('cli-1');
+    expect(screen.getByText('la app')).toBeOnTheScreen();
   });
 });

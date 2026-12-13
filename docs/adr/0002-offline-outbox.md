@@ -301,12 +301,11 @@ entidad al MISMO registro; la infraestructura no cambia.
   vuelve a leer ESA fila (otra pantalla, otro refresco), verá lo del servidor sin su toque. Lo resuelven la caché persistida (T6.7) y
   el prefetch (T6.8: no siembra registros mientras quede algo sin enviar).
 - **La cola puede seguir sin abrirse.** Una escritura espera hasta 5 s a que la sesión se abra y reintenta una apertura fallida, pero
-  si la base no se abre da `local_storage` cada vez; que la sesión se recupere sola (sin esperar a una escritura) y el aviso al
-  usuario son de T6.10.
+  si la base no se abre da `local_storage` cada vez. *(T6.10: la sesión se reintenta sola al volver a primer plano y se avisa.)*
 - **Un rechazo permanente no avisa** hasta la pantalla de pendientes (T6.9): la casilla vuelve a lo del servidor al vaciarse la cola y
   la fila queda `failed`.
-- **`refreshSession` es mínimo**: renueva con Supabase y distingue sesión caducada de sin red, pero el cierre de sesión con pendientes,
-  la reanudación y el aviso son de T6.10.
+- **`refreshSession` es mínimo**: renueva con Supabase y distingue sesión caducada de sin red. *(T6.10: el cierre de sesión con
+  pendientes, la reanudación al volver a iniciar sesión y el aviso ya están.)*
 - **No probado en un móvil ni contra PostgREST real**: la prueba de punta a punta usa la base de Node y un cliente de RPC simulado.
 
 ## Actualización (T6.6b): el peso y las medidas escriben por la cola
@@ -470,7 +469,7 @@ y los eventos de la caché de TanStack Query; ver «Por qué no `dehydrate`»). 
 - **Fichero huérfano**: el borrado de la caché de una cuenta solo se pide cuando la app VE que la cuenta se va. Si el proceso muere antes
   de que acabe (o la cuenta se va con la app parada), el fichero cifrado y su clave quedan en el dispositivo hasta la próxima vez que esa
   cuenta salga; al arrancar sin sesión no se barre nada (no hay forma de listar los ficheros de usuario). Sigue cifrado con una clave que
-  solo está en este dispositivo, pero incumple lo ideal de «al irse la cuenta no queda nada suyo»: el barrido es de T6.10 (sesión offline).
+  solo está en este dispositivo, pero incumple lo ideal de «al irse la cuenta no queda nada suyo». *(T6.10: lo barre un índice de ficheros al arrancar.)*
 - **Consultas por texto libre** (las búsquedas de alimentos y ejercicios, una por texto escrito): con el `gcTime` de 14 días viven en
   memoria y, por ser recientes, entran las primeras en el volcado; una sesión de muchísimas búsquedas puede dejar fuera del volcado
   consultas más viejas y más valiosas (la lista de clientes, el perfil). Hoy solo afecta al profesional (sin requisito offline en el
@@ -602,7 +601,7 @@ tocar el motor.
 **Límites conocidos**:
 
 - **Sesión caducada**: la insignia dice «Sesión caducada» y la pantalla explica que los registros siguen guardados, pero NO hay todavía
-  forma de iniciar sesión de nuevo desde ahí ni de reanudar la cola (`resume`/`refreshSession` con Supabase son T6.10).
+  forma de iniciar sesión de nuevo desde ahí. *(T6.10: al volver a iniciar sesión la cola se reanuda sola.)*
 - La insignia no anuncia los cambios al lector de pantalla (evita parloteo en cada envío); la pantalla de pendientes sí (región viva
   `polite` en el resumen y en «Cargando…»).
 - «Cargando…» no distingue «la sesión aún se abre» de «la sesión no pudo abrirse» (no hay señal de fallo para leer): si la base local no
@@ -611,3 +610,75 @@ tocar el motor.
 - **No probado en un móvil**: ni TalkBack ni fuente grande con la insignia en la cabecera (que además ya lleva el título de la pestaña),
   ni el aspecto de los estados reales; solo pruebas con la aplicación real, una sesión de sincronización real sobre SQL en memoria y el
   envío simulado.
+
+
+## Actualización (T6.10): sesión offline, expiración sin perder la cola y cierre de sesión con pendientes
+
+T6.4 dejó el motor con `resume()` y T6.9 enseñaba «Sesión caducada», pero nada reanudaba la cola ni protegía lo pendiente al irse la
+cuenta. T6.10 cierra ese ciclo SIN migración, SIN dependencias y SIN módulos nativos nuevos.
+
+**La sesión caducada no pierde nada, y se reanuda sola.**
+
+- Caducar la sesión pausa el motor (`paused`, T6.3) y NO toca la base: las filas siguen en el dispositivo. `runtime.ts` añade la fuente
+  `subscribeSessionRenewed` a los disparadores (`onAuthStateChange`: `SIGNED_IN` o `TOKEN_REFRESHED` con sesión no nula; devuelve el id de
+  la cuenta). `startSyncTriggers` recibe el `userId` de su sesión y, si la renovación es de ESA cuenta, llama a `engine.resume()`
+  (quitar la pausa + `wake()`); la de otra cuenta se ignora. «Sincronizar ahora» (`syncNow`) también pasa a `resume()`, así que una cola
+  pausada se puede reanudar a mano.
+- El callback de `onAuthStateChange` corre DENTRO del cerrojo de autenticación de `supabase-js`: no espera ninguna llamada a Supabase
+  (`fire(() => engine.resume())` sin `await`; un error se registra).
+- Un 401 con red sigue siendo «renovar y reintentar una vez» (T6.3); el refresco diferido sin red se queda en `held` (espera la red,
+  no pausa), y solo `expired` o un segundo 401 pausan.
+
+**Cerrar sesión con pendientes** (`features/sync`: `useGuardedSignOut`, `domain/sign-out.ts`).
+
+- `planSignOut(fase, cuentas, { syncTried })` (dominio puro) decide: cola vacía → cerrar sin preguntar; con filas (`pending` + `sending` +
+  `failed`) → preguntar. La opción principal depende del motor: en `paused` (no se puede enviar) es «Cerrar sesión y conservar»; si no,
+  «Enviar y cerrar sesión» (solo si hay algo por enviar y aún no se intentó; con solo rechazadas no hay nada que enviar). Siempre se
+  puede «Cancelar» (o tocar fuera) y «Descartar y cerrar sesión» (destructiva).
+- «Enviar y cerrar sesión» llama a `syncNow()` y vuelve a medir: si el motor se queda `held` (sin red) avisa con `network`; si falla la
+  cola, con `local_storage`; si quedan filas (rechazadas) vuelve a preguntar sin ofrecer enviar. Nunca cierra la sesión dejando filas sin
+  que la persona lo haya elegido.
+- Cerrar sesión sigue necesitando red (`signOut()` global falla sin ella, como hasta ahora: aviso con «Reintentar»). Solo tras cerrar
+  bien se borra la cola local de la cuenta (`discardLocalQueue(userId)`: para su sesión de sincronización, la retira del registro
+  activo y borra base y clave), y SOLO si la persona descartó o no había nada. «Conservar» deja la base intacta: al volver a entrar con la
+  misma cuenta se reabre y se envía. `useSignOutAction.run({ afterSignOut })` ejecuta ese borrado tras cerrar la sesión; un fallo suyo se
+  registra (`auth.after_sign_out_failed`) y no deshace el cierre.
+- `SettingsScreen` usa `useGuardedSignOut`: sin sesión de sincronización activa (profesional) cierra tal cual; si no se puede leer la
+  cola (`sync.count_failed`), cierra sin borrar nada (se prefiere conservar a perder).
+
+**Barrido de ficheros huérfanos** (`local-data.ts`, cierra el límite de T6.7).
+
+- `expo-sqlite` y `expo-secure-store` no listan ficheros ni claves, así que `native.ts` apunta cada fichero cifrado en un ÍNDICE en
+  `expo-secure-store` (`evocoach.dbindex`: JSON con fichas `outbox:<id>` / `cache:<id>`, validado con Zod, máx. 40; sin tokens ni datos
+  de salud). Se apunta ANTES de abrir (una caída entre medias deja el fichero apuntado, no huérfano sin rastro) y se quita al borrar.
+  Todo acceso al índice va en serie (cola de promesas); un índice dañado se ignora (`local_data.index_invalid`) y se rehace.
+- `sweepOrphanedLocalData(() => cuentaActual)`, una vez al arrancar (`useSweepOrphanedLocalData`, montado en `PersistedQueryCache` en cuanto
+  se sabe si hay sesión; no bloquea nada): borra las cachés de las cuentas que NO tienen sesión (son desechables) y las colas de esas
+  cuentas SOLO si están vacías (tras purgar las rechazadas de más de 30 días). Una cola con registros se CONSERVA: son de la persona y se
+  enviarán cuando vuelva a entrar con esa cuenta. Se pregunta la cuenta con sesión antes de CADA fichero, y no se toca nada que ya esté
+  abierto (una sesión nueva lo usa). Un fichero que falla se registra (`local_data.sweep_failed`, sin cuenta) y no impide los demás.
+
+**La sesión de sincronización se recupera y avisa** (`useSyncSession`).
+
+- Si la base no abre: se registra y se AVISA (toast `local_storage` con «Reintentar»), y se reintenta sola cuando la app vuelve a primer
+  plano (`AppState` `active`), con «Reintentar» o con la siguiente escritura. `open()` es idempotente (una sola apertura en vuelo). Los
+  intentos automáticos solo avisan la primera vez por montaje; si falla un «Reintentar» pulsado a mano, se avisa siempre (la persona
+  espera una respuesta).
+- Si la base se abrió pero hubo que empezar una nueva porque no se podía leer (`recreated`: clave perdida), se avisa con el código nuevo
+  `local_data_reset` (sin «Reintentar»: repetir no recupera lo perdido).
+
+**Límites conocidos**:
+
+- **Cerrar sesión sin red no es posible** (necesita `signOut()` global): la persona sin red no puede ni descartar ni conservar; el aviso
+  de red permite reintentar.
+- Una cola con registros de una cuenta que no vuelve a entrar se conserva indefinidamente (cifrada, solo en este dispositivo): no hay
+  caducidad de la cola de una cuenta ausente. Las filas `failed` de más de 30 días sí se purgan al abrirla.
+- El índice de ficheros admite 40 fichas; con más cuentas distintas en un mismo dispositivo las más antiguas dejan de poder barrerse.
+- Las pantallas de fallo de acceso (`AccessAnchor`) y de elección de rol cierran sesión SIN la guarda (`features/navigation` y
+  `features/onboarding` no importan `sync`): no se pierde nada (la cola no se borra y el barrido conserva las colas con filas), pero no
+  se pregunta.
+- «Cargando…» en la pantalla de pendientes sigue sin distinguir «aún abre» de «no pudo abrir» (no hay señal de fallo de apertura que
+  leer); el aviso de `useSyncSession` cubre el caso en la app.
+- **No probado en un móvil**: ni el borrado real de ficheros SQLCipher ni de claves de `expo-secure-store`, ni `onAuthStateChange` con un
+  token real que se renueva, ni el aviso con TalkBack/fuente grande; solo pruebas con SQL real en memoria (Node), el almacén de claves
+  simulado y Supabase simulado.

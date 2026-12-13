@@ -67,7 +67,7 @@ async function create(deps: SyncSessionDeps): Promise<SyncSession> {
     random: deps.random,
     sendTimeoutMs: deps.sendTimeoutMs,
   });
-  const triggers = startSyncTriggers(engine, deps.sources, { now: deps.now });
+  const triggers = startSyncTriggers(engine, deps.sources, { now: deps.now, userId });
 
   let stopping: Promise<void> | null = null;
   const stop = (): Promise<void> => {

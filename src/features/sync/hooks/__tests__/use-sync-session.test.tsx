@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { AppError } from '@/core/errors';
 import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
@@ -16,6 +17,7 @@ import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-util
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
+import { useToastStore } from '@/features/feedback/hooks/toast-store';
 
 import { reconcileWhenDrained, useSyncSession } from '../use-sync-session';
 
@@ -224,6 +226,171 @@ describe('useSyncSession', () => {
     expect(await second).toBe('guardada');
     expect(start).toHaveBeenCalledTimes(1);
     expect(fake.enqueue).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useSyncSession: si la base no abre o se pierde (T6.10)', () => {
+  const toastKey = (): string | undefined => useToastStore.getState().toast?.messageKey;
+
+  /** El `AppState` de mentira: guarda el oyente para disparar a mano los cambios y cuenta cuántas veces se quitó. */
+  function fakeAppState() {
+    let handler: ((status: AppStateStatus) => void) | undefined;
+    const remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      handler = listener as (status: AppStateStatus) => void;
+      return { remove };
+    });
+    return { emit: (status: AppStateStatus) => handler?.(status), remove };
+  }
+
+  beforeEach(() => {
+    useToastStore.setState({ toast: null });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('si no abre, se AVISA una vez con el texto de local_storage y la opción de reintentar', async () => {
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+    expect(useToastStore.getState().toast?.onRetry).toBeDefined();
+  });
+
+  it('«Reintentar» del aviso vuelve a abrir la sesión, y si abre queda activa', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockRejectedValueOnce(new Error('SQLITE_CANTOPEN')).mockResolvedValueOnce(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+
+    await act(async () => {
+      useToastStore.getState().toast?.onRetry?.();
+    });
+
+    expect(start).toHaveBeenCalledTimes(2);
+    await waitFor(async () => expect(await writeCode('cli-1')).toBe('guardada'));
+  });
+
+  it('si «Reintentar» también falla, se vuelve a avisar: quien lo pulsa espera una respuesta', async () => {
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+    const firstToast = useToastStore.getState().toast;
+    useToastStore.setState({ toast: null });
+
+    await act(async () => {
+      firstToast?.onRetry?.();
+    });
+
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+  });
+
+  it('al volver la app a primer plano reintenta la apertura sin esperar a una escritura', async () => {
+    const appState = fakeAppState();
+    const fake = fakeSession('cli-1');
+    start.mockRejectedValueOnce(new Error('SQLITE_CANTOPEN')).mockResolvedValueOnce(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+
+    await act(async () => {
+      appState.emit('active');
+    });
+
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    await waitFor(async () => expect(await writeCode('cli-1')).toBe('guardada'));
+  });
+
+  it('pasar a segundo plano no reabre nada, y con la sesión ya abierta volver a primer plano tampoco', async () => {
+    const appState = fakeAppState();
+    const fake = fakeSession('cli-1');
+    start.mockResolvedValue(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(async () => expect(await writeCode('cli-1')).toBe('guardada'));
+
+    await act(async () => {
+      appState.emit('background');
+      appState.emit('inactive');
+      appState.emit('active');
+    });
+
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('si sigue sin abrir al volver a primer plano, no avisa otra vez en cada salto', async () => {
+    const appState = fakeAppState();
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+    useToastStore.setState({ toast: null });
+
+    await act(async () => {
+      appState.emit('active');
+    });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+
+    expect(toastKey()).toBeUndefined();
+  });
+
+  it('pasar a segundo plano con la apertura fallida tampoco reintenta: solo el primer plano lo hace', async () => {
+    const appState = fakeAppState();
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_storage'));
+    expect(start).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      appState.emit('background');
+      appState.emit('inactive');
+    });
+
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('si ya se desmontó cuando la apertura falla, no se avisa de nada', async () => {
+    let fail!: (error: Error) => void;
+    start.mockReturnValue(new Promise<SyncSession>((_resolve, reject) => (fail = reject)));
+    const { unmount } = await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await unmount();
+    });
+
+    await act(async () => {
+      fail(new Error('SQLITE_CANTOPEN'));
+    });
+
+    expect(toastKey()).toBeUndefined();
+  });
+
+  it('deja de escuchar el primer plano al desmontarse', async () => {
+    const appState = fakeAppState();
+    const { unmount } = await renderHook(() => useSyncSession(), { wrapper });
+    expect(appState.remove).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await unmount();
+    });
+
+    expect(appState.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('si hubo que empezar una base nueva (se perdió lo no enviado) se avisa con local_data_reset', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockResolvedValue({ ...fake.session, recreated: true } as SyncSession);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(toastKey()).toBe('errors:local_data_reset'));
+    // No es un fallo que repetir: sin «Reintentar».
+    expect(useToastStore.getState().toast?.onRetry).toBeUndefined();
+  });
+
+  it('una base abierta sin pérdida no avisa de nada', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockResolvedValue({ ...fake.session, recreated: false } as SyncSession);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(async () => expect(await writeCode('cli-1')).toBe('guardada'));
+    expect(toastKey()).toBeUndefined();
   });
 });
 

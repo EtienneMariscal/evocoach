@@ -8,11 +8,15 @@ import {
 } from 'expo-secure-store';
 import { deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite';
 
+import { logger } from '@/core/logging';
+
 import {
   deleteEncryptedDatabase,
   openEncryptedDatabase,
+  type DatabaseKind,
   type EncryptedDatabaseDeps,
 } from './encrypted-database';
+import { createLocalDataIndex, sweepLocalData, type LocalDataSweepResult } from './local-data';
 import { createOutboxRepository, type OutboxRepository } from './outbox-repository';
 import {
   CACHE_DATABASE_MIGRATIONS,
@@ -41,6 +45,21 @@ const deps: EncryptedDatabaseDeps = {
   randomBytes: getRandomBytesAsync,
 };
 
+/** Qué ficheros de cuentas hay en el dispositivo, para barrer los huérfanos (T6.10, ver `local-data.ts`). */
+const localData = createLocalDataIndex(deps.keys);
+
+/**
+ * Apunta (o quita) un fichero en el índice. Un fallo del índice nunca impide abrir ni borrar: solo se registra (sin cuenta) y ese
+ * fichero no se podrá barrer si queda huérfano.
+ */
+async function recordFile(userId: string, kind: DatabaseKind, exists: boolean): Promise<void> {
+  try {
+    await (exists ? localData.add({ userId, kind }) : localData.remove({ userId, kind }));
+  } catch (error) {
+    logger.warn('local_data.index_failed', error, { reason: kind });
+  }
+}
+
 /** La outbox abierta de un usuario. */
 export type OutboxHandle = {
   repository: OutboxRepository;
@@ -59,10 +78,13 @@ export function openOutbox(userId: string): Promise<OutboxHandle> {
   if (existing !== undefined) {
     return existing;
   }
-  const opening = openEncryptedDatabase(userId, deps).then(({ db, recreated }) => ({
-    repository: createOutboxRepository(db, userId),
-    recreated,
-  }));
+  // Se apunta ANTES de abrir: abrir crea el fichero, y si la app muere entre medias sin haberlo apuntado, nadie lo barrería.
+  const opening = recordFile(userId, 'outbox', true)
+    .then(() => openEncryptedDatabase(userId, deps))
+    .then(({ db, recreated }) => ({
+      repository: createOutboxRepository(db, userId),
+      recreated,
+    }));
   handles.set(userId, opening);
   opening.catch(() => {
     if (handles.get(userId) === opening) {
@@ -88,6 +110,27 @@ export async function closeOutbox(userId: string): Promise<void> {
 export async function deleteOutbox(userId: string): Promise<void> {
   await closeOutbox(userId);
   await deleteEncryptedDatabase(userId, deps);
+  await recordFile(userId, 'outbox', false);
+}
+
+/**
+ * Borra la outbox de `userId` solo si no guarda ninguna escritura (tras purgar las rechazadas de más de 30 días): lo que hay en ella
+ * es de la persona. Da `true` si la borró y `false` si se conserva, y también `false` (sin tocarla) si ya está abierta: una sesión
+ * de sincronización la está usando. Lanza si no se puede abrir ni contar.
+ */
+export async function deleteOutboxIfEmpty(userId: string): Promise<boolean> {
+  if (handles.has(userId)) {
+    return false;
+  }
+  const { repository } = await openOutbox(userId);
+  await repository.purgeExpired(Date.now());
+  const counts = await repository.counts();
+  if (counts.pending + counts.sending + counts.failed > 0) {
+    await closeOutbox(userId);
+    return false;
+  }
+  await deleteOutbox(userId);
+  return true;
 }
 
 /**
@@ -122,9 +165,9 @@ export function openQueryCacheStore(userId: string): Promise<QueryCacheStoreHand
     if (existing !== undefined) {
       return existing;
     }
-    const opening = openEncryptedDatabase(userId, deps, CACHE_DATABASE_MIGRATIONS, 'cache').then(
-      ({ db }) => createQueryCacheStore(db),
-    );
+    const opening = recordFile(userId, 'cache', true)
+      .then(() => openEncryptedDatabase(userId, deps, CACHE_DATABASE_MIGRATIONS, 'cache'))
+      .then(({ db }) => createQueryCacheStore(db));
     cacheHandles.set(userId, opening);
     opening.catch(() => {
       if (cacheHandles.get(userId) === opening) {
@@ -151,5 +194,30 @@ export function deleteQueryCacheStore(userId: string): Promise<void> {
   return inLifecycle(userId, async () => {
     await closeCache(userId);
     await deleteEncryptedDatabase(userId, deps, 'cache');
+    await recordFile(userId, 'cache', false);
+  });
+}
+
+/** Borra la caché de `userId` salvo que ya esté abierta (una sesión nueva la usa). Da `true` si la borró. */
+async function deleteCacheIfUnused(userId: string): Promise<boolean> {
+  if (cacheHandles.has(userId)) {
+    return false;
+  }
+  await deleteQueryCacheStore(userId);
+  return true;
+}
+
+/**
+ * Barre lo que quedó en el dispositivo de cuentas que ya no tienen sesión (T6.10): al arrancar, con `currentUserId` que dice qué
+ * cuenta tiene sesión AHORA (`null` si ninguna; se pregunta antes de cada fichero). Ver `sweepLocalData`: las cachés se borran
+ * siempre, las colas solo si están vacías, y nada que esté abierto.
+ */
+export function sweepOrphanedLocalData(
+  currentUserId: () => string | null,
+): Promise<LocalDataSweepResult> {
+  return sweepLocalData(currentUserId, {
+    index: localData,
+    deleteCache: deleteCacheIfUnused,
+    deleteOutboxIfEmpty,
   });
 }

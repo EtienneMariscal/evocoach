@@ -52,6 +52,8 @@ export const ERROR_CATALOG = {
   server: transient('server'),
   // No se pudo guardar en el dispositivo (la cola de escrituras sin conexión, ADR 0002): repetir puede salir bien (p. ej. si aún estaba abriéndose).
   local_storage: transient('unknown'),
+  // La base local de la cola no se pudo leer (clave perdida) y hubo que empezar otra: lo que no se había enviado se perdió (T6.10). Repetir no lo recupera.
+  local_data_reset: fixed('unknown'),
   // Alta e invitaciones (migración 007).
   already_onboarded: fixed('conflict'),
   invalid_onboarding: fixed('validation'),

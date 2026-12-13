@@ -4,24 +4,49 @@ import { AppState } from 'react-native';
 import { getSupabase } from '@/core/supabase';
 import type { Database } from '@/core/supabase/database.types';
 
-import { closeOutbox, openOutbox } from './native';
+import { closeOutbox, deleteOutbox, openOutbox } from './native';
 import { createRpcSender, type RpcClient } from './rpc-sender';
 import { createSessionRefresher } from './session-refresher';
 import type { OutboxSender, SessionRefresher } from './sync-engine';
 import { startSyncSession, type SyncSession } from './sync-session';
 import type { SyncTriggerSources } from './sync-triggers';
+import { clearActiveSyncSession, getActiveSyncSession } from './sync-writer';
 
 type Functions = Database['public']['Functions'];
 
 type AppStateLike = Pick<typeof AppState, 'addEventListener'>;
 
+/** Lo único que se pide a la autenticación para saber que hay sesión nueva: sus avisos (`onAuthStateChange` de Supabase). */
+export type AuthEvents = {
+  onAuthStateChange(listener: (event: string, session: { user: { id: string } } | null) => void): {
+    data: { subscription: { unsubscribe(): void } };
+  };
+};
+
+/** Los eventos de Supabase Auth que dicen «hay una sesión válida»: iniciar sesión y renovar el token. */
+const SESSION_VALID_EVENTS: ReadonlySet<string> = new Set(['SIGNED_IN', 'TOKEN_REFRESHED']);
+
 /**
- * Los avisos reales que despiertan al motor: la red según `expo-network` (módulo nativo, como en `core/query/network.ts`) y el
- * estado de la app (`AppState`). Con red, `isConnected` es `true` o `undefined` (no se sabe): solo `false` declara «sin red», igual
- * que en el `onlineManager` de las consultas.
+ * Los avisos reales que despiertan al motor: la red según `expo-network` (módulo nativo, como en `core/query/network.ts`), el
+ * estado de la app (`AppState`) y la autenticación (T6.10: una sesión nueva o renovada reanuda la cola pausada por sesión caducada).
+ * Con red, `isConnected` es `true` o `undefined` (no se sabe): solo `false` declara «sin red», igual que en el `onlineManager` de las
+ * consultas.
  */
-export function createRuntimeTriggerSources(appState: AppStateLike = AppState): SyncTriggerSources {
+export function createRuntimeTriggerSources(
+  appState: AppStateLike = AppState,
+  auth: () => AuthEvents = () => getSupabase().auth,
+): SyncTriggerSources {
   return {
+    subscribeSessionRenewed: (listener) => {
+      const { data } = auth().onAuthStateChange((event, session) => {
+        if (session !== null && SESSION_VALID_EVENTS.has(event)) {
+          listener(session.user.id);
+        }
+      });
+      return () => {
+        data.subscription.unsubscribe();
+      };
+    },
     subscribeConnectivity: (listener) => {
       const subscription = addNetworkStateListener((state) => {
         listener(state.isConnected !== false);
@@ -102,6 +127,21 @@ export function startAppSyncSession(userId: string): Promise<SyncSession> {
   });
 }
 
-// La caché de consultas persistida (T6.7): se re-exporta desde aquí para que las pantallas y las pruebas tengan UN solo módulo nativo
-// que sustituir (`@/core/offline/runtime`, ver `src/testing/jest-setup.ts`).
-export { deleteQueryCacheStore, openQueryCacheStore } from './native';
+/**
+ * Borra del dispositivo la cola de escrituras de `userId`, con su clave: lo que aún no había llegado al servidor se PIERDE. Es lo que
+ * pasa al cerrar sesión cuando la persona elige descartar los pendientes, o cuando no había ninguno (T6.10). Primero para su sesión de
+ * sincronización (interrumpe el envío en curso y cierra la base: `expo-sqlite` no borra una base abierta), y solo después borra.
+ * Llamarlo con la sesión ya parada, o sin sesión, también vale.
+ */
+export async function discardLocalQueue(userId: string): Promise<void> {
+  const session = getActiveSyncSession(userId);
+  if (session !== null) {
+    await session.stop();
+    clearActiveSyncSession(session);
+  }
+  await deleteOutbox(userId);
+}
+
+// La caché de consultas persistida (T6.7) y el barrido de ficheros huérfanos (T6.10): se re-exportan desde aquí para que las pantallas
+// y las pruebas tengan UN solo módulo nativo que sustituir (`@/core/offline/runtime`, ver `src/testing/jest-setup.ts`).
+export { deleteQueryCacheStore, openQueryCacheStore, sweepOrphanedLocalData } from './native';

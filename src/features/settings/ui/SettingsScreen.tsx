@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { useSessionUser, useSignOutAction } from '@/features/auth';
+import { useSessionUser } from '@/features/auth';
+import { useGuardedSignOut } from '@/features/sync';
 import { Box, Button, Card, ListItem, RadioOption, Screen, Text } from '@/ui/primitives';
 import { useThemePreference, type Density } from '@/ui/theme';
 
@@ -16,7 +17,8 @@ export function SettingsScreen({ density }: { density: Density }) {
   const { t } = useTranslation(['settings']);
   const { preference, setPreference } = useThemePreference();
   const user = useSessionUser();
-  const signOut = useSignOutAction();
+  // Cierra la sesión avisando de lo que aún no está en el servidor (T6.10): el profesional no tiene cola y cierra tal cual.
+  const signOut = useGuardedSignOut();
 
   return (
     <Screen density={density}>

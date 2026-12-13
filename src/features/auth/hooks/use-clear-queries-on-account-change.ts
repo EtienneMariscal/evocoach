@@ -13,7 +13,8 @@ import { useSessionUser } from './use-session';
  * consultas de la cuenta: su efecto corre antes que el de ellos y no borra lo que la cuenta nueva empieza a pedir.
  *
  * Solo cubre la memoria. La caché persistida en disco la borra `usePersistedQueryCache` (T6.7, `features/sync`) al irse la cuenta, y la
- * base local de la cola (T6.2) se vaciará por su lado (T6.10).
+ * base local de la cola (T6.2) no se vacía aquí: la borra `useGuardedSignOut` al cerrar sesión descartando lo pendiente y el barrido de
+ * arranque quita lo que quede huérfano (T6.10); una cola con registros sin enviar se conserva a propósito.
  */
 export function useClearQueriesOnAccountChange(): void {
   const queryClient = useQueryClient();
