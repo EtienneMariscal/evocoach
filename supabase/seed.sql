@@ -3,9 +3,10 @@
 -- fichero se niega a correr si encuentra usuarios que no sean de prueba.
 --
 -- Usuarios de prueba (todos con la contraseña local indicada abajo y el correo ya verificado):
---   pro-a, pro-b, pro-sin-vinculo, cli-a, cli-b, cli-sin-rol, pro-c, cli-c  @evocoach.test
+--   pro-a, pro-b, pro-sin-vinculo, cli-a, cli-b, cli-sin-rol, pro-c, cli-c, pro-d, cli-d  @evocoach.test
 -- `pro-c` y `cli-c` son del flujo E2E de registros del cliente (T5.12, `e2e/client-records.yaml`): los flujos de Maestro dan de alta
 -- a sus usuarios por la interfaz (el rol se fija una vez), así que cada uno necesita los suyos sin rol y el arnés pgTAP no los usa.
+-- `pro-d` y `cli-d` son del flujo E2E sin conexión (T6.12, `e2e/offline-sync.yaml`), con el mismo motivo.
 -- En T1.3 las filas de `profiles` las crea el trigger `handle_new_user`; los roles, vínculos y
 -- planes de prueba se añaden en T1.14 (harness pgTAP). Los UUID son fijos para poder referirlos.
 
@@ -29,7 +30,9 @@ values
   ('55555555-5555-4555-8555-555555555555', 'cli-b@evocoach.test'),
   ('66666666-6666-4666-8666-666666666666', 'cli-sin-rol@evocoach.test'),
   ('12121212-1212-4212-8212-121212121212', 'pro-c@evocoach.test'),
-  ('21212121-2121-4121-8121-212121212121', 'cli-c@evocoach.test');
+  ('21212121-2121-4121-8121-212121212121', 'cli-c@evocoach.test'),
+  ('13131313-1313-4313-8313-131313131313', 'pro-d@evocoach.test'),
+  ('31313131-3131-4131-8131-313131313131', 'cli-d@evocoach.test');
 
 -- Los campos de token van a '' (no NULL): GoTrue falla al leer usuarios con esas columnas nulas.
 insert into auth.users (

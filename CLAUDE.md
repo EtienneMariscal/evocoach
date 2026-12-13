@@ -29,9 +29,11 @@ Documentos de referencia (léelos antes de tareas grandes):
   `npm run db:types` regenera `src/core/supabase/database.types.ts` desde la base local (con `supabase start` en marcha):
   tras cada migración, y commitéalo; el job `db-check` del CI falla si no está al día.
 - E2E con Maestro (ADR 0025): `npm run e2e` lanza todos los flujos de `e2e/` (humo del acceso, invitar y canjear, crear dieta y
-  rutina, y registros del cliente: comida, entreno y peso, que el profesional ve en su ficha) en el móvil/emulador conectado.
+  rutina, y registros del cliente: comida, entreno y peso, que el profesional ve en su ficha) en el móvil/emulador conectado, SIN el
+  de sin conexión (T6.12, etiqueta `offline`): ese es `npm run e2e:offline` y exige que la app hable con Supabase por la red Wi-Fi
+  (`EXPO_PUBLIC_SUPABASE_URL=http://<IP del PC>:54321`) y no por `adb reverse`, que el modo avión no corta (`e2e/README.md`, «Flujo sin conexión»).
   Los flujos de alta dan de alta a usuarios sin rol de la semilla (cada uno, un par propio: `pro-a`/`cli-a`, `pro-b`/`cli-b`,
-  `pro-c`/`cli-c`): `npx supabase db reset` antes de cada ejecución. Maestro es una herramienta de la máquina (no está en `package.json`; instalación y requisitos en `e2e/README.md`).
+  `pro-c`/`cli-c`, `pro-d`/`cli-d`): `npx supabase db reset` antes de cada ejecución. Maestro es una herramienta de la máquina (no está en `package.json`; instalación y requisitos en `e2e/README.md`).
   Los flujos buscan campos por `testID` y textos de i18n, y `npm test` (`__tests__/e2e-flows.test.ts`) comprueba que siguen
   existiendo; ejecutarlos NO está verificado aún en un móvil.
 - Web (landing, `web/`, ADR 0019): `npm --prefix web ci` · `npm --prefix web run dev` (http://localhost:4321) ·

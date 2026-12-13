@@ -18,7 +18,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "e2e": "maestro test e2e",
+    "e2e": "maestro test e2e --exclude-tags=offline",
+    "e2e:offline": "maestro test e2e --include-tags=offline",
     "prepare": "lefthook install || echo lefthook install omitido",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run deps && npm run i18n:check && npm run test"
   },

@@ -197,12 +197,13 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina y el de registros del cliente', () => {
+  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina, el de registros del cliente y el de sin conexión', () => {
     const names = entryFlows.map((flow) => flow.name);
     expect(names).toContain('smoke-login.yaml');
     expect(names).toContain('invite-redeem.yaml');
     expect(names).toContain('plan-builder.yaml');
     expect(names).toContain('client-records.yaml');
+    expect(names).toContain('offline-sync.yaml');
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -259,6 +260,7 @@ describe('flujos de Maestro (e2e/)', () => {
       'invite-redeem.yaml',
       'plan-builder.yaml',
       'client-records.yaml',
+      'offline-sync.yaml',
     ]) {
       const flow = entryFlows.find((candidate) => candidate.name === name);
       const kinds = new Set(
@@ -324,7 +326,7 @@ describe('flujos de Maestro (e2e/)', () => {
     },
   );
 
-  it.each(['invite-redeem.yaml', 'plan-builder.yaml', 'client-records.yaml'])(
+  it.each(['invite-redeem.yaml', 'plan-builder.yaml', 'client-records.yaml', 'offline-sync.yaml'])(
     '%s: usa el código de la invitación después de copiarlo',
     (name) => {
       const steps = entryFlows.find((flow) => flow.name === name)?.steps ?? [];
@@ -429,15 +431,144 @@ describe('flujos de Maestro (e2e/)', () => {
     expect(new Set(emails).size).toBe(emails.length);
   });
 
-  it('`npm run e2e` lanza todos los flujos de entrada (y no los subflujos)', () => {
-    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-      scripts?: Record<string, string>;
+  /** Las etiquetas de la cabecera de un flujo (`tags:`). */
+  const tagsOf = (flow: Flow): string[] =>
+    Array.isArray(flow.header.tags) ? flow.header.tags.map(String) : [];
+  const scripts = (): Record<string, string> =>
+    (
+      JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+        scripts?: Record<string, string>;
+      }
+    ).scripts ?? {};
+
+  it('`npm run e2e` lanza la carpeta (todos los flujos de entrada y no los subflujos) sin los de sin conexión, y `e2e:offline` solo esos', () => {
+    // `maestro test e2e` lanza los flujos de esa carpeta y no entra en `subflows/`; si no, cada flujo tendría que estar nombrado.
+    expect(scripts().e2e).toMatch(/^maestro test e2e\/? --exclude-tags=offline$/);
+    expect(scripts()['e2e:offline']).toMatch(/^maestro test e2e\/? --include-tags=offline$/);
+    // Solo el flujo sin conexión lleva la etiqueta: si otro la llevara, `npm run e2e` no lo lanzaría nunca.
+    expect(
+      entryFlows.filter((flow) => tagsOf(flow).includes('offline')).map((flow) => flow.name),
+    ).toEqual(['offline-sync.yaml']);
+  });
+
+  describe('el flujo sin conexión (offline-sync.yaml)', () => {
+    const flow = entryFlows.find((candidate) => candidate.name === 'offline-sync.yaml');
+    const steps = stepsOf('offline-sync.yaml');
+    /** Posición del primer paso que cumple la condición (-1 si no hay). */
+    const find = (matches: (step: unknown) => boolean, from = 0): number => {
+      const index = steps.slice(from).findIndex(matches);
+      return index < 0 ? -1 : index + from;
     };
-    const script = pkg.scripts?.e2e ?? '';
-    // `maestro test e2e` lanza los flujos de esa carpeta y no entra en `subflows/`; si no, cada flujo tiene que estar nombrado.
-    const runsFolder = /\bmaestro test e2e\/?$/.test(script);
-    const missing = entryFlows.filter((flow) => !runsFolder && !script.includes(flow.name));
-    expect(missing.map((flow) => flow.name)).toEqual([]);
+    const airplane = (mode: string) => (step: unknown) =>
+      isRecord(step) && step.setAirplaneMode === mode;
+    const tapsId = (id: string) => (step: unknown) =>
+      isRecord(step) &&
+      'tapOn' in step &&
+      selectorsOf(step).some((found) => found.kind === 'id' && found.value === id);
+
+    it('lleva la etiqueta `offline` y deja el modo avión quitado pase lo que pase', () => {
+      expect(flow === undefined ? [] : tagsOf(flow)).toEqual(['offline']);
+      expect(flow?.header.onFlowComplete).toEqual([{ setAirplaneMode: 'disabled' }]);
+      // Y empieza con red, aunque el móvil se quedara en modo avión de una ejecución anterior.
+      expect(steps[0]).toEqual({ setAirplaneMode: 'disabled' });
+    });
+
+    it('ningún otro flujo toca el modo avión', () => {
+      const others = entryFlows.filter((candidate) => candidate.name !== 'offline-sync.yaml');
+      expect(
+        others.filter((other) => JSON.stringify(other.steps).includes('AirplaneMode')),
+      ).toEqual([]);
+    });
+
+    it('registra el peso SIN red (modo avión antes de guardar), se cierra a lo bruto sin borrar los datos y recupera la red antes de que el profesional lo vea', () => {
+      const off = find(airplane('enabled'));
+      const firstSave = find(tapsId('weight-save'));
+      const secondSave = find(tapsId('weight-save'), firstSave + 1);
+      const kill = find((step) => step === 'stopApp');
+      const reopen = find(
+        (step) => step === 'launchApp' || (isRecord(step) && 'launchApp' in step),
+        kill,
+      );
+      const on = find(airplane('disabled'), 1);
+      const synced = find(
+        (step) =>
+          isRecord(step) &&
+          'extendedWaitUntil' in step &&
+          selectorsOf(step).some((found) => found.value === '.*Sincronizado.*'),
+        on,
+      );
+      const proSignIn = find((step) => isRecord(step) && 'runFlow' in step, synced);
+      const tracking = find(tapsId('client-tab-tracking'));
+      const order = [off, firstSave, secondSave, kill, reopen, on, synced, proSignIn, tracking];
+      expect(order.every((position) => position >= 0)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      // Reabrir NO borra los datos: el único `launchApp` con `clearState` es el primero.
+      const launches = steps.filter((step) => isRecord(step) && 'launchApp' in step);
+      const clearing = launches.filter(
+        (step) => isRecord(step) && isRecord(step.launchApp) && step.launchApp.clearState === true,
+      );
+      expect(clearing).toHaveLength(1);
+      expect(steps.indexOf(clearing[0])).toBeLessThan(off);
+    });
+
+    it('antes de quitar el modo avión comprueba que el registro espera, y tras quitarlo, que se sincroniza solo', () => {
+      const off = find(airplane('enabled'));
+      const on = find(airplane('disabled'), 1);
+      const waiting = find(
+        (step) =>
+          isRecord(step) &&
+          'extendedWaitUntil' in step &&
+          selectorsOf(step).some((found) => found.value === '.*(pendiente|en espera).*'),
+        off,
+      );
+      // Sin red la insignia dice que espera, también tras cerrar y abrir la app (la cola persiste).
+      const waitingAgain = find(
+        (step) =>
+          isRecord(step) &&
+          'extendedWaitUntil' in step &&
+          selectorsOf(step).some((found) => found.value === '.*(pendiente|en espera).*'),
+        waiting + 1,
+      );
+      expect(waiting).toBeGreaterThan(off);
+      expect(waitingAgain).toBeGreaterThan(find((step) => step === 'stopApp'));
+      expect(waitingAgain).toBeLessThan(on);
+      // Y tras recuperar la red nadie pulsa «Sincronizar ahora»: la cola se vacía sola.
+      const syncNowTaps = steps.flatMap((step, index) => (tapsId('sync-now')(step) ? [index] : []));
+      expect(syncNowTaps).toEqual([]);
+    });
+
+    it('guarda dos pesos distintos el mismo día (el segundo corrige al primero) y el profesional espera el segundo y no el primero', () => {
+      const env = isRecord(flow?.header.env) ? flow.header.env : {};
+      expect(env.WEIGHT_FIRST).toBeDefined();
+      expect(env.WEIGHT_FINAL).toBeDefined();
+      expect(env.WEIGHT_FIRST).not.toBe(env.WEIGHT_FINAL);
+      const typed = steps.flatMap((step, index) =>
+        isRecord(step) &&
+        typeof step.inputText === 'string' &&
+        step.inputText.startsWith('${WEIGHT')
+          ? [[index, step.inputText] as const]
+          : [],
+      );
+      expect(typed.map(([, text]) => text)).toEqual(['${WEIGHT_FIRST}', '${WEIGHT_FINAL}']);
+      // Cada uno se teclea justo tras tocar el campo del peso.
+      for (const [index] of typed) {
+        expect(tapsId('weight-value')(steps[index - 1])).toBe(true);
+      }
+      const tracking = find(tapsId('client-tab-tracking'));
+      const expects = (variable: string, command: string) =>
+        steps
+          .slice(tracking)
+          .some(
+            (step) =>
+              isRecord(step) &&
+              command in step &&
+              selectorsOf(step).some(
+                (found) => found.kind === 'text' && found.value.includes('${' + variable + '}'),
+              ),
+          );
+      expect(expects('WEIGHT_FINAL', 'extendedWaitUntil')).toBe(true);
+      expect(expects('WEIGHT_FIRST', 'assertNotVisible')).toBe(true);
+    });
   });
 });
 

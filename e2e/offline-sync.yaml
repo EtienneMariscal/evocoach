@@ -1,0 +1,242 @@
+# El cliente registra SIN CONEXIÓN y al volver la conexión llega al profesional (T6.12, plan §13 M6): un profesional se da de alta y
+# vincula a un cliente; el cliente pone el móvil en modo avión, registra su peso y lo corrige (dos escrituras de la misma clave en la
+# cola), cierra la app a lo bruto y la abre otra vez (la cola sigue ahí), quita el modo avión y ve que todo se sincroniza solo; después
+# el profesional abre la ficha del cliente y ve el peso corregido, no el primero.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# NECESITA que la app llegue a Supabase POR LA RED (Wi-Fi) y no por `adb reverse`: el modo avión corta el Wi-Fi pero no el túnel USB, y
+# con `adb reverse tcp:54321` las escrituras saldrían igualmente y el flujo no vería nunca «en espera». Es la única diferencia con
+# los otros flujos (`e2e/README.md`, «Flujo sin conexión»): por eso lleva la etiqueta `offline`, que `npm run e2e` excluye y
+# `npm run e2e:offline` lanza. Metro sigue por `adb reverse tcp:8081` (USB): no lo corta el modo avión.
+# Empieza siempre de una base recién sembrada (`npx supabase db reset`): `pro-d` y `cli-d` (un par propio de la semilla, como los de
+# los otros flujos) solo pueden darse de alta aquí la primera vez.
+#
+# Repite el alta y la invitación de `client-records.yaml` a propósito (el código se copia con `copyTextFrom` en un flujo y se teclea
+# en otro). Aquí no hay plan: el peso no lo necesita, y lo que se comprueba es la cola, no el plan.
+# Lo que NO recorre: las comidas, entrenos y medidas sin conexión (los cubren Jest y las pruebas de caos, T6.11), ni la pausa por
+# sesión caducada, ni cerrar sesión con pendientes (un `Alert` nativo; lo cubre Jest).
+appId: app.evocoach.dev
+tags:
+  - offline
+env:
+  # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y lo que se escribe en el alta y en los registros.
+  # Todo sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.
+  PRO_EMAIL: pro-d@evocoach.test
+  CLIENT_EMAIL: cli-d@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Elena Prado
+  CLIENT_NAME: Marcos Vega
+  # El peso (con coma, como se escribe en es-ES): el primero que guarda sin conexión y el que lo corrige. Es el segundo el que tiene
+  # que ver el profesional.
+  WEIGHT_FIRST: '73,4'
+  WEIGHT_FINAL: '72,8'
+# Pase lo que pase (un paso que falla con el móvil en modo avión), el móvil no se queda sin red para los demás flujos.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: disabled
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+# Arranque en frío del cliente de desarrollo: más margen que el resto de esperas.
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. El profesional se da de alta (rol, nombre, las dos especialidades y los dos consentimientos obligatorios) y crea una invitación.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Nutrición'
+- tapOn: 'Entrenamiento'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn: 'Invitar a un cliente'
+- tapOn: 'Crear invitación'
+- extendedWaitUntil:
+    visible:
+      id: invitation-code
+    timeout: 20000
+- copyTextFrom:
+    id: invitation-code
+# La pantalla de invitaciones va encima de las pestañas: `back` para volver a ellas y poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 2. El cliente se da de alta con ese código (queda vinculado al terminar el alta).
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy cliente'
+- tapOn:
+    id: onboarding-invite-code
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn: 'Comprobar código'
+- extendedWaitUntil:
+    visible: '¿Es tu profesional\?'
+    timeout: 20000
+- tapOn: 'Sí, continuar'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${CLIENT_NAME}
+- hideKeyboard
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- tapOn:
+    id: consent-health_data
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible: 'Tu profesional'
+    timeout: 30000
+
+# 3. Con red, la insignia de la cabecera dice que todo está sincronizado (la cola ya se ha abierto y está vacía).
+- tapOn:
+    id: tab-progress
+- extendedWaitUntil:
+    visible:
+      id: sync-badge
+      text: '.*Sincronizado.*'
+    timeout: 30000
+
+# 4. Modo avión: el cliente registra su peso. Se guarda en el móvil (el historial ya lo enseña) y la insignia dice que espera.
+- setAirplaneMode: enabled
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-value
+- inputText: ${WEIGHT_FIRST}
+- hideKeyboard
+- tapOn:
+    id: weight-save
+- extendedWaitUntil:
+    visible:
+      id: weight-latest
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: sync-badge
+      text: '.*(pendiente|en espera).*'
+    timeout: 30000
+
+# 5. Se equivoca y lo corrige el mismo día: dos escrituras de la misma clave esperando, que tienen que salir en su orden.
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-value
+- inputText: ${WEIGHT_FINAL}
+- hideKeyboard
+- tapOn:
+    id: weight-save
+- extendedWaitUntil:
+    visible:
+      id: weight-latest
+    timeout: 20000
+# El valor va en un texto de dentro de la tarjeta (`weight-latest` es un contenedor): se busca por separado.
+- extendedWaitUntil:
+    visible: '.*${WEIGHT_FINAL}.*'
+    timeout: 20000
+
+# 6. La pantalla de pendientes (se abre pulsando la insignia) enseña lo que hay en el móvil, con «Sincronizar ahora»; sin red no sale.
+- tapOn:
+    id: sync-badge
+- extendedWaitUntil:
+    visible: 'Pendiente de sincronizar'
+    timeout: 20000
+- assertVisible: 'Peso'
+- assertVisible:
+    id: sync-now
+- back
+
+# 7. Cierra la app a lo bruto y la abre otra vez, SIN borrar sus datos y todavía sin red: la sesión y la cola siguen ahí (la base
+#    cifrada persiste) y el peso corregido también.
+- stopApp
+- launchApp
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+- extendedWaitUntil:
+    visible:
+      id: sync-badge
+      text: '.*(pendiente|en espera).*'
+    timeout: 60000
+- tapOn:
+    id: tab-progress
+- extendedWaitUntil:
+    visible:
+      id: weight-latest
+    timeout: 20000
+# El valor va en un texto de dentro de la tarjeta (`weight-latest` es un contenedor): se busca por separado.
+- extendedWaitUntil:
+    visible: '.*${WEIGHT_FINAL}.*'
+    timeout: 20000
+
+# 8. Vuelve la conexión: sin tocar nada, la cola se vacía sola (el aviso de red despierta al motor) y la insignia vuelve a «Sincronizado».
+#    El Wi-Fi tarda en volver y la primera prueba puede fallar: el motor reintenta con espera creciente, de ahí el margen.
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: sync-badge
+      text: '.*Sincronizado.*'
+    timeout: 120000
+- runFlow: subflows/sign-out.yaml
+
+# 9. El profesional abre la ficha del cliente, pestaña «Seguimiento»: ve el peso corregido (no el primero) sin que el cliente haya hecho
+#    nada más que recuperar la conexión.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Aquí verás cómo van tus clientes\.'
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn: ${CLIENT_NAME}
+- tapOn:
+    id: client-tab-tracking
+- extendedWaitUntil:
+    visible:
+      id: client-weight-latest
+      text: '.*${WEIGHT_FINAL}.*'
+    timeout: 20000
+- assertNotVisible:
+    id: client-weight-empty
+- assertNotVisible:
+    id: client-weight-latest
+    text: '.*${WEIGHT_FIRST}.*'
+# De la ficha a las pestañas, para poder cerrar la sesión.
+- back
+- runFlow: subflows/sign-out.yaml
