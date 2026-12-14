@@ -13,7 +13,8 @@ import {
   type SignResult,
 } from '../handler';
 
-const TOKEN = 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ1In0.firma';
+// Una sesión inventada, sin forma de JWT y de poca entropía a propósito: el escáner de secretos del CI marca las dos cosas.
+const TOKEN = 'prueba-prueba-prueba';
 const PHOTO_ID = '0193f3c6-5b9e-7c3a-8d4e-1f2a3b4c5d6e';
 const CLIENT_ID = '44444444-4444-4444-8444-444444444444';
 const PATH = `${CLIENT_ID}/${PHOTO_ID}.jpg`;
