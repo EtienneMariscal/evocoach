@@ -83,9 +83,11 @@ Medido el 2026-12-14 en local con Supabase CLI 3.4.0, edge-runtime 1.79.5 (Deno 
   que `SUPABASE_PUBLISHABLE_KEYS` y `SUPABASE_SECRET_KEYS` llegan con el formato JSON esperado.
 - **El host de la URL.** En local, `SUPABASE_URL` dentro del runtime es la red interna (`http://kong:8000`): la URL firmada de local no abre
   desde el móvil sin cambiarle el host. En el proyecto alojado es la URL pública del proyecto; falta verlo en staging.
-- **`deno check` de `index.ts`.** Es la única parte que ninguna herramienta de este repo comprueba (excluida de `tsc` y ESLint). Se ejecutó
-  de verdad en el runtime local (29/29), pero un cambio futuro puede romper tipos sin que nada lo avise. Pendiente: un paso `deno lint`/
-  `deno check` en el CI (ADR 0007 lo anunció para T1.17).
+- **`deno check` de `index.ts`: ya lo comprueba el CI (2026-12-14).** Era la única parte que ninguna herramienta del repo miraba (excluida
+  de `tsc` y ESLint). El job `edge-check` de `.github/workflows/ci.yml` ejecuta ahora `deno check` y `deno lint` sobre el `index.ts` de cada
+  función (y lo que importa: `handler.ts`, `errors.ts` y `shared/contracts/`), con Deno 2.1.4 (el de edge-runtime 1.79.5) y el `deno.json` de
+  la función. Sigue sin ejecutarse en local (no hay Deno en la máquina) y comprobar tipos no es ejecutar: el 29/29 contra el Supabase
+  local sigue siendo la única prueba de comportamiento de `index.ts`.
 - **El visor de la app** (T7.4 y T7.5) y la prueba en un móvil.
 - **La carga:** el límite de 120 cada 10 minutos es una estimación; T7.5 lo ajusta con el visor real (una galería que pida todas sus
   miniaturas de una vez puede acercarse).
@@ -99,7 +101,7 @@ Medido el 2026-12-14 en local con Supabase CLI 3.4.0, edge-runtime 1.79.5 (Deno 
 | Una política de lectura en `storage.objects` para el profesional | Es lo que 013 descartó: el profesional leería con su sesión sin registro ni límite ni caducidad |
 | Firmar antes y registrar después | Una URL que existe sin que quede registro |
 | Deduplicar el registro (una fila por foto y profesional en una ventana) | El registro dejaría de decir cuándo; el límite ya acota el ruido |
-| `deno test` en `supabase/functions` | No hay Deno en la máquina ni en el CI; añadirlo es otra tarea. La lógica en Jest se ejecuta ya en cada PR |
+| `deno test` en `supabase/functions` | No hay Deno en la máquina; en el CI solo está para `deno check` y `deno lint` (ver «No verificado»), y `deno test` es otra tarea. La lógica en Jest se ejecuta ya en cada PR |
 | El SDK `@supabase/server` | Dependencia nueva sin evaluar; dos clientes de `supabase-js` bastan |
 | Un parámetro `path` o `bucket` en la petición | Es justo lo que 013 prohíbe: la ruta solo sale de `progress_photos.storage_path` |
 

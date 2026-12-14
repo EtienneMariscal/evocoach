@@ -417,7 +417,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   devuelve `storage_path`; denegado = `forbidden`, sin distinguir inexistente, ajena o sin consentimiento. NADIE recibe permisos nuevos sobre
   `access_logs` (ni `service_role`). La función solo firma esa ruta (60 s, clave secreta, `verify_jwt` activo en `config.jsonc`) tras comprobar
   que tiene la forma `{uuid}/{uuid}.jpg`; la ruta no la manda nadie. La LÓGICA (`handler.ts`, `errors.ts`) no usa Deno y la prueba Jest
-  (`__tests__/`, en `npm test`); `index.ts` solo la conecta con `supabase-js` y queda fuera de `tsc` y ESLint. Verificada contra el Supabase LOCAL
+  (`__tests__/`, en `npm test`); `index.ts` solo la conecta con `supabase-js` y queda fuera de `tsc` y ESLint (lo cubre `deno check` + `deno lint` en el job `edge-check` del CI). Verificada contra el Supabase LOCAL
   (29 pasos de extremo a extremo), NO desplegada ni probada en staging, con claves asimétricas ni en móvil. El visor y la galería son T7.4/T7.5.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
@@ -509,7 +509,7 @@ políticas RLS existentes (cambiar solo con tests nuevos) · versiones de expo/r
 ## Cómo probar
 
 - Unit/integración: `npm test` (ficheros `*.test.ts(x)` junto al código o en `__tests__/`; nunca dentro de `src/app/`,
-  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: la lógica de cada una en `supabase/functions/<f>/__tests__/` (Jest, `npm test`; su `index.ts` solo se prueba contra el Supabase local, ADR 0060; no hay Deno en el CI). E2E: Maestro (`e2e/`, `e2e/README.md`).
+  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: la lógica de cada una en `supabase/functions/<f>/__tests__/` (Jest, `npm test`; su `index.ts` lo comprueba el job `edge-check` del CI con `deno check` + `deno lint`, Deno 2.1.4, y solo se ejecuta contra el Supabase local, ADR 0060; sin Deno en la máquina de desarrollo y sin `deno test` aún). E2E: Maestro (`e2e/`, `e2e/README.md`).
 - pgTAP: cada `NNN_x.test.sql` empieza con `begin;` + `\ir support/harness.psql` y usa `pg_temp.setup_actors()` y
   `pg_temp.act_as('pro_a' | 'pro_b' | 'pro_sin_vinculo' | 'cli_a' | 'cli_b' | 'cli_sin_rol' | 'anon')` en vez de montar
   usuarios a mano (detalles en la cabecera de `supabase/tests/database/support/harness.psql`). `supabase test db`

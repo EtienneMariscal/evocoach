@@ -69,6 +69,40 @@ jobs:
         if: always()
         run: npx supabase stop --no-backup
 
+  edge-check:
+    name: edge-check
+    # `index.ts` de cada Edge Function (Deno) queda fuera de `tsc` y de ESLint y solo se ejecutó contra el Supabase local: aquí se
+    # le pasan `deno check` y `deno lint`. La lógica de cada función ya corre en Jest (`app-check`). ADR 0007 y 0060.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Deno 2.1.4 es el del edge-runtime 1.79.5 que levanta el CLI de Supabase fijado en package.json (`edge_runtime.deno_version = 2`
+      # en supabase/config.jsonc): si se sube el CLI, hay que mirar aquí también. `setup-deno` es de terceros (denoland): va fijada por
+      # el SHA de su v2.0.5 y no por un tag, que se puede mover; este job solo tiene permiso de lectura (`contents: read`) y ningún secreto.
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.1.4
+      - name: deno check + deno lint de cada función
+        # Cada función trae su `deno.json` (`zod` y `supabase-js` por `npm:`), que resuelve también `shared/contracts/*`. Se recorren
+        # TODAS las de `supabase/functions/*/index.ts` (una función nueva entra sin tocar este fichero) y se avisa de los dos fallos a la vez.
+        # `__tests__/` se queda fuera del lint: son pruebas de Jest (globales de Jest, imports con alias) y ya las revisa ESLint.
+        run: |
+          shopt -s nullglob
+          entries=(supabase/functions/*/index.ts)
+          if [ "${#entries[@]}" -eq 0 ]; then
+            echo '::error::No hay ninguna Edge Function en supabase/functions: el job no comprobaría nada.'
+            exit 1
+          fi
+          status=0
+          for entry in "${entries[@]}"; do
+            dir="$(dirname "$entry")"
+            echo "== $dir =="
+            deno check --config "$dir/deno.json" "$entry" || status=1
+            deno lint --config "$dir/deno.json" --ignore="$dir/__tests__" "$dir" || status=1
+          done
+          exit "$status"
+
   secrets-scan:
     name: secrets-scan
     runs-on: ubuntu-latest

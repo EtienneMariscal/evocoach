@@ -26,7 +26,8 @@ El spike usó un contrato de prueba (`ping`) y una función de prueba (`contract
 4. **El código Deno queda fuera de `tsc`, ESLint y Jest** (globales e imports distintos): `supabase/functions` está en
    el `exclude` de `tsconfig.json` y en `globalIgnores` de ESLint, y `/supabase/` en `testPathIgnorePatterns` de Jest.
    Prettier sí lo formatea. Su lint, comprobación de tipos y tests (`deno lint`, `deno check`, `deno test`) se añadirán
-   al job `db-check` (T1.17); hoy nada comprueba los tipos del código Deno.
+   al job `db-check` (T1.17); hoy nada comprueba los tipos del código Deno. **Actualización (2026-12-14, ADR 0060):** `deno check` y
+   `deno lint` ya corren en el CI, en un job aparte (`edge-check`, Deno 2.1.4) y sobre el `index.ts` de cada función; `deno test` sigue pendiente.
 
 ## Verificado
 
