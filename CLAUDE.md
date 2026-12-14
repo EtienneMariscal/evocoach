@@ -407,7 +407,18 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `record_consent`, `source: 'app'`, `POLICY_VERSION` exportado por `onboarding`; texto PROVISIONAL hasta T9.1, retirada = T9.2): se pide al guardar
   la primera, y hasta saber si hay permiso no se enseña el formulario (postura —sin ninguna por defecto— y día). Salir de la pantalla cancela
   la subida; el fichero local se borra al guardar. `core/utils/day-field.ts` (validación del día) es compartido con peso y medidas. NO probado
-  contra un Storage real ni en móvil. La galería y el borrado son T7.4; el visor del profesional, T7.3/T7.5.
+  contra un Storage real ni en móvil. La galería y el borrado son T7.4; el visor del profesional, T7.5.
+- Fotos de progreso III (T7.3, ADR 0060, migración 023, sin dependencias nuevas): el profesional NO tiene política sobre `storage.objects`; el archivo
+  solo le llega por la Edge Function `photo-access` (`supabase/functions/photo-access/`, contrato en `shared/contracts/photo-access.ts`: POST
+  `{ photoId }` → `{ url, expiresInSeconds: 60 }`, errores con códigos del catálogo). Quién ve qué se decide en SQL, no en la función:
+  `public.request_photo_access(photo)` (envoltura INVOKER sobre `private.request_photo_access`, DEFINER) limita a 120 por 10 minutos y usuario, deja ver
+  la foto propia o la de un cliente de `my_photo_client_ids()` (el MISMO ayudante que la política de `progress_photos`: vínculo activo y
+  consentimiento vigente; lo cruza una prueba pgTAP en 18 combinaciones), registra `view_photo` en `access_logs` si quien pide no es el dueño y
+  devuelve `storage_path`; denegado = `forbidden`, sin distinguir inexistente, ajena o sin consentimiento. NADIE recibe permisos nuevos sobre
+  `access_logs` (ni `service_role`). La función solo firma esa ruta (60 s, clave secreta, `verify_jwt` activo en `config.jsonc`) tras comprobar
+  que tiene la forma `{uuid}/{uuid}.jpg`; la ruta no la manda nadie. La LÓGICA (`handler.ts`, `errors.ts`) no usa Deno y la prueba Jest
+  (`__tests__/`, en `npm test`); `index.ts` solo la conecta con `supabase-js` y queda fuera de `tsc` y ESLint. Verificada contra el Supabase LOCAL
+  (29 pasos de extremo a extremo), NO desplegada ni probada en staging, con claves asimétricas ni en móvil. El visor y la galería son T7.4/T7.5.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
@@ -498,7 +509,7 @@ políticas RLS existentes (cambiar solo con tests nuevos) · versiones de expo/r
 ## Cómo probar
 
 - Unit/integración: `npm test` (ficheros `*.test.ts(x)` junto al código o en `__tests__/`; nunca dentro de `src/app/`,
-  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: `deno test`. E2E: Maestro (`e2e/`, `e2e/README.md`).
+  porque Expo Router lo trataría como ruta). BD: `supabase test db`. Edge Functions: la lógica de cada una en `supabase/functions/<f>/__tests__/` (Jest, `npm test`; su `index.ts` solo se prueba contra el Supabase local, ADR 0060; no hay Deno en el CI). E2E: Maestro (`e2e/`, `e2e/README.md`).
 - pgTAP: cada `NNN_x.test.sql` empieza con `begin;` + `\ir support/harness.psql` y usa `pg_temp.setup_actors()` y
   `pg_temp.act_as('pro_a' | 'pro_b' | 'pro_sin_vinculo' | 'cli_a' | 'cli_b' | 'cli_sin_rol' | 'anon')` en vez de montar
   usuarios a mano (detalles en la cabecera de `supabase/tests/database/support/harness.psql`). `supabase test db`

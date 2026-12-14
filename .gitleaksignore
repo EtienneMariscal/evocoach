@@ -1,0 +1,6 @@
+# Huellas que gitleaks (job `secrets-scan`) debe ignorar. Una por línea: commit:fichero:regla:línea.
+#
+# Falso positivo de T7.3 (PR #108): un token INVENTADO de las pruebas de la función `photo-access` con forma de JWT.
+# Ya no está en el fichero (ahora es `prueba-prueba-prueba`), pero el commit con el valor viejo se queda en el historial
+# de la rama (no se reescribe) y gitleaks revisa cada commit de un PR. No es ninguna credencial.
+fc8e47e66066c5e6111d14e42df4a0157a271a4d:supabase/functions/photo-access/__tests__/handler.test.ts:generic-api-key:16

@@ -14,8 +14,9 @@ module.exports = defineConfig([
     'coverage/*',
     // Copias de trabajo (git worktree) de las sesiones de Claude, dentro del propio repositorio.
     '.claude/**',
-    // Código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no puede leerlo.
-    'supabase/functions/*',
+    // El `index.ts` de cada Edge Function es código Deno: queda fuera del tsconfig de la app, así que ESLint (con type info) no
+    // puede leerlo. La lógica de cada función y sus pruebas sí se lintan (ADR 0060).
+    'supabase/functions/*/index.ts',
     // Landing de Astro (ADR 0019): su propio tsconfig y herramientas; el CI `web-check` la comprueba.
     'web/**',
     // Generado por `npm run db:types`: no se edita ni se revisa a mano.
