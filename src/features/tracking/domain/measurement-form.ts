@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { parseDayInput } from '@/core/utils/day-input';
 import { parseDecimal } from '@/core/utils/parse-decimal';
 
-import { dayFieldError } from './day-field';
+import { dayFieldError } from '@/core/utils/day-field';
 import {
   MEASUREMENT_DECIMALS,
   MEASUREMENT_RANGES,

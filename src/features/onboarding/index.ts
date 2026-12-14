@@ -1,3 +1,4 @@
+export { POLICY_VERSION } from './domain/consents';
 export type { OnboardingStatus } from './hooks/use-onboarding-state';
 export {
   discardPendingInvitation,

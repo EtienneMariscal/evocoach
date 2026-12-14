@@ -1,6 +1,6 @@
 import { parseDayInput } from '@/core/utils/day-input';
 
-/** El primer año que admite la base de datos (`body_measurements_date_range`: del 1-1-2000 al 31-12-2100). */
+/** El primer año que admite la base de datos (`body_measurements_date_range` y `progress_photos_date_range`: del 1-1-2000 al 31-12-2100). */
 export const DAY_MIN_YEAR = 2000;
 
 /** Códigos de validación (no textos) del campo del día: la pantalla los traduce con su propio espacio de textos. */

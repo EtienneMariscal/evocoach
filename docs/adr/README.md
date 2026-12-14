@@ -63,3 +63,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0056 | [Vista semanal del plan y cuota semanal de entrenos](0056-vista-semanal-del-plan-y-cuota-semanal-de-entrenos.md) | Aceptada |
 | 0057 | [Ficha del cliente: el seguimiento (peso, medidas y entrenos) que ve el profesional, de solo lectura](0057-ficha-del-cliente-seguimiento-del-profesional-solo-lectura.md) | Aceptada |
 | 0058 | [Fotos de progreso I: cámara, selector del sistema y recodificado sin metadatos](0058-fotos-de-progreso-captura-y-recodificado-sin-metadatos.md) | Aceptada |
+| 0059 | [Fotos de progreso II: subida a Storage con progreso, reintento idempotente y permiso de fotos](0059-fotos-de-progreso-subida-a-storage-con-progreso-y-reintento.md) | Aceptada |

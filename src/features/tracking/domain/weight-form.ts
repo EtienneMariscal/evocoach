@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { parseDayInput } from '@/core/utils/day-input';
 import { parseDecimal } from '@/core/utils/parse-decimal';
 
-import { DAY_MIN_YEAR, dayFieldError } from './day-field';
+import { DAY_MIN_YEAR, dayFieldError } from '@/core/utils/day-field';
 import { WEIGHT_DECIMALS, WEIGHT_MAX_KG, WEIGHT_MIN_KG } from './weight';
 
 /** El primer año que admite la base de datos (`body_measurements_date_range`: del 1-1-2000 al 31-12-2100). */

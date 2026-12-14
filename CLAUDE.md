@@ -396,7 +396,18 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   descartada y la que quede al salir de la pantalla (también si llega tarde); `deletePhotoFile` solo toca la caché de la app. La foto vive en
   `usePhotoCapture` (la pantalla), no en un almacén. `app.json`: plugin con `microphonePermission: false`; NO se bloquean los permisos de
   almacenamiento (`WRITE_EXTERNAL_STORAGE` hace falta en Android ≤ 9; una prueba lo fija). UI: sección «Fotos» de Progreso y ruta
-  `/client/photos/new`. Sube la foto T7.2; la galería, T7.4. NO probado en móvil.
+  `/client/photos/new`. NO probado en móvil.
+- Fotos de progreso II (T7.2, ADR 0059, sin migración ni dependencias nuevas): `uploadToStorage` (`core/supabase/storage-upload.ts`, NO en el índice
+  de `core/supabase`: carga `expo-file-system`) sube el archivo con `File.upload` (binario, desde disco, con `onProgress` y `AbortSignal`) a la API
+  REST de Storage con la sesión y la clave pública, sin `upsert`; un no 2xx NO lanza en `expo-file-system`, así que se traduce aquí (con un 400
+  manda el `statusCode` del cuerpo; «ya existe» = `already_exists`, que cuenta como éxito). `UploadCancelledError` vive aparte
+  (`upload-cancelled-error.ts`). `photosRepository.save` hace DOS pasos (archivo y fila de `progress_photos`) idempotentes con el MISMO `photoId`
+  (UUIDv7 que fija `usePhotoUpload` por fichero y no cambia al reintentar; otra foto, otro id): archivo ya subido o fila con `23505` cuentan
+  como hechos, y si la fila falla por algo que repetir no arregla se retira el archivo. Permiso de las fotos (`current_consents` +
+  `record_consent`, `source: 'app'`, `POLICY_VERSION` exportado por `onboarding`; texto PROVISIONAL hasta T9.1, retirada = T9.2): se pide al guardar
+  la primera, y hasta saber si hay permiso no se enseña el formulario (postura —sin ninguna por defecto— y día). Salir de la pantalla cancela
+  la subida; el fichero local se borra al guardar. `core/utils/day-field.ts` (validación del día) es compartido con peso y medidas. NO probado
+  contra un Storage real ni en móvil. La galería y el borrado son T7.4; el visor del profesional, T7.3/T7.5.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
