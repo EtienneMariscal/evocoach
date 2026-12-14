@@ -1,13 +1,13 @@
 {
   "panel": {
     "title": "Fotos de progreso",
-    "description": "Aquí estarán tus fotos de progreso. Por ahora puedes hacer una o elegirla de la galería y dejarla lista; guardarla en tu cuenta llega en la siguiente versión.",
+    "description": "Aquí estarán tus fotos de progreso. Por ahora puedes añadir una y guardarla en tu cuenta; verlas y compararlas llega en la siguiente versión.",
     "add": "Añadir una foto",
-    "addHint": "Abre la cámara o la galería para preparar una foto"
+    "addHint": "Abre la cámara o la galería para preparar y guardar una foto"
   },
   "capture": {
     "title": "Nueva foto",
-    "intro": "La foto se queda en tu móvil. La reducimos y le quitamos la ubicación y los datos de la cámara antes de usarla.",
+    "intro": "La reducimos y le quitamos la ubicación y los datos de la cámara antes de guardarla en tu cuenta. Hasta que la guardes, se queda en tu móvil.",
     "cameraReason": "La cámara solo se usa cuando pulsas «Hacer una foto».",
     "camera": "Hacer una foto",
     "library": "Elegir de la galería",
@@ -23,5 +23,43 @@
     },
     "openSettings": "Abrir ajustes",
     "openSettingsHint": "Abre los ajustes de la app en el móvil para dar acceso a la cámara"
+  },
+  "save": {
+    "title": "Guardar la foto",
+    "pose": {
+      "label": "Postura",
+      "front": "De frente",
+      "side": "De lado",
+      "back": "De espaldas"
+    },
+    "date": {
+      "label": "Día de la foto",
+      "hint": "dd/mm/aaaa. Por defecto, hoy.",
+      "today": "Hoy"
+    },
+    "submit": "Guardar la foto",
+    "submitHint": "Sube la foto a tu cuenta",
+    "uploading": "Subiendo la foto…",
+    "progress": "{{percent}} %",
+    "validation": {
+      "poseRequired": "Elige la postura de la foto.",
+      "dateInvalid": "Escribe un día válido, como 25/12/2026.",
+      "dateRange": "La fecha tiene que ser del año 2000 en adelante.",
+      "dateFuture": "No puedes guardar una foto de un día que no ha llegado."
+    },
+    "consent": {
+      "title": "Antes de guardar tus fotos",
+      "body": "Las fotos de progreso son datos de salud, así que necesitamos tu permiso para guardarlas. Quedan en tu cuenta y, con este permiso, tu profesional también podrá verlas. Puedes retirarlo cuando quieras.",
+      "grant": "Doy mi permiso",
+      "grantHint": "Registra tu consentimiento para guardar tus fotos de progreso y que tu profesional pueda verlas",
+      "checking": "Comprobando tu permiso…",
+      "retry": "Reintentar"
+    },
+    "saved": {
+      "title": "Foto guardada",
+      "body": "Tu foto ya está en tu cuenta. Todavía no puedes verla aquí: la galería llega en la siguiente versión.",
+      "another": "Añadir otra",
+      "done": "Hecho"
+    }
   }
 }

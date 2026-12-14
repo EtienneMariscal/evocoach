@@ -33,6 +33,8 @@ const DEFAULTS = {
     'tracking:weight.validation.',
     'tracking:measurements.validation.',
     'workouts:session.validation.',
+    'photos:save.pose.',
+    'photos:save.validation.',
   ],
 };
 

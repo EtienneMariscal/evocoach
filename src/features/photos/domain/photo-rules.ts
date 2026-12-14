@@ -37,3 +37,35 @@ export type PreparedPhoto = {
   readonly height: number;
   readonly bytes: number;
 };
+
+// --- Guardar la foto en la cuenta (T7.2, ADR 0059) ----------------------------------------------------------------
+
+/** Las tres posturas en que se hace una foto de progreso (el enum `photo_pose` de la base de datos), en el orden en que se enseñan. */
+export const PHOTO_POSES = ['front', 'side', 'back'] as const;
+export type PhotoPose = (typeof PHOTO_POSES)[number];
+
+/** El bucket privado de Storage donde viven los archivos (migración 013). */
+export const PHOTO_BUCKET = 'progress-photos';
+
+/** Lo único que admite el bucket (`allowed_mime_types`): la foto ya sale reducida como JPEG. */
+export const PHOTO_CONTENT_TYPE = 'image/jpeg';
+
+/**
+ * La ruta del archivo dentro del bucket: `{id del cliente}/{id de la foto}.jpg`. Es la misma que EXIGE la restricción
+ * `progress_photos_storage_path_format` de la base de datos y la política de Storage de la carpeta: una ruta distinta no se sube.
+ */
+export function photoStoragePath(clientId: string, photoId: string): string {
+  return `${clientId}/${photoId}.jpg`;
+}
+
+/**
+ * Cuánto se ha subido, de 0 a 100 y entero. Se redondea hacia ABAJO: el 100 solo sale cuando todo ha llegado (con otro redondeo,
+ * 99,7 % se enseñaría como «100 %» mientras aún falta). Sin total conocido (0) o con un envío mayor que el total, no se pasa de los
+ * extremos.
+ */
+export function uploadPercent(sentBytes: number, totalBytes: number): number {
+  if (!(totalBytes > 0) || !(sentBytes > 0)) {
+    return 0;
+  }
+  return Math.min(100, Math.floor((sentBytes / totalBytes) * 100));
+}
