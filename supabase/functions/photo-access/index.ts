@@ -101,6 +101,3 @@ const deps: PhotoAccessDeps = {
 };
 
 Deno.serve(createPhotoAccessHandler(deps));
-
-// PRUEBA TEMPORAL del job edge-check (se revierte en el commit siguiente).
-const typeError: number = 'texto';
