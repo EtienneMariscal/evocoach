@@ -18,7 +18,9 @@ module.exports = {
     '^@contracts/(.*)$': '<rootDir>/shared/contracts/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  // supabase/ (la de la raíz, no `src/core/supabase`) lleva tests de Deno (`deno test`) y pgTAP: Jest no los ejecuta. `.claude/`
+  // supabase/ (la de la raíz, no `src/core/supabase`) lleva pgTAP (SQL) y el código de las Edge Functions (Deno): Jest solo ejecuta
+  // las pruebas de la lógica de cada función (`supabase/functions/<función>/__tests__/`, ADR 0060), que no usa nada de Deno: lo que
+  // sí lo usa es el `index.ts` de cada función, que solo conecta esa lógica. `.claude/`
   // guarda copias de trabajo de las sesiones de Claude, que tienen su propio árbol de pruebas. `web/` es la landing de Astro
   // (ADR 0019): otro proyecto, con su propio `node_modules` que Jest no debe rastrear.
   modulePathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/web/'],
@@ -27,7 +29,7 @@ module.exports = {
     '/android/',
     '/ios/',
     '/e2e/',
-    '<rootDir>/supabase/',
+    '<rootDir>/supabase/(?!functions/[^/]+/__tests__/)',
     '<rootDir>/.claude/',
     '<rootDir>/web/',
   ],

@@ -478,6 +478,15 @@
     // },
   },
 
+  // Ajustes por función (ADR 0060). `photo-access` solo la llama una persona con sesión (`functions.invoke`): la plataforma rechaza
+  // antes de ejecutar nada lo que no lleve un JWT de usuario. Se pone explícito para que desplegar con `--no-verify-jwt` sea un cambio
+  // visible en el diff y no un descuido.
+  "functions": {
+    "photo-access": {
+      "verify_jwt": true,
+    },
+  },
+
   "analytics": {
     // Apagado en local: es el servicio más pesado y en Windows exige exponer el demonio de Docker por
     // TCP. Los logs se consultan en Docker o en el panel de la nube.

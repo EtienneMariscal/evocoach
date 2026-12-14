@@ -67,6 +67,8 @@ devuelve el eco). Se borró al terminar: `functions list` quedó vacío y la URL
 
 - Cada contrato nuevo (T6.5, T7.3, T8.7…) sigue estas reglas y trae su test Jest junto al esquema.
 - `contracts-ping` y el contrato `ping` son desechables: se borran cuando haya un contrato real (T7.3 o antes). El
-  `localDateSchema` y el error `{ error: { code, message } }` de `common.ts` sí se quedan.
+  `localDateSchema` y el error `{ error: { code, message } }` de `common.ts` sí se quedan. **Hecho en T7.3 (ADR 0060)**: se borraron
+  con el contrato `photo-access`, el primero real. Esa tarea también matiza el punto 4: la lógica de cada función (sin nada de Deno) y sus
+  pruebas sí pasan por `tsc`, ESLint y Jest; solo el `index.ts` de cada función queda fuera.
 - Subir `zod` exige tocar el `package.json` y el `deno.json` de cada función. Si hay más de una, valorar un
   `deno.json` común o una comprobación en CI.

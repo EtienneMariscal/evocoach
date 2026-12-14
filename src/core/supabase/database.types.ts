@@ -869,6 +869,9 @@ isOneToOne: false
 "reorder_routine_exercises":
 { Args: { "p_day_id": string,"p_exercise_ids": (string)[] }; Returns: undefined
                            },
+"request_photo_access":
+{ Args: { "p_photo_id": string }; Returns: string
+                           },
 "revoke_invitation":
 { Args: { "p_id": string }; Returns: {
               "code": string,
