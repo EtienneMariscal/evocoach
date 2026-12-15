@@ -88,9 +88,9 @@ Medido el 2026-12-14 en local con Supabase CLI 3.4.0, edge-runtime 1.79.5 (Deno 
   función (y lo que importa: `handler.ts`, `errors.ts` y `shared/contracts/`), con Deno 2.1.4 (el de edge-runtime 1.79.5) y el `deno.json` de
   la función. Sigue sin ejecutarse en local (no hay Deno en la máquina) y comprobar tipos no es ejecutar: el 29/29 contra el Supabase
   local sigue siendo la única prueba de comportamiento de `index.ts`.
-- **El visor de la app** (T7.4 y T7.5) y la prueba en un móvil.
-- **La carga:** el límite de 120 cada 10 minutos es una estimación; T7.5 lo ajusta con el visor real (una galería que pida todas sus
-  miniaturas de una vez puede acercarse).
+- **El visor de la app** (T7.4: ADR 0061; T7.5: ADR 0062) y la prueba en un móvil.
+- **La carga:** el límite de 120 cada 10 minutos es una estimación. **Nota (2026-12-15, ADR 0062):** T7.5 no lo toca: el visor del profesional
+  enseña primero una lista sin imágenes y pide una URL por cada foto que se abre, así que una galería de miniaturas (que sí lo acercaría) no existe.
 
 ## Alternativas descartadas
 
