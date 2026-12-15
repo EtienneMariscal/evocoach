@@ -130,6 +130,45 @@ describe('serializeQueryCache', () => {
     expect(parse(payload).queries.map((query) => query.key)).toEqual([['today', USER, 'mia']]);
   });
 
+  it('no guarda una consulta marcada con `meta.persist: false` (una URL firmada o una foto solo viven en memoria)', async () => {
+    seed(key('plan'), 'ok', NOW);
+    await client.fetchQuery({
+      queryKey: ['photos', USER, 'url', 'p1'],
+      queryFn: () => Promise.resolve('https://storage.example/firmada?token=secreto'),
+      meta: { persist: false },
+    });
+
+    const { payload, saved, dropped } = serializeQueryCache(client, SCOPE, NOW);
+    expect(parse(payload).queries.map((query) => query.key)).toEqual([key('plan')]);
+    expect(payload).not.toContain('secreto');
+    // No es una consulta «que no cupo»: no cuenta como descartada.
+    expect({ saved, dropped }).toEqual({ saved: 1, dropped: 0 });
+  });
+
+  it('solo `persist: false` la deja fuera: `true`, otro valor o ninguna marca la guardan', async () => {
+    await client.fetchQuery({
+      queryKey: key('true'),
+      queryFn: () => Promise.resolve(1),
+      meta: { persist: true },
+    });
+    await client.fetchQuery({
+      queryKey: key('texto'),
+      queryFn: () => Promise.resolve(2),
+      meta: { persist: 'false' },
+    });
+    await client.fetchQuery({
+      queryKey: key('otra-marca'),
+      queryFn: () => Promise.resolve(3),
+      meta: { other: false },
+    });
+    await client.fetchQuery({ queryKey: key('sin-marca'), queryFn: () => Promise.resolve(4) });
+
+    const keys = parse(serializeQueryCache(client, SCOPE, NOW).payload).queries.map(
+      (query) => query.key[2],
+    );
+    expect([...keys].sort()).toEqual(['otra-marca', 'sin-marca', 'texto', 'true']);
+  });
+
   it('no guarda las consultas que aún no tienen dato (cargando o fallidas desde el principio)', async () => {
     seed(key('con-dato'), 'ok', NOW);
     client.getQueryCache().build(client, { queryKey: key('sin-leer') });

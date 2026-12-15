@@ -107,9 +107,12 @@ Medido el 2026-12-14 en local con Supabase CLI 3.4.0, edge-runtime 1.79.5 (Deno 
 
 ## Consecuencias
 
-- T7.4 (galería del cliente) y T7.5 (visor del profesional) llaman a la función con `supabase.functions.invoke('photo-access', { body: { photoId } })`
-  y validan la respuesta con `photoAccessResponseSchema`. La URL es una credencial al portador durante 60 s: no se guarda, no se registra y
+- T7.5 (visor del profesional) llama a la función con `supabase.functions.invoke('photo-access', { body: { photoId } })`
+  y valida la respuesta con `photoAccessResponseSchema`. La URL es una credencial al portador durante 60 s: no se guarda, no se registra y
   `expo-image` no la cachea en disco (plan §7.2). T7.5 añade la pantalla segura (T9.12, `FLAG_SECURE`).
+  **Nota (2026-12-15, ADR 0061):** esto decía que T7.4 (galería del cliente) también la llamaría. No: el cliente firma sus propias URLs con su
+  sesión bajo la política de lectura de su carpeta (migración 013), que es lo que dice la regla 5 de `CLAUDE.md`; pasar por la función añadiría
+  un salto por miniatura y dejaría la galería rota hasta desplegarla.
 - Retirar el consentimiento de fotos (T9.2, T9.3) surte efecto en la siguiente petición; una URL ya firmada sobrevive hasta 60 s (011).
 - El registro de accesos de la ficha y de lo demás que lee el profesional es `log_client_access` (T9.7); `access_logs` no es un registro
   completo (011) y las pantallas no deben prometer «todos los accesos».
