@@ -430,6 +430,16 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `useDeletePhotoFlow`; la foto sale de la lista al confirmar el servidor y esta se relee siempre) y comparador `client/photos/compare?photoId=` (misma postura,
   «Antes» a la izquierda y «Después» a la derecha, `orderForComparison`; pareja propuesta = la más antigua, `defaultCompanion`). Las miniaturas son el archivo
   entero (≤ 600 KB, sin transformaciones de Storage). NO probado contra un Storage real ni en móvil. `FLAG_SECURE` y el visor del profesional siguen pendientes.
+- Fotos de progreso V (T7.5, ADR 0062, sin migración, dependencias ni módulos nativos): el visor del profesional. Entrada: `ClientPhotosCard` (en `features/clients`, solo
+  navega: no lee nada) en la pestaña «Seguimiento»; pantallas de pila `professional/client/[id]/photos` (la LISTA, de días y posturas, SIN imágenes: `useClientPhotos`
+  = `photosRepository.list(clientId)` bajo RLS, así que sin permiso del cliente llega vacía y se dice sin distinguirla de «sin fotos») y
+  `professional/client/[id]/photos/[photoId]` (la foto abierta). El archivo SOLO se pide al abrir una foto, a la Edge Function `photo-access` (`photoAccessRepository`,
+  `functions.invoke` con SOLO el id, respuesta validada con `@contracts/photo-access`): **cada petición que llega es una fila en `access_logs`**, así que
+  `usePhotoAccessUrl` pide una vez por apertura (`staleTime: 0`, solo usa una URL leída tras montar, `retry: false`, `refetchOnReconnect: false`; «Reintentar» = otro
+  acceso) y el visor solo la monta si la foto está en la lista. Nada de miniaturas ni de pedir las URLs de la lista. `PhotoFrame` es el hueco compartido con
+  `PhotoImage` (T7.4): `expo-image` con caché solo de memoria y, si la URL llega pero la imagen no se descarga (`onError`), aviso con «Reintentar» que pide otra URL.
+  Sin comparador del profesional (no está en T7.5). `FLAG_SECURE` (captura de pantalla) es T9.12: necesita `expo-screen-capture`, un módulo nativo. NO probado
+  contra la función real (no está desplegada) ni en móvil.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

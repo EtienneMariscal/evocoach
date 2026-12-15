@@ -38,6 +38,12 @@
     },
     "placeholder": {
       "checkins": "Aquí estarán los check-ins de {{name}}. Todavía no están disponibles."
+    },
+    "photos": {
+      "title": "Fotos de progreso",
+      "description": "Las fotos que tu cliente ha decidido compartir contigo. Cuando abres una, queda constancia de que la has visto.",
+      "open": "Ver las fotos",
+      "openHint": "Abre la lista de fotos de progreso de tu cliente"
     }
   }
 }

@@ -119,5 +119,27 @@
     "none": "Necesitas al menos dos fotos de la misma postura para compararlas.",
     "notFound": "Esa foto ya no está. Puede que la hayas borrado.",
     "back": "Volver a mis fotos"
+  },
+  "professional": {
+    "title": "Fotos de progreso",
+    "intro": "Solo ves las fotos que tu cliente ha decidido compartir contigo. Cuando abres una, queda constancia de que la has visto.",
+    "loading": "Cargando las fotos…",
+    "retry": "Reintentar",
+    "empty": {
+      "title": "No hay fotos que puedas ver",
+      "description": "Puede que aún no haya subido ninguna o que no haya dado su permiso para que las veas."
+    },
+    "filterEmpty": "No hay fotos de esta postura.",
+    "limit": "Solo se enseñan las {{count}} fotos más recientes.",
+    "row": {
+      "hint": "Abre la foto. Queda constancia de que la has visto."
+    },
+    "viewer": {
+      "title": "Foto de progreso",
+      "pose": "Postura: {{pose}}",
+      "date": "Día: {{date}}",
+      "notFound": "Esa foto ya no está o ya no puedes verla.",
+      "back": "Volver a las fotos"
+    }
   }
 }
