@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AppError } from '@/core/errors';
@@ -9,6 +9,7 @@ import { useSessionUser } from '@/features/auth';
 import { photosRepository } from '../data/photos-repository';
 import type { PhotoDetails } from '../domain/photo-form';
 import { uploadPercent, type PreparedPhoto } from '../domain/photo-rules';
+import { photoListKey } from './photos-keys';
 
 /** Cómo va guardarse la foto: nada en marcha, subiéndose o ya guardada. */
 export type PhotoUploadStatus = 'idle' | 'uploading' | 'saved';
@@ -24,6 +25,7 @@ type Variables = { readonly photo: PreparedPhoto; readonly details: PhotoDetails
  */
 export function usePhotoUpload() {
   const userId = useSessionUser()?.id;
+  const queryClient = useQueryClient();
   const [percent, setPercent] = useState(0);
   const [saved, setSaved] = useState(false);
   const identity = useRef<{ readonly uri: string; readonly id: string } | null>(null);
@@ -60,6 +62,12 @@ export function usePhotoUpload() {
         });
       } finally {
         controller.current = null;
+      }
+    },
+    // La galería (T7.4) ya no está al día: la foto nueva tiene que salir en ella. Sin esperar a la relectura: guardar ya terminó.
+    onSuccess: () => {
+      if (userId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: photoListKey(userId) });
       }
     },
   });

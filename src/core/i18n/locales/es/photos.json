@@ -1,7 +1,5 @@
 {
   "panel": {
-    "title": "Fotos de progreso",
-    "description": "Aquí estarán tus fotos de progreso. Por ahora puedes añadir una y guardarla en tu cuenta; verlas y compararlas llega en la siguiente versión.",
     "add": "Añadir una foto",
     "addHint": "Abre la cámara o la galería para preparar y guardar una foto"
   },
@@ -57,9 +55,69 @@
     },
     "saved": {
       "title": "Foto guardada",
-      "body": "Tu foto ya está en tu cuenta. Todavía no puedes verla aquí: la galería llega en la siguiente versión.",
+      "body": "Tu foto ya está en tu cuenta. La verás en tu galería de fotos de progreso.",
       "another": "Añadir otra",
       "done": "Hecho"
     }
+  },
+  "gallery": {
+    "loading": "Cargando tus fotos…",
+    "retry": "Reintentar",
+    "empty": {
+      "title": "Aún no tienes fotos",
+      "description": "Añade la primera para ir viendo cómo cambias con el tiempo."
+    },
+    "filter": {
+      "label": "Ver por postura",
+      "all": "Todas",
+      "option": "{{name}} ({{count}})",
+      "selected": "{{name}}, seleccionado",
+      "empty": "No tienes fotos de esta postura."
+    },
+    "item": {
+      "hint": "Abre la foto"
+    },
+    "limit": "Solo se enseñan tus {{count}} fotos más recientes."
+  },
+  "image": {
+    "loading": "Cargando la foto…",
+    "failed": "No se ha podido cargar la foto.",
+    "retry": "Reintentar",
+    "label": "Foto {{pose}} del {{date}}"
+  },
+  "detail": {
+    "title": "Foto de progreso",
+    "pose": "Postura: {{pose}}",
+    "date": "Día: {{date}}",
+    "size": "{{width}} × {{height}} píxeles · {{kb}} KB",
+    "compare": "Comparar con otra",
+    "compareHint": "Pone esta foto junto a otra de la misma postura",
+    "compareNone": "Para comparar necesitas otra foto de la misma postura.",
+    "delete": "Borrar la foto",
+    "deleteHint": "Borra la foto de tu cuenta para siempre",
+    "deleting": "Borrando la foto…",
+    "notFound": "Esa foto ya no está. Puede que la hayas borrado.",
+    "back": "Volver a mis fotos",
+    "confirm": {
+      "title": "¿Borrar esta foto?",
+      "message": "Se borra de tu cuenta para siempre y tu profesional dejará de verla. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Borrar"
+    }
+  },
+  "compare": {
+    "title": "Comparar fotos",
+    "before": "Antes",
+    "after": "Después",
+    "caption": "{{label}} · {{date}}",
+    "elapsed_one": "Ha pasado {{count}} día entre las dos fotos.",
+    "elapsed_other": "Han pasado {{count}} días entre las dos fotos.",
+    "sameDay": "Las dos fotos son del mismo día.",
+    "pick": {
+      "label": "Comparar con"
+    },
+    "none": "Necesitas al menos dos fotos de la misma postura para compararlas.",
+    "notFound": "Esa foto ya no está. Puede que la hayas borrado.",
+    "back": "Volver a mis fotos"
   }
 }

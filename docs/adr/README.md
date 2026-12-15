@@ -65,3 +65,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0058 | [Fotos de progreso I: cámara, selector del sistema y recodificado sin metadatos](0058-fotos-de-progreso-captura-y-recodificado-sin-metadatos.md) | Aceptada |
 | 0059 | [Fotos de progreso II: subida a Storage con progreso, reintento idempotente y permiso de fotos](0059-fotos-de-progreso-subida-a-storage-con-progreso-y-reintento.md) | Aceptada |
 | 0060 | [Fotos de progreso III: `photo-access`, una URL firmada de 60 s con el acceso registrado](0060-fotos-de-progreso-photo-access-url-firmada-de-60-s.md) | Aceptada |
+| 0061 | [Fotos de progreso IV: galería del cliente, borrado y comparador](0061-fotos-de-progreso-iv-galeria-borrado-y-comparador.md) | Aceptada |

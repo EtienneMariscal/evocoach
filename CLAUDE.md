@@ -418,7 +418,18 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `access_logs` (ni `service_role`). La función solo firma esa ruta (60 s, clave secreta, `verify_jwt` activo en `config.jsonc`) tras comprobar
   que tiene la forma `{uuid}/{uuid}.jpg`; la ruta no la manda nadie. La LÓGICA (`handler.ts`, `errors.ts`) no usa Deno y la prueba Jest
   (`__tests__/`, en `npm test`); `index.ts` solo la conecta con `supabase-js` y queda fuera de `tsc` y ESLint (lo cubre `deno check` + `deno lint` en el job `edge-check` del CI). Verificada contra el Supabase LOCAL
-  (29 pasos de extremo a extremo), NO desplegada ni probada en staging, con claves asimétricas ni en móvil. El visor y la galería son T7.4/T7.5.
+  (29 pasos de extremo a extremo), NO desplegada ni probada en staging, con claves asimétricas ni en móvil. El visor del profesional es T7.5.
+- Fotos de progreso IV (T7.4, ADR 0061, sin migración ni dependencias nuevas): el cliente lee, firma y borra SUS fotos con su sesión bajo la RLS de siempre
+  (008 y 013), SIN pasar por `photo-access` (solo la usa el profesional, T7.5). `photosRepository.list` (propias, `local_date desc, id desc`, tope
+  `PHOTO_LIST_LIMIT = 200` sin paginar, filas validadas con Zod), `signedUrl` (600 s) y `remove` (PRIMERO el archivo, DESPUÉS la fila, las dos idempotentes; la
+  ruta sale de los ids, no de lo leído). `usePhotoUrl` = una consulta por foto (`photoUrlKey`) con `staleTime` = lo que sirve la URL (540 s, `isUrlUsable`
+  mirado a la hora de MONTAR) y `gcTime` = su vigencia; la imagen es `PhotoImage` (`expo-image`, `cachePolicy="memory"`: nada de disco). **`meta: { persist:
+  false }`** deja una consulta fuera del volcado cifrado de la caché (`isPersistable`, `core/query/query-cache-persistence`): la llevan la lista de fotos y
+  cada URL; una pantalla nueva con una credencial o un dato que no deba quedarse en el disco la usa. Galería en «Progreso → Fotos» (`FlashList` de dos columnas,
+  filtro por postura, aviso al llegar al tope), foto abierta `client/photos/[id]` (borrar con `Alert` destructivo + «Reintentar» que no vuelve a preguntar,
+  `useDeletePhotoFlow`; la foto sale de la lista al confirmar el servidor y esta se relee siempre) y comparador `client/photos/compare?photoId=` (misma postura,
+  «Antes» a la izquierda y «Después» a la derecha, `orderForComparison`; pareja propuesta = la más antigua, `defaultCompanion`). Las miniaturas son el archivo
+  entero (≤ 600 KB, sin transformaciones de Storage). NO probado contra un Storage real ni en móvil. `FLAG_SECURE` y el visor del profesional siguen pendientes.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

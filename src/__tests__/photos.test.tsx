@@ -59,7 +59,7 @@ jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
 }));
 // Guardar en la cuenta (T7.2): el repositorio de las fotos y el del consentimiento se sustituyen; los hooks y la pantalla son reales.
 jest.mock('@/features/photos/data/photos-repository', () => ({
-  photosRepository: { save: jest.fn() },
+  photosRepository: { save: jest.fn(), list: jest.fn(), signedUrl: jest.fn(), remove: jest.fn() },
 }));
 jest.mock('@/features/photos/data/photo-consent-repository', () => ({
   photoConsentRepository: { isGranted: jest.fn(), grant: jest.fn() },
@@ -137,6 +137,7 @@ beforeEach(() => {
   today.activeDiet.mockReset().mockResolvedValue(null);
   measurements.weightHistory.mockReset().mockResolvedValue([]);
   photos.save.mockReset().mockResolvedValue(undefined);
+  photos.list.mockReset().mockResolvedValue([]);
   consent.isGranted.mockReset().mockResolvedValue(true);
   consent.grant.mockReset().mockResolvedValue(undefined);
   access.mockReset().mockResolvedValue('granted');
@@ -154,7 +155,8 @@ describe('«Progreso» · la sección «Fotos» (T7.1)', () => {
     await openPhotosSection();
 
     expect(screen.getByTestId('progress-section-photos')).toBeOnTheScreen();
-    expect(screen.getByText(texts.panel.title)).toBeOnTheScreen();
+    // Sin fotos todavía, la galería lo dice (la lista ya se leyó, aunque vacía).
+    expect(await screen.findByText(texts.gallery.empty.title)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: texts.panel.add })).toBeOnTheScreen();
   });
 

@@ -19,6 +19,7 @@ import { logger } from '@/core/logging';
  *
  * Se guarda `{ key, data, updatedAt }` y se restaura con `setQueryData(key, data, { updatedAt })`, no el estado interno de TanStack
  * Query (`dehydrate`/`hydrate`): así subir la librería de versión no invalida lo guardado ni hay que fiarse de su forma.
+ * Una consulta con `meta: { persist: false }` no se guarda nunca (`isPersistable`).
  * Lo que se guarda es lo que devolvieron los repositorios y debe sobrevivir a `JSON.stringify` (texto, números, listas y objetos:
  * nada de `Date`, `Map` ni `undefined` con significado). Puede ser un dato de salud: solo se escribe en la base cifrada
  * del usuario y nunca se registra su contenido (el `logger` solo recibe cuántas consultas).
@@ -81,6 +82,16 @@ function belongsTo(queryKey: readonly unknown[], userId: string): boolean {
   return queryKey[1] === userId;
 }
 
+/**
+ * Una consulta con `meta: { persist: false }` solo vive en memoria: no entra en el volcado. Es para lo que no debe quedarse en el
+ * disco aunque sea el cifrado de la cuenta (una URL firmada de una foto de salud, que es una credencial al portador) o para lo que
+ * no sirve sin red (la lista de fotos: sin la foto, un listado viejo solo enseñaría huecos). Cualquier otro valor, o ninguna marca,
+ * se guarda como siempre.
+ */
+function isPersistable(meta: Readonly<Record<string, unknown>> | undefined): boolean {
+  return meta?.['persist'] !== false;
+}
+
 export type SerializedQueryCache = {
   readonly payload: string;
   /** Cuántas consultas entraron en el volcado. */
@@ -111,8 +122,12 @@ export function serializeQueryCache(
     .getAll()
     .filter(
       // Con datos, aunque la última lectura fallara (`status` `error`): sigue valiendo lo último que se leyó bien, y quitarlo del
-      // volcado por un fallo pasajero dejaría la app sin nada la próxima vez que arranque sin red.
-      (query) => query.state.data !== undefined && belongsTo(query.queryKey, scope.userId),
+      // volcado por un fallo pasajero dejaría la app sin nada la próxima vez que arranque sin red. Y sin la marca `persist: false`
+      // (`isPersistable`).
+      (query) =>
+        query.state.data !== undefined &&
+        belongsTo(query.queryKey, scope.userId) &&
+        isPersistable(query.meta),
     )
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt);
 
