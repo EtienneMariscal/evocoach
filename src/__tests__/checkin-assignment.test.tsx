@@ -373,7 +373,9 @@ describe('elegir cuestionario y día (T7.7)', () => {
       expect(within(weekday(day)).getByText(name)).toBeOnTheScreen();
     }
     expect(
-      screen.getByText('El cliente recibe el check-in ese día de cada semana.'),
+      screen.getByText(
+        'El cliente recibe el check-in ese día de cada semana, desde las 08:00 de su hora.',
+      ),
     ).toBeOnTheScreen();
   });
 
