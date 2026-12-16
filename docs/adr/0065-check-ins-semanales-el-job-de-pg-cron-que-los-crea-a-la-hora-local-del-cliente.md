@@ -99,14 +99,14 @@ Autorrevisión (no se ha lanzado el agente `security-auditor`; el CI repite las 
   el día nulo la igualdad no es verdadera), el `not exists` previo (es una optimización: sin él, el `on conflict do nothing` da el mismo
   resultado), `on conflict do nothing` y `v_checkin is not null` (cada uno sin el otro sigue cubierto por el que queda), el orden y la
   condición `t.professional_id = l.professional_id` (la clave foránea compuesta ya lo garantiza).
-- **Migración 026 en staging**: aplicada con `npx supabase db push --remote=vtbipsfdjitjyzszxhyx` (simulacro antes: solo la 026; nunca con la semilla). `list_migrations` la muestra (`20261216135146_checkin_job`) y en el catálogo del proyecto: `pg_cron` 1.6.4 instalado, el job `create-due-checkins` programado (`*/15 * * * *`, `select private.run_checkin_job()`, de `postgres`, activo), ni `anon` ni `authenticated` ni `service_role` con `USAGE` sobre `cron`, `private.job_runs` con RLS y sin permisos, y las dos funciones sin EXECUTE para ningún rol de la API. `get_advisors` de seguridad solo añade el aviso INFO de «RLS activado sin políticas» de `private.job_runs`, igual que el de `private.rate_limits` que ya había (intencionado).
+- **Migración 026 en staging**: aplicada con `npx supabase db push --remote=vtbipsfdjitjyzszxhyx` (simulacro antes: solo la 026; nunca con la semilla). `list_migrations` la muestra (`20261216135146_checkin_job`) y en el catálogo del proyecto: `pg_cron` 1.6.4 instalado, el job `create-due-checkins` programado (`*/15 * * * *`, `select private.run_checkin_job()`, de `postgres`, activo), ni `anon` ni `authenticated` ni `service_role` con `USAGE` sobre `cron`, `private.job_runs` con RLS y sin permisos, y las dos funciones sin EXECUTE para ningún rol de la API. `get_advisors` de seguridad solo añade el aviso INFO de «RLS activado sin políticas» de `private.job_runs`, igual que el de `private.rate_limits` que ya había (intencionado). La primera pasada real del job en el proyecto alojado (14:15 UTC) terminó `succeeded` en `cron.job_run_details` y dejó su fila en `private.job_runs` (`0/0`, `runs = 1`: en staging nadie tiene un cuestionario asignado).
 
 ## No verificado
 
 - **Nada en un móvil**: no hay pantalla nueva salvo un texto. El check-in que crea el job no se ve aún en la app (T7.9) ni se envía su aviso
   (T8.7).
-- **`pg_cron` en el proyecto alojado**: se comprueba tras aplicarla (la extensión, el job programado y, a la siguiente marca de 15 minutos, su
-  ejecución); el resultado está en «Migración 026 en staging».
+- **Un check-in real contra staging**: el job alojado corrió bien pero con cero filas (nadie tiene nada asignado allí); crear uno de verdad con
+  sesiones reales queda para una prueba manual con la app.
 - **Los avisos se quedan en cola** hasta que exista `send-push` (T8.7). Cuando exista, deberá decidir qué hace con avisos antiguos (p. ej.
   descartar los de más de un día) para no mandar de golpe los acumulados.
 - **Lo que NO hace esta tarea**: el formulario del cliente (T7.9), la bandeja y la revisión (T7.10), el envío (T8.7), las preferencias y horas
