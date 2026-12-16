@@ -1,1 +1,1 @@
-export { ClientCheckinScreen as default } from '@/features/navigation';
+export { CheckinScreen as default } from '@/features/checkins';

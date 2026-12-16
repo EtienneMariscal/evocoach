@@ -3,6 +3,7 @@ import {
   deleteSetLogSchema,
   deleteWorkoutLogSchema,
   setLogSchema,
+  submitCheckinSchema,
   upsertMealCompletionSchema,
   upsertMeasurementSchema,
   upsertWorkoutLogSchema,
@@ -10,6 +11,7 @@ import {
   type DeleteSetLog,
   type DeleteWorkoutLog,
   type SetLog,
+  type SubmitCheckin,
   type UpsertMealCompletion,
   type UpsertMeasurement,
   type UpsertWorkoutLog,
@@ -67,6 +69,12 @@ export type SyncWrite =
       readonly entity: 'workout_set';
       readonly op: 'delete';
       readonly payload: DeleteSetLog;
+    }
+  | {
+      /** Enviar un check-in: sus respuestas y la hora del dispositivo. Un check-in se envía una sola vez (`submit_checkin`). */
+      readonly entity: 'checkin';
+      readonly op: 'submit';
+      readonly payload: SubmitCheckin;
     };
 
 /**
@@ -86,6 +94,9 @@ export function entityKeyOf(write: SyncWrite): string {
       return `workout:${write.payload.id}`;
     case 'workout_set':
       return `workout:${write.payload.workout_log_id}`;
+    // Un envío por check-in: si el servidor lo rechaza, un segundo intento del MISMO check-in espera detrás (se resuelve antes).
+    case 'checkin':
+      return `checkin:${write.payload.checkin_id}`;
   }
 }
 
@@ -163,6 +174,12 @@ export function parseSyncWrite(entry: Pick<OutboxEntry, 'entity' | 'op' | 'paylo
       if (payload.success) {
         return { entity: 'workout_set', op: 'delete', payload: payload.data };
       }
+    }
+  }
+  if (entry.entity === 'checkin' && entry.op === 'submit') {
+    const payload = submitCheckinSchema.safeParse(json);
+    if (payload.success) {
+      return { entity: 'checkin', op: 'submit', payload: payload.data };
     }
   }
   throw new AppError('validation');

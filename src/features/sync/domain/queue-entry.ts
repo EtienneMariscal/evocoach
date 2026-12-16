@@ -29,6 +29,7 @@ export type EntryTitle =
   | 'workout_discarded'
   | 'workout_set'
   | 'workout_set_removed'
+  | 'checkin'
   | 'unknown';
 
 export type EntryDescription = {
@@ -61,6 +62,8 @@ function titleOf(entity: string, op: string, data: Record<string, unknown> | nul
       return op === 'upsert' ? 'workout' : op === 'delete' ? 'workout_discarded' : 'unknown';
     case 'workout_set':
       return op === 'upsert' ? 'workout_set' : op === 'delete' ? 'workout_set_removed' : 'unknown';
+    case 'checkin':
+      return op === 'submit' ? 'checkin' : 'unknown';
     default:
       return 'unknown';
   }

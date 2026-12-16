@@ -20,6 +20,7 @@ function setup(reply: unknown = ok) {
   const sets = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
   const removeSet = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
   const removeWorkout = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
+  const checkin = jest.fn((..._args: unknown[]) => Promise.resolve(reply as typeof ok));
   const client: RpcClient = {
     upsert_meal_completion: upsert as RpcClient['upsert_meal_completion'],
     delete_meal_completion: remove as RpcClient['delete_meal_completion'],
@@ -28,6 +29,7 @@ function setup(reply: unknown = ok) {
     upsert_set_logs: sets as RpcClient['upsert_set_logs'],
     delete_set_log: removeSet as RpcClient['delete_set_log'],
     delete_workout_log: removeWorkout as RpcClient['delete_workout_log'],
+    submit_checkin: checkin as RpcClient['submit_checkin'],
   };
   const context: SendContext = { signal: new AbortController().signal };
   return {
@@ -39,6 +41,7 @@ function setup(reply: unknown = ok) {
     sets,
     removeSet,
     removeWorkout,
+    checkin,
     context,
   };
 }
@@ -72,6 +75,26 @@ const MEASURE = (overrides: Record<string, unknown> = {}): SyncWrite =>
       ...overrides,
     },
   }) as SyncWrite;
+
+const CHECKIN = '0193c3a4-0000-7000-8000-000000000020';
+const QUESTION = '0193c3a4-0000-7000-8000-000000000021';
+const SUBMIT_CHECKIN: SyncWrite = {
+  entity: 'checkin',
+  op: 'submit',
+  payload: {
+    checkin_id: CHECKIN,
+    answers: [
+      { question_id: QUESTION, value: 8 },
+      { question_id: QUESTION, value: ['A', 'B'] },
+    ],
+    submitted_at: AT,
+  },
+};
+const SUBMIT_CHECKIN_NO_TIME: SyncWrite = {
+  entity: 'checkin',
+  op: 'submit',
+  payload: { checkin_id: CHECKIN, answers: [] },
+};
 
 const LOG = '0193c3a4-0000-7000-8000-000000000010';
 const PLAN_DAY = '0193c3a4-0000-7000-8000-000000000011';
@@ -328,6 +351,60 @@ describe('createRpcSender', () => {
   it('un fallo del borrado de un entreno sale como AppError con su código', async () => {
     const { send, context } = setup({ data: null, error: { code: 'PGRST301', message: 'jwt' } });
     expect(await codeOfRejection(send(rowOf(DELETE_WORKOUT), context))).toBe('auth');
+  });
+
+  it('enviar un check-in llama a submit_checkin con las respuestas y la hora, y la señal (y a nada más)', async () => {
+    const { send, checkin, upsert, sets, context } = setup();
+    await send(rowOf(SUBMIT_CHECKIN), context);
+    expect(checkin).toHaveBeenCalledTimes(1);
+    expect(checkin).toHaveBeenCalledWith(
+      {
+        p_checkin_id: CHECKIN,
+        p_answers: [
+          { question_id: QUESTION, value: 8 },
+          { question_id: QUESTION, value: ['A', 'B'] },
+        ],
+        p_submitted_at: AT,
+      },
+      context.signal,
+    );
+    expect(checkin.mock.calls[0]?.[1]).toBe(context.signal);
+    expect(upsert).not.toHaveBeenCalled();
+    expect(sets).not.toHaveBeenCalled();
+  });
+
+  it('un check-in sin hora de envío no manda p_submitted_at (el servidor pone la suya)', async () => {
+    const { send, checkin, context } = setup();
+    await send(rowOf(SUBMIT_CHECKIN_NO_TIME), context);
+    expect(checkin).toHaveBeenCalledTimes(1);
+    const args = checkin.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(Object.keys(args).sort()).toEqual(['p_answers', 'p_checkin_id']);
+  });
+
+  it('el código de la RPC de check-ins sale como AppError (already_submitted lo trata el motor como éxito)', async () => {
+    const { send, context } = setup({
+      data: null,
+      error: { code: 'P0001', message: 'already_submitted', details: null, hint: null },
+    });
+    expect(await codeOfRejection(send(rowOf(SUBMIT_CHECKIN), context))).toBe('already_submitted');
+  });
+
+  it('un fallo del servidor al enviar un check-in no lleva sus respuestas', async () => {
+    const { send, context } = setup({
+      data: null,
+      error: {
+        code: '23514',
+        message: 'checkin is incomplete',
+        details: 'Failing answers (me duele la rodilla)',
+        hint: null,
+      },
+    });
+    try {
+      await send(rowOf(SUBMIT_CHECKIN), context);
+      throw new Error('debía rechazar');
+    } catch (error) {
+      expect(JSON.stringify(error)).not.toContain('rodilla');
+    }
   });
 
   it('reenviar la misma fila manda EXACTAMENTE lo mismo (la RPC es idempotente)', async () => {

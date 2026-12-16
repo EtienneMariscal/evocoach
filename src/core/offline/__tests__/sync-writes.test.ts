@@ -375,3 +375,117 @@ describe('entrenos y series', () => {
     );
   });
 });
+
+describe('envío de un check-in (T7.9)', () => {
+  const CHECKIN = '0193c3a4-0000-7000-8000-000000000010';
+  const OTHER_CHECKIN = '0193c3a4-0000-7000-8000-000000000011';
+  const QUESTION = '0193c3a4-0000-7000-8000-000000000012';
+  const OTHER_QUESTION = '0193c3a4-0000-7000-8000-000000000013';
+
+  const submit = (overrides: Record<string, unknown> = {}): SyncWrite =>
+    ({
+      entity: 'checkin',
+      op: 'submit',
+      payload: {
+        checkin_id: CHECKIN,
+        answers: [
+          { question_id: QUESTION, value: 8 },
+          { question_id: OTHER_QUESTION, value: ['A', 'B'] },
+        ],
+        submitted_at: AT,
+        ...overrides,
+      },
+    }) as SyncWrite;
+
+  const rowOf = (write: SyncWrite) => {
+    const { entity, op, payload } = toNewEntry('user-1', write, ROW);
+    return { entity, op, payload };
+  };
+
+  it('la clave de orden es la del check-in: dos envíos del mismo salen en orden', () => {
+    expect(entityKeyOf(submit())).toBe(`checkin:${CHECKIN}`);
+    expect(toNewEntry('user-1', submit(), ROW).entityKey).toBe(`checkin:${CHECKIN}`);
+    expect(entityKeyOf(submit({ answers: [] }))).toBe(entityKeyOf(submit()));
+  });
+
+  it('otro check-in tiene otra clave (no se esperan entre sí), y no se cruza con otras entidades', () => {
+    expect(entityKeyOf(submit({ checkin_id: OTHER_CHECKIN }))).not.toBe(entityKeyOf(submit()));
+    expect(entityKeyOf(submit())).not.toBe(entityKeyOf(upsert()));
+    expect(entityKeyOf(submit())).not.toBe(entityKeyOf(measure()));
+  });
+
+  it('da la fila de la cola con su entidad y operación', () => {
+    expect(toNewEntry('user-1', submit(), ROW)).toMatchObject({
+      id: ROW,
+      entity: 'checkin',
+      op: 'submit',
+      entityKey: `checkin:${CHECKIN}`,
+    });
+  });
+
+  it('devuelve lo que se encoló (ida y vuelta), con y sin hora de envío', () => {
+    expect(parseSyncWrite(rowOf(submit()))).toEqual(submit());
+    const sinHora = submit({ submitted_at: undefined });
+    expect(parseSyncWrite(rowOf(sinHora))).toEqual(sinHora);
+  });
+
+  it('un check-in sin respuestas vale (todas eran opcionales)', () => {
+    expect(codeOf(() => toNewEntry('user-1', submit({ answers: [] }), ROW))).toBeUndefined();
+  });
+
+  it('cada tipo de respuesta viaja tal cual: número, sí/no, texto y lista', () => {
+    const answers = [
+      { question_id: QUESTION, value: 7 },
+      { question_id: QUESTION, value: true },
+      { question_id: QUESTION, value: 'Todo bien' },
+      { question_id: QUESTION, value: ['A', 'C'] },
+    ];
+    const stored = JSON.parse(toNewEntry('user-1', submit({ answers }), ROW).payload) as {
+      answers: unknown;
+    };
+    expect(stored.answers).toEqual(answers);
+  });
+
+  it('solo viaja lo del contrato: una clave de más no llega a la cola', () => {
+    const stored = JSON.parse(
+      toNewEntry('user-1', submit({ client_id: 'no-viaja' }), ROW).payload,
+    ) as Record<string, unknown>;
+    expect(Object.keys(stored).sort()).toEqual(['answers', 'checkin_id', 'submitted_at']);
+  });
+
+  it.each([
+    ['un check-in sin id válido', () => submit({ checkin_id: 'no-uuid' })],
+    ['un check-in sin id', () => submit({ checkin_id: undefined })],
+    ['respuestas que no son una lista', () => submit({ answers: 'ocho' })],
+    ['sin lista de respuestas', () => submit({ answers: undefined })],
+    [
+      'una respuesta sin pregunta válida',
+      () => submit({ answers: [{ question_id: 'no', value: 1 }] }),
+    ],
+    [
+      'una respuesta con un valor de otra forma',
+      () => submit({ answers: [{ question_id: QUESTION, value: { a: 1 } }] }),
+    ],
+    [
+      'más de 100 respuestas',
+      () =>
+        submit({
+          answers: Array.from({ length: 101 }, () => ({ question_id: QUESTION, value: 1 })),
+        }),
+    ],
+    ['una hora de envío que no es una hora', () => submit({ submitted_at: 'ayer' })],
+  ])('lanza validation con %s', (_caso, build) => {
+    expect(codeOf(() => toNewEntry('user-1', build(), ROW))).toBe('validation');
+  });
+
+  it('la entidad y la operación tienen que casar con su payload (rechazo definitivo si no)', () => {
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(submit()), op: 'upsert' }))).toBe('validation');
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(submit()), op: 'delete' }))).toBe('validation');
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(submit()), entity: 'measurement' }))).toBe(
+      'validation',
+    );
+    expect(codeOf(() => parseSyncWrite({ ...rowOf(measure()), entity: 'checkin' }))).toBe(
+      'validation',
+    );
+  });
+});

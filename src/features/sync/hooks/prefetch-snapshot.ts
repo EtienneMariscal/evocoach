@@ -5,6 +5,7 @@ import { logger } from '@/core/logging';
 import { mayHavePendingSyncWrites } from '@/core/offline';
 import { userQueryKeys } from '@/core/query';
 import { toLocalDate } from '@/core/utils/local-date';
+import { seedPendingCheckin } from '@/features/checkins';
 import { prefetchTodayPlan, seedMealCompletions } from '@/features/today';
 import { prefetchActiveRoutine, seedRecentWorkouts } from '@/features/workouts';
 
@@ -76,7 +77,8 @@ async function readPlan(read: () => Promise<void>, name: 'diet' | 'routine'): Pr
  *      plan nuevo trae otro id), vuelve a leer ESE plan con su repositorio de siempre (con el ejercicio del catálogo, que el snapshot
  *      no lleva). Si no cambió, no lo toca (salvo que la caché no tenga su dato: entonces lo lee igual). Un plan que desaparece pasa a
  *      `null`.
- *   2. REGISTROS (marcas de comidas de cada día de la ventana y los últimos entrenos terminados de cada día de la rutina): se siembran
+ *   2. REGISTROS (marcas de comidas de cada día de la ventana, los últimos entrenos terminados de cada día de la rutina y el check-in
+ *      pendiente con sus preguntas, T7.9): se siembran
  *      SOLO si no queda nada sin enviar en la cola ni ANTES de pedir ni después de recibir. Si queda algo (o no se puede saber, p. ej.
  *      la cola aún se abre), lo local es más reciente que el servidor y sembrarlo lo pisaría; ya se releerá cuando la cola se vacíe
  *      (`SyncHost`). Nunca se pisa una consulta leída después de empezar.
@@ -148,6 +150,7 @@ export async function prefetchSnapshot(
       startedAt,
     );
     seedRecentWorkouts(queryClient, userId, snapshot, startedAt);
+    seedPendingCheckin(queryClient, userId, snapshot, startedAt);
   }
 
   const complete = dietRead && routineRead;

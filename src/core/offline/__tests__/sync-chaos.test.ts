@@ -1,5 +1,6 @@
 import {
   CHAOS_USER,
+  CHECKINS,
   DAYS,
   EXERCISES,
   MEALS,
@@ -7,6 +8,7 @@ import {
   POISONED_WORKOUT,
   WEATHER,
   WORKOUTS,
+  checkinSubmit,
   createChaosWorld,
   createWriteGenerator,
   deliveryIdOf,
@@ -33,6 +35,7 @@ import { entityKeyOf, parseSyncWrite, type SyncWrite } from '../sync-writes';
 const [M1, M2] = MEALS;
 const [D1, D2] = DAYS;
 const [W1] = WORKOUTS;
+const [C1, C2] = CHECKINS;
 const [E1] = EXERCISES;
 const HOUR = 60 * 60_000;
 
@@ -100,6 +103,80 @@ describe('duplicados: el servidor recibe lo mismo muchas veces', () => {
     expect(ofThatMeal.length).toBeGreaterThan(1);
     expect(new Set(ofThatMeal.map((arrival) => arrival.at)).size).toBe(1);
     expect(w.server.state.meals.size).toBe(1);
+  });
+});
+
+describe('el envío de un check-in (T7.9)', () => {
+  it('con las respuestas perdidas el servidor lo recibe varias veces y queda UN check-in enviado', async () => {
+    const w = await start();
+    w.server.setWeather(WEATHER.deaf);
+    await w.write(checkinSubmit(C1, w.next()));
+
+    for (let round = 0; round < 4; round += 1) {
+      await w.advance(10 * 60_000);
+      w.sources().online(true);
+      await w.flush();
+    }
+    // El cliente no se enteró: sigue en la cola, y el servidor ya lo recibió más de una vez con la MISMA hora de envío.
+    expect((await w.rows()).length).toBe(1);
+    const arrivals = w.server.arrivals.filter((arrival) => arrival.key === `checkin:${C1}`);
+    expect(arrivals.length).toBeGreaterThan(1);
+    expect(new Set(arrivals.map((arrival) => arrival.at)).size).toBe(1);
+    await w.checkInvariants();
+
+    await w.settle();
+
+    expect(await w.rows()).toEqual([]);
+    expect([...w.server.state.checkins.keys()]).toEqual([C1]);
+    expect(snapshotOf(w.server.state)).toEqual(w.expected());
+    await w.checkInvariants();
+  });
+
+  it('si el servidor ya lo tenía (already_submitted) se da por enviado: sale de la cola sin quedarse como error', async () => {
+    const w = await start();
+    w.server.state.checkins.set(C1, { answers: 99 });
+    await w.write(checkinSubmit(C1, w.next()));
+
+    await w.settle();
+
+    expect(await w.rows()).toEqual([]);
+    expect(await failedRows(w)).toEqual([]);
+    // Gana el primer envío: el del servidor no se toca.
+    expect(w.server.state.checkins.get(C1)).toEqual({ answers: 99 });
+    await w.checkInvariants();
+  });
+
+  it('cerrar la app con el envío en el aire no lo pierde ni lo duplica', async () => {
+    const w = await start();
+    w.server.setWeather({ ...WEATHER.calm, hang: 1 });
+    await w.write(checkinSubmit(C2, w.next()));
+    await w.flush();
+    expect(await w.peek()).toEqual({ pending: 0, sending: 1, failed: 0 });
+
+    await w.kill();
+    w.server.setWeather(WEATHER.calm);
+    await w.open();
+    await w.flush();
+
+    expect(await w.peek()).toEqual({ pending: 0, sending: 0, failed: 0 });
+    expect([...w.server.state.checkins.keys()]).toEqual([C2]);
+    await w.checkInvariants();
+  });
+
+  it('un check-in rechazado para siempre no frena a lo demás y se queda a la vista', async () => {
+    const w = await start();
+    // El servidor lo rechaza como inválido (una pregunta obligatoria nueva): definitivo, no se reintenta solo.
+    w.server.poisoned.add(C1);
+    await w.write(checkinSubmit(C1, w.next()));
+    await w.write(mealMark(M1, D1, w.next()));
+
+    await w.settle();
+
+    const failed = await failedRows(w);
+    expect(failed.map((row) => row.entityKey)).toEqual([`checkin:${C1}`]);
+    expect(w.server.state.meals.size).toBe(1);
+    expect(w.server.state.checkins.size).toBe(0);
+    await w.checkInvariants();
   });
 });
 

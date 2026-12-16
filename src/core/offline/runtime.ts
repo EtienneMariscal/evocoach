@@ -103,6 +103,7 @@ export const supabaseRpcClient: RpcClient = {
       .abortSignal(signal),
   upsert_set_logs: (args, signal) => getSupabase().rpc('upsert_set_logs', args).abortSignal(signal),
   delete_set_log: (args, signal) => getSupabase().rpc('delete_set_log', args).abortSignal(signal),
+  submit_checkin: (args, signal) => getSupabase().rpc('submit_checkin', args).abortSignal(signal),
   // No es una RPC: descartar un entreno EN CURSO es un DELETE directo bajo RLS (sus series se van en cascada). Un entreno que ya no
   // está (o ya terminado) no toca ninguna fila y no es un error: reenviarlo es inocuo.
   delete_workout_log: (args, signal) =>

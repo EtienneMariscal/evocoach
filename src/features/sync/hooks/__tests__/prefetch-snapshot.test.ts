@@ -12,6 +12,7 @@ import { todayPlanKey } from '@/features/today/hooks/use-today-plan';
 import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { activeRoutineKey } from '@/features/workouts/hooks/use-active-routine';
 import { recentWorkoutsKey } from '@/features/workouts/hooks/workout-keys';
+import { pendingCheckinKey } from '@/features/checkins/hooks/use-checkins';
 
 import { snapshotRepository } from '../../data/snapshot-repository';
 import type { SnapshotMeta } from '../../domain/snapshot';
@@ -184,6 +185,51 @@ describe('prefetchSnapshot · la primera vez', () => {
     expect(client.getQueryData(recentWorkoutsKey(USER, second?.id ?? ''))).toEqual(['nuevo']);
   });
 
+  it('siembra el check-in pendiente del snapshot, con sus preguntas', async () => {
+    await run();
+
+    const seeded = client.getQueryData<{ id: string; questions: unknown[] } | null>(
+      pendingCheckinKey(USER),
+    );
+    expect(seeded?.id).toBe(snapshot.checkin?.id);
+    expect(seeded?.questions).toHaveLength(snapshot.checkin?.questions.length ?? -1);
+  });
+
+  it('un snapshot sin check-in pendiente siembra «ninguno» y sustituye lo guardado antes', async () => {
+    mockGet.mockResolvedValue({ ...snapshot, checkin: null });
+    client.setQueryData(pendingCheckinKey(USER), { id: 'viejo' }, { updatedAt: NOW - 1_000 });
+
+    await run();
+
+    expect(client.getQueryData(pendingCheckinKey(USER))).toBeNull();
+  });
+
+  it('no pisa un check-in leído después de empezar a pedir el snapshot', async () => {
+    const newer = { id: 'nuevo', questions: [] };
+    client.setQueryData(pendingCheckinKey(USER), newer, { updatedAt: NOW + 1 });
+
+    await run();
+
+    expect(client.getQueryData(pendingCheckinKey(USER))).toBe(newer);
+  });
+
+  it('un check-in que no se entiende no rompe la lectura: el resto se siembra y el fallo se registra', async () => {
+    mockGet.mockResolvedValue({
+      ...snapshot,
+      checkin: snapshot.checkin && {
+        ...snapshot.checkin,
+        questions: [{ ...snapshot.checkin.questions[1], config: { min: 'treinta' } }] as never,
+      },
+    });
+
+    const result = await run();
+
+    expect(result.complete).toBe(true);
+    expect(client.getQueryData(pendingCheckinKey(USER))).toBeUndefined();
+    expect(client.getQueryData(mealCompletionsKey(USER, '2026-12-08'))).toHaveLength(1);
+    expect(records.map((record) => record.event)).toContain('checkins.seed_failed');
+  });
+
   it('todo cuelga de la cuenta: otra cuenta no ve nada', async () => {
     await run();
     const other = client
@@ -345,6 +391,7 @@ describe('prefetchSnapshot · escrituras sin enviar', () => {
     for (const day of ROUTINE?.days ?? []) {
       expect(client.getQueryData(recentWorkoutsKey(USER, day.id))).toBeUndefined();
     }
+    expect(client.getQueryData(pendingCheckinKey(USER))).toBeUndefined();
     expect(client.getQueryData(todayPlanKey(USER))).toEqual(diet);
     expect(meta()).toBeDefined();
   });

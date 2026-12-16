@@ -92,6 +92,10 @@ function fakeServer() {
       calls.push({ name: 'delete_workout_log', args: { ...args } });
       return behave('delete_workout_log', { ...args });
     },
+    submit_checkin: (args) => {
+      calls.push({ name: 'submit_checkin', args: { ...args } });
+      return behave('submit_checkin', { ...args });
+    },
   };
   return {
     client,

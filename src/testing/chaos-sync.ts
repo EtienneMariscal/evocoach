@@ -1,5 +1,6 @@
-import { upsertSetLogsSchema } from '@contracts/sync';
+import { checkinAnswerSchema, upsertSetLogsSchema } from '@contracts/sync';
 import { DatabaseSync } from 'node:sqlite';
+import { z } from 'zod';
 
 import {
   createOutboxRepository,
@@ -62,6 +63,8 @@ export const DAYS = ['2026-12-09', '2026-12-10'] as const;
 export const MEALS = [uuid(1), uuid(2), uuid(3)] as const;
 export const EXERCISES = [uuid(21), uuid(22)] as const;
 export const WORKOUTS = [uuid(31), uuid(32), uuid(33)] as const;
+export const CHECKINS = [uuid(51), uuid(52)] as const;
+const CHECKIN_QUESTIONS = [uuid(61), uuid(62)] as const;
 const PLAN_DAY = uuid(40);
 const MEASURE_TYPES = ['weight', 'waist'] as const;
 
@@ -143,6 +146,19 @@ export const workoutFinish = (id: string, startedAtN: number, n: number): SyncWr
     client_updated_at: stamp(n),
   },
 });
+/** El envío de un check-in con dos respuestas: se envía UNA vez por check-in, sin hora de último escritor. */
+export const checkinSubmit = (id: string, n: number): SyncWrite => ({
+  entity: 'checkin',
+  op: 'submit',
+  payload: {
+    checkin_id: id,
+    answers: [
+      { question_id: CHECKIN_QUESTIONS[0], value: 1 + (n % 10) },
+      { question_id: CHECKIN_QUESTIONS[1], value: 'todo bien' },
+    ],
+    submitted_at: stamp(n),
+  },
+});
 export const workoutDiscard = (id: string, n: number): SyncWrite => ({
   entity: 'workout',
   op: 'delete',
@@ -196,6 +212,8 @@ export type ServerState = {
     { status: string; startedAt: string | null; finishedAt: string | null; at: string }
   >;
   readonly sets: Map<string, { reps: number; at: string }>;
+  /** Los check-ins enviados, con cuántas respuestas llevaban: se envían una sola vez. */
+  readonly checkins: Map<string, { answers: number }>;
 };
 
 export const emptyServerState = (): ServerState => ({
@@ -203,6 +221,7 @@ export const emptyServerState = (): ServerState => ({
   measurements: new Map(),
   workouts: new Map(),
   sets: new Map(),
+  checkins: new Map(),
 });
 
 /** Sin lápida: lo que vale es el estado, no el historial. Ordenado para compararlo con `toEqual`. */
@@ -214,6 +233,7 @@ export function snapshotOf(state: ServerState): Record<string, Record<string, un
     measurements: sorted(state.measurements),
     workouts: sorted(state.workouts),
     sets: sorted(state.sets),
+    checkins: sorted(state.checkins),
   };
 }
 
@@ -292,11 +312,22 @@ export function applyWrite(state: ServerState, write: SyncWrite): ApplyOutcome {
       state.sets.set(key, { reps: write.payload.reps, at: write.payload.client_updated_at });
       return 'applied';
     }
+    case 'checkin': {
+      // Se envía una sola vez: un segundo envío del mismo check-in no cambia nada (el servidor lo rechaza con `already_submitted`).
+      if (state.checkins.has(write.payload.checkin_id)) {
+        return 'stale';
+      }
+      state.checkins.set(write.payload.checkin_id, { answers: write.payload.answers.length });
+      return 'applied';
+    }
   }
 }
 
 /** Lo que identifica UNA escritura en lo que ve el servidor (el borrado de un entreno no lleva hora en su llamada). */
 export function deliveryIdOf(write: SyncWrite): string {
+  if (write.entity === 'checkin') {
+    return `${entityKeyOf(write)}|submit`; // Un check-in se envía una vez: no lleva hora de último escritor.
+  }
   return write.entity === 'workout' && write.op === 'delete'
     ? `${entityKeyOf(write)}|delete`
     : `${entityKeyOf(write)}|${write.payload.client_updated_at}`;
@@ -386,6 +417,9 @@ export function createChaosServer(rng: Rng): ChaosServer {
     if (write.entity === 'workout') {
       return poisoned.has(write.payload.id);
     }
+    if (write.entity === 'checkin') {
+      return poisoned.has(write.payload.checkin_id);
+    }
     return write.entity === 'workout_set' && poisoned.has(write.payload.workout_log_id);
   };
 
@@ -409,9 +443,15 @@ export function createChaosServer(rng: Rng): ChaosServer {
     }
     let reply: Reply = { data: null, error: null };
     if (isPoisoned(write)) {
-      reply = reject('P0001', 'plan_archived');
-    } else if (applyWrite(state, write) === 'not_found') {
-      reply = reject('P0001', 'not_found');
+      // Una comida o un entreno de un plan archivado; un check-in al que ya le falta una respuesta obligatoria.
+      reply = reject('P0001', write.entity === 'checkin' ? 'validation' : 'plan_archived');
+    } else {
+      const outcome = applyWrite(state, write);
+      if (outcome === 'not_found') {
+        reply = reject('P0001', 'not_found');
+      } else if (outcome === 'stale' && write.entity === 'checkin') {
+        reply = reject('P0001', 'already_submitted');
+      }
     }
     if (hangs) {
       return new Promise<Reply>(() => undefined);
@@ -515,6 +555,22 @@ export function createChaosServer(rng: Rng): ChaosServer {
         },
         args.p_client_updated_at,
       ),
+    submit_checkin: (args) => {
+      // El tipo generado de `p_answers` es JSON suelto: se lee con el mismo contrato que usa la cola.
+      const answers = z.array(checkinAnswerSchema).parse(args.p_answers);
+      return receive(
+        {
+          entity: 'checkin',
+          op: 'submit',
+          payload: {
+            checkin_id: args.p_checkin_id,
+            answers,
+            ...(args.p_submitted_at === undefined ? {} : { submitted_at: args.p_submitted_at }),
+          },
+        },
+        args.p_submitted_at ?? '',
+      );
+    },
   };
 
   return {
@@ -772,6 +828,8 @@ export function createWriteGenerator(rng: Rng, world: Pick<ChaosWorld, 'next'>):
   const workouts = new Map<string, { state: 'new' | 'active' | 'closed'; startedAt: number }>(
     WORKOUTS.map((id) => [id, { state: 'new', startedAt: 0 }]),
   );
+  // Un check-in se responde una sola vez (al enviarlo deja de estar pendiente): cada uno sale como mucho una vez.
+  const unsentCheckins = new Set<string>(CHECKINS);
 
   function workoutWrite(n: number): SyncWrite | null {
     const open = WORKOUTS.filter((id) => workouts.get(id)?.state !== 'closed');
@@ -808,6 +866,11 @@ export function createWriteGenerator(rng: Rng, world: Pick<ChaosWorld, 'next'>):
       }
       if (roll < 0.6) {
         return weigh(pick(MEASURE_TYPES), pick(DAYS), 40 + Math.floor(rng() * 800) / 10, n);
+      }
+      if (roll < 0.66 && unsentCheckins.size > 0) {
+        const id = pick([...unsentCheckins]);
+        unsentCheckins.delete(id);
+        return checkinSubmit(id, n);
       }
       return workoutWrite(n) ?? mealMark(pick(MEALS), pick(DAYS), n);
     },
