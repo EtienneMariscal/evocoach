@@ -44,7 +44,7 @@
     "archive": {
       "button": "Archivar el cuestionario",
       "confirmTitle": "¿Archivar este cuestionario?",
-      "confirmMessage": "Dejará de aparecer en tu lista. Lo que tus clientes ya respondieron con él se conserva.",
+      "confirmMessage": "Dejará de aparecer en tu lista y los clientes que lo tengan asignado dejarán de recibir su check-in. Lo que ya respondieron con él se conserva.",
       "confirm": "Archivar",
       "cancel": "Cancelar"
     },
@@ -143,6 +143,57 @@
       "optionTooLong": "Cada opción puede tener como mucho 80 caracteres.",
       "optionsDuplicated": "Hay opciones repetidas.",
       "maxLengthInvalid": "El máximo tiene que ser un número entero de 1 a 2000."
+    }
+  },
+  "assignment": {
+    "title": "Check-in semanal",
+    "loading": "Cargando el check-in…",
+    "retry": "Reintentar",
+    "none": "{{name}} aún no tiene un cuestionario de check-in. Asígnale uno y elige el día de la semana en que lo recibirá.",
+    "assign": "Asignar un cuestionario",
+    "change": "Cambiar",
+    "changeFor": "Cambiar el cuestionario de check-in de {{name}}",
+    "remove": "Quitar",
+    "removeFor": "Quitar el cuestionario de check-in de {{name}}",
+    "removeConfirm": {
+      "title": "¿Quitar el cuestionario?",
+      "message": "{{name}} dejará de recibir el check-in semanal. Lo que ya respondió se conserva.",
+      "cancel": "Cancelar",
+      "confirm": "Quitar"
+    },
+    "screenTitle": "Check-in semanal",
+    "templates": {
+      "title": "Cuestionario",
+      "loading": "Cargando los cuestionarios…",
+      "empty": "Aún no tienes ningún cuestionario que asignar. Crea el primero.",
+      "create": "Crear un cuestionario"
+    },
+    "weekday": {
+      "title": "Día de la semana",
+      "hint": "El cliente recibe el check-in ese día de cada semana."
+    },
+    "hint": {
+      "incomplete": "Elige un cuestionario y un día de la semana.",
+      "unchanged": "Así es como lo tiene asignado ahora."
+    },
+    "save": "Guardar",
+    "weekdays": {
+      "1": "Lunes",
+      "2": "Martes",
+      "3": "Miércoles",
+      "4": "Jueves",
+      "5": "Viernes",
+      "6": "Sábado",
+      "7": "Domingo"
+    },
+    "every": {
+      "1": "Cada lunes",
+      "2": "Cada martes",
+      "3": "Cada miércoles",
+      "4": "Cada jueves",
+      "5": "Cada viernes",
+      "6": "Cada sábado",
+      "7": "Cada domingo"
     }
   }
 }

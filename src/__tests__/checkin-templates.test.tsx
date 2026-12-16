@@ -817,7 +817,7 @@ describe('el constructor de un cuestionario (T7.6)', () => {
 
       expect(alert.mock.calls[0]?.[0]).toBe('¿Archivar este cuestionario?');
       expect(alert.mock.calls[0]?.[1]).toBe(
-        'Dejará de aparecer en tu lista. Lo que tus clientes ya respondieron con él se conserva.',
+        'Dejará de aparecer en tu lista y los clientes que lo tengan asignado dejarán de recibir su check-in. Lo que ya respondieron con él se conserva.',
       );
       expect(repo.archive).not.toHaveBeenCalled();
     });

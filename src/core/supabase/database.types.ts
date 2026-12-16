@@ -742,8 +742,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"assign_checkin_template":
+{ Args: { "p_client_id": string,"p_template_id": string,"p_weekday": number }; Returns: undefined
+                           },
 "assign_template":
 { Args: { "p_client_id": string,"p_starts_on"?: string,"p_template_id": string }; Returns: string
+                           },
+"clear_checkin_assignment":
+{ Args: { "p_client_id": string }; Returns: undefined
                            },
 "complete_onboarding":
 { Args: { "p_full_name": string,"p_invitation_code"?: string,"p_locale"?: string,"p_role": Database["public"]['Enums']["user_role"],"p_specialties"?: (Database["public"]['Enums']["specialty"])[],"p_timezone"?: string }; Returns: Json

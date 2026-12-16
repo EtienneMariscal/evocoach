@@ -39,6 +39,8 @@ const DEFAULTS = {
     'checkins:question.validation.',
     'checkins:question.types.',
     'checkins:question.typeDescriptions.',
+    'checkins:assignment.weekdays.',
+    'checkins:assignment.every.',
   ],
 };
 
