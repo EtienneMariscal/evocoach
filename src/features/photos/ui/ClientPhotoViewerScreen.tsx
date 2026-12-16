@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
+import { routeParam } from '@/core/utils/route-param';
 import { QueryStatus } from '@/features/feedback';
 import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
@@ -10,7 +11,6 @@ import type { ProgressPhoto } from '../domain/photo-gallery';
 import { useClientPhotos } from '../hooks/use-client-photos';
 import { usePhotoAccessUrl, useRefreshPhotoAccessUrl } from '../hooks/use-photo-access-url';
 import { PhotoFrame } from './PhotoFrame';
-import { routeParam } from './route-param';
 import { usePhotoText } from './use-photo-text';
 
 /**

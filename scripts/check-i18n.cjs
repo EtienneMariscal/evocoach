@@ -35,6 +35,10 @@ const DEFAULTS = {
     'workouts:session.validation.',
     'photos:save.pose.',
     'photos:save.validation.',
+    'checkins:form.validation.',
+    'checkins:question.validation.',
+    'checkins:question.types.',
+    'checkins:question.typeDescriptions.',
   ],
 };
 

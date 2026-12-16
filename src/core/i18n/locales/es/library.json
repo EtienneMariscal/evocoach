@@ -66,6 +66,7 @@
     "foods": "Alimentos",
     "exercises": "Ejercicios",
     "templates": "Plantillas",
+    "checkins": "Cuestionarios",
     "selected": "{{name}}, seleccionado"
   },
   "exercises": {

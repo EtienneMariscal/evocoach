@@ -1,0 +1,148 @@
+{
+  "templates": {
+    "intro": "Los cuestionarios son las preguntas de los check-ins semanales de tus clientes. Diseña uno y, después, lo asignas a cada cliente.",
+    "new": "Nuevo cuestionario",
+    "loading": "Cargando los cuestionarios…",
+    "retry": "Reintentar",
+    "empty": "Aún no tienes ningún cuestionario. Crea el primero.",
+    "count_one": "{{count}} cuestionario",
+    "count_other": "{{count}} cuestionarios",
+    "row": {
+      "questions_one": "{{count}} pregunta",
+      "questions_other": "{{count}} preguntas",
+      "openHint": "Abre el cuestionario para ver y editar sus preguntas"
+    }
+  },
+  "form": {
+    "newTitle": "Nuevo cuestionario",
+    "intro": "Ponle un nombre que reconozcas, por ejemplo «Seguimiento semanal». Las preguntas las añades a continuación.",
+    "fields": {
+      "name": "Nombre del cuestionario"
+    },
+    "save": "Crear cuestionario",
+    "validation": {
+      "nameRequired": "Escribe un nombre para el cuestionario.",
+      "nameTooLong": "El nombre es demasiado largo (máximo 120 caracteres)."
+    }
+  },
+  "builder": {
+    "title": "Cuestionario",
+    "loading": "Cargando el cuestionario…",
+    "retry": "Reintentar",
+    "notFound": {
+      "title": "Este cuestionario ya no está",
+      "description": "Puede que lo hayas archivado desde otro dispositivo.",
+      "back": "Volver"
+    },
+    "intro": "Cuando editas una pregunta, la anterior se archiva y las respuestas que tus clientes ya dieron se conservan.",
+    "rename": {
+      "open": "Cambiar el nombre",
+      "field": "Nombre del cuestionario",
+      "save": "Guardar el nombre",
+      "cancel": "Cancelar"
+    },
+    "archive": {
+      "button": "Archivar el cuestionario",
+      "confirmTitle": "¿Archivar este cuestionario?",
+      "confirmMessage": "Dejará de aparecer en tu lista. Lo que tus clientes ya respondieron con él se conserva.",
+      "confirm": "Archivar",
+      "cancel": "Cancelar"
+    },
+    "questions": {
+      "title": "Preguntas",
+      "empty": "Este cuestionario aún no tiene preguntas.",
+      "add": "Añadir una pregunta",
+      "count_one": "{{count}} pregunta",
+      "count_other": "{{count}} preguntas"
+    },
+    "row": {
+      "required": "Obligatoria",
+      "optional": "Opcional",
+      "subtitle": "{{type}} · {{requirement}}",
+      "position": "Pregunta {{number}} de {{total}}"
+    },
+    "actions": {
+      "open": "Opciones",
+      "close": "Cerrar",
+      "openFor": "Opciones de la pregunta «{{name}}»",
+      "closeFor": "Cerrar las opciones de la pregunta «{{name}}»",
+      "edit": "Editar",
+      "editFor": "Editar la pregunta «{{name}}»",
+      "up": "Subir",
+      "upFor": "Subir la pregunta «{{name}}»",
+      "down": "Bajar",
+      "downFor": "Bajar la pregunta «{{name}}»",
+      "remove": "Quitar",
+      "removeFor": "Quitar la pregunta «{{name}}»"
+    },
+    "remove": {
+      "title": "¿Quitar esta pregunta?",
+      "message": "Dejará de aparecer en el cuestionario. Las respuestas que tus clientes ya dieron se conservan.",
+      "confirm": "Quitar",
+      "cancel": "Cancelar"
+    }
+  },
+  "question": {
+    "newTitle": "Nueva pregunta",
+    "editTitle": "Editar la pregunta",
+    "editHint": "Al guardar, la pregunta anterior se archiva y se crea esta en su lugar. Las respuestas que tus clientes ya dieron se conservan.",
+    "loading": "Cargando la pregunta…",
+    "retry": "Reintentar",
+    "notFound": {
+      "title": "Esta pregunta ya no está",
+      "description": "Puede que la hayas editado o quitado desde otro dispositivo.",
+      "back": "Volver al cuestionario"
+    },
+    "types": {
+      "scale": "Escala del 1 al 10",
+      "number": "Número",
+      "yes_no": "Sí o no",
+      "single_choice": "Una opción",
+      "multi_choice": "Varias opciones",
+      "text": "Texto libre"
+    },
+    "typeDescriptions": {
+      "scale": "Un valor del 1 al 10, por ejemplo cómo se siente.",
+      "number": "Un número, con rango y unidad si quieres, por ejemplo el peso.",
+      "yes_no": "Responde sí o no.",
+      "single_choice": "Elige una opción de una lista.",
+      "multi_choice": "Marca todas las opciones que quiera de una lista.",
+      "text": "Una respuesta escrita con sus palabras."
+    },
+    "fields": {
+      "type": "Tipo de pregunta",
+      "label": "Pregunta",
+      "help": "Ayuda (opcional)",
+      "required": "Obligatoria",
+      "requiredDescription": "El cliente no podrá enviar el check-in sin responderla.",
+      "min": "Mínimo (opcional)",
+      "max": "Máximo (opcional)",
+      "step": "Paso (opcional)",
+      "unit": "Unidad (opcional, por ejemplo kg)",
+      "options": "Opciones (una por línea)",
+      "optionsHint": "De 2 a 20 opciones, sin repetir.",
+      "maxLength": "Máximo de caracteres (opcional)",
+      "maxLengthHint": "Hasta 2000. Sin indicarlo, se admite el máximo."
+    },
+    "save": {
+      "add": "Añadir la pregunta",
+      "edit": "Guardar los cambios"
+    },
+    "validation": {
+      "typeRequired": "Elige el tipo de pregunta.",
+      "labelRequired": "Escribe la pregunta.",
+      "labelTooLong": "La pregunta es demasiado larga (máximo 200 caracteres).",
+      "helpTooLong": "La ayuda es demasiado larga (máximo 500 caracteres).",
+      "minInvalid": "El mínimo tiene que ser un número (hasta dos decimales).",
+      "maxInvalid": "El máximo tiene que ser un número (hasta dos decimales).",
+      "rangeOrder": "El máximo no puede ser menor que el mínimo.",
+      "stepInvalid": "El paso tiene que ser un número de 0,0001 o más.",
+      "unitTooLong": "La unidad es demasiado larga (máximo 20 caracteres).",
+      "optionsTooFew": "Escribe al menos dos opciones, una por línea.",
+      "optionsTooMany": "Como mucho 20 opciones.",
+      "optionTooLong": "Cada opción puede tener como mucho 80 caracteres.",
+      "optionsDuplicated": "Hay opciones repetidas.",
+      "maxLengthInvalid": "El máximo tiene que ser un número entero de 1 a 2000."
+    }
+  }
+}

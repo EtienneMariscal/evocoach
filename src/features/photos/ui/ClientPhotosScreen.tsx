@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
+import { routeParam } from '@/core/utils/route-param';
 import { QueryStatus, useToast } from '@/features/feedback';
 import { Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
@@ -19,7 +20,6 @@ import {
 } from '../domain/photo-gallery';
 import { useClientPhotos } from '../hooks/use-client-photos';
 import { PoseFilter } from './PoseFilter';
-import { routeParam } from './route-param';
 import { usePhotoText } from './use-photo-text';
 
 const useStyles = createStyles((theme) => ({

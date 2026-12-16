@@ -860,6 +860,9 @@ isOneToOne: false
 "redeem_invitation":
 { Args: { "p_code": string }; Returns: Json
                            },
+"reorder_checkin_questions":
+{ Args: { "p_question_ids": (string)[],"p_template_id": string }; Returns: undefined
+                           },
 "reorder_diet_meals":
 { Args: { "p_day_id": string,"p_meal_ids": (string)[] }; Returns: undefined
                            },
@@ -868,6 +871,9 @@ isOneToOne: false
                            },
 "reorder_routine_exercises":
 { Args: { "p_day_id": string,"p_exercise_ids": (string)[] }; Returns: undefined
+                           },
+"replace_checkin_question":
+{ Args: { "p_config": Json,"p_help": string,"p_label": string,"p_question_id": string,"p_required": boolean,"p_type": Database["public"]['Enums']["question_type"] }; Returns: string
                            },
 "request_photo_access":
 { Args: { "p_photo_id": string }; Returns: string
