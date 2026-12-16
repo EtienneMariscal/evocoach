@@ -1,4 +1,5 @@
 import auth from './locales/es/auth.json';
+import checkins from './locales/es/checkins.json';
 import clients from './locales/es/clients.json';
 import common from './locales/es/common.json';
 import errors from './locales/es/errors.json';
@@ -39,6 +40,7 @@ export const resources = {
     clients,
     links,
     library,
+    checkins,
     photos,
     plans,
     today,
