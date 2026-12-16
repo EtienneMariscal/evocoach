@@ -6,7 +6,7 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
-import { CheckinAssignmentCard } from '@/features/checkins';
+import { ClientCheckinsPanel } from '@/features/checkins';
 import { PlansPanel } from '@/features/plans';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
@@ -60,8 +60,8 @@ type PanelProps = {
 };
 
 /**
- * Lo que enseña cada pestaña. «Check-ins» lleva ya el cuestionario asignado y su día (T7.7); los check-ins recibidos llegan con su
- * tarea (T7.10) y hasta entonces lo dice.
+ * Lo que enseña cada pestaña. «Check-ins» lleva el cuestionario asignado y su día (T7.7) y los check-ins que el cliente ha enviado,
+ * con su revisión (T7.10).
  */
 function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   const { t } = useTranslation(['clients']);
@@ -80,21 +80,14 @@ function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   if (tab === 'tracking') {
     return <ClientTrackingPanel clientId={clientId} />;
   }
-  return (
-    <Box gap={3} testID="client-panel-checkins">
-      <CheckinAssignmentCard clientId={clientId} clientName={name} />
-      <Card density="pro">
-        <Text tone="secondary">{t('clients:detail.placeholder.checkins', { name })}</Text>
-      </Card>
-    </Box>
-  );
+  return <ClientCheckinsPanel clientId={clientId} clientName={name} />;
 }
 
 /**
  * La ficha de un cliente del profesional (T4.6): su nombre en la cabecera y cuatro pestañas (Resumen, Planes, Seguimiento y
  * Check-ins). El cliente se lee bajo RLS por el id de su cuenta: si el vínculo terminó o es de otro profesional, no sale
- * (se dice «no existe o ya no es tu cliente», sin distinguir los casos). Seguimiento (T5.10) es de solo lectura; el contenido de
- * Check-ins llega con su tarea y la ficha ya deja su sitio.
+ * (se dice «no existe o ya no es tu cliente», sin distinguir los casos). Seguimiento (T5.10) es de solo lectura; Check-ins lleva el
+ * cuestionario asignado y los check-ins recibidos (T7.7, T7.10).
  */
 export function ClientScreen() {
   const { t } = useTranslation(['clients', 'errors']);

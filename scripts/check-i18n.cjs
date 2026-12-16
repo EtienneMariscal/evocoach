@@ -42,6 +42,7 @@ const DEFAULTS = {
     'checkins:assignment.weekdays.',
     'checkins:assignment.every.',
     'checkins:client.form.errors.',
+    'checkins:review.feedback.errors.',
   ],
 };
 
