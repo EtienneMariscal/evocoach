@@ -19,6 +19,10 @@ export const checkinTemplatesKey = (userId: string) => checkinsKeys.scoped(userI
 export const checkinTemplateKey = (userId: string, templateId: string) =>
   checkinsKeys.scoped(userId, 'detail', templateId);
 
+/** El cuestionario asignado a un cliente (T7.7). También cuelga de la familia de la cuenta: archivar un cuestionario lo invalida. */
+export const checkinAssignmentKey = (userId: string, clientId: string) =>
+  checkinsKeys.scoped(userId, 'assignment', clientId);
+
 /** Los cuestionarios vigentes del profesional, con cuántas preguntas tiene cada uno. */
 export function useCheckinTemplates() {
   const userId = useSessionUser()?.id;
@@ -65,7 +69,9 @@ export function useCreateCheckinTemplate() {
  * cuestionarios de la cuenta, y la escritura sigue «en curso» hasta que termina esa lectura (como en el constructor de planes, ADR
  * 0041): así la pantalla no ofrece actuar sobre una pregunta que acaba de cambiar con lo que se leyó antes de guardar.
  */
-function useTemplateMutation<Input, Output = void>(write: (input: Input) => Promise<Output>) {
+export function useTemplateMutation<Input, Output = void>(
+  write: (input: Input) => Promise<Output>,
+) {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
   return useMutation({

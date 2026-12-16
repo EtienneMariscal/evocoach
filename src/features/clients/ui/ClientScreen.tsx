@@ -6,6 +6,7 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
+import { CheckinAssignmentCard } from '@/features/checkins';
 import { PlansPanel } from '@/features/plans';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
@@ -58,7 +59,10 @@ type PanelProps = {
   startedAt: string;
 };
 
-/** Lo que enseña cada pestaña. Los check-ins se llenan en su tarea (T7.10): hasta entonces lo dice. */
+/**
+ * Lo que enseña cada pestaña. «Check-ins» lleva ya el cuestionario asignado y su día (T7.7); los check-ins recibidos llegan con su
+ * tarea (T7.10) y hasta entonces lo dice.
+ */
 function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   const { t } = useTranslation(['clients']);
   if (tab === 'summary') {
@@ -77,9 +81,12 @@ function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
     return <ClientTrackingPanel clientId={clientId} />;
   }
   return (
-    <Card density="pro" testID="client-panel-checkins">
-      <Text tone="secondary">{t('clients:detail.placeholder.checkins', { name })}</Text>
-    </Card>
+    <Box gap={3} testID="client-panel-checkins">
+      <CheckinAssignmentCard clientId={clientId} clientName={name} />
+      <Card density="pro">
+        <Text tone="secondary">{t('clients:detail.placeholder.checkins', { name })}</Text>
+      </Card>
+    </Box>
   );
 }
 
