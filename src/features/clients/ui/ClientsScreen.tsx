@@ -96,6 +96,16 @@ export function ClientsScreen() {
         }}
         fullWidth
       />
+      <Button
+        testID="clients-open-checkins"
+        variant="secondary"
+        label={t('clients:checkinsInbox.open')}
+        accessibilityHint={t('clients:checkinsInbox.hint')}
+        onPress={() => {
+          router.push('/professional/checkins');
+        }}
+        fullWidth
+      />
       <ClientSearchFields list={list} />
     </View>
   );

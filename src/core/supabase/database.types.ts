@@ -884,6 +884,27 @@ isOneToOne: false
 "request_photo_access":
 { Args: { "p_photo_id": string }; Returns: string
                            },
+"review_checkin":
+{ Args: { "p_checkin_id": string,"p_feedback"?: string }; Returns: {
+              "client_id": string,
+"client_role": Database["public"]['Enums']["user_role"],
+"client_updated_at": string,
+"created_at": string,
+"due_on": string,
+"id": string,
+"professional_feedback": string | null,
+"professional_id": string,
+"reviewed_at": string | null,
+"status": Database["public"]['Enums']["checkin_status"],
+"submitted_at": string | null,
+"template_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "checkins"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "revoke_invitation":
 { Args: { "p_id": string }; Returns: {
               "code": string,

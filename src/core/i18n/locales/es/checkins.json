@@ -244,6 +244,98 @@
       "clear": "Borrar mi respuesta",
       "clearFor": "Borrar mi respuesta a: {{label}}",
       "review": "Revisa las preguntas marcadas: falta alguna respuesta o no es válida."
+    },
+    "history": {
+      "title": "Tus check-ins anteriores",
+      "loading": "Cargando tus check-ins…",
+      "retry": "Reintentar el historial",
+      "empty": "Todavía no has enviado ningún check-in.",
+      "row": {
+        "title": "Check-in del {{date}}",
+        "openHint": "Abre tus respuestas y el comentario de tu profesional"
+      },
+      "status": {
+        "submitted": "Enviado, pendiente de revisión",
+        "reviewed": "Revisado por tu profesional",
+        "reviewedWithFeedback": "Revisado, con comentario de tu profesional"
+      }
+    },
+    "sent": {
+      "title": "Tu check-in",
+      "loading": "Cargando tu check-in…",
+      "retry": "Reintentar",
+      "gone": "Este check-in ya no está disponible.",
+      "heading": "Check-in del {{date}}",
+      "sent": "Enviado el {{date}}",
+      "waiting": "Tu profesional aún no lo ha revisado.",
+      "feedbackTitle": "Comentario de tu profesional",
+      "reviewedOn": "Revisado el {{date}}",
+      "noFeedback": "Tu profesional lo ha revisado y no ha dejado ningún comentario."
     }
+  },
+  "records": {
+    "answers": {
+      "title": "Respuestas",
+      "empty": "Este check-in no tiene ninguna respuesta.",
+      "scale": "{{value}} de 10",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "status": {
+      "submitted": "Por revisar",
+      "reviewed": "Revisado"
+    }
+  },
+  "review": {
+    "inbox": {
+      "title": "Check-ins por revisar",
+      "intro": "Los check-ins que tus clientes han enviado y aún no has revisado. El que lleva más tiempo esperando va primero.",
+      "loading": "Cargando los check-ins…",
+      "retry": "Reintentar",
+      "empty": "No tienes ningún check-in por revisar.",
+      "count_one": "{{count}} check-in por revisar",
+      "count_other": "{{count}} check-ins por revisar",
+      "row": {
+        "subtitle": "Check-in del {{due}} · enviado el {{sent}}",
+        "openHint": "Abre las respuestas para revisarlas"
+      },
+      "limit": "Se enseñan los {{count}} que más llevan esperando. Cuando revises algunos, aparecerán los demás."
+    },
+    "client": {
+      "title": "Check-ins recibidos",
+      "loading": "Cargando los check-ins…",
+      "retry": "Reintentar los check-ins recibidos",
+      "empty": "{{name}} aún no ha enviado ningún check-in.",
+      "row": {
+        "title": "Check-in del {{date}}",
+        "submitted": "Por revisar · enviado el {{sent}}",
+        "reviewed": "Revisado el {{reviewed}}",
+        "reviewedWithFeedback": "Revisado el {{reviewed}}, con tu comentario",
+        "openHint": "Abre las respuestas"
+      }
+    },
+    "detail": {
+      "title": "Check-in",
+      "loading": "Cargando el check-in…",
+      "retry": "Reintentar",
+      "gone": "Este check-in ya no está disponible: puede que el cliente ya no sea tuyo.",
+      "heading": "Check-in del {{date}}",
+      "from": "De {{name}}",
+      "sent": "Enviado el {{date}}",
+      "reviewedOn": "Revisado el {{date}}"
+    },
+    "feedback": {
+      "title": "Tu comentario",
+      "helper": "Opcional. Tu cliente lo leerá en su pestaña Check-in.",
+      "field": "Comentario para tu cliente",
+      "send": "Marcar como revisado",
+      "given": "Tu comentario",
+      "none": "Lo revisaste sin dejar ningún comentario.",
+      "errors": {
+        "tooLong": "El comentario es demasiado largo: el máximo son {{limit}} caracteres.",
+        "invisible": "Escribe un comentario con texto, o déjalo vacío."
+      }
+    },
+    "unnamed": "Cliente sin nombre"
   }
 }

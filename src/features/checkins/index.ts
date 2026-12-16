@@ -7,3 +7,7 @@ export { AssignCheckinScreen } from './ui/AssignCheckinScreen';
 export { CheckinScreen } from './ui/CheckinScreen';
 export { CheckinFormScreen } from './ui/CheckinFormScreen';
 export { seedPendingCheckin } from './hooks/use-pending-checkin';
+export { CheckinInboxScreen } from './ui/CheckinInboxScreen';
+export { ReviewCheckinScreen } from './ui/ReviewCheckinScreen';
+export { ClientCheckinsPanel } from './ui/ClientCheckinsPanel';
+export { SentCheckinScreen } from './ui/SentCheckinScreen';

@@ -71,3 +71,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0064 | [Cuestionarios de check-in II: asignar un cuestionario y un día a cada cliente, y soltarlo al archivarlo](0064-cuestionarios-de-check-in-ii-asignar-cuestionario-y-dia-a-cada-cliente.md) | Aceptada |
 | 0065 | [Check-ins semanales: el job de pg_cron que los crea a la hora local del cliente](0065-check-ins-semanales-el-job-de-pg-cron-que-los-crea-a-la-hora-local-del-cliente.md) | Aceptada |
 | 0066 | [Check-ins semanales: el formulario del cliente, con borrador local y envío por la cola](0066-check-ins-semanales-el-formulario-del-cliente-con-borrador-local-y-envio-por-la-cola.md) | Aceptada |
+| 0067 | [Check-ins semanales: la bandeja del profesional, la revisión con comentario y el historial del cliente](0067-check-ins-semanales-la-bandeja-del-profesional-la-revision-con-comentario-y-el-historial-del-cliente.md) | Aceptada |

@@ -7,12 +7,13 @@ import { Button, Card, Screen, Text } from '@/ui/primitives';
 
 import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { usePendingCheckin, useRefreshPendingCheckinOnFocus } from '../hooks/use-pending-checkin';
+import { CheckinHistory } from './CheckinHistory';
 
 /**
  * La pestaña «Check-in» del cliente (T7.9, ADR 0066): el check-in que tiene por responder (su día y cuántas preguntas tiene, con el
  * botón que abre el formulario) o que no tiene ninguno. Sin datos, la carga o el fallo con «Reintentar» (sin red y sin nada
  * guardado: «sin red», y se reanuda solo); con datos y un fallo al releer, los datos se quedan y sale un aviso. Se vuelve a leer al
- * recuperar el foco. El historial y el comentario del profesional llegan con T7.10.
+ * recuperar el foco. Debajo, el historial de los ya enviados con el comentario del profesional (T7.10, ADR 0067).
  */
 export function CheckinScreen() {
   const { t } = useTranslation(['checkins']);
@@ -63,5 +64,10 @@ export function CheckinScreen() {
     );
   }
 
-  return <Screen>{body}</Screen>;
+  return (
+    <Screen>
+      {body}
+      <CheckinHistory />
+    </Screen>
+  );
 }

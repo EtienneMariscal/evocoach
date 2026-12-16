@@ -10,6 +10,7 @@ import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { checkinAssignmentRepository } from '@/features/checkins/data/assignment-repository';
+import { checkinRecordsRepository } from '@/features/checkins/data/checkin-records-repository';
 import { clientsRepository } from '@/features/clients/data/clients-repository';
 import type { ClientSummary } from '@/features/clients/domain/client-list';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
@@ -26,6 +27,9 @@ jest.mock('@/features/clients/data/clients-repository', () => ({
 }));
 jest.mock('@/features/checkins/data/assignment-repository', () => ({
   checkinAssignmentRepository: { read: jest.fn(), assign: jest.fn(), clear: jest.fn() },
+}));
+jest.mock('@/features/checkins/data/checkin-records-repository', () => ({
+  checkinRecordsRepository: { forClient: jest.fn() },
 }));
 jest.mock('@/features/plans/data/plans-repository', () => ({
   plansRepository: { list: jest.fn(), create: jest.fn() },
@@ -49,6 +53,7 @@ const clients = jest.mocked(clientsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 const plans = jest.mocked(plansRepository);
 const assignments = jest.mocked(checkinAssignmentRepository);
+const records = jest.mocked(checkinRecordsRepository);
 const body = jest.mocked(bodyMeasurementsRepository);
 const sessions = jest.mocked(workoutSessionsRepository);
 
@@ -78,6 +83,7 @@ beforeEach(() => {
   clients.get.mockReset().mockResolvedValue(ANA);
   plans.list.mockReset().mockResolvedValue([]);
   assignments.read.mockReset().mockResolvedValue(null);
+  records.forClient.mockReset().mockResolvedValue([]);
   body.weightHistory.mockReset().mockResolvedValue([]);
   body.measurementHistory.mockReset().mockResolvedValue([]);
   sessions.history.mockReset().mockResolvedValue([]);
@@ -143,10 +149,9 @@ describe('ficha del cliente (T4.6)', () => {
     expect(await screen.findByTestId('checkin-assignment-card')).toBeOnTheScreen();
     expect(assignments.read).toHaveBeenCalledWith('cli-1');
     expect(
-      await screen.findByText(
-        'Aquí estarán los check-ins de Ana Pérez. Todavía no están disponibles.',
-      ),
+      await screen.findByText('Ana Pérez aún no ha enviado ningún check-in.'),
     ).toBeOnTheScreen();
+    expect(records.forClient).toHaveBeenCalledWith('cli-1');
 
     await fireEvent.press(screen.getByTestId('client-tab-summary'));
     expect(await screen.findByTestId('client-panel-summary')).toBeOnTheScreen();

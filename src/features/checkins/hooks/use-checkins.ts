@@ -29,6 +29,17 @@ export const pendingCheckinKey = (userId: string) => checkinsKeys.scoped(userId,
 /** Lo que el cliente lleva respondido de su check-in sin enviar (el borrador local). Solo vive en la caché de la cuenta. */
 export const checkinDraftKey = (userId: string) => checkinsKeys.scoped(userId, 'draft');
 
+/** La bandeja del profesional: los check-ins enviados sin revisar (T7.10, ADR 0067). */
+export const checkinInboxKey = (userId: string) => checkinsKeys.scoped(userId, 'inbox');
+
+/** Los check-ins enviados y revisados de un cliente: para el profesional, los de uno de sus clientes; para el cliente, los suyos. */
+export const clientCheckinsKey = (userId: string, clientId: string) =>
+  checkinsKeys.scoped(userId, 'records', clientId);
+
+/** Un check-in enviado con sus respuestas y, si lo hay, el comentario del profesional. */
+export const checkinRecordKey = (userId: string, checkinId: string) =>
+  checkinsKeys.scoped(userId, 'record', checkinId);
+
 /** Los cuestionarios vigentes del profesional, con cuántas preguntas tiene cada uno. */
 export function useCheckinTemplates() {
   const userId = useSessionUser()?.id;

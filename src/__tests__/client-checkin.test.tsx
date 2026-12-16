@@ -12,6 +12,7 @@ import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
+import { checkinRecordsRepository } from '@/features/checkins/data/checkin-records-repository';
 import { clientCheckinRepository } from '@/features/checkins/data/client-checkin-repository';
 import type { PendingCheckin } from '@/features/checkins/domain/pending-checkin';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
@@ -41,6 +42,9 @@ jest.mock('@/core/offline', () => ({
 }));
 const pendingWrites = jest.mocked(hasPendingSyncWrites);
 
+jest.mock('@/features/checkins/data/checkin-records-repository', () => ({
+  checkinRecordsRepository: { forClient: jest.fn() },
+}));
 jest.mock('@/features/checkins/data/client-checkin-repository', () => ({
   clientCheckinRepository: { pending: jest.fn(), submit: jest.fn() },
 }));
@@ -49,6 +53,7 @@ const onboarding = jest.mocked(onboardingRepository);
 const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
 const repo = jest.mocked(clientCheckinRepository);
+const records = jest.mocked(checkinRecordsRepository);
 const texts = checkinsTexts.client;
 
 /** El reloj fijo: el lunes 14 de diciembre de 2026 a las 9:30. Las pruebas no dependen del día en que se ejecutan. */
@@ -151,6 +156,7 @@ beforeEach(() => {
   links.myProfessional.mockReset().mockResolvedValue(null);
   today.activeDiet.mockReset().mockResolvedValue(null);
   server = CHECKIN;
+  records.forClient.mockReset().mockResolvedValue([]);
   repo.pending.mockReset().mockImplementation(() => Promise.resolve(server));
   repo.submit.mockReset().mockImplementation(() => {
     server = null;
