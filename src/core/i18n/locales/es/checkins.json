@@ -170,7 +170,7 @@
     },
     "weekday": {
       "title": "Día de la semana",
-      "hint": "El cliente recibe el check-in ese día de cada semana."
+      "hint": "El cliente recibe el check-in ese día de cada semana, desde las 08:00 de su hora."
     },
     "hint": {
       "incomplete": "Elige un cuestionario y un día de la semana.",
