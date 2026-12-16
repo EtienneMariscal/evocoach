@@ -23,6 +23,12 @@ export const checkinTemplateKey = (userId: string, templateId: string) =>
 export const checkinAssignmentKey = (userId: string, clientId: string) =>
   checkinsKeys.scoped(userId, 'assignment', clientId);
 
+/** El check-in que el CLIENTE tiene por responder, con sus preguntas (T7.9, ADR 0066). */
+export const pendingCheckinKey = (userId: string) => checkinsKeys.scoped(userId, 'pending');
+
+/** Lo que el cliente lleva respondido de su check-in sin enviar (el borrador local). Solo vive en la caché de la cuenta. */
+export const checkinDraftKey = (userId: string) => checkinsKeys.scoped(userId, 'draft');
+
 /** Los cuestionarios vigentes del profesional, con cuántas preguntas tiene cada uno. */
 export function useCheckinTemplates() {
   const userId = useSessionUser()?.id;

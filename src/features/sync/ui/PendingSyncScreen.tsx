@@ -48,6 +48,7 @@ function useEntryTitles(): Record<EntryTitle, string> {
     workout_discarded: t('sync:entry.title.workout_discarded'),
     workout_set: t('sync:entry.title.workout_set'),
     workout_set_removed: t('sync:entry.title.workout_set_removed'),
+    checkin: t('sync:entry.title.checkin'),
     unknown: t('sync:entry.title.unknown'),
   };
 }

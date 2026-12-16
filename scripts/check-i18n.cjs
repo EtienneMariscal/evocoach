@@ -41,6 +41,7 @@ const DEFAULTS = {
     'checkins:question.typeDescriptions.',
     'checkins:assignment.weekdays.',
     'checkins:assignment.every.',
+    'checkins:client.form.errors.',
   ],
 };
 

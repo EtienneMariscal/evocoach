@@ -195,5 +195,55 @@
       "6": "Cada sábado",
       "7": "Cada domingo"
     }
+  },
+  "client": {
+    "tab": {
+      "loading": "Cargando tu check-in…",
+      "retry": "Reintentar",
+      "none": "No tienes ningún check-in pendiente.",
+      "noneHint": "Cuando tu profesional te envíe el siguiente, aparecerá aquí.",
+      "title": "Tu check-in del {{date}}",
+      "questions_one": "{{count}} pregunta",
+      "questions_other": "{{count}} preguntas",
+      "answer": "Responder",
+      "answerFor": "Responder el check-in del {{date}}"
+    },
+    "form": {
+      "title": "Check-in semanal",
+      "loading": "Cargando el check-in…",
+      "retry": "Reintentar",
+      "heading": "Check-in del {{date}}",
+      "send": "Enviar el check-in",
+      "gone": "Este check-in ya no está pendiente.",
+      "back": "Volver al check-in",
+      "scale": {
+        "group": "{{label}}. Elige un valor del 1 al 10.",
+        "selected": "{{value}}, seleccionado"
+      },
+      "yes": "Sí",
+      "no": "No",
+      "multiple": "Puedes elegir varias opciones.",
+      "number": {
+        "unit": "Unidad: {{unit}}",
+        "range": "Entre {{min}} y {{max}}",
+        "min": "Mínimo {{min}}",
+        "max": "Máximo {{max}}"
+      },
+      "text": {
+        "limit": "Máximo {{count}} caracteres"
+      },
+      "errors": {
+        "required": "Responde esta pregunta.",
+        "scaleInvalid": "Elige un valor del 1 al 10.",
+        "numberInvalid": "Escribe un número, con coma o con punto.",
+        "numberTooLow": "El valor no puede ser menor que {{min}}.",
+        "numberTooHigh": "El valor no puede ser mayor que {{max}}.",
+        "choiceInvalid": "Elige una de las opciones.",
+        "textTooLong": "El texto es demasiado largo: el máximo son {{limit}} caracteres."
+      },
+      "clear": "Borrar mi respuesta",
+      "clearFor": "Borrar mi respuesta a: {{label}}",
+      "review": "Revisa las preguntas marcadas: falta alguna respuesta o no es válida."
+    }
   }
 }

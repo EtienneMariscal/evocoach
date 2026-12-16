@@ -19,8 +19,3 @@ export function ProfessionalPanelScreen() {
   const { t } = useTranslation(['navigation']);
   return <EmptyTab description={t('navigation:professional.panel.empty')} density="pro" />;
 }
-
-export function ClientCheckinScreen() {
-  const { t } = useTranslation(['navigation']);
-  return <EmptyTab description={t('navigation:client.checkin.empty')} density="client" />;
-}

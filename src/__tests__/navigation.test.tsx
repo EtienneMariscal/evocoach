@@ -12,6 +12,7 @@ import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { AppError } from '@/core/errors';
 import { useOnboardingDraft } from '@/features/onboarding/hooks/onboarding-draft-store';
+import { clientCheckinRepository } from '@/features/checkins/data/client-checkin-repository';
 import { clientsRepository } from '@/features/clients/data/clients-repository';
 import { foodsRepository } from '@/features/library/data/foods-repository';
 import { onboardingStateKey } from '@/features/onboarding/hooks/use-onboarding-state';
@@ -61,7 +62,13 @@ jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
   workoutSessionsRepository: { completedDays: jest.fn() },
 }));
 
+// «Check-in» (T7.9) lee el check-in pendiente al abrirse.
+jest.mock('@/features/checkins/data/client-checkin-repository', () => ({
+  clientCheckinRepository: { pending: jest.fn(), submit: jest.fn() },
+}));
+
 const onboarding = jest.mocked(onboardingRepository);
+const checkins = jest.mocked(clientCheckinRepository);
 const today = jest.mocked(todayRepository);
 const measurements = jest.mocked(bodyMeasurementsRepository);
 const routine = jest.mocked(routineRepository);
@@ -97,6 +104,7 @@ beforeEach(() => {
   routine.activeRoutine.mockReset().mockResolvedValue(null);
   completions.forPeriod.mockReset().mockResolvedValue([]);
   sessions.completedDays.mockReset().mockResolvedValue([]);
+  checkins.pending.mockReset().mockResolvedValue(null);
   onboarding.readState.mockReset();
   auth.signOut.mockReset().mockResolvedValue({ ok: true });
   clients.list.mockReset().mockResolvedValue([]);

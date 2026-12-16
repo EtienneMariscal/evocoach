@@ -70,3 +70,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0063 | [Cuestionarios de check-in I: el constructor del profesional, con preguntas solo-añadir y dos RPC atómicas](0063-cuestionarios-de-check-in-i-constructor-del-profesional-y-preguntas-solo-anadir.md) | Aceptada |
 | 0064 | [Cuestionarios de check-in II: asignar un cuestionario y un día a cada cliente, y soltarlo al archivarlo](0064-cuestionarios-de-check-in-ii-asignar-cuestionario-y-dia-a-cada-cliente.md) | Aceptada |
 | 0065 | [Check-ins semanales: el job de pg_cron que los crea a la hora local del cliente](0065-check-ins-semanales-el-job-de-pg-cron-que-los-crea-a-la-hora-local-del-cliente.md) | Aceptada |
+| 0066 | [Check-ins semanales: el formulario del cliente, con borrador local y envío por la cola](0066-check-ins-semanales-el-formulario-del-cliente-con-borrador-local-y-envio-por-la-cola.md) | Aceptada |

@@ -36,8 +36,7 @@
       "title": "Progreso"
     },
     "checkin": {
-      "title": "Check-in",
-      "empty": "Aquí responderás tu check-in semanal."
+      "title": "Check-in"
     },
     "settings": {
       "title": "Ajustes"

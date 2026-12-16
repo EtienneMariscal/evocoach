@@ -22,6 +22,7 @@ type SyncRpcArgs = {
   > & { readonly p_started_at: string | null; readonly p_finished_at: string | null };
   readonly upsert_set_logs: Functions['upsert_set_logs']['Args'];
   readonly delete_set_log: Functions['delete_set_log']['Args'];
+  readonly submit_checkin: Functions['submit_checkin']['Args'];
   /** NO es una RPC: un `DELETE` directo de `workout_logs` (solo EN CURSO) bajo RLS; en cascada se van sus series. */
   readonly delete_workout_log: { readonly p_id: string };
 };
@@ -135,6 +136,22 @@ export function createRpcSender(client: RpcClient): OutboxSender {
             ),
           );
         }
+        return;
+      case 'checkin':
+        // Reenviarlo es inocuo: si el servidor ya lo tiene, `already_submitted` se trata como hecho (`classifyFailure`).
+        await execute(() =>
+          client.submit_checkin(
+            {
+              p_checkin_id: write.payload.checkin_id,
+              p_answers: write.payload.answers,
+              // La hora a la que lo envió el dispositivo (puede ser mucho antes de sincronizar); sin ella, la del servidor.
+              ...(typeof write.payload.submitted_at === 'string'
+                ? { p_submitted_at: write.payload.submitted_at }
+                : {}),
+            },
+            signal,
+          ),
+        );
         return;
     }
   };

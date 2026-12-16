@@ -68,6 +68,7 @@
       "workout_discarded": "Entreno descartado",
       "workout_set": "Serie de un entreno",
       "workout_set_removed": "Serie quitada de un entreno",
+      "checkin": "Check-in enviado",
       "unknown": "Registro"
     },
     "forDay": "Día del registro: {{date}}",

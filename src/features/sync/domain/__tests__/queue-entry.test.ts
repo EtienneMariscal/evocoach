@@ -30,6 +30,7 @@ describe('describeEntry', () => {
     expect(titleOf('workout', 'delete')).toBe('workout_discarded');
     expect(titleOf('workout_set', 'upsert')).toBe('workout_set');
     expect(titleOf('workout_set', 'delete')).toBe('workout_set_removed');
+    expect(titleOf('checkin', 'submit')).toBe('checkin');
   });
 
   it('el peso es una medida de tipo «weight» y las demás medidas, medidas', () => {
@@ -65,6 +66,8 @@ describe('describeEntry', () => {
     expect(describeEntry({ entity: 'workout_set', op: 'merge', payload: '{}' }).title).toBe(
       'unknown',
     );
+    expect(describeEntry({ entity: 'checkin', op: 'upsert', payload: '{}' }).title).toBe('unknown');
+    expect(describeEntry({ entity: 'checkin', op: 'delete', payload: '{}' }).title).toBe('unknown');
     expect(describeEntry({ entity: '', op: '', payload: '' }).title).toBe('unknown');
   });
 
