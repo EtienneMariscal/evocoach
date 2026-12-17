@@ -362,6 +362,42 @@ describe('formulario del check-in (T7.9)', () => {
     );
   });
 
+  it('en una opción múltiple se puede quitar una opción ya marcada', async () => {
+    await openForm();
+    await fireEvent.press(screen.getByTestId('checkin-q-energy-4'));
+    await fireEvent.press(screen.getByTestId('checkin-q-aches-option-0'));
+    await fireEvent.press(screen.getByTestId('checkin-q-aches-option-1'));
+    await fireEvent.press(screen.getByTestId('checkin-q-aches-option-0'));
+
+    await fireEvent.press(screen.getByTestId('checkin-send'));
+
+    await waitFor(() => {
+      expect(repo.submit).toHaveBeenCalledTimes(1);
+    });
+    expect(repo.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        answers: [
+          { questionId: 'energy', value: 4 },
+          { questionId: 'aches', value: ['B'] },
+        ],
+      }),
+    );
+  });
+
+  it('si el formulario es la primera pantalla (sin atrás, como al abrirlo desde un enlace), al enviar va a la pestaña', async () => {
+    await openClient();
+    await testRouter.replace('/client/checkin/c-1');
+    await screen.findByTestId('checkin-send');
+    await fireEvent.press(screen.getByTestId('checkin-q-energy-6'));
+
+    await fireEvent.press(screen.getByTestId('checkin-send'));
+
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/check-in');
+    });
+    expect(repo.submit).toHaveBeenCalledTimes(1);
+  });
+
   it('una pregunta opcional de una respuesta se puede dejar sin responder con «Borrar mi respuesta»', async () => {
     await openForm();
     expect(screen.queryByTestId('checkin-q-mood-clear')).toBeNull();

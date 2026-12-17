@@ -85,8 +85,15 @@ select is(current_user::text, session_user::text, 'act_reset(): vuelve al rol de
 select is((select auth.uid()), null::uuid, 'act_reset(): borra el JWT simulado');
 
 -- setup_actors ----------------------------------------------------------------------------------------------------
-select is_empty($$ select 1 from public.client_links $$, 'antes del fixture no hay vínculos');
-select is_empty($$ select 1 from public.professional_profiles $$, 'antes del fixture no hay perfiles profesionales');
+-- Menos el par `pro-e` / `cli-e`: la semilla (T7.11, flujo E2E del check-in) los deja con el alta hecha y no son actores del arnés.
+select is_empty(
+  $$ select 1 from public.client_links where client_id <> '41414141-4141-4141-8141-414141414141' $$,
+  'antes del fixture no hay vínculos'
+);
+select is_empty(
+  $$ select 1 from public.professional_profiles where user_id <> '14141414-1414-4414-8414-141414141414' $$,
+  'antes del fixture no hay perfiles profesionales'
+);
 
 -- Sin los usuarios semilla falla antes de escribir nada
 savepoint sin_semilla;
@@ -115,7 +122,7 @@ select results_eq(
   'setup_actors(): roles de los seis actores (cli_sin_rol sin rol)'
 );
 select results_eq(
-  $$ select user_id from public.professional_profiles order by 1 $$,
+  $$ select user_id from public.professional_profiles where user_id <> '14141414-1414-4414-8414-141414141414' order by 1 $$,
   $$ values ('11111111-1111-4111-8111-111111111111'::uuid), ('22222222-2222-4222-8222-222222222222'::uuid), ('33333333-3333-4333-8333-333333333333'::uuid) $$,
   'setup_actors(): perfil profesional de pro-a, pro-b y pro-sin-vínculo'
 );
@@ -125,7 +132,7 @@ select results_eq(
   'setup_actors(): perfil de cliente de cli-a y cli-b'
 );
 select results_eq(
-  $$ select professional_id, client_id, status::text collate "default" from public.client_links order by 1 $$,
+  $$ select professional_id, client_id, status::text collate "default" from public.client_links where client_id <> '41414141-4141-4141-8141-414141414141' order by 1 $$,
   $$
     values
       ('11111111-1111-4111-8111-111111111111'::uuid, '44444444-4444-4444-8444-444444444444'::uuid, 'active'),

@@ -3,10 +3,13 @@
 -- fichero se niega a correr si encuentra usuarios que no sean de prueba.
 --
 -- Usuarios de prueba (todos con la contraseña local indicada abajo y el correo ya verificado):
---   pro-a, pro-b, pro-sin-vinculo, cli-a, cli-b, cli-sin-rol, pro-c, cli-c, pro-d, cli-d  @evocoach.test
+--   pro-a, pro-b, pro-sin-vinculo, cli-a, cli-b, cli-sin-rol, pro-c, cli-c, pro-d, cli-d, pro-e, cli-e  @evocoach.test
 -- `pro-c` y `cli-c` son del flujo E2E de registros del cliente (T5.12, `e2e/client-records.yaml`): los flujos de Maestro dan de alta
 -- a sus usuarios por la interfaz (el rol se fija una vez), así que cada uno necesita los suyos sin rol y el arnés pgTAP no los usa.
 -- `pro-d` y `cli-d` son del flujo E2E sin conexión (T6.12, `e2e/offline-sync.yaml`), con el mismo motivo.
+-- `pro-e` y `cli-e` son del flujo E2E del check-in (T7.11, `e2e/checkin-review.yaml`) y, a diferencia de los demás, llegan con el alta HECHA, el
+-- vínculo y un check-in por responder (último bloque de este fichero): el job de pg_cron solo crea el check-in a las 08:00 locales del cliente y
+-- un flujo de Maestro no puede esperar a eso. Ninguna prueba pgTAP los usa.
 -- En T1.3 las filas de `profiles` las crea el trigger `handle_new_user`; los roles, vínculos y
 -- planes de prueba se añaden en T1.14 (harness pgTAP). Los UUID son fijos para poder referirlos.
 
@@ -32,7 +35,9 @@ values
   ('12121212-1212-4212-8212-121212121212', 'pro-c@evocoach.test'),
   ('21212121-2121-4121-8121-212121212121', 'cli-c@evocoach.test'),
   ('13131313-1313-4313-8313-131313131313', 'pro-d@evocoach.test'),
-  ('31313131-3131-4131-8131-313131313131', 'cli-d@evocoach.test');
+  ('31313131-3131-4131-8131-313131313131', 'cli-d@evocoach.test'),
+  ('14141414-1414-4414-8414-141414141414', 'pro-e@evocoach.test'),
+  ('41414141-4141-4141-8141-414141414141', 'cli-e@evocoach.test');
 
 -- Los campos de token van a '' (no NULL): GoTrue falla al leer usuarios con esas columnas nulas.
 insert into auth.users (
@@ -57,3 +62,36 @@ select
   'email', now(), now(), now()
 from _seed_users u
 on conflict (provider_id, provider) do nothing;
+
+-- Mundo del flujo E2E del check-in (T7.11): `pro-e` (profesional) y `cli-e` (su cliente) con el alta hecha, el vínculo activo, un cuestionario de
+-- dos preguntas (una escala obligatoria y un texto opcional) y un check-in por responder de hoy. Es lo que dejaría el alta (`complete_onboarding`)
+-- más el job de T7.8, escrito a mano para que el flujo no dependa de la hora. Todo local: este fichero no se ejecuta en staging ni en producción.
+update public.profiles
+set role = 'professional', full_name = 'Irene Solano', onboarding_completed_at = now()
+where id = '14141414-1414-4414-8414-141414141414';
+update public.profiles
+set role = 'client', full_name = 'Dario Pons', onboarding_completed_at = now()
+where id = '41414141-4141-4141-8141-414141414141';
+
+insert into public.professional_profiles (user_id, specialties)
+values ('14141414-1414-4414-8414-141414141414', array['nutrition', 'training']::public.specialty[]);
+
+-- Primero se canjea la invitación y después se crea el vínculo (la clave foránea compuesta lo exige).
+insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1', '14141414-1414-4414-8414-141414141414', 'EFGH2345', 'redeemed', '41414141-4141-4141-8141-414141414141', now());
+insert into public.client_links (id, professional_id, client_id, status, invitation_id, started_at)
+values ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2', '14141414-1414-4414-8414-141414141414', '41414141-4141-4141-8141-414141414141', 'active', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1', now());
+
+insert into public.checkin_templates (id, professional_id, name)
+values ('e1000000-0000-4000-8000-000000000001', '14141414-1414-4414-8414-141414141414', 'Semanal');
+insert into public.checkin_questions (id, template_id, position, type, label, required, config)
+values
+  ('e2000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001', 0, 'scale', 'Como te has sentido esta semana', true, '{}'),
+  ('e2000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 1, 'text', 'Algo mas que quieras contarme', false, '{}');
+
+-- Sin asignar al vínculo a propósito: así el job de pg_cron no crea otro check-in mientras corre el flujo.
+insert into public.checkins (id, client_id, professional_id, template_id, due_on)
+values (
+  'e3000000-0000-4000-8000-000000000001', '41414141-4141-4141-8141-414141414141', '14141414-1414-4414-8414-141414141414',
+  'e1000000-0000-4000-8000-000000000001', (now() at time zone 'Europe/Madrid')::date
+);
