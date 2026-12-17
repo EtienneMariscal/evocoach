@@ -813,6 +813,11 @@ isOneToOne: false
 "get_client_snapshot":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"get_dashboard":
+{ Args: { "p_inactive_days"?: number }; Returns: {
+              "adherence_7d": number,"adherence_computed_at": string,"checkins_overdue": number,"checkins_to_review": number,"client_id": string,"days_inactive": number,"flags": (string)[],"full_name": string,"last_activity_at": string,"last_checkin_at": string,"link_started_at": string
+            }[]
+                           },
 "my_professional":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
