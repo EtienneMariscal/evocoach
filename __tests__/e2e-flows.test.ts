@@ -197,13 +197,14 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina, el de registros del cliente y el de sin conexión', () => {
+  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina, el de registros del cliente, el de sin conexión y el del check-in', () => {
     const names = entryFlows.map((flow) => flow.name);
     expect(names).toContain('smoke-login.yaml');
     expect(names).toContain('invite-redeem.yaml');
     expect(names).toContain('plan-builder.yaml');
     expect(names).toContain('client-records.yaml');
     expect(names).toContain('offline-sync.yaml');
+    expect(names).toContain('checkin-review.yaml');
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -261,6 +262,7 @@ describe('flujos de Maestro (e2e/)', () => {
       'plan-builder.yaml',
       'client-records.yaml',
       'offline-sync.yaml',
+      'checkin-review.yaml',
     ]) {
       const flow = entryFlows.find((candidate) => candidate.name === name);
       const kinds = new Set(
@@ -568,6 +570,103 @@ describe('flujos de Maestro (e2e/)', () => {
           );
       expect(expects('WEIGHT_FINAL', 'extendedWaitUntil')).toBe(true);
       expect(expects('WEIGHT_FIRST', 'assertNotVisible')).toBe(true);
+    });
+  });
+
+  describe('el flujo del check-in (checkin-review.yaml)', () => {
+    const steps = stepsOf('checkin-review.yaml');
+    const flow = entryFlows.find((candidate) => candidate.name === 'checkin-review.yaml');
+    const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
+    const find = (matches: (step: unknown) => boolean, from = 0): number => {
+      const index = steps.slice(from).findIndex(matches);
+      return index < 0 ? -1 : index + from;
+    };
+    const tapsId = (id: string) => (step: unknown) =>
+      isRecord(step) &&
+      'tapOn' in step &&
+      selectorsOf(step).some((found) => found.kind === 'id' && found.value === id);
+    const waitsId = (id: string) => (step: unknown) =>
+      isRecord(step) &&
+      'extendedWaitUntil' in step &&
+      selectorsOf(step).some((found) => found.kind === 'id' && found.value === id);
+    /** Los usuarios con los que inicia sesión, en orden (la variable de `EMAIL` de cada llamada a `sign-in.yaml`). */
+    const signIns = steps.flatMap((step) =>
+      isRecord(step) &&
+      isRecord(step.runFlow) &&
+      step.runFlow.file === 'subflows/sign-in.yaml' &&
+      isRecord(step.runFlow.env)
+        ? [String(step.runFlow.env.EMAIL)]
+        : [],
+    );
+
+    it('no da de alta a nadie: sus usuarios de la semilla llegan con el alta hecha', () => {
+      expect(JSON.stringify(steps)).not.toContain('Completar el alta');
+      expect(JSON.stringify(steps)).not.toContain('Soy cliente');
+      expect(JSON.stringify(steps)).not.toContain('Soy profesional');
+    });
+
+    it('entra primero como cliente, después como profesional y por último otra vez como cliente, cerrando la sesión entre uno y otro', () => {
+      expect(signIns).toEqual(['${CLIENT_EMAIL}', '${PRO_EMAIL}', '${CLIENT_EMAIL}']);
+      const at = (file: string) => (step: unknown) =>
+        isRecord(step) &&
+        (step.runFlow === file || (isRecord(step.runFlow) && step.runFlow.file === file));
+      const first = find(at('subflows/sign-in.yaml'));
+      const second = find(at('subflows/sign-in.yaml'), first + 1);
+      const third = find(at('subflows/sign-in.yaml'), second + 1);
+      // Sin cerrar la sesión, el inicio de sesión siguiente no encontraría la pantalla de acceso.
+      expect(find(at('subflows/sign-out.yaml'), first)).toBeLessThan(second);
+      expect(find(at('subflows/sign-out.yaml'), second)).toBeLessThan(third);
+      expect(find(at('subflows/sign-out.yaml'), first)).toBeGreaterThan(first);
+    });
+
+    it('el cliente envía, el profesional revisa y el cliente lee el comentario, en ese orden', () => {
+      const send = find(tapsId('checkin-send'));
+      const sent = find(
+        (step) =>
+          isRecord(step) &&
+          'extendedWaitUntil' in step &&
+          selectorsOf(step).some((found) => found.value === 'Enviado, pendiente de revisión'),
+        send,
+      );
+      const inbox = find(tapsId('clients-open-checkins'), sent);
+      const typed = find((step) => isRecord(step) && step.inputText === '${FEEDBACK}', inbox);
+      const review = find(tapsId('checkin-review-send'), typed);
+      const given = find(waitsId('checkin-review-given'), review);
+      const history = find(waitsId('checkin-sent-feedback'), given);
+      const read = find(
+        (step) => isRecord(step) && 'assertVisible' in step && step.assertVisible === '${FEEDBACK}',
+        history,
+      );
+      const order = [send, sent, inbox, typed, review, given, history, read];
+      expect(order.every((position) => position >= 0)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      // El comentario se teclea en su campo.
+      expect(tapsId('checkin-review-feedback')(steps[typed - 1])).toBe(true);
+    });
+
+    it('responde la escala con un valor entre 1 y 10, antes de enviar', () => {
+      const scale = find(tapsId('checkin-q-.*-7'));
+      expect(scale).toBeGreaterThanOrEqual(0);
+      expect(scale).toBeLessThan(find(tapsId('checkin-send')));
+    });
+
+    it('el flujo no lleva etiqueta: `npm run e2e` lo lanza con los demás', () => {
+      expect(flow === undefined ? ['?'] : tagsOf(flow)).toEqual([]);
+    });
+
+    it('la semilla deja a `pro-e` y `cli-e` con el alta hecha, el vínculo y un check-in por responder, sin asignación (el job no crea otro)', () => {
+      const pro = '14141414-1414-4414-8414-141414141414';
+      const client = '41414141-4141-4141-8141-414141414141';
+      expect(seed).toMatch(new RegExp(`set role = 'professional'[^;]*where id = '${pro}'`));
+      expect(seed).toMatch(new RegExp(`set role = 'client'[^;]*where id = '${client}'`));
+      expect(seed).toMatch(/onboarding_completed_at = now\(\)\s+where id = '14141414/);
+      expect(seed).toContain('insert into public.client_links');
+      // La asignación (plantilla y día) no se escribe: con ella, el job de pg_cron crearía un segundo check-in durante el flujo.
+      const links = seed.slice(seed.indexOf('insert into public.client_links'));
+      expect(links.slice(0, links.indexOf(';'))).not.toContain('checkin_template_id');
+      expect(seed).toMatch(new RegExp(`insert into public.checkins[^;]*'${client}', '${pro}'`));
+      // Y la pregunta obligatoria es una escala, la que el flujo contesta.
+      expect(seed).toMatch(/'scale', 'Como te has sentido esta semana', true/);
     });
   });
 });

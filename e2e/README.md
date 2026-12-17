@@ -1,12 +1,13 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay cinco: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
+Hoy hay seis: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
 de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista), el de
 **crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica) y el de
 **registros del cliente** (con un plan publicado, el cliente marca su comida, hace un entreno y registra su peso, y el profesional
 lo ve en la pestaña «Seguimiento» de su ficha) y el de **sin conexión** (el cliente registra su peso en modo avión, cierra la app,
-recupera la red y el profesional lo ve; es el único que NO lanza `npm run e2e`, ver «Flujo sin conexión»).
+recupera la red y el profesional lo ve; es el único que NO lanza `npm run e2e`, ver «Flujo sin conexión») y el del **check-in** (el cliente
+responde el que tiene pendiente, el profesional lo revisa con un comentario y el cliente lo lee en su historial; ver «Flujo del check-in»).
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -15,6 +16,7 @@ recupera la red y el profesional lo ve; es el único que NO lanza `npm run e2e`,
 | `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `client-records.yaml`            | `pro-c` se da de alta, vincula a `cli-c` y le publica una dieta y una rutina (como arriba) → `cli-c` marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina) y registra su peso → `pro-c` abre la ficha, pestaña «Seguimiento», y ve ese peso y un entreno terminado. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `offline-sync.yaml`              | `pro-d` se da de alta y vincula a `cli-d` → `cli-d` pone el modo avión, guarda su peso y lo corrige (dos escrituras de la misma clave en la cola), mira «Pendiente de sincronizar», cierra la app a lo bruto y la abre otra vez sin borrar sus datos → quita el modo avión y ve «Sincronizado» sin tocar nada → `pro-d` abre «Seguimiento» y ve el peso corregido. **Necesita `npx supabase db reset` antes de cada ejecución y la app hablando con Supabase por la RED (ver «Flujo sin conexión»).** Lanza `npm run e2e:offline`. |
+| `checkin-review.yaml`            | `cli-e` abre «Check-in», responde la escala con un 7 y lo envía → `pro-e` abre Clientes → «Check-ins por revisar», entra en el de `Dario Pons`, escribe un comentario y lo marca como revisado → `cli-e` lo ve en su historial como «Revisado, con comentario de tu profesional» y lee el comentario. **Necesita `npx supabase db reset` antes de cada ejecución.** No da de alta a nadie: su par llega ya con el alta hecha desde la semilla. |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
@@ -52,8 +54,8 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
    - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
    vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, `plan-builder.yaml` a `pro-b` y a `cli-b` y `client-records.yaml`
-   a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, así que una sola base sembrada vale para los cuatro, pero ninguno se
-   puede repetir sin reiniciarla), lanza:
+   a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, y `checkin-review.yaml` gasta el check-in por responder de `cli-e`, así que una sola
+   base sembrada vale para los cinco, pero ninguno se puede repetir sin reiniciarla), lanza:
    `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos y sin el de sin conexión, que lleva la etiqueta `offline`) o uno solo:
    `maestro test e2e/invite-redeem.yaml`. Con varios
    dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
@@ -64,7 +66,8 @@ Cada flujo empieza con `clearState` (borra la sesión del móvil). Usuario y con
 `ROUTINE_NAME` y `MEAL_KCAL`: las kcal de 100 g del alimento, la cantidad que propone el formulario; `client-records.yaml` usa
 las mismas y, además, `SET_WEIGHT` y `SET_REPS` —la serie del entreno— y `WEIGHT` —el peso que registra el cliente y que espera
 ver el profesional—; `offline-sync.yaml` usa `PRO_EMAIL`, `CLIENT_EMAIL`, `E2E_PASSWORD`, `PRO_NAME`, `CLIENT_NAME` y `WEIGHT_FIRST` y
-`WEIGHT_FINAL` —el peso que guarda sin red y el que lo corrige, que es el que ve el profesional—).
+`WEIGHT_FINAL` —el peso que guarda sin red y el que lo corrige, que es el que ve el profesional—; `checkin-review.yaml` usa `PRO_EMAIL`,
+`CLIENT_EMAIL`, `E2E_PASSWORD`, `CLIENT_NAME` —el de la semilla, que es el título de la fila de la bandeja— y `FEEDBACK`—el comentario del profesional—).
 
 ## Flujo sin conexión (`offline-sync.yaml`, T6.12)
 
@@ -173,3 +176,25 @@ reabrir (ADR 0014 y T6.7: si no, saldría el fallo de `AccessAnchor` con «Reint
 (`.*Sincronizado.*`, `.*(pendiente|en espera).*`: la insignia tiene el texto visible y otro para el lector de pantalla, y cualquiera
 de los dos sirve). Un selector por `id` y texto a la vez solo vale si el `testID` está en el propio texto (por eso se espera
 `weight-latest`, que es un contenedor, aparte de su valor).
+
+## Flujo del check-in (`checkin-review.yaml`, T7.11)
+
+Recorre el check-in de punta a punta con las tres pantallas reales: el cliente responde el que tiene pendiente, el profesional lo revisa
+desde su bandeja y el cliente lee el comentario. **No da de alta a nadie ni espera al job de pg_cron**: el par `pro-e` / `cli-e` llega
+de la semilla (`supabase/seed.sql`, último bloque) con el alta hecha, el vínculo, un cuestionario de dos preguntas (una escala
+obligatoria y un texto opcional, que el flujo deja sin contestar) y un check-in de hoy por responder. El cuestionario NO está asignado al
+vínculo a propósito: con la asignación, el job de pg_cron (cada 15 minutos) crearía otro check-in a las 08:00 locales mientras corre el
+flujo. Ninguna prueba pgTAP usa a `pro-e` ni `cli-e`; `000_harness.test.sql` los deja fuera de sus cuentas globales.
+
+El resto lo cubren las pruebas de más abajo: el alta, la invitación, el cuestionario y su asignación, el flujo de `invite-redeem.yaml`,
+Jest y `supabase/tests/database/036_checkin_journey.test.sql`, que encadena en SQL todo el recorrido (plantilla → asignación → job →
+lectura del cliente → envío → bandeja y revisión → comentario → semana siguiente → pregunta nueva a mitad de ciclo → fin del vínculo).
+
+Como los otros flujos, está escrito con la documentación y comprobado de forma estática (`__tests__/e2e-flows.test.ts`), **sin ejecutar**
+(sin Maestro ni móvil): «Flujo E2E verde» sigue pendiente. Lo más probable que haya que ajustar: que Maestro vea el `testID` de cada botón
+de la escala por expresión regular (`checkin-q-.*-7`: el uuid de la pregunta va en medio), que la fila de la bandeja se toque por el nombre
+del cliente (su `testID` lleva solo el id del check-in, que el flujo no conoce), el desplazamiento hasta `checkin-send` y
+`checkin-review-send`, los dos `back` seguidos para salir de la pantalla de revisión y de la bandeja, y los textos del historial, que salen
+del estado del check-in. No recorre las otras formas de pregunta, el borrador al reabrir, el envío sin conexión ni la bandeja con varios
+check-ins: los cubren Jest (`src/__tests__/client-checkin.test.tsx`, `checkin-review.test.tsx`, `client-checkin-history.test.tsx`) y la cola
+(`offline-sync.yaml`).

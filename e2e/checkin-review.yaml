@@ -1,0 +1,145 @@
+# El check-in de punta a punta (T7.11, plan §13 M7 y §9.3 flujo 7): el cliente responde su check-in pendiente, el profesional lo ve en su
+# bandeja, lo revisa con un comentario y el cliente lee ese comentario en su historial.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA (`npx supabase db reset`): el check-in se responde y se revisa una sola vez.
+# A diferencia de los otros flujos NO da de alta a nadie: `pro-e` y `cli-e` (un par propio de la semilla) llegan con el alta hecha, su
+# vínculo y un check-in de hoy por responder, escritos en `supabase/seed.sql`. Motivo: el job de pg_cron solo crea el check-in a las
+# 08:00 locales del cliente y un flujo de Maestro no puede esperar a eso. El alta, la invitación, el cuestionario y su asignación los
+# cubren los otros flujos, Jest y pgTAP (`036_checkin_journey.test.sql` recorre el job, el envío y la revisión).
+#
+# El cuestionario de la semilla tiene una escala obligatoria (se contesta con el 7) y un texto opcional (se deja sin contestar: así el
+# flujo no necesita el id de la pregunta). Se puede lanzar justo después de los otros flujos en la misma base sembrada.
+#
+# Lo que NO recorre: las demás formas de pregunta (número, sí/no, opciones) ni el borrador al reabrir (los cubre Jest,
+# `client-checkin.test.tsx`), ni el envío sin conexión (lo cubre la cola, `offline-sync.yaml`), ni la bandeja con varios check-ins.
+appId: app.evocoach.dev
+env:
+  # Usuarios de `supabase/seed.sql` (con el alta hecha) y lo que el profesional le escribe al cliente. Todo sin acentos: `inputText` en
+  # Android solo admite caracteres no ASCII desde Maestro 2.7.0.
+  PRO_EMAIL: pro-e@evocoach.test
+  CLIENT_EMAIL: cli-e@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  # El nombre del cliente en la semilla: es el título de la fila de la bandeja.
+  CLIENT_NAME: Dario Pons
+  FEEDBACK: Muy bien esta semana, sigue asi
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+# Arranque en frío del cliente de desarrollo: más margen que el resto de esperas.
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. El cliente abre su pestaña «Check-in», responde la escala (un 7) y lo envía. Al volver a la pestaña ya no tiene nada pendiente y, en
+#    cuanto la cola lo entrega, el historial lo enseña como enviado y pendiente de revisión.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: tab-check-in
+    timeout: 30000
+- tapOn:
+    id: tab-check-in
+- extendedWaitUntil:
+    visible:
+      id: checkin-pending
+    timeout: 30000
+- tapOn:
+    id: checkin-answer
+# El id de cada botón de la escala lleva el uuid de la pregunta (`checkin-q-<id>-7`): se toca con una expresión regular.
+- extendedWaitUntil:
+    visible:
+      id: checkin-q-.*-7
+    timeout: 20000
+- tapOn:
+    id: checkin-q-.*-7
+- scrollUntilVisible:
+    element:
+      id: checkin-send
+- tapOn:
+    id: checkin-send
+- extendedWaitUntil:
+    visible: 'No tienes ningún check-in pendiente\.'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Enviado, pendiente de revisión'
+    timeout: 30000
+- runFlow: subflows/sign-out.yaml
+
+# 2. El profesional abre la bandeja desde Clientes, entra en el check-in, ve la respuesta y lo revisa con un comentario.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: tab-clients
+    timeout: 30000
+- tapOn:
+    id: tab-clients
+- tapOn:
+    id: clients-open-checkins
+- extendedWaitUntil:
+    visible:
+      id: checkin-inbox-count
+    timeout: 30000
+- assertVisible: '.* check-in por revisar'
+- tapOn: ${CLIENT_NAME}
+- extendedWaitUntil:
+    visible:
+      id: checkin-answers
+    timeout: 20000
+- assertVisible: 'Enviado el .*'
+- tapOn:
+    id: checkin-review-feedback
+- inputText: ${FEEDBACK}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: checkin-review-send
+- tapOn:
+    id: checkin-review-send
+# Al revisarlo, la pantalla se queda y pasa a enseñar el comentario dado y el estado «Revisado».
+- extendedWaitUntil:
+    visible:
+      id: checkin-review-given
+    timeout: 30000
+- assertVisible: ${FEEDBACK}
+- assertVisible:
+    id: checkin-review-status
+# La bandeja y la pantalla del check-in van encima de las pestañas: `back` dos veces para volver a ellas y poder cerrar la sesión.
+- back
+- back
+- runFlow: subflows/sign-out.yaml
+
+# 3. El cliente ve en su historial que está revisado, con comentario, y al abrirlo lee el comentario de su profesional.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${CLIENT_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: tab-check-in
+    timeout: 30000
+- tapOn:
+    id: tab-check-in
+- extendedWaitUntil:
+    visible: 'Revisado, con comentario de tu profesional'
+    timeout: 30000
+- tapOn: 'Revisado, con comentario de tu profesional'
+- extendedWaitUntil:
+    visible:
+      id: checkin-sent-feedback
+    timeout: 20000
+- assertVisible: ${FEEDBACK}

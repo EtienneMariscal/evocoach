@@ -183,7 +183,7 @@ export function QuestionField({ question, value, onChange, error }: Props) {
           return (
             <Button
               key={scaleValue}
-              testID={`${testID}-${String(scaleValue)}`}
+              testID={`checkin-q-${question.id}-${String(scaleValue)}`}
               variant={selected ? 'primary' : 'secondary'}
               label={String(scaleValue)}
               {...(selected

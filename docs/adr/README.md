@@ -72,3 +72,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0065 | [Check-ins semanales: el job de pg_cron que los crea a la hora local del cliente](0065-check-ins-semanales-el-job-de-pg-cron-que-los-crea-a-la-hora-local-del-cliente.md) | Aceptada |
 | 0066 | [Check-ins semanales: el formulario del cliente, con borrador local y envío por la cola](0066-check-ins-semanales-el-formulario-del-cliente-con-borrador-local-y-envio-por-la-cola.md) | Aceptada |
 | 0067 | [Check-ins semanales: la bandeja del profesional, la revisión con comentario y el historial del cliente](0067-check-ins-semanales-la-bandeja-del-profesional-la-revision-con-comentario-y-el-historial-del-cliente.md) | Aceptada |
+| 0068 | [Pruebas de fotos y check-ins: recorridos de punta a punta y flujo E2E del check-in](0068-pruebas-de-fotos-y-check-ins-recorridos-de-punta-a-punta-y-flujo-e2e-del-check-in.md) | Aceptada |
