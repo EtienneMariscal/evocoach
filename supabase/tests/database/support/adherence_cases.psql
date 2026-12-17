@@ -1,0 +1,385 @@
+-- Casos compartidos de adherencia (T8.1, migración 028): la FUENTE ÚNICA del contrato entre el dominio de la app y el SQL.
+--
+-- Los leen dos pruebas y cada una comprueba lo MISMO contra su propia cuenta:
+--   * Jest: `src/features/adherence/domain/__tests__/sql-parity.test.ts` extrae el JSON de abajo y comprueba que `computeAdherence` da `expected`.
+--   * pgTAP: `038_adherence_sql.test.sql` monta cada caso en la base y comprueba que `private.adherence_counts` y `private.adherence_percent` dan `expected`.
+-- Si una de las dos cuentas cambia sin la otra, una de las pruebas falla. Para cambiar la definición de adherencia (ADR 0051), se cambian las dos
+-- cuentas y, si hace falta, los casos.
+--
+-- Formato de cada caso (JSON, dentro del texto entre dólares de la función; no puede llevar comentarios, y este encabezado no repite la
+-- etiqueta que lo delimita porque la prueba de Jest busca la primera aparición):
+--   name      lo que prueba.
+--   period    [desde, hasta], días `YYYY-MM-DD` con los dos extremos incluidos.
+--   diet      la dieta vigente o null: { startsOn, publishedOn, days: [{ weekdays, meals }] }; `meals` son etiquetas únicas en toda la dieta.
+--   routine   la rutina vigente o null: { startsOn, publishedOn, days: [{ weekdays }] }.
+--   meals     registros de comida: [día, etiqueta, estado] con estado done o skipped.
+--   workouts  registros de entreno: [día, estado] con estado completed, in_progress o skipped.
+--   expected  { meals: [planificadas, hechas], workouts: [planificadas, hechas], percent } (percent = null sin nada planificado).
+-- Los días van en orden de `position`. Calendario de referencia: 2026-03-02 es lunes (1) y 2026-03-08 domingo (7).
+
+create function pg_temp.adherence_cases() returns jsonb
+language sql
+as $f$
+select $cases$
+[
+  {
+    "name": "sin planes no hay nada planificado ni cifra",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": null,
+    "meals": [],
+    "workouts": [],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  },
+  {
+    "name": "una dieta de un día rota: cada día toca todo y omitir cuenta como planificada y no hecha",
+    "period": ["2026-03-02", "2026-03-04"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["des", "com"] }] },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "des", "done"],
+      ["2026-03-02", "com", "done"],
+      ["2026-03-03", "des", "done"],
+      ["2026-03-04", "com", "skipped"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [6, 3], "workouts": [0, 0], "percent": 50 }
+  },
+  {
+    "name": "rotación de tres días desde starts_on: da la vuelta y un registro de una comida que ese día no tocaba no cuenta",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": {
+      "startsOn": "2026-03-02",
+      "publishedOn": "2026-02-25",
+      "days": [
+        { "weekdays": [], "meals": ["a1"] },
+        { "weekdays": [], "meals": ["b1", "b2"] },
+        { "weekdays": [], "meals": ["c1", "c2", "c3"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "a1", "done"],
+      ["2026-03-03", "b1", "done"],
+      ["2026-03-03", "b2", "done"],
+      ["2026-03-04", "c1", "done"],
+      ["2026-03-05", "a1", "done"],
+      ["2026-03-06", "b2", "skipped"],
+      ["2026-03-07", "c1", "done"],
+      ["2026-03-07", "c2", "done"],
+      ["2026-03-07", "c3", "done"],
+      ["2026-03-08", "a1", "done"],
+      ["2026-03-08", "b1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [13, 9], "workouts": [0, 0], "percent": 69 }
+  },
+  {
+    "name": "rotación desde la publicación: los días anteriores no están planificados aunque tengan registros",
+    "period": ["2026-03-02", "2026-03-07"],
+    "diet": {
+      "startsOn": null,
+      "publishedOn": "2026-03-04",
+      "days": [
+        { "weekdays": [], "meals": ["a1"] },
+        { "weekdays": [], "meals": ["b1"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "a1", "done"],
+      ["2026-03-04", "a1", "done"],
+      ["2026-03-05", "b1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [4, 2], "workouts": [0, 0], "percent": 50 }
+  },
+  {
+    "name": "starts_on posterior a la publicación: nada cuenta antes de empezar",
+    "period": ["2026-03-02", "2026-03-07"],
+    "diet": { "startsOn": "2026-03-05", "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["a1"] }] },
+    "routine": null,
+    "meals": [
+      ["2026-03-03", "a1", "done"],
+      ["2026-03-05", "a1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [3, 1], "workouts": [0, 0], "percent": 33 }
+  },
+  {
+    "name": "starts_on anterior a la publicación: la rotación cuenta desde starts_on pero no puntúa antes de publicar",
+    "period": ["2026-03-02", "2026-03-05"],
+    "diet": {
+      "startsOn": "2026-03-01",
+      "publishedOn": "2026-03-03",
+      "days": [
+        { "weekdays": [], "meals": ["a1"] },
+        { "weekdays": [], "meals": ["b1"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-03", "a1", "done"],
+      ["2026-03-04", "a1", "done"],
+      ["2026-03-05", "a1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [3, 2], "workouts": [0, 0], "percent": 67 }
+  },
+  {
+    "name": "días de la semana fijados: manda el día de la semana, el resto es descanso y la mitad se redondea hacia arriba (62,5 a 63)",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [
+        { "weekdays": [1, 3, 5], "meals": ["l1", "l2"] },
+        { "weekdays": [2, 4], "meals": ["m1"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "l1", "done"],
+      ["2026-03-02", "l2", "done"],
+      ["2026-03-03", "m1", "done"],
+      ["2026-03-04", "l1", "done"],
+      ["2026-03-05", "m1", "skipped"],
+      ["2026-03-06", "l2", "done"],
+      ["2026-03-07", "l1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [8, 5], "workouts": [0, 0], "percent": 63 }
+  },
+  {
+    "name": "el domingo es el día 7",
+    "period": ["2026-03-07", "2026-03-08"],
+    "diet": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [
+        { "weekdays": [1], "meals": ["l1"] },
+        { "weekdays": [7], "meals": ["d1"] }
+      ]
+    },
+    "routine": null,
+    "meals": [["2026-03-08", "d1", "done"]],
+    "workouts": [],
+    "expected": { "meals": [1, 1], "workouts": [0, 0], "percent": 100 }
+  },
+  {
+    "name": "si un día fija días de la semana, otro sin ellos no toca nunca",
+    "period": ["2026-03-02", "2026-03-04"],
+    "diet": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [
+        { "weekdays": [1], "meals": ["a1"] },
+        { "weekdays": [], "meals": ["b1"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "a1", "done"],
+      ["2026-03-03", "b1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [1, 1], "workouts": [0, 0], "percent": 100 }
+  },
+  {
+    "name": "un día sin comidas no planifica nada",
+    "period": ["2026-03-02", "2026-03-04"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": [] }] },
+    "routine": null,
+    "meals": [],
+    "workouts": [],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  },
+  {
+    "name": "rutina con días de la semana: un entreno por día que toca, solo cuenta el completado y entrenar otro día no suma",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [1, 3] }, { "weekdays": [5] }] },
+    "meals": [],
+    "workouts": [
+      ["2026-03-02", "completed"],
+      ["2026-03-04", "in_progress"],
+      ["2026-03-06", "skipped"],
+      ["2026-03-07", "completed"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [3, 1], "percent": 33 }
+  },
+  {
+    "name": "con días de la semana, dos entrenos completados el mismo día cuentan uno",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [1] }] },
+    "meals": [],
+    "workouts": [
+      ["2026-03-02", "completed"],
+      ["2026-03-02", "completed"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [1, 1], "percent": 100 }
+  },
+  {
+    "name": "cuota semanal: una rutina de tres sesiones sin día fijo planifica tres en siete días y cuenta días distintos con entreno",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [{ "weekdays": [] }, { "weekdays": [] }, { "weekdays": [] }]
+    },
+    "meals": [],
+    "workouts": [
+      ["2026-03-02", "completed"],
+      ["2026-03-04", "completed"],
+      ["2026-03-04", "completed"],
+      ["2026-03-06", "in_progress"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [3, 2], "percent": 67 }
+  },
+  {
+    "name": "cuota semanal: entrenar más de lo planificado no sube de lo planificado",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [{ "weekdays": [] }, { "weekdays": [] }, { "weekdays": [] }]
+    },
+    "meals": [],
+    "workouts": [
+      ["2026-03-02", "completed"],
+      ["2026-03-03", "completed"],
+      ["2026-03-04", "completed"],
+      ["2026-03-05", "completed"],
+      ["2026-03-06", "completed"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [3, 3], "percent": 100 }
+  },
+  {
+    "name": "cuota semanal prorrateada si el plan se publicó a mitad del periodo: tres días de tres sesiones son uno",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": {
+      "startsOn": null,
+      "publishedOn": "2026-03-06",
+      "days": [{ "weekdays": [] }, { "weekdays": [] }, { "weekdays": [] }]
+    },
+    "meals": [],
+    "workouts": [
+      ["2026-03-03", "completed"],
+      ["2026-03-07", "completed"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [1, 1], "percent": 100 }
+  },
+  {
+    "name": "cuota semanal prorrateada: cuatro sesiones en cinco días son tres (2,86 se redondea a 3)",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": {
+      "startsOn": null,
+      "publishedOn": "2026-03-04",
+      "days": [{ "weekdays": [] }, { "weekdays": [] }, { "weekdays": [] }, { "weekdays": [] }]
+    },
+    "meals": [],
+    "workouts": [
+      ["2026-03-04", "completed"],
+      ["2026-03-05", "completed"]
+    ],
+    "expected": { "meals": [0, 0], "workouts": [3, 2], "percent": 67 }
+  },
+  {
+    "name": "cuota semanal: con un solo día que cuenta, dos sesiones planifican cero y entrenar no hace subir lo planificado",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": { "startsOn": null, "publishedOn": "2026-03-08", "days": [{ "weekdays": [] }, { "weekdays": [] }] },
+    "meals": [],
+    "workouts": [["2026-03-08", "completed"]],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  },
+  {
+    "name": "dieta y rutina juntas: 1 de 8 es 12,5 y se redondea hacia arriba a 13",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["m"] }] },
+    "routine": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [1] }] },
+    "meals": [["2026-03-02", "m", "done"]],
+    "workouts": [],
+    "expected": { "meals": [7, 1], "workouts": [1, 0], "percent": 13 }
+  },
+  {
+    "name": "un periodo del revés está vacío",
+    "period": ["2026-03-08", "2026-03-02"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["m"] }] },
+    "routine": null,
+    "meals": [["2026-03-04", "m", "done"]],
+    "workouts": [],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  },
+  {
+    "name": "un periodo de más de 366 días se queda con los últimos 366",
+    "period": ["2025-01-01", "2026-03-08"],
+    "diet": { "startsOn": null, "publishedOn": "2024-01-01", "days": [{ "weekdays": [], "meals": ["m"] }] },
+    "routine": null,
+    "meals": [],
+    "workouts": [],
+    "expected": { "meals": [366, 0], "workouts": [0, 0], "percent": 0 }
+  },
+  {
+    "name": "una rutina sin días no planifica nada",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": { "startsOn": null, "publishedOn": "2026-02-20", "days": [] },
+    "meals": [],
+    "workouts": [],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  },
+  {
+    "name": "sin rutina vigente los entrenos no cuentan y la dieta sola da 0 %",
+    "period": ["2026-03-02", "2026-03-04"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["m"] }] },
+    "routine": null,
+    "meals": [],
+    "workouts": [["2026-03-02", "completed"]],
+    "expected": { "meals": [3, 0], "workouts": [0, 0], "percent": 0 }
+  },
+  {
+    "name": "si dos días coinciden con el día de la semana, toca el primero de la lista",
+    "period": ["2026-03-02", "2026-03-03"],
+    "diet": {
+      "startsOn": null,
+      "publishedOn": "2026-02-20",
+      "days": [
+        { "weekdays": [1, 2], "meals": ["a1"] },
+        { "weekdays": [1], "meals": ["b1", "b2"] }
+      ]
+    },
+    "routine": null,
+    "meals": [
+      ["2026-03-02", "a1", "done"],
+      ["2026-03-03", "a1", "done"]
+    ],
+    "workouts": [],
+    "expected": { "meals": [2, 2], "workouts": [0, 0], "percent": 100 }
+  },
+  {
+    "name": "un periodo de un solo día",
+    "period": ["2026-03-02", "2026-03-02"],
+    "diet": { "startsOn": null, "publishedOn": "2026-02-20", "days": [{ "weekdays": [], "meals": ["m"] }] },
+    "routine": null,
+    "meals": [["2026-03-02", "m", "done"]],
+    "workouts": [],
+    "expected": { "meals": [1, 1], "workouts": [0, 0], "percent": 100 }
+  },
+  {
+    "name": "una rutina con días de la semana que empieza después del periodo no planifica nada",
+    "period": ["2026-03-02", "2026-03-08"],
+    "diet": null,
+    "routine": { "startsOn": "2026-03-09", "publishedOn": "2026-02-20", "days": [{ "weekdays": [1] }] },
+    "meals": [],
+    "workouts": [["2026-03-02", "completed"]],
+    "expected": { "meals": [0, 0], "workouts": [0, 0], "percent": null }
+  }
+]
+$cases$::jsonb
+$f$;
