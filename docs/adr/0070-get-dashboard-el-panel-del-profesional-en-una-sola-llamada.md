@@ -100,5 +100,5 @@ pantalla principal» (§8.1).
 
 - La pantalla, el repositorio y el esquema Zod (T8.3).
 - Nada se ha probado en un móvil: es solo servidor.
-- La migración todavía no se ha aplicado a staging (se pide permiso; el job que la alimenta, el de la 028, sí está allí).
+- La migración se aplicó a staging el 2026-12-17 con `supabase db push` (sin semilla) y se comprobó allí que figura en el historial, que las dos funciones existen con los permisos esperados (solo `authenticated` ejecuta; la pública es INVOKER y la privada DEFINER, las dos STABLE) y que las columnas son las del contrato. No se ha llamado a la función en staging: no hay profesionales ni clientes reales con los que probarla.
 - Los volúmenes reales: la medida es con datos sintéticos y en una base local; el criterio (300 ms) deja dos órdenes de magnitud de margen.
