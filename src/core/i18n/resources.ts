@@ -2,6 +2,7 @@ import auth from './locales/es/auth.json';
 import checkins from './locales/es/checkins.json';
 import clients from './locales/es/clients.json';
 import common from './locales/es/common.json';
+import dashboard from './locales/es/dashboard.json';
 import errors from './locales/es/errors.json';
 import feedback from './locales/es/feedback.json';
 import invitations from './locales/es/invitations.json';
@@ -38,6 +39,7 @@ export const resources = {
     sync,
     invitations,
     clients,
+    dashboard,
     links,
     library,
     checkins,

@@ -1,0 +1,70 @@
+{
+  "loading": "Cargando tu panel…",
+  "retry": "Reintentar",
+  "empty": {
+    "text": "Aquí verás cómo va cada cliente en cuanto tengas el primero.",
+    "invite": "Invitar al primer cliente",
+    "inviteHint": "Abre la pantalla para crear un código de invitación"
+  },
+  "kpi": {
+    "a11y": "{{label}}: {{value}}",
+    "a11yWithCaption": "{{label}}: {{value}}. {{caption}}",
+    "adherence": {
+      "label": "Adherencia media",
+      "value": "{{percent}} %",
+      "none": "Sin datos",
+      "basis_one": "Según {{count}} cliente con datos",
+      "basis_other": "Según {{count}} clientes con datos",
+      "noBasis": "Aún no hay adherencia calculada"
+    },
+    "inactive": {
+      "label": "Clientes inactivos",
+      "basis_one": "De {{count}} cliente",
+      "basis_other": "De {{count}} clientes"
+    },
+    "toReview": {
+      "label": "Check-ins sin revisar"
+    }
+  },
+  "filters": {
+    "all": "Todos",
+    "inactive": "Inactivos",
+    "low_adherence": "Adherencia baja",
+    "checkins": "Check-ins",
+    "withCount": "{{name}} ({{count}})",
+    "a11y_one": "{{name}}: {{count}} cliente",
+    "a11y_other": "{{name}}: {{count}} clientes",
+    "a11ySelected_one": "{{name}}: {{count}} cliente, filtro seleccionado",
+    "a11ySelected_other": "{{name}}: {{count}} clientes, filtro seleccionado"
+  },
+  "count_one": "{{count}} cliente",
+  "count_other": "{{count}} clientes",
+  "noMatch": "Ningún cliente cumple este filtro.",
+  "capped": "Se muestran los {{limit}} clientes con más riesgo. Si tienes más, el resto no aparece aquí.",
+  "row": {
+    "unnamed": "Cliente sin nombre",
+    "openHint": "Abre la ficha del cliente.",
+    "adherence": "Adherencia",
+    "adherencePercent": "{{percent}} %",
+    "noAdherence": "Sin dato",
+    "a11y": "{{name}}. {{activity}}. Adherencia: {{adherence}}.",
+    "a11yFlags": "{{name}}. {{activity}}. Adherencia: {{adherence}}. {{flags}}.",
+    "activity": {
+      "today": "Activo hoy",
+      "yesterday": "Última actividad: ayer",
+      "days_one": "Última actividad: hace {{count}} día",
+      "days_other": "Última actividad: hace {{count}} días",
+      "neverToday": "Vinculado hoy, aún sin actividad",
+      "never_one": "Sin actividad desde que se vinculó, hace {{count}} día",
+      "never_other": "Sin actividad desde que se vinculó, hace {{count}} días"
+    }
+  },
+  "flags": {
+    "inactive": "Inactivo",
+    "low_adherence": "Adherencia baja",
+    "checkin_overdue_one": "{{count}} check-in sin contestar",
+    "checkin_overdue_other": "{{count}} check-ins sin contestar",
+    "checkin_to_review_one": "{{count}} check-in por revisar",
+    "checkin_to_review_other": "{{count}} check-ins por revisar"
+  }
+}

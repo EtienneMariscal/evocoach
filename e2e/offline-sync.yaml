@@ -69,7 +69,8 @@ onFlowComplete:
     id: consent-privacy_policy
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
-    visible: 'Aquí verás cómo van tus clientes\.'
+    visible:
+      id: tab-panel
     timeout: 30000
 - tapOn:
     id: tab-clients
@@ -220,7 +221,8 @@ onFlowComplete:
       EMAIL: ${PRO_EMAIL}
       PASSWORD: ${E2E_PASSWORD}
 - extendedWaitUntil:
-    visible: 'Aquí verás cómo van tus clientes\.'
+    visible:
+      id: tab-panel
     timeout: 30000
 - tapOn:
     id: tab-clients

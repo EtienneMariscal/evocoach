@@ -12,8 +12,7 @@
   },
   "professional": {
     "panel": {
-      "title": "Panel",
-      "empty": "Aquí verás cómo van tus clientes."
+      "title": "Panel"
     },
     "clients": {
       "title": "Clientes"

@@ -121,7 +121,37 @@ const openAddQuestion = () => openRoute(`/professional/checkin-template/${TEMPLA
 const openEditQuestion = (questionId: string) =>
   openRoute(`/professional/checkin-template/${TEMPLATE_ID}/question?questionId=${questionId}`);
 
-const headerJson = () => JSON.stringify(screen.toJSON());
+type TreeNode = Exclude<ReturnType<typeof screen.toJSON>, null | unknown[]>;
+
+/**
+ * Los `title` de las cabeceras nativas del árbol de la pantalla (el stack nativo no pinta el título como texto: queda en la
+ * propiedad de su cabecera). Se recorren solo los nodos y esa propiedad: serializar el árbol entero ya no vale desde que la pestaña
+ * Panel (T8.3) queda montada debajo, porque sus propiedades llevan contextos de React que no se pueden convertir a JSON.
+ */
+function headerTitles(): string[] {
+  const titles: string[] = [];
+  const visit = (node: TreeNode | readonly TreeNode[] | null): void => {
+    if (node === null) {
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    const single = node as TreeNode;
+    const title: unknown = single.props['title'];
+    if (typeof title === 'string') {
+      titles.push(title);
+    }
+    for (const child of single.children ?? []) {
+      if (typeof child !== 'string') {
+        visit(child);
+      }
+    }
+  };
+  visit(screen.toJSON());
+  return titles;
+}
 
 function alertButtons(alert: jest.SpyInstance) {
   const buttons = alert.mock.calls.at(-1)?.[2];
@@ -415,8 +445,8 @@ describe('el constructor de un cuestionario (T7.6)', () => {
     await openBuilder();
     await screen.findByText('Cargando el cuestionario…');
     // El stack nativo no pinta el título como texto: queda en la propiedad `title` de su cabecera.
-    expect(headerJson()).toContain('"title":"Cuestionario"');
-    expect(headerJson()).not.toContain('"title":"Semanal"');
+    expect(headerTitles()).toContain('Cuestionario');
+    expect(headerTitles()).not.toContain('Semanal');
 
     await act(async () => {
       resolve(template());
@@ -424,7 +454,7 @@ describe('el constructor de un cuestionario (T7.6)', () => {
     });
 
     expect(await screen.findByTestId('checkin-template-builder')).toBeOnTheScreen();
-    expect(headerJson()).toContain('"title":"Semanal"');
+    expect(headerTitles()).toContain('Semanal');
   });
 
   it('sin preguntas lo dice y sigue ofreciendo añadir una', async () => {
