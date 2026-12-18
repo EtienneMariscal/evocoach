@@ -42,3 +42,12 @@ jest.mock('@/features/sync/data/snapshot-repository', () => {
     snapshotRepository: { get: jest.fn(() => Promise.reject(new AppError('network'))) },
   };
 });
+
+/**
+ * El panel del profesional (T8.3) lo lee la pestaña Panel, la primera de su zona: casi toda prueba que monta esa zona la abre. En Jest
+ * no hay servidor, así que el repositorio responde «sin clientes» (una función simple, no `jest.fn`: `restoreAllMocks` no la toca).
+ * Las pruebas del repositorio lo restauran con `jest.unmock`, y las del panel lo sustituyen por el suyo.
+ */
+jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
+  dashboardRepository: { read: () => Promise.resolve([]) },
+}));

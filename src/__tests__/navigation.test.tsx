@@ -146,7 +146,7 @@ describe('navegación por rol', () => {
       await waitFor(() => {
         expect(screen).toHavePathname('/client');
       });
-      expect(screen.queryByText('Aquí verás cómo van tus clientes.')).toBeNull();
+      expect(screen.queryByTestId('dashboard-list')).toBeNull();
     });
 
     it('navegando desde la app a una ruta del profesional se queda donde estaba', async () => {
@@ -450,7 +450,7 @@ describe('navegación por rol', () => {
       await waitFor(() => {
         expect(screen).toHavePathname('/reset-password');
       });
-      expect(screen.queryByText('Aquí verás cómo van tus clientes.')).toBeNull();
+      expect(screen.queryByTestId('dashboard-list')).toBeNull();
     });
 
     it('al terminar pasa a la zona de su rol', async () => {
