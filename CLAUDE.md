@@ -43,7 +43,9 @@ Documentos de referencia (léelos antes de tareas grandes):
   `npm --prefix web run check` (formato + `astro check` + build, lo mismo que el CI `web-check`). No entra en `npm run check`.
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,
   `production`) se definen en `app.config.ts` y se eligen con `APP_VARIANT`, que fija cada perfil de `eas.json`; sin
-  ella se usa `development`. La variante `production` está bloqueada hasta confirmar el applicationId (T0.1 / ADR 0001).
+  ella se usa `development`. El applicationId es DEFINITIVO: `es.evocoach` (`.dev`, `.staging` en las otras variantes; ADR 0001),
+  el de la app ya creada en Play Console. Es permanente: no lo cambies. Un build `production` necesita antes las variables del
+  entorno `production` de EAS (aún vacías: falta el Supabase de producción) y permiso expreso.
   `eas build` exige árbol limpio (`requireCommit`) y consume cuota de builds (15 Android + 15 iOS según el panel, ver
   ADR 0013): no lo lances sin permiso expreso.
   Proyecto EAS: `@tienn73/evocoach` (cuenta personal; `owner` y `extra.eas.projectId` están en `app.json`).

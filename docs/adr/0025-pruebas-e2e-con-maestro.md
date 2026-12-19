@@ -24,7 +24,7 @@ acceso. Al empezar, esto es lo que había y lo que no:
 
 1. **Los flujos viven en `e2e/`** (no en `.maestro/`, que es el nombre de la guía de Expo): un fichero por flujo, y los pasos
    reutilizables o específicos de un tipo de build en `e2e/subflows/`. Todos usan el `appId` de la variante `development`
-   (`app.evocoach.dev`). `npm run e2e` lanza el flujo de humo; cuando haya más flujos pasará a lanzarlos todos.
+   (`es.evocoach.dev`). `npm run e2e` lanza el flujo de humo; cuando haya más flujos pasará a lanzarlos todos.
 2. **Selectores por `id` (= `testID`) para campos y botones**, por texto para lo que lee la persona. Los `testID` del acceso
    son `login-email`, `login-password` y `login-submit`. Un `testID` es un identificador, no texto visible: va como literal o
    como plantilla (`consent-${purpose}`); la prueba estática no reconoce los que salen de una constante o de un spread.

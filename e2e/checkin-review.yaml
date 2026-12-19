@@ -14,7 +14,7 @@
 #
 # Lo que NO recorre: las demás formas de pregunta (número, sí/no, opciones) ni el borrador al reabrir (los cubre Jest,
 # `client-checkin.test.tsx`), ni el envío sin conexión (lo cubre la cola, `offline-sync.yaml`), ni la bandeja con varios check-ins.
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 env:
   # Usuarios de `supabase/seed.sql` (con el alta hecha) y lo que el profesional le escribe al cliente. Todo sin acentos: `inputText` en
   # Android solo admite caracteres no ASCII desde Maestro 2.7.0.

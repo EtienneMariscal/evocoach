@@ -5,7 +5,7 @@
 # Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
 # EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA: el rol se fija una sola vez, así que `pro-a` y `cli-a` solo pueden darse de alta
 # en este flujo la primera vez. Antes de cada ejecución: `npx supabase db reset`.
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 env:
   # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y los nombres que se escriben en el alta.
   # Los nombres, sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.

@@ -5,7 +5,6 @@ import type { ConfigContext } from 'expo/config';
 
 import createConfig, {
   BASE_APPLICATION_ID,
-  BASE_APPLICATION_ID_CONFIRMED,
   resolveInviteLinkHost,
   resolveVariant,
 } from '../app.config';
@@ -227,14 +226,15 @@ describe('app.config', () => {
     );
   });
 
-  it('bloquea la variante production hasta confirmar el applicationId', () => {
+  it('construye la variante production con el applicationId definitivo (ADR 0001)', () => {
     process.env.APP_VARIANT = 'production';
+    const config = createConfig(context);
 
-    if (BASE_APPLICATION_ID_CONFIRMED) {
-      expect(createConfig(context).android?.package).toBe(BASE_APPLICATION_ID);
-    } else {
-      expect(() => createConfig(context)).toThrow(/bloqueada/);
-    }
+    expect(config.name).toBe('evocoach');
+    expect(config.scheme).toBe('evocoach');
+    // Literal a propósito: es el id de la app en Play Console y es permanente; cambiarlo sería publicar otra app.
+    expect(config.android?.package).toBe('es.evocoach');
+    expect(config.extra?.appVariant).toBe('production');
   });
 });
 

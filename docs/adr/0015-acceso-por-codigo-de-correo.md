@@ -42,11 +42,18 @@ aporta nada.
 
 ## Consecuencias
 
-- **Pendiente del usuario**: elegir un proveedor SMTP en la UE y configurar SPF y DKIM (necesita el dominio de T0.1; el SMTP
-  por defecto de Supabase no vale para producción); aplicar las plantillas y los ajustes de Auth al proyecto alojado (no se ha
-  hecho: la autorización durable cubre solo migraciones); probar que el código llega y verifica en un Android real.
-- Con el SMTP por defecto del proyecto alojado hay un tope de correos por hora muy bajo: probar el alta y la recuperación en
-  `staging` puede toparse con `rate_limited` hasta tener SMTP propio.
+- **SMTP de `staging` (2026-12-19): Resend**, configurado por el usuario en el panel de Supabase, con remitente
+  `no-reply@evocoach.es`. DNS en OVH: DKIM (`resend._domainkey`) y SPF del subdominio de envío (`send.evocoach.es`). **Falta
+  DMARC** (`_dmarc.evocoach.es`, empezar con `p=none`). El alta llega y verifica en un Android real (correo del 2026-12-05
+  con la plantilla de `confirmation.html` y un código de 8 dígitos, ADR 0046).
+- **Resend no es «SMTP en la UE»**, como pedía esta decisión: aunque se elija la región de Irlanda, sus datos y registros
+  (correo de destino, asunto, cuerpo con el código) se guardan en EE. UU., con su DPA y las cláusulas contractuales tipo.
+  El dominio tiene además activado Forge, que según Resend envía solo desde EE. UU. Se acepta porque solo ve el correo y el
+  código, nunca datos de salud, igual que Supabase (también de EE. UU., ADR 0004). Va en la lista de subencargados de la
+  política de privacidad (T9.1) y lo revisa la gestoría (T0.14). Quien entra en Resend ve los códigos: verificación en dos pasos.
+- **Pendiente en `staging`**: el ASUNTO de las plantillas sigue el de Supabase en inglés («Confirm your email address»): poner
+  los de `config.jsonc`; probar la recuperación de contraseña en el móvil; comprobar que la caducidad del código es de 600 s,
+  como dicen las plantillas, y que la contraseña mínima es de 10. Producción repetirá todo con su propia clave de Resend.
 - Abandonar la pantalla de la contraseña nueva deja la sesión abierta, con la contraseña antigua: quien comprobó el código ya ha
   demostrado ser dueño del correo, así que no es una escalada.
 - El correo viaja entre pantallas como parámetro de ruta (`/verify-code?email=…`), sin guardarse en ningún almacén. Al integrar

@@ -19,11 +19,11 @@ import {
   pickPhoto,
 } from '../photo-device';
 
-const CACHE = 'file:///data/user/0/app.evocoach.dev/cache/';
+const CACHE = 'file:///data/user/0/es.evocoach.dev/cache/';
 
 jest.mock('expo-file-system', () => ({
   File: jest.fn(),
-  Paths: { cache: { uri: 'file:///data/user/0/app.evocoach.dev/cache/' } },
+  Paths: { cache: { uri: 'file:///data/user/0/es.evocoach.dev/cache/' } },
 }));
 jest.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: jest.fn() },

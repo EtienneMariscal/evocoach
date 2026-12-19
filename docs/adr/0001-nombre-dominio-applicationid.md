@@ -1,7 +1,8 @@
 # 0001 · Nombre, dominio y applicationId
 
-- **Estado**: Propuesta (borrador: faltan la búsqueda de marca, el dominio y el applicationId definitivo)
-- **Fecha**: 2026-12-01
+- **Estado**: Aceptada para el dominio y el `applicationId` (2026-12-19). El nombre visible sigue pendiente de la consulta
+  de T0.14 por la marca francesa.
+- **Fecha**: 2026-12-01 (aceptada el 2026-12-19)
 - **Tarea relacionada**: T0.1
 
 ## Contexto
@@ -10,9 +11,9 @@ El `applicationId` de Android es **permanente** en Google Play: no se puede camb
 obliga a publicar otra app distinta (sin usuarios, reseñas ni actualizaciones). Por eso se fija después de comprobar la
 marca y de tener el dominio (plan, decisión C4).
 
-Hoy `app.config.ts` usa `app.evocoach` de forma **provisional** y bloquea la variante `production` mientras
-`BASE_APPLICATION_ID_CONFIRMED` sea `false`. Las variantes `development` (`.dev`) y `staging` (`.staging`) nunca se
-publican y se pueden renombrar sin coste.
+Hasta el 2026-12-19, `app.config.ts` usaba `app.evocoach` de forma **provisional** y bloqueaba la variante `production`
+(`BASE_APPLICATION_ID_CONFIRMED = false`). Las variantes `development` (`.dev`) y `staging` (`.staging`) nunca se publican
+y se pueden renombrar sin coste.
 
 El dominio, además del `applicationId`, lo necesitan:
 
@@ -23,19 +24,21 @@ El dominio, además del `applicationId`, lo necesitan:
 
 ## Decisión
 
-> Se rellena al cerrar T0.1. Hasta entonces el ADR sigue en «Propuesta» y `BASE_APPLICATION_ID_CONFIRMED` en `false`.
->
 > 2026-12-02: se mantiene el nombre «evocoach» de forma provisional. La búsqueda de marca halló una denominativa idéntica
-> registrada en Francia (ver más abajo): la decisión de nombre y de `applicationId` espera a la consulta de T0.14 y la
-> variante `production` sigue bloqueada hasta entonces.
+> registrada en Francia (ver más abajo).
+>
+> 2026-12-19: el usuario crea la app en Play Console con **`es.evocoach`** (el dominio `evocoach.es` escrito al revés) y
+> fija así el `applicationId`. La marca francesa afecta al **nombre visible** (app y ficha de Play), que se puede cambiar
+> después; el id apenas se ve (solo en la dirección de la ficha) y no se puede cambiar. Por eso el id se fija ya y el
+> nombre sigue esperando a la consulta de T0.14. La variante `production` deja de estar bloqueada en `app.config.ts`.
 
 | Campo                | Valor                                                                  |
 | -------------------- | ---------------------------------------------------------------------- |
-| Nombre comercial     | _por decidir_                                                          |
-| Dominio              | `evocoach.es`, en propiedad (2026-12-02); falta anotar registrador, fecha de compra y de caducidad |
-| `applicationId` base | _por decidir_ (convención: el dominio propio escrito al revés = `es.evocoach`; hoy el provisional es `app.evocoach`) |
-| Variantes            | `<id>.dev`, `<id>.staging`; la de producción es `<id>` sin sufijo      |
-| Nombre en tiendas    | _por decidir_ (≤ 30 caracteres en Google Play)                         |
+| Nombre comercial     | «evocoach», provisional hasta la consulta de T0.14                     |
+| Dominio              | `evocoach.es`, en propiedad (2026-12-02), con DNS y correo de entrada en OVH; web en Vercel (`www.evocoach.es`, sin indexar) y correo de Auth por Resend; falta anotar la fecha de caducidad |
+| `applicationId` base | **`es.evocoach`** (2026-12-19, app creada en Play Console)            |
+| Variantes            | `es.evocoach.dev`, `es.evocoach.staging`; la de producción es `es.evocoach` |
+| Nombre en tiendas    | _por decidir_ con el nombre comercial (≤ 30 caracteres en Google Play) |
 
 Reglas del `applicationId` de Android: al menos dos segmentos separados por puntos, cada uno empieza por letra y solo
 admite letras, números y guiones bajos (los guiones del dominio pasan a `_`). Ejemplos de la convención: `evocoach.app`
@@ -62,18 +65,27 @@ jurídico: el resultado se contrasta con la gestoría o el abogado (T0.14).
 
 | Opción                                                      | Por qué no                                                                                                      |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Confirmar `app.evocoach` hoy, sin dominio ni búsqueda       | El id es permanente: si la marca choca o el dominio no está disponible habría que publicar otra app.            |
+| Confirmar `app.evocoach` (el provisional)                   | No sigue la convención: el dominio propio es `evocoach.es`, no `evocoach.app`.                                  |
+| Esperar a la gestoría para fijar también el id              | La marca afecta al nombre visible, que se puede cambiar; esperar retrasaba Play Console y la prueba cerrada.     |
 | Usar un id sin dominio propio (`com.github.<usuario>…`)     | Liga la app a una cuenta personal, no permite App Links verificables y obligaría a cambiarlo al constituir empresa. |
 
 ## Consecuencias
 
-Al aceptar este ADR:
+Hecho al aceptar este ADR (2026-12-19):
 
-1. En `app.config.ts`: poner `BASE_APPLICATION_ID` al valor definitivo y `BASE_APPLICATION_ID_CONFIRMED = true`;
-   `__tests__/app-config.test.ts` ya cubre las dos ramas.
-2. Actualizar la fila 0001 de `docs/adr/README.md` a «Aceptada» y el estado de este fichero.
-3. Solo entonces se puede lanzar un build `production` (el keystore de Android queda ligado al id) y crear la app en
-   Play Console.
-4. T3.2 usará el id y la huella SHA-256 de la firma para `assetlinks.json`.
+1. `app.config.ts` usa `BASE_APPLICATION_ID = 'es.evocoach'` y ya no tiene el bloqueo de `production`
+   (`BASE_APPLICATION_ID_CONFIRMED` desaparece); `__tests__/app-config.test.ts` fija el valor literal para que no cambie
+   por accidente.
+2. Los flujos de Maestro (`e2e/`) usan `es.evocoach.dev`.
+
+Lo que trae consigo:
+
+- **Las variantes `development` y `staging` son apps nuevas para Android.** Las instaladas con `app.evocoach.*` no se
+  actualizan: hay que desinstalarlas e instalar una build nueva de cada una (gasta cuota de EAS, con permiso). EAS crea un
+  keystore nuevo para cada id la primera vez.
+- **Un build `production` ya se puede evaluar**, pero el entorno `production` de EAS no tiene variables: sin el Supabase de
+  producción la app arrancaría en la pantalla de fallo. Se lanza solo con permiso expreso.
+- **El id queda atado al subir el primer AAB** a Play Console (con la firma de Play: clave generada por Google).
+- T3.2 usará el id y la huella SHA-256 de la firma de Play para `assetlinks.json` (ADR 0026).
 
 Revertir tras publicar no es posible: el coste de equivocarse es una app nueva. De ahí que se haga antes.

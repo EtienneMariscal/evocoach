@@ -3,7 +3,7 @@
 #
 # Necesita Supabase local con la semilla (`npx supabase start`) y la app instalada con el id de la variante `development`.
 # `cli-sin-rol` no ha elegido rol, así que al entrar la app lo lleva al primer paso del alta: es el destino que se comprueba.
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 env:
   # Usuario y contraseña de `supabase/seed.sql` (solo valen en local). Se pueden cambiar con `maestro test -e E2E_EMAIL=…`.
   E2E_EMAIL: cli-sin-rol@evocoach.test

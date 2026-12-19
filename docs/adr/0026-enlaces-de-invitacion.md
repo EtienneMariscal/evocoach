@@ -69,7 +69,7 @@ Para activar los App Links de una variante (p. ej. `production`, con el dominio 
        "relation": ["delegate_permission/common.handle_all_urls"],
        "target": {
          "namespace": "android_app",
-         "package_name": "<applicationId de la variante, p. ej. app.evocoach.staging>",
+         "package_name": "<applicationId de la variante, p. ej. es.evocoach.staging>",
          "sha256_cert_fingerprints": ["<huella>"]
        }
      }
@@ -113,8 +113,8 @@ sigue compartiendo el código.
   conserva parámetros. Quien añada una (T10.2, trazas) debe quitar `/invite/<código>` del nombre de las transacciones.
 - **Un cliente que ya tiene cuenta y abre un enlace** acaba en su zona y el código se descarta. Vincularse a otro profesional
   desde dentro (canje fuera del alta) es T3.3/T3.5 (ADR 0027: si no tiene profesional, conserva el código y lo canjea desde «Hoy»).
-- **Una compilación `production` con `INVITE_LINK_HOST`** sigue bloqueada mientras `BASE_APPLICATION_ID_CONFIRMED` sea `false`
-  (ADR 0001): el applicationId del `assetlinks.json` tiene que ser el definitivo.
+- **El applicationId del `assetlinks.json` ya es el definitivo**: `es.evocoach` en producción (`es.evocoach.staging` en staging;
+  ADR 0001, 2026-12-19). Falta la huella SHA-256: la de la firma de Play aparece tras la primera subida a Play Console.
 - **No verificado en un Android real**: ni el esquema con `adb`, ni TalkBack con el aviso del rol, ni los App Links. Las pruebas
   son de Jest (`src/__tests__/invite-link.test.tsx`: enlace con y sin sesión, alta, alta completa, código inválido, sobrevivir
   a la entrada y al cierre de sesión), más la comprobación del cargador real de Expo (`npx expo config`) con y sin
