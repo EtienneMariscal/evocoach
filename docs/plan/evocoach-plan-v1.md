@@ -604,9 +604,9 @@ Rama `main` protegida; *squash merge*; **PR ≤ ~400 líneas**; Conventional Com
 ### 10.2 Entornos
 | Entorno | Supabase | Variante de app (`applicationId`) | Perfil/canal EAS | Distribución | Datos |
 |---|---|---|---|---|---|
-| **dev** | Local (Docker) | `app.evocoach.dev` | `development` (dev client) | APK en tu móvil | Sintéticos (`seed.sql`) |
-| **staging** | `evocoach-staging` (Frankfurt) | `app.evocoach.staging` | `preview` · canal `staging` | APK interna / pista interna | Sintéticos + testers internos; **nunca datos reales de clientes** |
-| **prod** | `evocoach-prod` (Frankfurt, plan Pro) | `app.evocoach` | `production` · canal `production` | Google Play | Reales |
+| **dev** | Local (Docker) | `es.evocoach.dev` (ADR 0001) | `development` (dev client) | APK en tu móvil | Sintéticos (`seed.sql`) |
+| **staging** | `evocoach-staging` (Frankfurt) | `es.evocoach.staging` | `preview` · canal `staging` | APK interna / pista interna | Sintéticos + testers internos; **nunca datos reales de clientes** |
+| **prod** | `evocoach-prod` (Frankfurt, plan Pro) | `es.evocoach` | `production` · canal `production` | Google Play | Reales |
 
 `app.config.ts` lee `APP_VARIANT` para nombre, icono, `applicationId`, esquema de *deep link* y claves públicas. Se pueden instalar las tres variantes a la vez.
 

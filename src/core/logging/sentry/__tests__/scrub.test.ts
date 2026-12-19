@@ -119,7 +119,7 @@ function leakyEvent(): ErrorEvent {
     type: undefined,
     event_id: 'abc',
     level: 'error',
-    release: 'app.evocoach.dev@0.1.0+1',
+    release: 'es.evocoach.dev@0.1.0+1',
     environment: 'development',
     server_name: 'Móvil de María',
     transaction: '/reset-password?email=maria@ejemplo.com',
@@ -219,7 +219,7 @@ describe('scrubEvent', () => {
 
   it('conserva el release, el entorno y el nivel', () => {
     expect(scrubEvent(leakyEvent())).toMatchObject({
-      release: 'app.evocoach.dev@0.1.0+1',
+      release: 'es.evocoach.dev@0.1.0+1',
       environment: 'development',
       level: 'error',
     });

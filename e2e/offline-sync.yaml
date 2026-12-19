@@ -15,7 +15,7 @@
 # en otro). Aquí no hay plan: el peso no lo necesita, y lo que se comprueba es la cola, no el plan.
 # Lo que NO recorre: las comidas, entrenos y medidas sin conexión (los cubren Jest y las pruebas de caos, T6.11), ni la pausa por
 # sesión caducada, ni cerrar sesión con pendientes (un `Alert` nativo; lo cubre Jest).
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 tags:
   - offline
 env:

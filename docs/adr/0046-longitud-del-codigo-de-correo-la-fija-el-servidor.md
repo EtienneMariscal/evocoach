@@ -34,9 +34,9 @@ porque solo ejercitaban el valor local.
 - Una build ya instalada con el comportamiento antiguo (la `preview` del 2026-12-05 y anteriores) **sigue sin aceptar códigos
   de 8 dígitos**: hace falta una build nueva con este cambio, o bien bajar «Email OTP Length» a 6 en el panel de `staging`
   mientras tanto.
-- Las plantillas de correo (`confirmation.html`, `recovery.html`) con `{{ .Token }}` no se han aplicado a propósito al proyecto
-  alojado (ADR 0015, Consecuencias). El correo de la prueba sí traía un código de 8 dígitos, pero qué plantilla usa hoy `staging`
-  no se ha comprobado: sigue pendiente.
+- Las plantillas de correo (`confirmation.html`, `recovery.html`) las aplicó el usuario en el panel de `staging`: el correo de
+  alta del 2026-12-05 (visto en Resend el 2026-12-19) trae el cuerpo de `confirmation.html` con un código de 8 dígitos. El
+  asunto sigue el de Supabase en inglés y la recuperación no se ha comprobado (ADR 0015, Consecuencias).
 - Las otras pruebas que escriben un código de 6 dígitos siguen valiendo: 6 está dentro del rango.
 - Un rango en vez de una cifra deja pasar un código de 7 o 9 dígitos mal escrito hasta el servidor, que lo rechaza (un intento
   más contra el límite de verificaciones, que es del servidor). Es el precio de no acoplar la app a un ajuste del panel.

@@ -9,13 +9,11 @@ export const APP_VARIANTS = ['development', 'staging', 'production'] as const;
 export type AppVariant = (typeof APP_VARIANTS)[number];
 
 /**
- * ApplicationId base. Es PROVISIONAL: el de producción es permanente en Google Play y depende del
- * dominio y la marca (T0.1, ADR 0001). Mientras `BASE_APPLICATION_ID_CONFIRMED` sea `false`, la
- * variante `production` se niega a evaluarse, así que no se puede compilar por accidente.
- * Las variantes `development` y `staging` nunca se publican y se pueden renombrar sin coste.
+ * ApplicationId base, DEFINITIVO (T0.1, ADR 0001): el dominio `evocoach.es` escrito al revés. Es el de la app que ya existe en
+ * Play Console y es permanente: cambiarlo obligaría a publicar otra app, sin usuarios ni reseñas. `__tests__/app-config.test.ts`
+ * lo fija con su valor literal para que no cambie por accidente. Las variantes `development` y `staging` nunca se publican.
  */
-export const BASE_APPLICATION_ID = 'app.evocoach';
-export const BASE_APPLICATION_ID_CONFIRMED = false;
+export const BASE_APPLICATION_ID = 'es.evocoach';
 
 const APP_NAME = 'evocoach';
 
@@ -92,13 +90,6 @@ export function inviteLinkIntentFilter(host: string) {
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
   const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
-
-  if (variant === 'production' && !BASE_APPLICATION_ID_CONFIRMED) {
-    throw new Error(
-      'La variante production está bloqueada: el applicationId es permanente en Google Play y aún no ' +
-        'está confirmado (T0.1 / ADR 0001). Confírmalo y pon BASE_APPLICATION_ID_CONFIRMED a true.',
-    );
-  }
 
   return {
     ...config,

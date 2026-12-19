@@ -15,7 +15,7 @@
 #
 # Lo que NO recorre: el profesional todavía no ve las comidas marcadas (llegan con el panel y la adherencia, T8.x), así que la comida
 # solo se comprueba del lado del cliente; ni las medidas por tipo ni «Ver más entrenos»: los cubren Jest (`client-tracking.test.tsx`).
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 env:
   # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y lo que se escribe en el alta, en los planes y en
   # los registros. Todo sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.

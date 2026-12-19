@@ -46,8 +46,9 @@ las clases 9, 35, 41 y 42, y ninguna en España ni en la UE con ese nombre exact
 - ¿Una marca nacional francesa podría oponerse a nuestro registro en la OEPM o en la EUIPO? ¿Y reclamar por el uso en
   Francia aunque no registremos nada?
 - ¿Hay que comprobar el uso real de esa marca por su titular (puede estar sin explotar) antes de decidir?
-- ¿Conviene cambiar de nombre, buscar un acuerdo o seguir? El `applicationId` y la ficha de Play son permanentes: esta
-  respuesta se necesita **antes** de confirmar `BASE_APPLICATION_ID_CONFIRMED` y de crear la variante de producción.
+- ¿Conviene cambiar de nombre, buscar un acuerdo o seguir? El `applicationId` ya está fijado (`es.evocoach`, 2026-12-19,
+  ADR 0001) y no lleva el nombre comercial a la vista: la respuesta decide el **nombre visible** de la app y de la ficha de
+  Play, que sí se pueden cambiar, pero conviene tenerla antes de abrir la prueba cerrada.
 
 ### 2. Estado «trader» en las tiendas (T0.2)
 

@@ -46,7 +46,7 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
    existen aquí.
 2. La app tiene que hablar con él: `.env.local` con `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` y la clave publicable
    de `npx supabase status` (ver `.env.example`), y `adb reverse tcp:54321 tcp:54321`.
-3. La app instalada con el id de la variante `development` (`app.evocoach.dev`):
+3. La app instalada con el id de la variante `development` (`es.evocoach.dev`):
    - **Cliente de desarrollo** (el que ya instalas con `eas build --profile development`): arranca Metro con `npm start` y haz
      `adb reverse tcp:8081 tcp:8081`. El flujo abre el paquete solo (`subflows/open-dev-client.yaml`). OJO: el cliente instalado
      tiene que corresponder a las librerías nativas actuales (Sentry, `expo-network`); si es anterior, hay que reconstruirlo

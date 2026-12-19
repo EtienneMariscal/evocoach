@@ -11,7 +11,7 @@
 # sacan a subflujos porque el código se copia con `copyTextFrom` en un flujo y se teclea en otro, y no está comprobado que
 # `${maestro.copiedText}` sobreviva a una llamada a un subflujo. La pantalla «Hoy» del cliente (T5.1) y lo que ve tras la
 # publicación se añadirán a este flujo cuando exista.
-appId: app.evocoach.dev
+appId: es.evocoach.dev
 env:
   # Usuarios de `supabase/seed.sql` (sin rol hasta que el flujo los da de alta) y lo que se escribe en el alta y en los planes.
   # Todo sin acentos: `inputText` en Android solo admite caracteres no ASCII desde Maestro 2.7.0.
