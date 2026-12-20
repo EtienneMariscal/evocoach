@@ -161,6 +161,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   escribió la persona ni de salud en una llamada al `logger` (ni en el mensaje de un error que se lance a propósito). Sentry (solo UE,
   `EXPO_PUBLIC_SENTRY_DSN` opcional, `startMonitoring()` en el `_layout` raíz) lo recibe todo por `scrubEvent`/`scrubBreadcrumb` con
   lista de permitidos; solo `core/logging/sentry/` importa el SDK. Comprobación manual: ruta `/dev/monitoring` del cliente de desarrollo.
+  Proyecto: `evocoach/evocoach-app` (región UE); DSN, `SENTRY_ORG` y `SENTRY_PROJECT` ya están en los entornos `preview` y
+  `production` de EAS; falta el `SENTRY_AUTH_TOKEN` secreto, que pone la persona (ADR 0021, «Pendiente de la persona»).
   El ROL va como etiqueta `role` de Sentry (ADR 0024): `setLogContext({ role })` (puro, en `core/logging`) lo fija `AppNavigator`
   según la zona; nunca se asocia la persona (`setUser`) ni se añaden más claves de contexto sin pasar por el ADR.
 - Consultas (`src/core/query`, ADR 0023): las claves de cada feature salen de `userQueryKeys('<feature>')` y son

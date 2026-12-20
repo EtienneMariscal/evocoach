@@ -79,22 +79,30 @@ Lo que condiciona el diseño:
 
 ## Consecuencias
 
-- **Pendiente de la persona (cuentas, secretos y builds)**: (1) crear en Sentry una organización con la región de datos **UE
-  (Fráncfort)** (no se puede cambiar después) y un proyecto «React Native»; (2) firmar el DPA de Sentry y reflejarlo en
-  `docs/legal`; (3) poner `EXPO_PUBLIC_SENTRY_DSN` en `.env.local` (proyecto de pruebas) y en los perfiles de EAS; (4) definir en EAS
-  `SENTRY_ORG`, `SENTRY_PROJECT` y `SENTRY_AUTH_TOKEN` (esta, `sensitive`) para cada entorno **antes** del primer build `staging`
-  o `production`: sin el token la subida de sourcemaps falla y es probable que haga fallar el build (no comprobado: no se ha
-  lanzado ningún build de EAS); (5) lanzar un build NUEVO del cliente de desarrollo
-  (el módulo nativo no está en el actual; consume cuota de EAS, ADR 0013), abrir `/dev/monitoring` y comprobar en Sentry que los
-  textos salen como `[redacted]`, que no hay usuario, URL con query ni nombre de dispositivo, y que la traza sale con nombres
-  (sourcemaps).
+- **Cuenta y proyecto (2026-12-20)**: la organización `evocoach` está en la región de datos **UE** (`de.sentry.io`, no se
+  puede cambiar después) y tiene un solo proyecto, `evocoach-app` (plataforma React Native, equipo `evocoach`). Las tres
+  variantes van al mismo proyecto y se separan por `environment` (`development`, `staging`, `production`). En los entornos
+  `preview` y `production` de EAS ya están `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG=evocoach` y `SENTRY_PROJECT=evocoach-app`
+  (texto plano: no son secretos). El DSN real tiene la forma prevista (`https://<clave>@o<id>.ingest.de.sentry.io/<proyecto>`) y
+  lo acepta `isEuSentryDsn`.
+- **Pendiente de la persona**: (1) crear un token de organización de Sentry (permiso `org:ci`) y guardarlo en EAS como
+  `SENTRY_AUTH_TOKEN` con visibilidad `secret` en `preview` y `production` (nunca en el repositorio ni en el chat); (2) después,
+  quitar `SENTRY_DISABLE_AUTO_UPLOAD=true` de `preview`, que se puso porque no había token. `production` no tiene esa variable:
+  el primer build `production` necesita antes el token o esa variable (sin token es probable que la subida de sourcemaps haga
+  fallar el build; no comprobado). (3) Firmar o aceptar el DPA de Sentry y reflejarlo en `docs/legal` (lista de subencargados, T9.1).
+- **Prueba de punta a punta pendiente** (decidido el 2026-12-20: con la próxima build que haga falta, sin gastar cuota solo para
+  esto): el cliente de desarrollo instalado no trae el módulo nativo de Sentry, así que hace falta uno NUEVO (`es.evocoach.dev`,
+  consume cuota de EAS, ADR 0013). Con él y un `.env.local` con el DSN: abrir `/dev/monitoring`, enviar el error de prueba y
+  comprobar en Sentry que los textos salen como `[redacted]`, que no hay usuario, URL con query ni nombre de dispositivo, y que la
+  traza sale con nombres (sourcemaps). Una build `preview` nueva ya manda fallos reales a `staging`, pero no tiene ruta para
+  provocar uno a propósito.
 - **Sin comprobar en un Android real ni en Sentry**: todo lo anterior. En Jest se prueban la lista de campos, la limpieza
   (con un evento lleno de datos de ejemplo), el destino y la configuración del SDK con el SDK simulado, y que `expo prebuild` aplica
   el plugin con la URL de la UE y que `expo export` genera los mapas con Debug ID.
 - **Fallos nativos** (un cierre inesperado del propio Android): los captura el SDK nativo y el `beforeSend` de JavaScript no los
   filtra. Sin `sendDefaultPii` solo llevan modelo y sistema; hay que comprobarlo con uno real.
-- El formato del DSN de la UE (`o<id>.ingest.de.sentry.io`) es el que da Sentry para su región de Fráncfort; si el real fuese
-  distinto, `isEuSentryDsn` lo rechazaría (y el esquema lo diría al arrancar): se corrige con el primer DSN.
+- El formato del DSN de la UE (`o<id>.ingest.de.sentry.io`) es el que da Sentry para su región de Fráncfort: confirmado con el
+  DSN real de `evocoach-app` (2026-12-20).
 - Una palabra suelta que sea un dato (un nombre de pila como mensaje de error) pasaría `safeText`: quien escribe una llamada
   al `logger` solo pasa códigos fijos y descriptores del código, y la revisión del PR lo comprueba.
 - Las etiquetas del plan §12 «rol, variante, build»: la variante va como `environment` y el build lo da el `release`; el rol
