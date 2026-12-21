@@ -382,7 +382,7 @@ select results_eq(
   'la invitación queda canjeada por ese cliente'
 );
 select pg_temp.act_as('74444444-4444-4444-8444-444444444441');
-select is((select count(*) from public.professional_profiles where user_id = '22222222-2222-4222-8222-222222222222'), 1::bigint, 'el cliente ya lee el perfil profesional de su profesional');
+select is((select count(*) from public.professional_profiles where user_id = '22222222-2222-4222-8222-222222222222'), 0::bigint, 'el cliente recién vinculado NO lee el perfil profesional de su profesional (migración 030)');
 select is(public.redeem_invitation('RDM00001'), '{"ok": false, "error": "already_linked"}'::jsonb, 'con un vínculo abierto no se canjea otro código: already_linked');
 select pg_temp.act_as('74444444-4444-4444-8444-444444444442');
 select is(public.redeem_invitation('BBBB2222'), '{"ok": false, "error": "invitation_invalid"}'::jsonb, 'un código ya canjeado no sirve a otro cliente');
@@ -509,7 +509,7 @@ select results_eq(
   $$ values ('true'::text, 'client'::text, '11111111-1111-4111-8111-111111111111'::text) $$,
   'un usuario sin rol se da de alta como cliente con un código válido (en minúsculas y con guion)'
 );
-select is((select count(*) from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'), 1::bigint, 'y ya lee el perfil profesional de su profesional');
+select is((select count(*) from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'), 0::bigint, 'y no lee el perfil profesional de su profesional (migración 030)');
 select throws_ok($$ select public.complete_onboarding('client', 'Otra vez', null, 'NB000002') $$, 'P0001', 'already_onboarded', 'el alta no se repite: already_onboarded');
 select pg_temp.act_reset();
 select results_eq(
@@ -615,7 +615,7 @@ select is((select count(*) from public.profiles where id = '44444444-4444-4444-8
 select is((select count(*) from public.plans where client_id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'ni ve ya los planes de cli-a');
 select throws_ok($$ select public.publish_plan('10000000-0000-4000-8000-000000000030') $$, '42501', 'not_linked', 'ni publica su borrador: not_linked');
 select pg_temp.act_as('cli_a');
-select is((select count(*) from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'), 0::bigint, 'cli-a ya no lee el perfil profesional de pro-a');
+select is((select count(*) from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'), 0::bigint, 'cli-a sigue sin leer el perfil profesional de pro-a');
 select pg_temp.act_as('pro_a');
 select results_eq(
   $$ select ended_by, status::text collate "default" from public.end_link('cccccccc-cccc-4ccc-8ccc-ccccccccccc1') $$,

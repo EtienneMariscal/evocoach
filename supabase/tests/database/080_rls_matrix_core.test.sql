@@ -139,7 +139,7 @@ select is(pg_temp.cells($$ delete from public.profiles $$),
 
 -- professional_profiles
 select is(pg_temp.cells($$ select count(*) from public.professional_profiles $$),
-  array['ok:1', 'ok:1', 'ok:1', 'ok:1', 'ok:1', 'ok:0', 'err:denied'],
+  array['ok:1', 'ok:1', 'ok:1', 'ok:0', 'ok:0', 'ok:0', 'err:denied'],
   'professional_profiles · select');
 select is(pg_temp.cells($$ insert into public.professional_profiles (user_id, specialties) values ('11111111-1111-4111-8111-111111111111', array['nutrition']::public.specialty[]) $$),
   array['err:denied', 'err:denied', 'err:denied', 'err:denied', 'err:denied', 'err:denied', 'err:denied'],

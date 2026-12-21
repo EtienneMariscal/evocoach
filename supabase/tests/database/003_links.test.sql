@@ -1,6 +1,6 @@
 -- Migración 003 (T1.4): invitaciones y vínculo profesional-cliente (1:1), con RLS.
 -- Incluye las políticas que la migración 002 dejó fuera: el profesional ve el perfil de sus clientes vinculados y
--- el cliente ve el perfil profesional de su profesional.
+-- el cliente ve el perfil profesional de su profesional (esta última la quitó la migración 030, ADR 0073: ya no lo ve).
 --
 -- Actores y fixture común: support/harness.psql (T1.14). Vínculos activos pro-a ↔ cli-a y pro-b ↔ cli-b;
 -- pro-sin-vinculo y cli-sin-rol no tienen ninguno. Lo propio de esta prueba (un cliente nuevo, 7777…, y una
@@ -98,7 +98,7 @@ select policies_are('public', 'invitations', array['invitations_select_own'], 'p
 select policies_are('public', 'client_links', array['client_links_select_own'], 'políticas de client_links');
 select policies_are('public', 'profiles', array['profiles_select_own', 'profiles_update_own', 'profiles_select_linked_client'], 'políticas de profiles');
 select policies_are('public', 'client_profiles', array['client_profiles_select_own', 'client_profiles_insert_own', 'client_profiles_update_own', 'client_profiles_select_linked'], 'políticas de client_profiles');
-select policies_are('public', 'professional_profiles', array['professional_profiles_select_own', 'professional_profiles_update_own', 'professional_profiles_select_linked'], 'políticas de professional_profiles');
+select policies_are('public', 'professional_profiles', array['professional_profiles_select_own', 'professional_profiles_update_own'], 'políticas de professional_profiles (migración 030: sin lectura para el cliente vinculado)');
 
 -- Invitaciones: restricciones (como postgres) -----------------------------------------------------------------
 select throws_ok(
@@ -286,8 +286,8 @@ select pg_temp.act_as('cli_a');
 select is((select count(*) from public.client_links), 1::bigint, 'cli-a ve su vínculo y ninguno más');
 select is((select professional_id from public.client_links), '11111111-1111-4111-8111-111111111111'::uuid, 'el vínculo de cli-a es con pro-a');
 select is((select count(*) from public.invitations), 0::bigint, 'cli-a no ve invitaciones, ni la que canjeó');
-select is((select count(*) from public.professional_profiles), 1::bigint, 'cli-a ve el perfil profesional de su profesional');
-select is((select user_id from public.professional_profiles), '11111111-1111-4111-8111-111111111111'::uuid, 'y no el de otro profesional');
+select is((select count(*) from public.professional_profiles), 0::bigint, 'cli-a no ve el perfil profesional de su profesional (migración 030; lo que necesita le llega por my_professional)');
+select is_empty($$ select 1 from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111' $$, 'ni pidiéndolo por su id');
 select is((select count(*) from public.profiles), 1::bigint, 'cli-a solo ve su propio perfil (el nombre del profesional llega por RPC)');
 select is((select count(*) from public.client_profiles), 1::bigint, 'cli-a solo ve su perfil de cliente');
 
@@ -382,7 +382,7 @@ select is((select count(*) from public.client_profiles where user_id = '44444444
 reset role;
 
 select pg_temp.act_as('cli_a');
-select is((select count(*) from public.professional_profiles), 0::bigint, 'terminado el vínculo, cli-a deja de ver el perfil profesional de pro-a');
+select is((select count(*) from public.professional_profiles), 0::bigint, 'terminado el vínculo, cli-a sigue sin ver el perfil profesional de pro-a');
 select is((select count(*) from public.client_links), 1::bigint, 'pero conserva su vínculo terminado');
 reset role;
 
