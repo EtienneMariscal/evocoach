@@ -48,7 +48,7 @@ inválidos; la etiqueta la valida la propia tabla (23514). La app no manda etiqu
 **5. Revocar al cerrar la sesión: `beforeSignOut`.** `useSignOutAction` admite `beforeSignOut`, que corre **antes** de `signOut` (después ya no hay sesión que autorice la escritura), es del
 mejor esfuerzo (un fallo se registra y no impide cerrar) y se repite con el «Reintentar» del aviso. `useGuardedSignOut` (el cierre de los ajustes, con el aviso de registros sin enviar) lo pasa
 en TODAS sus salidas con `revokeRegisteredPushToken`, que: no hace nada si no hay token ni registro en curso; si hay un registro en curso, **espera a que acabe** (si no, ese token se
-registraría después de la revocación y se quedaría activo); revoca con un `UPDATE … set revoked_at` bajo RLS filtrado por `expo_token` (sin fila no es un error); y no espera más de **3 s**
+registraría después de la revocación y se quedaría activo); revoca con un `UPDATE … set revoked_at` bajo RLS filtrado por `expo_token` (sin fila no es un error); y no espera más de **3 s** (si falla, conserva el token y el estado; solo con el servidor confirmando pasa a «revoked»)
 (`REVOKE_TIMEOUT_MS`): cerrar la sesión no puede quedarse colgado por una red mala. Cancelar el aviso de registros sin enviar NO revoca nada (la sesión sigue abierta). El token vive solo en
 memoria (`usePushRegistration`, por cuenta; las escrituras de otra cuenta se ignoran) y se vacía al irse la cuenta. `AccessAnchor` (la pantalla de fallo de acceso) no lo pasa: sin sesión
 cargada no hay token registrado.
@@ -68,12 +68,11 @@ cargada no hay token registrado.
 - **Cerrar la sesión sin red deja el token activo** en el servidor (la revocación falla tras los 3 s); lo mismo si la sesión caduca o se cierra sin pasar por el botón de los ajustes
   (no hay quien autorice el `UPDATE`). Hasta que alguien registre ese móvil (otra cuenta, o la misma al volver a entrar), `send-push`
   (T8.7) enviaría los avisos de la cuenta anterior a un móvil que ya usa otra persona. Los avisos solo llevan identificadores, pero T8.7 debe tenerlo presente (p. ej. caducar por `last_seen_at`).
-- **Si cerrar la sesión falla DESPUÉS de revocar**, el token queda revocado con la sesión abierta: la tarjeta lo enseña como «no se ha podido registrar» con «Reintentar» y el anfitrión lo
-  registra otra vez al volver a primer plano.
-- **Tres bordes que la autorrevisión dejó anotados y no se arreglan aquí**: (1) si la app pasa a primer plano justo tras revocar y antes de que `signOut` termine, el anfitrión ve «revoked»
-  y vuelve a registrar el token (la ventana dura lo que tarde `signOut`); (2) sin red, cerrar la sesión espera los 3 s del tope, `signOut` falla con el aviso de red y el estado local queda en
-  «revoked» aunque el servidor conserve el token activo (la tarjeta enseña «Reintentar», que lo registra otra vez); (3) el registro no tiene tope de tiempo propio: una petición que no responde ni
-  falla mantiene ocupado el registro de esa cuenta hasta reiniciar la app (en Android el cliente HTTP acaba rechazando).
+- **Si cerrar la sesión falla DESPUÉS de revocar con éxito**, el token queda revocado con la sesión abierta: la tarjeta lo enseña como «no se ha podido registrar» con «Reintentar». El anfitrión
+  NO lo registra solo mientras el estado es «revoked» (así un cierre de sesión en marcha no deja el token activo si la app vuelve a primer plano antes de que `signOut` termine). Si la
+  revocación FALLA (sin red, o más de 3 s), el almacén conserva el token y su estado «registered»: el dispositivo sigue registrado en el servidor y repetir el cierre vuelve a intentar revocarlo.
+- **El registro tiene su propio tope de 30 s** (`REGISTER_TIMEOUT_MS`): una petición que no responde se rechaza como `network`, el registro queda en «failed» y «Reintentar» empieza otro en lugar de
+  unirse al colgado. Sin red, cerrar la sesión sigue esperando los 3 s de la revocación antes de que `signOut` falle con su aviso: no se evita para no depender de un estado de red nuevo.
 - **No hay token en un móvil hasta T8.6** (Firebase, `google-services.json`, build con ellos): `getExpoPushTokenAsync` rechaza y la tarjeta enseña el aviso con «Reintentar». Lo que SÍ se ha
   comprobado: el permiso y el canal contra el módulo simulado, la RPC contra el Supabase local por PostgREST con sesiones reales, y toda la lógica con Jest.
 - **No se comprueba el permiso en el sistema real** (diálogo de Android 13, bloqueo tras dos negativas, ajustes del móvil): NO probado en móvil.

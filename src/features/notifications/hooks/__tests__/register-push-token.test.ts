@@ -5,6 +5,7 @@ import { getPushDevice } from '@/core/notifications';
 import { pushTokensRepository } from '../../data/push-tokens-repository';
 import { usePushRegistration } from '../push-registration-store';
 import {
+  REGISTER_TIMEOUT_MS,
   REVOKE_TIMEOUT_MS,
   registerPushToken,
   revokeRegisteredPushToken,
@@ -211,6 +212,48 @@ describe('registerPushToken', () => {
   });
 });
 
+describe('el tope de tiempo del registro', () => {
+  it('son treinta segundos', () => {
+    expect(REGISTER_TIMEOUT_MS).toBe(30_000);
+  });
+
+  it('una petición que no responde se rechaza como «network» y deja el registro en «failed»', async () => {
+    jest.useFakeTimers();
+    repo.register.mockReturnValue(new Promise<string>(() => undefined));
+
+    const run = registerPushToken('u1', 'Avisos');
+    const result = rejection(run);
+    await jest.advanceTimersByTimeAsync(REGISTER_TIMEOUT_MS - 1);
+    expect(state().status).toBe('registering');
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(((await result) as AppError).code).toBe('network');
+    expect(state()).toEqual({ userId: 'u1', status: 'failed', token: null });
+  });
+
+  it('tras el tope se puede reintentar: el registro colgado ya no se reutiliza', async () => {
+    jest.useFakeTimers();
+    repo.register.mockReturnValueOnce(new Promise<string>(() => undefined));
+    const stuck = rejection(registerPushToken('u1', 'Avisos'));
+    await jest.advanceTimersByTimeAsync(REGISTER_TIMEOUT_MS);
+    await stuck;
+
+    await registerPushToken('u1', 'Avisos');
+
+    expect(device).toHaveBeenCalledTimes(2);
+    expect(repo.register).toHaveBeenCalledTimes(2);
+    expect(state()).toEqual({ userId: 'u1', status: 'registered', token: TOKEN });
+  });
+
+  it('un registro que acaba a tiempo no deja ningún temporizador vivo', async () => {
+    jest.useFakeTimers();
+
+    await registerPushToken('u1', 'Avisos');
+
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
 describe('revokeRegisteredPushToken', () => {
   it('sin token registrado no hace nada', async () => {
     await revokeRegisteredPushToken();
@@ -286,13 +329,14 @@ describe('revokeRegisteredPushToken', () => {
     expect(repo.revoke).toHaveBeenCalledTimes(1);
   });
 
-  it('si el servidor falla (sin red) no lanza, lo registra sin datos y sigue adelante', async () => {
+  it('si el servidor falla (sin red) no lanza, lo registra sin datos y CONSERVA el token y el estado', async () => {
     await registerPushToken('u1', 'Avisos');
     repo.revoke.mockRejectedValue(new AppError('network'));
 
     await expect(revokeRegisteredPushToken()).resolves.toBeUndefined();
 
-    expect(state().status).toBe('revoked');
+    // El dispositivo sigue registrado en el servidor: no se dice «revoked» ni se pierde el token para reintentar.
+    expect(state()).toEqual({ userId: 'u1', status: 'registered', token: TOKEN });
     const record = records.find((r) => r.event === 'notifications.revoke_failed');
     expect(record?.level).toBe('warn');
     expect(JSON.stringify(record)).not.toContain('abcdefghijklmnop');
@@ -309,8 +353,19 @@ describe('revokeRegisteredPushToken', () => {
     await jest.advanceTimersByTimeAsync(1);
     await run;
 
-    expect(state().status).toBe('revoked');
+    expect(state()).toEqual({ userId: 'u1', status: 'registered', token: TOKEN });
     expect(records.some((r) => r.event === 'notifications.revoke_failed')).toBe(true);
+  });
+
+  it('tras una revocación fallida se puede repetir y entonces sí queda «revoked»', async () => {
+    await registerPushToken('u1', 'Avisos');
+    repo.revoke.mockRejectedValueOnce(new AppError('network'));
+    await revokeRegisteredPushToken();
+
+    await revokeRegisteredPushToken();
+
+    expect(repo.revoke).toHaveBeenCalledTimes(2);
+    expect(state()).toEqual({ userId: 'u1', status: 'revoked', token: null });
   });
 
   it('el tope de tiempo son tres segundos', () => {

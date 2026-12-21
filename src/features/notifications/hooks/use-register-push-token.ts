@@ -11,7 +11,7 @@ import { registerPushToken } from './register-push-token';
 
 /**
  * Mantiene registrado el dispositivo de la cuenta con sesión (T8.5, ADR 0074): al entrar, y cada vez que la app vuelve a primer plano, si
- * el permiso de los avisos YA está concedido, registra el token (reactivándolo si se había revocado). Nunca pide el permiso: eso lo hace
+ * el permiso de los avisos YA está concedido, registra el token (salvo con el token ya revocado por un cierre de sesión en marcha). Nunca pide el permiso: eso lo hace
  * la tarjeta de los ajustes, en su contexto. Sin sesión no hay nada registrado y se vacía lo que hubiera en memoria. Un fallo no se enseña
  * (la tarjeta de ajustes dice «no se ha podido» y deja reintentar): se registra sin datos.
  */
@@ -28,7 +28,11 @@ export function useRegisterPushToken(): void {
     let cancelled = false;
     const ensure = async (): Promise<void> => {
       const { userId: current, status } = usePushRegistration.getState();
-      if (current === userId && (status === 'registering' || status === 'registered')) {
+      // «revoked» es un cierre de sesión en marcha (el token ya se revocó): no se vuelve a registrar mientras tanto.
+      if (
+        current === userId &&
+        (status === 'registering' || status === 'registered' || status === 'revoked')
+      ) {
         return;
       }
       try {

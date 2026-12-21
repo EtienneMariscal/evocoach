@@ -9,17 +9,42 @@ import { usePushRegistration } from './push-registration-store';
 /** Lo más que se espera al revocar el token al cerrar la sesión: cerrar la sesión no puede quedarse colgado por una red mala. */
 export const REVOKE_TIMEOUT_MS = 3000;
 
+/** Lo más que se espera a que el sistema dé el token y el servidor lo registre: una petición colgada no puede bloquear los reintentos. */
+export const REGISTER_TIMEOUT_MS = 30_000;
+
 let inFlight: { readonly userId: string; readonly promise: Promise<void> } | null = null;
+
+/** Lo que tarde `work` hasta `ms`; pasado ese tiempo rechaza como `network` (y `work` sigue por su cuenta, sin que nadie lo espere). */
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new AppError('network', { source: 'unknown', name: 'Timeout' }));
+        }, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAndRegister(channelName: string) {
+  const device = await getPushDevice(channelName);
+  if (!isExpoPushToken(device.token)) {
+    throw new AppError('push_unavailable', { source: 'unknown', name: 'InvalidToken' });
+  }
+  await pushTokensRepository.register(device);
+  return device;
+}
 
 async function run(userId: string, channelName: string): Promise<void> {
   const store = usePushRegistration.getState();
   store.begin(userId);
   try {
-    const device = await getPushDevice(channelName);
-    if (!isExpoPushToken(device.token)) {
-      throw new AppError('push_unavailable', { source: 'unknown', name: 'InvalidToken' });
-    }
-    await pushTokensRepository.register(device);
+    const device = await withTimeout(fetchAndRegister(channelName), REGISTER_TIMEOUT_MS);
     // Si la sesión cambió mientras se registraba, `succeed` no hace nada (el almacén ya es de otra cuenta); el token que quedó en el servidor
     // lo reasigna `register_push_token` a quien entre después en este móvil.
     usePushRegistration.getState().succeed(userId, device.token);
@@ -62,26 +87,19 @@ async function revokeOnceRegistered(): Promise<void> {
 /**
  * Revoca en el servidor el token que esta cuenta registró en este arranque. Es lo que se hace ANTES de cerrar la sesión (después ya no hay
  * quién autorice la escritura). Nunca lanza ni espera más de `REVOKE_TIMEOUT_MS`: sin red, el token queda activo en el servidor y lo
- * recoge quien entre después en el mismo móvil (`register_push_token` lo reasigna). Sin token ni registro en curso no hace nada.
+ * recoge quien entre después en el mismo móvil (`register_push_token` lo reasigna). Si la revocación falla, el almacén CONSERVA el token y
+ * su estado (el dispositivo sigue registrado: un cierre de sesión que falle después se puede repetir y volver a revocar). Solo cuando el
+ * servidor lo confirma pasa a «revoked», y el anfitrión ya no lo vuelve a registrar mientras tanto. Sin token ni registro en curso no hace nada.
  */
 export async function revokeRegisteredPushToken(): Promise<void> {
   if (inFlight === null && usePushRegistration.getState().token === null) {
     return;
   }
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
-      revokeOnceRegistered(),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          reject(new AppError('network', { source: 'unknown', name: 'Timeout' }));
-        }, REVOKE_TIMEOUT_MS);
-      }),
-    ]);
+    await withTimeout(revokeOnceRegistered(), REVOKE_TIMEOUT_MS);
   } catch (error) {
     logger.warn('notifications.revoke_failed', error);
-  } finally {
-    clearTimeout(timer);
+    return;
   }
   usePushRegistration.getState().revoked();
 }

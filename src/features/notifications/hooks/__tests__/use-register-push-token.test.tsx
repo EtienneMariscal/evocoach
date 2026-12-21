@@ -200,17 +200,32 @@ describe('useRegisterPushToken', () => {
     expect(repo.register).toHaveBeenCalledTimes(2);
   });
 
-  it('si el token se revocó pero la sesión sigue abierta, volver a primer plano lo vuelve a registrar', async () => {
+  it('con el token revocado por un cierre de sesión en marcha, volver a primer plano NO lo registra otra vez', async () => {
+    await renderHook(() => useRegisterPushToken());
+    await waitFor(() => {
+      expect(usePushRegistration.getState().status).toBe('registered');
+    });
+    usePushRegistration.getState().revoked();
+    permission.mockClear();
+
+    await foreground();
+
+    expect(permission).not.toHaveBeenCalled();
+    expect(repo.register).toHaveBeenCalledTimes(1);
+    expect(usePushRegistration.getState().status).toBe('revoked');
+  });
+
+  it('un token revocado de otra cuenta no impide registrar el de la que entra', async () => {
     await renderHook(() => useRegisterPushToken());
     await waitFor(() => {
       expect(usePushRegistration.getState().status).toBe('registered');
     });
     usePushRegistration.getState().revoked();
 
-    await foreground();
+    await signIn('u2');
 
     await waitFor(() => {
-      expect(usePushRegistration.getState().status).toBe('registered');
+      expect(usePushRegistration.getState()).toMatchObject({ userId: 'u2', status: 'registered' });
     });
     expect(repo.register).toHaveBeenCalledTimes(2);
   });
