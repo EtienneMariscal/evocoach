@@ -1,7 +1,9 @@
 import { Link } from 'expo-router';
+import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { useSessionUser } from '@/features/auth';
+import { InactivityThresholdCard } from '@/features/dashboard';
 import { useGuardedSignOut } from '@/features/sync';
 import { Box, Button, Card, ListItem, RadioOption, Screen, Text } from '@/ui/primitives';
 import { useThemePreference, type Density } from '@/ui/theme';
@@ -12,8 +14,9 @@ import { useThemePreference, type Density } from '@/ui/theme';
  *
  * El tema se guarda en el dispositivo cada vez que se cambia (`ThemeProvider` avisa y `_layout.tsx` lo persiste), así que no
  * hay botón de guardar. El idioma es solo informativo mientras la app esté únicamente en español (fase 2: catalán e inglés).
+ * `children` son los ajustes propios de un rol (los del profesional, T8.4), que van arriba.
  */
-export function SettingsScreen({ density }: { density: Density }) {
+export function SettingsScreen({ density, children }: { density: Density; children?: ReactNode }) {
   const { t } = useTranslation(['settings']);
   const { preference, setPreference } = useThemePreference();
   const user = useSessionUser();
@@ -22,6 +25,7 @@ export function SettingsScreen({ density }: { density: Density }) {
 
   return (
     <Screen density={density}>
+      {children}
       <Card density={density}>
         <Text variant="heading" accessibilityRole="header">
           {t('settings:appearance.title')}
@@ -94,7 +98,11 @@ export function SettingsScreen({ density }: { density: Density }) {
 }
 
 export function ProfessionalSettingsScreen() {
-  return <SettingsScreen density="pro" />;
+  return (
+    <SettingsScreen density="pro">
+      <InactivityThresholdCard density="pro" />
+    </SettingsScreen>
+  );
 }
 
 export function ClientSettingsScreen() {

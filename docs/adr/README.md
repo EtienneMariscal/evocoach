@@ -76,3 +76,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0069 | [Adherencia en SQL y recálculo de client_activity con un job de pg_cron](0069-adherencia-en-sql-y-recalculo-de-client-activity-con-un-job-de-pg-cron.md) | Aceptada |
 | 0070 | [get_dashboard: el panel del profesional en una sola llamada](0070-get-dashboard-el-panel-del-profesional-en-una-sola-llamada.md) | Aceptada |
 | 0071 | [La pantalla Panel del profesional: números, filtros y la lista por riesgo](0071-la-pantalla-panel-del-profesional-numeros-filtros-y-la-lista-por-riesgo.md) | Aceptada |
+| 0072 | [El umbral de inactividad del profesional: se edita en sus ajustes y manda en el Panel](0072-el-umbral-de-inactividad-del-profesional-se-edita-en-sus-ajustes-y-manda-en-el-panel.md) | Aceptada |

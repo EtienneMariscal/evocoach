@@ -37,6 +37,21 @@
     "a11ySelected_one": "{{name}}: {{count}} cliente, filtro seleccionado",
     "a11ySelected_other": "{{name}}: {{count}} clientes, filtro seleccionado"
   },
+  "threshold": {
+    "title": "Clientes inactivos",
+    "description": "Un cliente se marca como inactivo en el Panel cuando lleva este número de días, o más, sin registrar nada.",
+    "loading": "Cargando este ajuste…",
+    "retry": "Reintentar",
+    "label": "Días sin actividad",
+    "helper": "Un número entero de 1 a 30.",
+    "save": "Guardar",
+    "saved": "Guardado. El Panel ya usa este número.",
+    "validation": {
+      "required": "Escribe un número de días.",
+      "invalid": "Escribe solo un número entero, sin decimales ni letras.",
+      "range": "Tiene que estar entre 1 y 30 días."
+    }
+  },
   "count_one": "{{count}} cliente",
   "count_other": "{{count}} clientes",
   "noMatch": "Ningún cliente cumple este filtro.",
