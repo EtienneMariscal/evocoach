@@ -3,6 +3,7 @@ export { useSessionStatus, useSessionUser } from './hooks/use-session';
 export { useSignOut } from './hooks/use-auth-actions';
 export { useClearQueriesOnAccountChange } from './hooks/use-clear-queries-on-account-change';
 export { useSignOutAction } from './hooks/use-sign-out-action';
+export type { SignOutOptions } from './hooks/use-sign-out-action';
 export { useIsRecoveringPassword } from './hooks/recovery-store';
 export { ForgotPasswordScreen } from './ui/ForgotPasswordScreen';
 export { LoginScreen } from './ui/LoginScreen';

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { useClearQueriesOnAccountChange } from '@/features/auth';
+import { useRegisterPushToken } from '@/features/notifications';
 import { useDiscardDraftWhenFinished } from '@/features/onboarding';
 import { useTheme } from '@/ui/theme';
 
@@ -17,7 +18,8 @@ import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
  * `dev/gallery` y `dev/monitoring` son rutas de desarrollo sin guarda de acceso: se protegen solas con `__DEV__`.
  *
  * También ata lo que depende de QUIÉN es la persona: vacía la caché de consultas al irse la cuenta y anota el rol en los
- * registros (T2.12, ADR 0024). `useClearQueriesOnAccountChange` va ANTES de `useAppAccess`: su efecto debe correr antes que el
+ * registros (T2.12, ADR 0024), y mantiene registrado el dispositivo para los avisos si ya hay permiso (T8.5, ADR 0074).
+ * `useClearQueriesOnAccountChange` va ANTES de `useAppAccess`: su efecto debe correr antes que el
  * de las consultas de la cuenta nueva.
  */
 export function AppNavigator() {
@@ -26,6 +28,7 @@ export function AppNavigator() {
   const theme = useTheme();
   useDiscardDraftWhenFinished();
   useReportRoleToLogs(access);
+  useRegisterPushToken();
 
   return (
     <Stack

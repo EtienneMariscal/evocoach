@@ -78,3 +78,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0071 | [La pantalla Panel del profesional: números, filtros y la lista por riesgo](0071-la-pantalla-panel-del-profesional-numeros-filtros-y-la-lista-por-riesgo.md) | Aceptada |
 | 0072 | [El umbral de inactividad del profesional: se edita en sus ajustes y manda en el Panel](0072-el-umbral-de-inactividad-del-profesional-se-edita-en-sus-ajustes-y-manda-en-el-panel.md) | Aceptada |
 | 0073 | [El perfil profesional es solo de su dueño: sin lectura para el cliente vinculado](0073-el-perfil-profesional-es-solo-de-su-dueno-sin-lectura-para-el-cliente-vinculado.md) | Aceptada |
+| 0074 | [Avisos push del dispositivo: permiso en contexto, token registrado por RPC y revocado al cerrar la sesión](0074-avisos-push-del-dispositivo-permiso-en-contexto-token-por-rpc-y-revocado-al-cerrar-la-sesion.md) | Aceptada |

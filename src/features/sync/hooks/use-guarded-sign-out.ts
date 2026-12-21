@@ -6,8 +6,9 @@ import { useTranslation } from '@/core/i18n';
 import { logger } from '@/core/logging';
 import { getActiveSyncSession } from '@/core/offline';
 import { discardLocalQueue } from '@/core/offline/runtime';
-import { useSessionUser, useSignOutAction } from '@/features/auth';
+import { useSessionUser, useSignOutAction, type SignOutOptions } from '@/features/auth';
 import { useToast } from '@/features/feedback';
+import { revokeRegisteredPushToken } from '@/features/notifications';
 
 import { planSignOut, type SignOutPlan } from '../domain/sign-out';
 
@@ -26,7 +27,14 @@ type Choice = 'cancel' | 'sync' | 'keep' | 'discard';
 export function useGuardedSignOut() {
   const { t } = useTranslation(['sync']);
   const userId = useSessionUser()?.id;
-  const { run: signOut, pending } = useSignOutAction();
+  const { run: signOutAction, pending } = useSignOutAction();
+  // Antes de cerrar la sesión de verdad se revoca el token de los avisos de este dispositivo (T8.5): después ya no habría quien autorice
+  // la escritura. Es del mejor esfuerzo y con tope de tiempo: sin red, el token queda activo y lo recoge quien entre después.
+  const signOut = useCallback(
+    (options: SignOutOptions = {}): Promise<void> =>
+      signOutAction({ beforeSignOut: revokeRegisteredPushToken, ...options }),
+    [signOutAction],
+  );
   const { showError } = useToast();
   const [busy, setBusy] = useState(false);
   const running = useRef(false);

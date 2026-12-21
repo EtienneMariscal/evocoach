@@ -58,6 +58,8 @@ export const ERROR_CATALOG = {
   photo_unavailable: transient('unknown'),
   photo_processing_failed: transient('unknown'),
   photo_too_large: fixed('validation'),
+  // Avisos push (T8.5, ADR 0074): el sistema no dio el token de este dispositivo (sin red, sin Google Play, sin Firebase en esta build): repetir puede salir bien.
+  push_unavailable: transient('unknown'),
   // Alta e invitaciones (migración 007).
   already_onboarded: fixed('conflict'),
   invalid_onboarding: fixed('validation'),

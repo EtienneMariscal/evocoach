@@ -9,6 +9,7 @@ import invitations from './locales/es/invitations.json';
 import library from './locales/es/library.json';
 import links from './locales/es/links.json';
 import navigation from './locales/es/navigation.json';
+import notifications from './locales/es/notifications.json';
 import onboarding from './locales/es/onboarding.json';
 import photos from './locales/es/photos.json';
 import plans from './locales/es/plans.json';
@@ -35,6 +36,7 @@ export const resources = {
     auth,
     onboarding,
     navigation,
+    notifications,
     settings,
     sync,
     invitations,

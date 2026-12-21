@@ -1,0 +1,21 @@
+{
+  "title": "Avisos",
+  "channel": {
+    "name": "Avisos de evocoach"
+  },
+  "loading": "Comprobando los avisos…",
+  "ask": {
+    "description": "Activa los avisos para enterarte en este móvil de lo que cambia en evocoach. Puedes quitarlos cuando quieras desde los ajustes del móvil.",
+    "enable": "Activar avisos"
+  },
+  "settings": {
+    "description": "Los avisos están desactivados en los ajustes del móvil. Actívalos allí para recibirlos.",
+    "open": "Abrir ajustes del móvil"
+  },
+  "activating": "Activando los avisos en este dispositivo…",
+  "on": "Avisos activados en este dispositivo.",
+  "failed": {
+    "description": "No se ha podido registrar este dispositivo para recibir avisos.",
+    "retry": "Reintentar"
+  }
+}

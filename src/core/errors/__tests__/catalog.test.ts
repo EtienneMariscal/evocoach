@@ -32,13 +32,14 @@ describe('el catálogo de errores', () => {
     }
   });
 
-  it('solo es pasajero (se puede reintentar) lo de la red, el servidor, el guardado local y abrir o preparar una foto', () => {
+  it('solo es pasajero (se puede reintentar) lo de la red, el servidor, el guardado local, abrir o preparar una foto y activar los avisos', () => {
     const retryable = CODES.filter(isRetryableCode);
     expect(retryable.sort()).toEqual([
       'local_storage',
       'network',
       'photo_processing_failed',
       'photo_unavailable',
+      'push_unavailable',
       'server',
     ]);
   });

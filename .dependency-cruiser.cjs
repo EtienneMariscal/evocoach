@@ -94,6 +94,14 @@ module.exports = {
       to: { path: '^node_modules/@sentry/' },
     },
     {
+      name: 'notifications-native-only-here',
+      severity: 'error',
+      comment:
+        'expo-notifications (módulo nativo que registra cosas del sistema al importarse) solo lo importa el adaptador core/notifications/push-device.ts. El resto de la app pide el permiso y el token por su API y se prueba sin el módulo (ADR 0074).',
+      from: { pathNot: '^src/core/notifications/push-device\\.ts$' },
+      to: { path: '^node_modules/expo-notifications(/|$)' },
+    },
+    {
       name: 'logging-core-pure',
       severity: 'error',
       comment:
