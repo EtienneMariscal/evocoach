@@ -26,7 +26,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(52);
+select plan(61);
 
 select pg_temp.setup_actors();
 
@@ -460,6 +460,41 @@ select is(
   'al terminar el vínculo el cliente sale del panel al instante'
 );
 select is((select count(*) from public.get_dashboard()), 15::bigint, 'y quedan quince');
+
+-- T8.4: el profesional cambia SU umbral desde la API (columna con GRANT de UPDATE y política de la fila propia) y el panel, que se lee
+-- sin argumento, cambia de criterio; el de otro profesional no se toca. Al empezar, pro-b tiene 12 (arriba) y su cliente lleva diez días.
+select pg_temp.act_as('pro_b');
+select is((select array_to_string(flags, ',') from public.get_dashboard()), '', 'con 12 de umbral, el cliente de diez días no está inactivo');
+select lives_ok(
+  $$ update public.professional_profiles set inactivity_threshold_days = 5 where user_id = '22222222-2222-4222-8222-222222222222' $$,
+  'pro-b cambia su propio umbral a 5'
+);
+select is(
+  (select inactivity_threshold_days from public.professional_profiles where user_id = '22222222-2222-4222-8222-222222222222'),
+  5::smallint,
+  'queda guardado'
+);
+select is((select array_to_string(flags, ',') from public.get_dashboard()), 'inactive', 'y el mismo panel, sin argumento, ya lo marca inactivo');
+select lives_ok(
+  $$ update public.professional_profiles set inactivity_threshold_days = 20 where user_id = '22222222-2222-4222-8222-222222222222' $$,
+  'lo sube a 20'
+);
+select is((select array_to_string(flags, ',') from public.get_dashboard()), '', 'y deja de marcarlo');
+select lives_ok(
+  $$ update public.professional_profiles set inactivity_threshold_days = 1 where user_id = '11111111-1111-4111-8111-111111111111' $$,
+  'pro-b intenta cambiar el umbral de pro-a: la política filtra la fila, sin error'
+);
+select pg_temp.act_reset();
+select is(
+  (select inactivity_threshold_days from public.professional_profiles where user_id = '11111111-1111-4111-8111-111111111111'),
+  3::smallint,
+  'y el de pro-a sigue en 3'
+);
+select is(
+  (select inactivity_threshold_days from public.professional_profiles where user_id = '22222222-2222-4222-8222-222222222222'),
+  20::smallint,
+  'y el de pro-b, en 20'
+);
 
 select * from finish();
 rollback;

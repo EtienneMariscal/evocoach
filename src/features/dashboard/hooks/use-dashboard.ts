@@ -2,7 +2,7 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { queryFailureCode, userQueryKeys } from '@/core/query';
+import { queryFailureCode } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { dashboardRepository } from '../data/dashboard-repository';
@@ -13,11 +13,7 @@ import {
   summarize,
   type DashboardFilter,
 } from '../domain/dashboard';
-
-const dashboardKeys = userQueryKeys('dashboard');
-
-/** La clave del panel de un profesional (por cuenta: no se mezcla con la de otra, ADR 0023). */
-export const dashboardKey = (userId: string) => dashboardKeys.scoped(userId, 'rows');
+import { dashboardKey } from './dashboard-keys';
 
 /**
  * Vuelve a leer el panel cada vez que su pestaña recupera el foco. Las pestañas siguen montadas al cambiar de una a otra, así que

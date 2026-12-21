@@ -224,3 +224,153 @@ describe('dashboardRepository.read', () => {
     });
   });
 });
+
+describe('umbral de inactividad (T8.4)', () => {
+  let from: jest.Mock;
+  let select: jest.Mock;
+  let update: jest.Mock;
+  let eq: jest.Mock;
+  let selectAfterUpdate: jest.Mock;
+  let maybeSingle: jest.Mock;
+  let thresholdReply: Reply;
+
+  beforeEach(() => {
+    thresholdReply = { data: { inactivity_threshold_days: 3 }, error: null };
+    maybeSingle = jest.fn(() => Promise.resolve(thresholdReply));
+    // `select` cuelga de `eq` al leer, y `update` lleva `eq` y luego `select` al guardar: la misma cadena sirve para los dos.
+    selectAfterUpdate = jest.fn(() => ({ maybeSingle }));
+    eq = jest.fn(() => ({ maybeSingle, select: selectAfterUpdate }));
+    select = jest.fn(() => ({ eq }));
+    update = jest.fn(() => ({ eq }));
+    from = jest.fn(() => ({ select, update }));
+    mockGetSupabase
+      .mockReset()
+      .mockReturnValue({ from } as unknown as ReturnType<typeof getSupabase>);
+  });
+
+  describe('readThreshold', () => {
+    it('lee la columna de la fila propia del profesional', async () => {
+      await dashboardRepository.readThreshold('pro-1');
+
+      expect(from).toHaveBeenCalledWith('professional_profiles');
+      expect(select).toHaveBeenCalledWith('inactivity_threshold_days');
+      expect(eq).toHaveBeenCalledWith('user_id', 'pro-1');
+    });
+
+    it('devuelve los días guardados', async () => {
+      thresholdReply = { data: { inactivity_threshold_days: 12 }, error: null };
+
+      await expect(dashboardRepository.readThreshold('pro-1')).resolves.toBe(12);
+    });
+
+    it('acepta los dos extremos del rango', async () => {
+      thresholdReply = { data: { inactivity_threshold_days: 1 }, error: null };
+      await expect(dashboardRepository.readThreshold('pro-1')).resolves.toBe(1);
+      thresholdReply = { data: { inactivity_threshold_days: 30 }, error: null };
+      await expect(dashboardRepository.readThreshold('pro-1')).resolves.toBe(30);
+    });
+
+    it('sin fila (no es profesional o no acabó el alta) es «no existe»', async () => {
+      thresholdReply = { data: null, error: null };
+
+      const error = await rejection(dashboardRepository.readThreshold('pro-1'));
+
+      expect(error).toBeInstanceOf(AppError);
+      expect((error as AppError).code).toBe('not_found');
+    });
+
+    it.each([
+      ['no es un objeto', 'tres'],
+      ['falta la columna', {}],
+      ['no es un número', { inactivity_threshold_days: '3' }],
+      ['no es entero', { inactivity_threshold_days: 2.5 }],
+      ['es 0', { inactivity_threshold_days: 0 }],
+      ['es 31', { inactivity_threshold_days: 31 }],
+      ['es nulo', { inactivity_threshold_days: null }],
+    ])('si %s, es un error desconocido', async (_name, data) => {
+      thresholdReply = { data, error: null };
+
+      const error = await rejection(dashboardRepository.readThreshold('pro-1'));
+
+      expect(error).toBeInstanceOf(AppError);
+      expect((error as AppError).code).toBe('unknown');
+    });
+
+    it('traduce el fallo del servidor sin dejar ver su mensaje', async () => {
+      thresholdReply = { data: null, error: LEAKY_ERROR };
+
+      const error = await rejection(dashboardRepository.readThreshold('pro-1'));
+
+      expect(error).toBeInstanceOf(AppError);
+      expect(String((error as AppError).message)).not.toContain('Ana Pérez');
+    });
+
+    it('un error de red al llamar se traduce igual', async () => {
+      maybeSingle.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+      const error = await rejection(dashboardRepository.readThreshold('pro-1'));
+
+      expect((error as AppError).code).toBe('network');
+    });
+  });
+
+  describe('saveThreshold', () => {
+    it('actualiza solo esa columna de la fila propia y pide la fila de vuelta', async () => {
+      await dashboardRepository.saveThreshold('pro-1', 7);
+
+      expect(from).toHaveBeenCalledWith('professional_profiles');
+      expect(update).toHaveBeenCalledWith({ inactivity_threshold_days: 7 });
+      expect(eq).toHaveBeenCalledWith('user_id', 'pro-1');
+      expect(selectAfterUpdate).toHaveBeenCalledWith('inactivity_threshold_days');
+      expect(select).not.toHaveBeenCalled();
+    });
+
+    it('devuelve lo que quedó guardado (lo que dice la base, no lo que se envió)', async () => {
+      thresholdReply = { data: { inactivity_threshold_days: 7 }, error: null };
+
+      await expect(dashboardRepository.saveThreshold('pro-1', 9)).resolves.toBe(7);
+    });
+
+    it('si ninguna fila cambió (no es suya o no existe) es «no existe»', async () => {
+      thresholdReply = { data: null, error: null };
+
+      const error = await rejection(dashboardRepository.saveThreshold('pro-1', 7));
+
+      expect(error).toBeInstanceOf(AppError);
+      expect((error as AppError).code).toBe('not_found');
+    });
+
+    it('una restricción de la base (CHECK) se traduce a validación sin su mensaje', async () => {
+      thresholdReply = {
+        data: null,
+        error: {
+          code: '23514',
+          message: 'new row violates check constraint (Ana Pérez)',
+          details: 'Failing row contains (Ana Pérez)',
+        },
+      };
+
+      const error = await rejection(dashboardRepository.saveThreshold('pro-1', 40));
+
+      expect(error).toBeInstanceOf(AppError);
+      expect((error as AppError).code).toBe('validation');
+      expect(String((error as AppError).message)).not.toContain('Ana Pérez');
+    });
+
+    it('un error de red al llamar se traduce igual', async () => {
+      maybeSingle.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+      const error = await rejection(dashboardRepository.saveThreshold('pro-1', 7));
+
+      expect((error as AppError).code).toBe('network');
+    });
+
+    it('una respuesta con otra forma es un error desconocido', async () => {
+      thresholdReply = { data: { inactivity_threshold_days: 99 }, error: null };
+
+      const error = await rejection(dashboardRepository.saveThreshold('pro-1', 7));
+
+      expect((error as AppError).code).toBe('unknown');
+    });
+  });
+});

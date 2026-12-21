@@ -44,10 +44,15 @@ jest.mock('@/features/sync/data/snapshot-repository', () => {
 });
 
 /**
- * El panel del profesional (T8.3) lo lee la pestaña Panel, la primera de su zona: casi toda prueba que monta esa zona la abre. En Jest
- * no hay servidor, así que el repositorio responde «sin clientes» (una función simple, no `jest.fn`: `restoreAllMocks` no la toca).
- * Las pruebas del repositorio lo restauran con `jest.unmock`, y las del panel lo sustituyen por el suyo.
+ * El panel del profesional (T8.3) lo lee la pestaña Panel, la primera de su zona: casi toda prueba que monta esa zona la abre, y los
+ * ajustes del profesional (T8.4) leen el umbral de inactividad. En Jest no hay servidor, así que el repositorio responde «sin clientes»
+ * y un umbral de 3 días, el valor por defecto de la base. Son funciones simples, no `jest.fn`: `restoreAllMocks` no las toca. Las
+ * pruebas del repositorio lo restauran con `jest.unmock`, y las del panel y las del umbral lo sustituyen por el suyo.
  */
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
-  dashboardRepository: { read: () => Promise.resolve([]) },
+  dashboardRepository: {
+    read: () => Promise.resolve([]),
+    readThreshold: () => Promise.resolve(3),
+    saveThreshold: (_userId: string, days: number) => Promise.resolve(days),
+  },
 }));
