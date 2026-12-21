@@ -45,7 +45,7 @@ cambiara de criterio al hacerlo.
 
 ## Límites conocidos (decididos)
 
-- **El cliente vinculado puede LEER el umbral de su profesional.** La política `professional_profiles_select_linked` (migración 003, anterior a esta tarea) deja a
+- **[Resuelto por la migración 030 y el ADR 0073: la política se quitó y el cliente ya no lee esa fila.] El cliente vinculado puede LEER el umbral de su profesional.** La política `professional_profiles_select_linked` (migración 003, anterior a esta tarea) deja a
   un cliente ver la fila entera de su profesional (también `registration_number` y `inactivity_threshold_days`); lo comprobé contra el PostgREST local. La app del
   cliente no la lee (el nombre le llega por `my_professional()`, ADR 0027), pero con la API sí se puede, y saber cuántos días de silencio disparan el aviso permitiría
   ajustar el comportamiento a él. No es un dato de salud y no se cambia aquí una política existente sin pruebas nuevas (CLAUDE.md); la solución limpia sería sacar el

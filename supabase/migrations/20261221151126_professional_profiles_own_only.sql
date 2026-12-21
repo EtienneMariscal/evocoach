@@ -1,0 +1,21 @@
+-- T8.4b · Migración 030: el perfil profesional es solo de su dueño.
+--
+-- La migración 003 abrió `professional_profiles` a los clientes vinculados (`professional_profiles_select_linked`: «el cliente ve el
+-- perfil profesional de su profesional»), pero una política de filas no distingue columnas: el cliente leía la fila ENTERA, también
+-- `inactivity_threshold_days` (el criterio interno con el que el Panel marca a un cliente como inactivo, editable desde T8.4, ADR 0072),
+-- `registration_number` (el colegiado, autodeclarado), `bio` y `business_name`. Con la API se podía (`from('professional_profiles')
+-- .select('inactivity_threshold_days').eq('user_id', …)`); la app del cliente no lo hace.
+--
+-- Nada la necesita: lo que el cliente ve de su profesional (nombre, nombre del negocio y especialidades) le llega por la RPC
+-- `my_professional()` (migración 014, SECURITY DEFINER: no pasa por esta política), y el resto de funciones que leen la tabla
+-- (`get_dashboard`, `preview_invitation`, `complete_onboarding`) son también DEFINER. Las claves foráneas hacia la tabla no pasan por RLS.
+-- La opción más simple es, por tanto, quitar la política: la tabla queda abierta solo a su dueño (`professional_profiles_select_own` y
+-- `professional_profiles_update_own`, sin cambios). Si una pantalla del cliente necesita algún día otro dato del profesional, se añade
+-- a una RPC con columnas explícitas (como `my_professional`), nunca reabriendo esta política (ADR 0073).
+--
+-- Se queda `private.my_professional_ids()` (la usaba esta política): es un ayudante de lectura propia, sin efectos, con sus pruebas (003),
+-- y no abre nada por sí sola.
+--
+-- Una migración, una responsabilidad: ningún otro permiso ni política cambia.
+
+drop policy professional_profiles_select_linked on public.professional_profiles;

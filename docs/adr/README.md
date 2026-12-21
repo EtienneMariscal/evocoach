@@ -77,3 +77,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0070 | [get_dashboard: el panel del profesional en una sola llamada](0070-get-dashboard-el-panel-del-profesional-en-una-sola-llamada.md) | Aceptada |
 | 0071 | [La pantalla Panel del profesional: números, filtros y la lista por riesgo](0071-la-pantalla-panel-del-profesional-numeros-filtros-y-la-lista-por-riesgo.md) | Aceptada |
 | 0072 | [El umbral de inactividad del profesional: se edita en sus ajustes y manda en el Panel](0072-el-umbral-de-inactividad-del-profesional-se-edita-en-sus-ajustes-y-manda-en-el-panel.md) | Aceptada |
+| 0073 | [El perfil profesional es solo de su dueño: sin lectura para el cliente vinculado](0073-el-perfil-profesional-es-solo-de-su-dueno-sin-lectura-para-el-cliente-vinculado.md) | Aceptada |

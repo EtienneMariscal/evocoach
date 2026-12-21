@@ -13,7 +13,7 @@ canjea el código. Esa es la única vía hoy para vincularse. Quedan dos huecos:
   ya está hecha. Tampoco hay sitio donde un cliente vea **quién es su profesional** (la pestaña «Hoy» es un marcador).
 - El cliente **no puede leer `profiles`** de su profesional (RLS de la migración 002: solo se ve el propio perfil, y el profesional
   ve el de sus clientes activos, no al revés). Sí lee su vínculo (`client_links_select_own`) y el perfil profesional
-  (`professional_profiles_select_linked`), pero el nombre vive en `profiles`.
+  (`professional_profiles_select_linked`, quitada después por la migración 030, ADR 0073), pero el nombre vive en `profiles`.
 
 El código de un enlace (T3.2) sigue la regla del ADR 0026: se borra cuando el alta ya está hecha. Esa regla supone que quien
 termina el alta ya está vinculado (el alta del cliente lo canjea) o es profesional. Con el canje fuera del alta deja de valer
