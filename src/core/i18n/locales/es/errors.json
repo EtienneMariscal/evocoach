@@ -11,6 +11,7 @@
   "local_storage": "No se ha podido guardar en este dispositivo. Inténtalo de nuevo.",
   "local_data_reset": "No se han podido leer los registros guardados en este dispositivo y se han perdido los que aún no se habían enviado. Revisa lo último que anotaste.",
   "photo_unavailable": "No se ha podido abrir la cámara ni la galería. Inténtalo de nuevo.",
+  "push_unavailable": "No se han podido activar los avisos en este dispositivo. Inténtalo de nuevo.",
   "photo_processing_failed": "No se ha podido preparar la foto. Inténtalo de nuevo.",
   "photo_too_large": "La foto sigue siendo demasiado grande aunque la reduzcamos. Prueba con otra.",
   "already_onboarded": "Ya has completado el alta.",

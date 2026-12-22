@@ -871,6 +871,9 @@ isOneToOne: false
 "redeem_invitation":
 { Args: { "p_code": string }; Returns: Json
                            },
+"register_push_token":
+{ Args: { "p_device_label"?: string,"p_expo_token": string,"p_platform": string }; Returns: string
+                           },
 "reorder_checkin_questions":
 { Args: { "p_question_ids": (string)[],"p_template_id": string }; Returns: undefined
                            },

@@ -49,6 +49,18 @@ jest.mock('@/features/sync/data/snapshot-repository', () => {
  * y un umbral de 3 días, el valor por defecto de la base. Son funciones simples, no `jest.fn`: `restoreAllMocks` no las toca. Las
  * pruebas del repositorio lo restauran con `jest.unmock`, y las del panel y las del umbral lo sustituyen por el suyo.
  */
+/**
+ * El adaptador de los avisos del dispositivo (T8.5): importa `expo-notifications`, que al cargarse registra cosas del sistema, así que
+ * ninguna prueba lo carga de verdad. Por defecto el permiso está sin preguntar (nada se registra) y no hay token; las pruebas de la
+ * feature lo sustituyen por el suyo y las del propio adaptador lo restauran con `jest.unmock`.
+ */
+jest.mock('@/core/notifications/push-device', () => ({
+  PUSH_CHANNEL_ID: 'default',
+  getPushPermission: () => Promise.resolve('undetermined'),
+  requestPushPermission: () => Promise.resolve('undetermined'),
+  getPushDevice: () => Promise.reject(new Error('push device not available in tests')),
+  openNotificationSettings: () => Promise.resolve(),
+}));
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
   dashboardRepository: {
     read: () => Promise.resolve([]),

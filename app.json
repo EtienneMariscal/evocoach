@@ -24,6 +24,7 @@
       "expo-router",
       ["expo-sqlite", { "useSQLCipher": true }],
       "expo-secure-store",
+      ["expo-notifications", { "defaultChannel": "default" }],
       [
         "expo-image-picker",
         {

@@ -86,6 +86,57 @@ describe('useSignOutAction', () => {
     expect(afterSignOut).toHaveBeenCalledTimes(1);
   });
 
+  it('beforeSignOut corre ANTES de cerrar la sesión', async () => {
+    const order: string[] = [];
+    repo.signOut.mockImplementation(() => {
+      order.push('signOut');
+      return Promise.resolve(OK);
+    });
+    const { result } = await renderHook(() => useSignOutAction());
+
+    await act(async () => {
+      await result.current.run({
+        beforeSignOut: () => {
+          order.push('beforeSignOut');
+        },
+      });
+    });
+
+    expect(order).toEqual(['beforeSignOut', 'signOut']);
+  });
+
+  it('un beforeSignOut que falla se registra (sin su mensaje) y NO impide cerrar la sesión', async () => {
+    const { result } = await renderHook(() => useSignOutAction());
+
+    await act(async () => {
+      await result.current.run({
+        beforeSignOut: () => Promise.reject(new Error('token de Ana')),
+      });
+    });
+
+    expect(repo.signOut).toHaveBeenCalledTimes(1);
+    expect(useToastStore.getState().toast).toBeNull();
+    const record = records.find((r) => r.event === 'auth.before_sign_out_failed');
+    expect(record?.level).toBe('warn');
+    expect(JSON.stringify(record)).not.toMatch(/Ana/);
+  });
+
+  it('si cerrar la sesión falla, «Reintentar» vuelve a pasar por beforeSignOut y por signOut', async () => {
+    repo.signOut.mockResolvedValueOnce({ ok: false, error: 'network' });
+    const beforeSignOut = jest.fn();
+    const { result } = await renderHook(() => useSignOutAction());
+    await act(async () => {
+      await result.current.run({ beforeSignOut });
+    });
+
+    await act(async () => {
+      useToastStore.getState().toast?.onRetry?.();
+    });
+
+    expect(beforeSignOut).toHaveBeenCalledTimes(2);
+    expect(repo.signOut).toHaveBeenCalledTimes(2);
+  });
+
   it('un afterSignOut que falla se registra (sin su mensaje) y no enseña ningún aviso', async () => {
     const { result } = await renderHook(() => useSignOutAction());
 
