@@ -47,3 +47,8 @@ example
 
 # salida de `npm run catalog:import` (SQL generado a partir de un volcado de terceros, miles de filas)
 catalog-out/
+
+# Firebase (T8.6, ADR 0075): google-services.json llega a EAS como variable de fichero; la clave de cuenta de servicio es SECRETA y solo se sube a EAS.
+google-services*.json
+GoogleService-Info.plist
+*-firebase-adminsdk-*.json

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -87,9 +89,42 @@ export function inviteLinkIntentFilter(host: string) {
   };
 }
 
+/**
+ * Avisos push en Android (T8.6, ADR 0075). `google-services.json` identifica la app ante Firebase para que Expo pueda dar el token del
+ * dispositivo. NO está en el repositorio: en EAS llega como variable de tipo fichero `GOOGLE_SERVICES_JSON` (su valor es la ruta en la
+ * máquina de la build) y en local puede dejarse un `google-services.json` en la raíz (git lo ignora). Sirve el mismo fichero para todas las
+ * variantes cuyo applicationId esté dado de alta en el proyecto de Firebase. La clave de cuenta de servicio con la que Expo ENVÍA (FCM V1)
+ * es secreta y solo se sube a EAS: nunca pasa por aquí.
+ */
+export const GOOGLE_SERVICES_FILE = './google-services.json';
+
+export function resolveGoogleServicesFile(
+  fromEnv: string | undefined,
+  hasLocalFile: boolean,
+): string | null {
+  if (fromEnv !== undefined && fromEnv !== '') {
+    return fromEnv;
+  }
+  return hasLocalFile ? GOOGLE_SERVICES_FILE : null;
+}
+
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
   const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
+  const googleServicesFile = resolveGoogleServicesFile(
+    process.env.GOOGLE_SERVICES_JSON,
+    existsSync(GOOGLE_SERVICES_FILE),
+  );
+  // Sin el fichero la build saldría «bien» y los avisos fallarían ya en el móvil: mejor que falle aquí, antes de gastar la build entera.
+  if (
+    googleServicesFile === null &&
+    process.env.EAS_BUILD === 'true' &&
+    process.env.EAS_BUILD_PLATFORM === 'android'
+  ) {
+    throw new Error(
+      'Falta google-services.json: crea la variable de fichero GOOGLE_SERVICES_JSON en el entorno de EAS de este perfil (docs/runbooks/push-android.md).',
+    );
+  }
 
   return {
     ...config,
@@ -101,6 +136,7 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     android: {
       ...config.android,
       package: `${BASE_APPLICATION_ID}${VARIANT_SUFFIX[variant]}`,
+      ...(googleServicesFile === null ? null : { googleServicesFile }),
       ...(inviteLinkHost === null
         ? null
         : {
