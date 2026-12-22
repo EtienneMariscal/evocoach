@@ -86,7 +86,7 @@ cargada no hay token registrado.
 - Contra PostgREST local con `supabase-js` y las semillas `pro-e`/`cli-e`: registrar, repetir (misma fila), revocar, reactivar, reclamar con otra cuenta, token mal formado y plataforma `web` (22023),
   `anon` (42501).
 - Jest: 186 pruebas nuevas (175 en 10 ficheros nuevos —adaptador y permiso, dominio, repositorio, almacén, registro y revocación, anfitrión, ajustes y la tarjeta en las dos zonas— y 11 en las del cierre de sesión con su `beforeSignOut`). Mutación de TypeScript (161 mutantes: 158 muertos y 3 equivalentes —`revoke-no-race` cambia solo un tipo genérico, `header-role` quita un rol que el `Text` de variante `heading` ya pone y `settings-card-density` solo cambia el relleno visual—).
-- `npm run check`: 299 suites y 6171 pruebas en verde, más lint, tipos, capas e i18n. NO se ha ejecutado nada en un móvil; la migración 031 NO está aplicada a staging.
+- `npm run check`: 299 suites y 6171 pruebas en verde, más lint, tipos, capas e i18n. NO se ha ejecutado nada en un móvil; la migración 031 se aplicó a staging el 2026-12-22.
 
 ## Lo que sigue
 

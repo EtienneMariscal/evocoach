@@ -5,6 +5,8 @@ import type { ConfigContext } from 'expo/config';
 
 import createConfig, {
   BASE_APPLICATION_ID,
+  GOOGLE_SERVICES_FILE,
+  resolveGoogleServicesFile,
   resolveInviteLinkHost,
   resolveVariant,
 } from '../app.config';
@@ -276,5 +278,104 @@ describe('app.json · las fotos (T7.1)', () => {
     expect(appJson.expo.android?.permissions ?? []).not.toContain(
       'android.permission.READ_MEDIA_IMAGES',
     );
+  });
+});
+
+describe('google-services.json para el push (T8.6)', () => {
+  const NAMES = ['APP_VARIANT', 'GOOGLE_SERVICES_JSON', 'EAS_BUILD', 'EAS_BUILD_PLATFORM'] as const;
+  const original = NAMES.map((name) => [name, process.env[name]] as const);
+
+  beforeEach(() => {
+    for (const name of NAMES) {
+      delete process.env[name];
+    }
+    // La máquina de quien desarrolla puede tener un google-services.json suelto: cada prueba dice si existe.
+    jest.spyOn(fs, 'existsSync').mockReturnValue(false);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    for (const [name, value] of original) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+  });
+
+  it('el fichero local está en la raíz del proyecto', () => {
+    expect(GOOGLE_SERVICES_FILE).toBe('./google-services.json');
+  });
+
+  it('la ruta de la variable de EAS manda aunque haya un fichero local', () => {
+    expect(resolveGoogleServicesFile('/eas/file', true)).toBe('/eas/file');
+    expect(resolveGoogleServicesFile('/eas/file', false)).toBe('/eas/file');
+  });
+
+  it.each([undefined, ''])('sin variable (%p) usa el fichero local solo si existe', (value) => {
+    expect(resolveGoogleServicesFile(value, true)).toBe(GOOGLE_SERVICES_FILE);
+    expect(resolveGoogleServicesFile(value, false)).toBeNull();
+  });
+
+  it('pone la ruta en android.googleServicesFile y conserva lo demás de android', () => {
+    process.env.APP_VARIANT = 'staging';
+    process.env.GOOGLE_SERVICES_JSON = '/eas/file';
+
+    const config = createConfig(context);
+
+    expect(config.android?.googleServicesFile).toBe('/eas/file');
+    expect(config.android?.package).toBe(`${BASE_APPLICATION_ID}.staging`);
+    expect(config.android?.allowBackup).toBe(false);
+  });
+
+  it('busca el fichero local por su ruta y, si está, lo usa', () => {
+    jest.mocked(fs.existsSync).mockImplementation((file) => file === GOOGLE_SERVICES_FILE);
+
+    expect(createConfig(context).android?.googleServicesFile).toBe(GOOGLE_SERVICES_FILE);
+  });
+
+  it('sin variable ni fichero (en local o en el CI) no pone nada y no falla', () => {
+    expect(createConfig(context).android).not.toHaveProperty('googleServicesFile');
+  });
+
+  it('una build de Android en EAS sin el fichero falla en vez de salir sin avisos', () => {
+    process.env.EAS_BUILD = 'true';
+    process.env.EAS_BUILD_PLATFORM = 'android';
+
+    expect(() => createConfig(context)).toThrow(/GOOGLE_SERVICES_JSON/);
+  });
+
+  it('con la variable, la build de Android en EAS sale', () => {
+    process.env.EAS_BUILD = 'true';
+    process.env.EAS_BUILD_PLATFORM = 'android';
+    process.env.GOOGLE_SERVICES_JSON = '/eas/file';
+
+    expect(createConfig(context).android?.googleServicesFile).toBe('/eas/file');
+  });
+
+  it.each([
+    ['una build de iOS en EAS (iOS usa APNs)', 'true', 'ios'],
+    ['fuera de EAS con la plataforma android', undefined, 'android'],
+    ['en EAS sin decir plataforma', 'true', undefined],
+  ])('no lo exige en %s', (_case, easBuild, platform) => {
+    if (easBuild !== undefined) {
+      process.env.EAS_BUILD = easBuild;
+    }
+    if (platform !== undefined) {
+      process.env.EAS_BUILD_PLATFORM = platform;
+    }
+
+    expect(() => createConfig(context)).not.toThrow();
+  });
+
+  it('el fichero de Firebase y la clave de cuenta de servicio están fuera de git', () => {
+    const ignored = fs
+      .readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8')
+      .split(/\r?\n/);
+
+    expect(ignored).toContain('google-services*.json');
+    expect(ignored).toContain('GoogleService-Info.plist');
+    expect(ignored).toContain('*-firebase-adminsdk-*.json');
   });
 });
