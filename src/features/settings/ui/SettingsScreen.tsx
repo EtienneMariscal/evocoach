@@ -1,10 +1,10 @@
 import { Link } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { useSessionUser } from '@/features/auth';
 import { InactivityThresholdCard } from '@/features/dashboard';
-import { NotificationsCard } from '@/features/notifications';
+import { NotificationPreferencesCard, NotificationsCard } from '@/features/notifications';
 import { RemindersCard } from '@/features/reminders';
 import { useGuardedSignOut } from '@/features/sync';
 import { Box, Button, Card, ListItem, RadioOption, Screen, Text } from '@/ui/primitives';
@@ -16,9 +16,18 @@ import { useThemePreference, type Density } from '@/ui/theme';
  *
  * El tema se guarda en el dispositivo cada vez que se cambia (`ThemeProvider` avisa y `_layout.tsx` lo persiste), así que no
  * hay botón de guardar. El idioma es solo informativo mientras la app esté únicamente en español (fase 2: catalán e inglés).
- * `children` son los ajustes propios de un rol (los del profesional, T8.4), que van arriba; los avisos (T8.5) son de los dos roles.
+ * `children` son los ajustes propios de un rol (los del profesional, T8.4), que van arriba; los avisos (T8.5) son de los dos roles, y qué
+ * tipos puede recibir cada uno (T8.9) lo decide `role`.
  */
-export function SettingsScreen({ density, children }: { density: Density; children?: ReactNode }) {
+export function SettingsScreen({
+  density,
+  role,
+  children,
+}: {
+  density: Density;
+  role: ComponentProps<typeof NotificationPreferencesCard>['role'];
+  children?: ReactNode;
+}) {
   const { t } = useTranslation(['settings']);
   const { preference, setPreference } = useThemePreference();
   const user = useSessionUser();
@@ -29,6 +38,7 @@ export function SettingsScreen({ density, children }: { density: Density; childr
     <Screen density={density}>
       {children}
       <NotificationsCard density={density} />
+      <NotificationPreferencesCard density={density} role={role} />
       <Card density={density}>
         <Text variant="heading" accessibilityRole="header">
           {t('settings:appearance.title')}
@@ -102,7 +112,7 @@ export function SettingsScreen({ density, children }: { density: Density; childr
 
 export function ProfessionalSettingsScreen() {
   return (
-    <SettingsScreen density="pro">
+    <SettingsScreen density="pro" role="professional">
       <InactivityThresholdCard density="pro" />
     </SettingsScreen>
   );
@@ -110,7 +120,7 @@ export function ProfessionalSettingsScreen() {
 
 export function ClientSettingsScreen() {
   return (
-    <SettingsScreen density="client">
+    <SettingsScreen density="client" role="client">
       <RemindersCard />
     </SettingsScreen>
   );

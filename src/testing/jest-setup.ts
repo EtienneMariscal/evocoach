@@ -62,6 +62,16 @@ jest.mock('@/core/notifications/push-device', () => ({
   openNotificationSettings: () => Promise.resolve(),
 }));
 /**
+ * Las preferencias de aviso (T8.9): los ajustes de las dos zonas las leen al abrirse. Por defecto no hay ninguna guardada (todo activado) y
+ * guardar devuelve lo enviado; las pruebas del repositorio lo restauran con `jest.unmock` y las de la tarjeta lo sustituyen por el suyo.
+ */
+jest.mock('@/features/notifications/data/notification-preferences-repository', () => ({
+  notificationPreferencesRepository: {
+    read: () => Promise.resolve([]),
+    save: (_userId: string, rows: unknown) => Promise.resolve(rows),
+  },
+}));
+/**
  * Los recordatorios locales (T8.10): el otro adaptador que importa `expo-notifications`, y su repositorio, que la zona del cliente lee al
  * abrirse. Por defecto no hay ninguno; las pruebas de cada pieza la restauran con `jest.unmock` o ponen la suya.
  */
