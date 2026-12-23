@@ -61,6 +61,20 @@ jest.mock('@/core/notifications/push-device', () => ({
   getPushDevice: () => Promise.reject(new Error('push device not available in tests')),
   openNotificationSettings: () => Promise.resolve(),
 }));
+/**
+ * Los recordatorios locales (T8.10): el otro adaptador que importa `expo-notifications`, y su repositorio, que la zona del cliente lee al
+ * abrirse. Por defecto no hay ninguno; las pruebas de cada pieza la restauran con `jest.unmock` o ponen la suya.
+ */
+jest.mock('@/core/notifications/reminder-device', () => ({
+  replaceDeviceReminders: () => Promise.resolve(),
+  clearDeviceReminders: () => Promise.resolve(),
+}));
+jest.mock('@/features/reminders/data/reminders-repository', () => ({
+  remindersRepository: {
+    list: () => Promise.resolve([]),
+    checkinWeekday: () => Promise.resolve(null),
+  },
+}));
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
   dashboardRepository: {
     read: () => Promise.resolve([]),

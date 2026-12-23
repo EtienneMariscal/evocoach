@@ -43,6 +43,12 @@ const DEFAULTS = {
     'checkins:assignment.every.',
     'checkins:client.form.errors.',
     'checkins:review.feedback.errors.',
+    'reminders:kinds.',
+    'reminders:silent.',
+    'reminders:weekdays.',
+    'reminders:form.when.',
+    'reminders:validation.',
+    'reminders:notification.',
   ],
 };
 

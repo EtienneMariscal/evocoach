@@ -5,6 +5,7 @@ import { useTranslation } from '@/core/i18n';
 import { useSessionUser } from '@/features/auth';
 import { InactivityThresholdCard } from '@/features/dashboard';
 import { NotificationsCard } from '@/features/notifications';
+import { RemindersCard } from '@/features/reminders';
 import { useGuardedSignOut } from '@/features/sync';
 import { Box, Button, Card, ListItem, RadioOption, Screen, Text } from '@/ui/primitives';
 import { useThemePreference, type Density } from '@/ui/theme';
@@ -108,5 +109,9 @@ export function ProfessionalSettingsScreen() {
 }
 
 export function ClientSettingsScreen() {
-  return <SettingsScreen density="client" />;
+  return (
+    <SettingsScreen density="client">
+      <RemindersCard />
+    </SettingsScreen>
+  );
 }
