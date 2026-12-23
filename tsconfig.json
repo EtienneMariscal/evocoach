@@ -17,7 +17,7 @@
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   // Sustituye al `exclude` de expo/tsconfig.base, así que repite sus entradas. El `index.ts` de cada Edge Function
-  // (`supabase/functions/*/index.ts`) es código Deno (globales y imports distintos): no se comprueba con este tsconfig (ADR 0007).
+  // (`supabase/functions/*/index.ts`) y su prueba (`index_test.ts`, ADR 0081) son código Deno: no se comprueban con este tsconfig (ADR 0007).
   // El resto de cada función (su lógica y sus pruebas, sin nada de Deno) sí (ADR 0060). `web` es la landing de Astro, con su
   // propio tsconfig y `node_modules` (ADR 0019).
   "exclude": [
@@ -29,6 +29,7 @@
     "ios",
     ".claude",
     "supabase/functions/*/index.ts",
+    "supabase/functions/*/index_test.ts",
     "web"
   ]
 }

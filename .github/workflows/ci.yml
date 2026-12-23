@@ -71,8 +71,8 @@ jobs:
 
   edge-check:
     name: edge-check
-    # `index.ts` de cada Edge Function (Deno) queda fuera de `tsc` y de ESLint y solo se ejecutó contra el Supabase local: aquí se
-    # le pasan `deno check` y `deno lint`. La lógica de cada función ya corre en Jest (`app-check`). ADR 0007 y 0060.
+    # `index.ts` de cada Edge Function (Deno) queda fuera de `tsc` y de ESLint: aquí se le pasan `deno check` y `deno lint` y, si tiene su
+    # `index_test.ts`, `deno test`, que la arranca de verdad (ADR 0081). La lógica de cada función ya corre en Jest (`app-check`). ADR 0007 y 0060.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -100,6 +100,22 @@ jobs:
             echo "== $dir =="
             deno check --config "$dir/deno.json" "$entry" || status=1
             deno lint --config "$dir/deno.json" --ignore="$dir/__tests__" "$dir" || status=1
+          done
+          exit "$status"
+      - name: deno test de cada función que lo tenga
+        # Arranca la función en un proceso aparte contra una base y un Expo falsos. `--allow-net=127.0.0.1`: nada sale de esta máquina.
+        run: |
+          shopt -s nullglob
+          tests=(supabase/functions/*/index_test.ts)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo '::error::No hay ningún index_test.ts en supabase/functions: el paso no probaría nada.'
+            exit 1
+          fi
+          status=0
+          for test in "${tests[@]}"; do
+            dir="$(dirname "$test")"
+            echo "== $dir =="
+            deno test --config "$dir/deno.json" --no-prompt --allow-net=127.0.0.1 --allow-env --allow-read --allow-run "$test" || status=1
           done
           exit "$status"
 

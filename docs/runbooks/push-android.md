@@ -104,7 +104,64 @@ Necesita permiso expreso: toca el proyecto alojado.
 
 Con la «seguridad reforzada» de push activada en Expo, añade el secreto `EXPO_ACCESS_TOKEN`.
 
+## 6. Prueba manual completa (cierra M8)
+
+Lo que ninguna prueba automática ve: que Android enseñe los avisos y entregue la pulsación. Se hace una vez, con todo lo anterior listo: la build (§3), la clave
+de FCM (§2) y `send-push` desplegada con sus secretos (§5). Hacen falta un profesional y un cliente vinculados en staging (con datos inventados) y, mejor, dos móviles;
+con uno solo, cambia de cuenta entre pasos: el aviso solo llega a la cuenta que tiene la sesión abierta en ese móvil.
+
+Apunta el resultado en la última columna. El envío corre cada minuto: espera hasta dos antes de dar un paso por fallido.
+
+**A. Llegan**
+
+| # | Qué hacer | Qué tiene que pasar | Resultado |
+|---|---|---|---|
+| 1 | Cliente: Ajustes → Avisos → «Activar avisos» y aceptar el permiso | «Avisos activados en este dispositivo.» | |
+| 2 | Cliente con la app en segundo plano; el profesional publica un plan | Llega «Tu plan se ha actualizado», sin nombres ni datos | |
+| 3 | Lo mismo con la app del cliente abierta | También se ve | |
+| 4 | Lo mismo con la app cerrada (deslizarla fuera de «recientes») y el móvil bloqueado | Llega. NO uses «Forzar detención»: Android deja de entregar avisos hasta que se abre la app | |
+| 5 | Profesional: asigna al cliente un cuestionario para hoy, pasadas las 08:00 | En menos de 15 min llega «Tienes un check-in pendiente» | |
+| 6 | Profesional con los avisos activados: baja el umbral de inactividad a 1 día, con un cliente que no registre nada desde ayer | Pasadas las 09:00, en menos de 15 min llega «Revisa tu panel», una sola vez ese día, y el Panel marca a ese cliente como inactivo | |
+
+**B. Al pulsar, abren su pantalla**
+
+| # | Qué hacer | Qué tiene que pasar | Resultado |
+|---|---|---|---|
+| 7 | Pulsar el del plan con la app cerrada | Abre la pestaña Plan | |
+| 8 | Pulsar el del plan con la app abierta en otra pantalla | Va a la pestaña Plan, ya con el plan nuevo | |
+| 9 | Pulsar el del check-in | Abre el formulario de ese check-in | |
+| 10 | Pulsar el de inactividad (profesional) | Abre la ficha de ese cliente | |
+| 11 | Con un aviso recibido y sin pulsar: cerrar sesión, pulsarlo y entrar con la misma cuenta | Al entrar, abre su pantalla | |
+| 12 | Tras abrir la app con un aviso: salir a inicio, `adb shell am kill es.evocoach.staging` y volver desde «recientes» | Se abre normal, SIN repetir la pantalla del aviso. Si la repite, es el límite que anota el ADR 0080: hay que arreglarlo | |
+
+**C. No llegan cuando no toca**
+
+| # | Qué hacer | Qué tiene que pasar | Resultado |
+|---|---|---|---|
+| 13 | Cliente: poner «Horas sin avisos» que incluyan ahora mismo y terminen en unos minutos; el profesional publica | No llega nada hasta que acaban esas horas; entonces sí | |
+| 14 | Cliente: desmarcar «Plan nuevo o actualizado» y guardar; el profesional publica | No llega, tampoco después de volver a marcarlo | |
+| 15 | Cliente: cerrar sesión; el profesional publica | No llega. El token ya no sale en la consulta de §4 | |
+| 16 | Entrar en ese móvil con OTRA cuenta de cliente y activar los avisos | El aviso pendiente del anterior no aparece | |
+
+**D. Recordatorios del cliente (no dependen del servidor)**
+
+| # | Qué hacer | Qué tiene que pasar | Resultado |
+|---|---|---|---|
+| 17 | Añadir uno de «Peso» para dentro de 5 min, poner el modo avión y cerrar la app | Suena, con unos minutos de margen | |
+| 18 | Pulsarlo, aún sin conexión | Abre «Registrar peso» | |
+| 19 | Reiniciar el móvil antes de otro recordatorio, sin abrir la app | Suena | |
+| 20 | Cerrar sesión con un recordatorio pendiente | No suena | |
+
+Al terminar, en el editor SQL del proyecto: lo enviado tiene que estar en `sent`, lo desactivado en `cancelled` y nada en `failed`.
+
+```sql
+select kind, status, error, count(*) from public.notifications group by 1, 2, 3 order by 1, 2;
+select error, checked_at is not null as con_recibo, count(*) from private.push_deliveries group by 1, 2;
+```
+
 ## Si algo falla
 
 - La tarjeta dice «No se han podido activar los avisos en este dispositivo»: la build no lleva `google-services.json`, el móvil no tiene Google Play o no hay red.
+- Un aviso se queda en `queued`: mira el job y la respuesta de la función con las consultas de §5, si la persona tiene un token activo y si está en sus horas sin avisos.
+- `failed` con `InvalidCredentials` o `MismatchSenderId`: la clave del paso 2 no es la de ese proyecto de Firebase.
 - Hay token pero el aviso no llega: falta la clave del paso 2 para ese `applicationId`, o el ahorro de batería del fabricante está bloqueando la app.
