@@ -1141,9 +1141,9 @@ delete from public.diet_meals where id = 'b1000000-0000-4000-8000-000000000011';
 delete from public.plans where id = 'e1000000-0000-4000-8000-000000000002';
 select is(pg_temp.log_rows('44444444-4444-4444-8444-444444444444'), (select n from snap where k = 'cli_a_after'), 'borrar una comida y un plan entero no borra el historial del cliente');
 select is((select count(*) from public.workout_logs where plan_id = 'e1000000-0000-4000-8000-000000000002'), 4::bigint, 'los entrenos conservan la referencia al plan borrado, sin resolver');
--- Borrar al profesional (los planes se borran en cascada) tampoco
+-- Borrar al profesional (los planes que recibió el cliente quedan archivados y sin dueño, T9.4) tampoco
 delete from auth.users where id = '11111111-1111-4111-8111-111111111111';
-select is((select count(*) from public.plans where client_id = '44444444-4444-4444-8444-444444444444'), 0::bigint, 'al borrar a pro-a se borran sus planes');
+select is((select count(*) from public.plans where client_id = '44444444-4444-4444-8444-444444444444' and (professional_id is not null or status <> 'archived')), 0::bigint, 'al borrar a pro-a no queda ningún plan suyo: los de cli-a pasan a ser historial sin dueño');
 select is(pg_temp.log_rows('44444444-4444-4444-8444-444444444444'), (select n from snap where k = 'cli_a_after'), 'pero el historial de cli-a sigue entero');
 -- Borrar al cliente borra todo lo suyo
 delete from auth.users where id = '55555555-5555-4555-8555-555555555555';

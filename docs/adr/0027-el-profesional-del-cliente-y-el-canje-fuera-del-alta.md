@@ -81,7 +81,8 @@ para un cliente sin profesional: abrir el enlace de un profesional nuevo cuando 
   cliente tiene varios profesionales, la RPC pasará a devolver una lista y «Hoy» a pintar varias tarjetas: es una migración
   nueva (`my_professionals`), no un cambio de la actual.
 - **Borrado de cuenta (T9.4).** Si el profesional tiene `deleted_at`, la RPC debe ocultar su nombre («Profesional eliminado», plan
-  §4.7): hoy esa columna no se mira porque ningún flujo la rellena.
+  §4.7): hoy esa columna no se mira porque ningún flujo la rellena. **Actualización (T9.4, ADR 0084):** se decidió lo contrario. Durante los 14
+  días de gracia el nombre se sigue viendo (el profesional aún puede arrepentirse) y al borrarse la cuenta el vínculo desaparece con ella.
 - **No verificado en un Android real:** ni el aspecto de la tarjeta con fuente grande y TalkBack (el aviso del enlace es una región
   viva `polite`), ni el flujo con el teclado del móvil. Las pruebas son de Jest (`src/__tests__/links.test.tsx`: «Hoy» con y sin
   profesional, con aviso de enlace, error y reintento; canje normalizado, confirmación, fallo y «otro código»; «Atrás»),

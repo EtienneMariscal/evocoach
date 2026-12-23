@@ -12,6 +12,7 @@ const input = (overrides: Partial<AccessInput>): AccessInput => ({
   recoveringPassword: false,
   onboarding: 'done',
   role: 'client',
+  leaving: false,
   ...overrides,
 });
 
@@ -64,6 +65,25 @@ describe('resolveAccess', () => {
     });
   });
 
+  describe('con el borrado de la cuenta pedido (T9.4)', () => {
+    it.each<[OnboardingPhase, AccessInput['role']]>([
+      ['done', 'client'],
+      ['done', 'professional'],
+      ['done', null],
+      ['needed', null],
+    ])('con el alta «%s» y el rol %p da «leaving»', (onboarding, role) => {
+      expect(resolveAccess(input({ leaving: true, onboarding, role }))).toBe('leaving');
+    });
+
+    it('no se adelanta a la sesión, a la recuperación de la contraseña ni a la lectura del perfil', () => {
+      const leaving = { leaving: true };
+      expect(resolveAccess(input({ ...leaving, session: 'signed-out' }))).toBe('auth');
+      expect(resolveAccess(input({ ...leaving, recoveringPassword: true }))).toBe('auth');
+      expect(resolveAccess(input({ ...leaving, onboarding: 'loading' }))).toBe('loading');
+      expect(resolveAccess(input({ ...leaving, onboarding: 'error' }))).toBe('error');
+    });
+  });
+
   describe('recuperando la contraseña (la sesión ya está abierta)', () => {
     it.each<OnboardingPhase>(['signed-out', 'loading', 'error', 'needed', 'done'])(
       'se queda en «auth» con el alta «%s»',
@@ -80,6 +100,7 @@ describe('roleForLogs', () => {
     ['client', 'client'],
     ['auth', null],
     ['onboarding', null],
+    ['leaving', null],
     ['loading', undefined],
     ['error', undefined],
   ])('en la zona «%s» anota %p', (access, expected) => {

@@ -371,6 +371,8 @@ Reglas: Supabase CLI (`supabase migration new`), **solo hacia delante**, una res
 - **Profesional**: se cierran los vínculos; sus datos personales se eliminan; el contenido de planes asignados a clientes se conserva **anonimizado** ("Profesional eliminado") hasta que el cliente lo borre o se desvincule **[S: validar con abogado]**.
 - Las copias de seguridad de Supabase conservan datos borrados hasta que caduquen; se documenta en la política de privacidad.
 
+**Implementado en la migración 037 y la función `delete-account` (T9.4, ADR 0084), con lo que se aparta del plan:** durante los 14 días la cuenta queda en pausa (`profiles.deleted_at`) y se corta el acceso, no el vínculo, para que cancelar lo devuelva todo. Un job cada hora borra las vencidas: archivos de Storage y después el usuario de Auth, del que cuelgan las filas. De un profesional borrado, sus clientes conservan los planes que recibieron, archivados y con `professional_id` nulo; no se muestra «Profesional eliminado» porque el cliente no ve de quién es un plan archivado.
+
 ---
 
 ## 5. Mapa de pantallas y flujos

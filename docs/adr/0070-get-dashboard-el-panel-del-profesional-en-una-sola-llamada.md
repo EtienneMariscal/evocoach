@@ -102,3 +102,5 @@ pantalla principal» (§8.1).
 - Nada se ha probado en un móvil: es solo servidor.
 - La migración se aplicó a staging el 2026-12-17 con `supabase db push` (sin semilla) y se comprobó allí que figura en el historial, que las dos funciones existen con los permisos esperados (solo `authenticated` ejecuta; la pública es INVOKER y la privada DEFINER, las dos STABLE) y que las columnas son las del contrato. No se ha llamado a la función en staging: no hay profesionales ni clientes reales con los que probarla.
 - Los volúmenes reales: la medida es con datos sintéticos y en una base local; el criterio (300 ms) deja dos órdenes de magnitud de margen.
+
+**Actualización (T9.4, ADR 0084, migración 037):** la lista sale de `my_client_ids()`: no aparece quien ha pedido borrar su cuenta, y a un profesional que lo ha pedido le sale vacía.

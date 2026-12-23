@@ -47,5 +47,35 @@
     "heading": "Has retirado el permiso de tus datos de salud",
     "body": "Sin él no podemos guardar tu peso, tus medidas ni tus fotos, ni vincularte con un profesional. Puedes volver a darlo cuando quieras.",
     "action": "Ver mis permisos"
+  },
+  "deletion": {
+    "title": "Borrar mi cuenta",
+    "card": "Se borra 14 días después de pedirlo. Hasta entonces puedes cancelarlo.",
+    "open": "Ver cómo borrarla",
+    "intro": "Tu cuenta se borrará 14 días después de pedirlo. Hasta entonces puedes volver a entrar y cancelarlo, y todo quedará como estaba.",
+    "now": {
+      "title": "En cuanto lo pidas",
+      "client": "Tu profesional dejará de ver tus datos y tú no podrás usar la app, salvo para cancelar el borrado.",
+      "professional": "Dejarás de ver a tus clientes, tus invitaciones pendientes no valdrán y no podrás usar la app, salvo para cancelar el borrado. Tus clientes seguirán viendo su plan."
+    },
+    "later": {
+      "title": "A los 14 días",
+      "client": "Se borran para siempre tu perfil, tus registros, tus medidas, tus fotos, tus check-ins y tus planes.",
+      "professional": "Se borran para siempre tu perfil, tus alimentos, tus ejercicios, tus plantillas y tus cuestionarios. Tus clientes se quedan sin profesional y sin plan activo, y conservan su historial."
+    },
+    "understood": "Entiendo que después de esos 14 días no se puede recuperar nada",
+    "request": "Pedir el borrado de mi cuenta",
+    "confirm": {
+      "title": "¿Borrar tu cuenta?",
+      "message": "Se borrará dentro de 14 días. Si cambias de idea, entra antes en la app y cancélalo.",
+      "cancel": "No borrarla",
+      "confirm": "Borrar mi cuenta"
+    }
+  },
+  "leaving": {
+    "title": "Tu cuenta se borrará el {{date}}",
+    "body": "Si cambias de idea, cancela el borrado antes de ese día: todo quedará como estaba. Después no se podrá recuperar nada.",
+    "cancel": "Cancelar el borrado",
+    "signOut": "Cerrar sesión"
   }
 }

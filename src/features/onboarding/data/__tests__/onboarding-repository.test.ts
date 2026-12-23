@@ -18,6 +18,7 @@ let rpc: jest.Mock;
 let maybeSingle: jest.Mock;
 let select: jest.Mock;
 let eq: jest.Mock;
+let is: jest.Mock;
 let from: jest.Mock;
 
 beforeEach(() => {
@@ -25,7 +26,9 @@ beforeEach(() => {
   rowReply = { data: null, error: null };
   rpc = jest.fn(() => Promise.resolve(rpcReply));
   maybeSingle = jest.fn(() => Promise.resolve(rowReply));
-  eq = jest.fn(() => ({ maybeSingle }));
+  const filtered = { is: jest.fn(), maybeSingle };
+  is = filtered.is.mockReturnValue(filtered);
+  eq = jest.fn(() => filtered);
   select = jest.fn(() => ({ eq }));
   from = jest.fn(() => ({ select }));
   mockGetSupabase
@@ -43,35 +46,71 @@ const LEAKY_ERROR = {
 describe('onboardingRepository.readState', () => {
   it('lee el rol y la fecha de fin del alta del perfil de la persona', async () => {
     rowReply = {
-      data: { role: 'client', onboarding_completed_at: '2026-12-01T10:00:00Z' },
+      data: {
+        role: 'client',
+        onboarding_completed_at: '2026-12-01T10:00:00Z',
+        deletion_requests: [],
+      },
       error: null,
     };
 
     await expect(onboardingRepository.readState('u-1')).resolves.toEqual({
       completed: true,
       role: 'client',
+      deletesAt: null,
     });
 
     expect(from).toHaveBeenCalledWith('profiles');
-    expect(select).toHaveBeenCalledWith('role, onboarding_completed_at');
+    expect(select).toHaveBeenCalledWith(
+      'role, onboarding_completed_at, deletion_requests(execute_after)',
+    );
     expect(eq).toHaveBeenCalledWith('id', 'u-1');
   });
 
+  it('con el borrado pedido dice cuándo será, sin contar los que se cancelaron ni los terminados', async () => {
+    rowReply = {
+      data: {
+        role: 'client',
+        onboarding_completed_at: '2026-12-01T10:00:00Z',
+        deletion_requests: [{ execute_after: '2027-01-06T10:00:00Z' }],
+      },
+      error: null,
+    };
+
+    await expect(onboardingRepository.readState('u-1')).resolves.toEqual({
+      completed: true,
+      role: 'client',
+      deletesAt: '2027-01-06T10:00:00Z',
+    });
+    expect(is.mock.calls).toEqual([
+      ['deletion_requests.cancelled_at', null],
+      ['deletion_requests.completed_at', null],
+    ]);
+  });
+
   it('sin rol (alta pendiente) no está completa', async () => {
-    rowReply = { data: { role: null, onboarding_completed_at: null }, error: null };
+    rowReply = {
+      data: { role: null, onboarding_completed_at: null, deletion_requests: [] },
+      error: null,
+    };
 
     await expect(onboardingRepository.readState('u-1')).resolves.toEqual({
       completed: false,
       role: null,
+      deletesAt: null,
     });
   });
 
   it('con rol pero sin fecha de fin no está completa', async () => {
-    rowReply = { data: { role: 'professional', onboarding_completed_at: null }, error: null };
+    rowReply = {
+      data: { role: 'professional', onboarding_completed_at: null, deletion_requests: [] },
+      error: null,
+    };
 
     await expect(onboardingRepository.readState('u-1')).resolves.toEqual({
       completed: false,
       role: 'professional',
+      deletesAt: null,
     });
   });
 
@@ -82,7 +121,10 @@ describe('onboardingRepository.readState', () => {
   });
 
   it('un rol desconocido es un fallo', async () => {
-    rowReply = { data: { role: 'admin', onboarding_completed_at: null }, error: null };
+    rowReply = {
+      data: { role: 'admin', onboarding_completed_at: null, deletion_requests: [] },
+      error: null,
+    };
 
     await expect(onboardingRepository.readState('u-1')).rejects.toMatchObject({ code: 'unknown' });
   });

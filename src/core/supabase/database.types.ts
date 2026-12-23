@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"deletion_requests": {
                   Row: {
-                    "cancelled_at": string | null,"completed_at": string | null,"execute_after": string,"id": string,"requested_at": string,"user_id": string
+                    "cancelled_at": string | null,"completed_at": string | null,"execute_after": string,"id": string,"requested_at": string,"started_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"completed_at"?: string | null,"execute_after"?: string,"id"?: string,"requested_at"?: string,"user_id": string
+                    "cancelled_at"?: string | null,"completed_at"?: string | null,"execute_after"?: string,"id"?: string,"requested_at"?: string,"started_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"completed_at"?: string | null,"execute_after"?: string,"id"?: string,"requested_at"?: string,"user_id"?: string
+                    "cancelled_at"?: string | null,"completed_at"?: string | null,"execute_after"?: string,"id"?: string,"requested_at"?: string,"started_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -505,14 +505,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "carbs_target_g": number | null,"client_id": string | null,"created_at": string,"description": string | null,"ends_on": string | null,"fat_target_g": number | null,"id": string,"kcal_target": number | null,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"professional_id": string,"protein_target_g": number | null,"published_at": string | null,"source_template_id": string | null,"starts_on": string | null,"status": Database["public"]['Enums']["plan_status"],"updated_at": string,"version": number
+                    "carbs_target_g": number | null,"client_id": string | null,"created_at": string,"description": string | null,"ends_on": string | null,"fat_target_g": number | null,"id": string,"kcal_target": number | null,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"professional_id": string | null,"protein_target_g": number | null,"published_at": string | null,"source_template_id": string | null,"starts_on": string | null,"status": Database["public"]['Enums']["plan_status"],"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs_target_g"?: number | null,"client_id"?: string | null,"created_at"?: string,"description"?: string | null,"ends_on"?: string | null,"fat_target_g"?: number | null,"id"?: string,"kcal_target"?: number | null,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"professional_id": string,"protein_target_g"?: number | null,"published_at"?: string | null,"source_template_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["plan_status"],"updated_at"?: string,"version"?: number
+                    "carbs_target_g"?: number | null,"client_id"?: string | null,"created_at"?: string,"description"?: string | null,"ends_on"?: string | null,"fat_target_g"?: number | null,"id"?: string,"kcal_target"?: number | null,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"professional_id"?: string | null,"protein_target_g"?: number | null,"published_at"?: string | null,"source_template_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["plan_status"],"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "carbs_target_g"?: number | null,"client_id"?: string | null,"created_at"?: string,"description"?: string | null,"ends_on"?: string | null,"fat_target_g"?: number | null,"id"?: string,"kcal_target"?: number | null,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"professional_id"?: string,"protein_target_g"?: number | null,"published_at"?: string | null,"source_template_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["plan_status"],"updated_at"?: string,"version"?: number
+                    "carbs_target_g"?: number | null,"client_id"?: string | null,"created_at"?: string,"description"?: string | null,"ends_on"?: string | null,"fat_target_g"?: number | null,"id"?: string,"kcal_target"?: number | null,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"professional_id"?: string | null,"protein_target_g"?: number | null,"published_at"?: string | null,"source_template_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["plan_status"],"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -715,7 +715,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "archive_plan":
+            "account_storage_objects":
+{ Args: { "p_limit"?: number,"p_user_id": string }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
+                           },
+"archive_plan":
 { Args: { "p_plan_id": string }; Returns: {
               "carbs_target_g": number | null,
 "client_id": string | null,
@@ -727,7 +732,7 @@ isOneToOne: false
 "kcal_target": number | null,
 "kind": Database["public"]['Enums']["plan_kind"],
 "name": string,
-"professional_id": string,
+"professional_id": string | null,
 "protein_target_g": number | null,
 "published_at": string | null,
 "source_template_id": string | null,
@@ -747,6 +752,14 @@ isOneToOne: false
                            },
 "assign_template":
 { Args: { "p_client_id": string,"p_starts_on"?: string,"p_template_id": string }; Returns: string
+                           },
+"cancel_account_deletion":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"claim_due_deletions":
+{ Args: { "p_limit"?: number }; Returns: {
+              "user_id": string
+            }[]
                            },
 "claim_push_messages":
 { Args: { "p_limit"?: number }; Returns: {
@@ -846,7 +859,7 @@ isOneToOne: false
 "kcal_target": number | null,
 "kind": Database["public"]['Enums']["plan_kind"],
 "name": string,
-"professional_id": string,
+"professional_id": string | null,
 "protein_target_g": number | null,
 "published_at": string | null,
 "source_template_id": string | null,
@@ -904,6 +917,9 @@ isOneToOne: false
                            },
 "replace_checkin_question":
 { Args: { "p_config": Json,"p_help": string,"p_label": string,"p_question_id": string,"p_required": boolean,"p_type": Database["public"]['Enums']["question_type"] }; Returns: string
+                           },
+"request_account_deletion":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "request_photo_access":
 { Args: { "p_photo_id": string }; Returns: string

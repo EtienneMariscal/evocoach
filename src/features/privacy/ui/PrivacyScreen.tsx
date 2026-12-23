@@ -15,6 +15,7 @@ import {
   type RevocablePurpose,
 } from '../domain/consent-status';
 import { useChangeConsent, useConsents, type ConsentChange } from '../hooks/use-consents';
+import { DeleteAccountCard } from './DeleteAccountScreen';
 
 type PurposeTexts = {
   readonly title: string;
@@ -214,6 +215,7 @@ export function PrivacyScreen({ role }: { role: Role }) {
             <AcceptedCard accepted={overview.accepted} density={density} />
           </>
         )}
+        <DeleteAccountCard role={role} density={density} />
       </Screen>
     </>
   );

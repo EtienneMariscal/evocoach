@@ -33,7 +33,7 @@ export function AppNavigator() {
   useDiscardDraftWhenFinished();
   useReportRoleToLogs(access);
   useRegisterPushToken();
-  useClearRemindersWhen(access === 'auth' || access === 'onboarding' || access === 'professional');
+  useClearRemindersWhen(access !== 'client' && access !== 'loading' && access !== 'error');
 
   return (
     <Stack
@@ -64,6 +64,9 @@ export function AppNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={access === 'client'}>
         <Stack.Screen name="client" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'leaving'}>
+        <Stack.Screen name="(leaving)" />
       </Stack.Protected>
     </Stack>
   );

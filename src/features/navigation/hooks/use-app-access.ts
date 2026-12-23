@@ -22,6 +22,7 @@ export function useAppAccess(): AppAccessResult {
     recoveringPassword,
     onboarding: status,
     role: state?.role ?? null,
+    leaving: (state?.deletesAt ?? null) !== null,
   });
   return { access, errorCode, retry };
 }

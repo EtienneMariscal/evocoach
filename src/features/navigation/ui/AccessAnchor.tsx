@@ -89,5 +89,7 @@ export function AccessAnchor() {
       return <GoTo href="/professional" />;
     case 'client':
       return <GoTo href="/client" />;
+    case 'leaving':
+      return <GoTo href="/account-deletion" />;
   }
 }
