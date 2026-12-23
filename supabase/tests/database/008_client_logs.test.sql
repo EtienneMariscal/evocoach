@@ -213,6 +213,7 @@ select results_eq(
       ('meal_completions', 'meal_completions_prepare', true, true, true),
       ('meal_completions', 'meal_completions_touch_activity', false, true, true),
       ('progress_photos', 'progress_photos_health_consent', true, true, false),
+      ('progress_photos', 'progress_photos_photo_consent', true, true, false),
       ('progress_photos', 'progress_photos_prepare', true, true, false),
       ('progress_photos', 'progress_photos_touch_activity', false, true, false),
       ('workout_logs', 'workout_logs_prepare', true, true, true),
