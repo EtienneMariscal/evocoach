@@ -1,4 +1,10 @@
-export { POLICY_VERSION } from './domain/consents';
+export {
+  CONSENT_PURPOSES,
+  POLICY_VERSION,
+  consentsFor,
+  type ConsentPurpose,
+} from './domain/consents';
+export type { Role } from './domain/onboarding';
 export type { OnboardingStatus } from './hooks/use-onboarding-state';
 export {
   discardPendingInvitation,

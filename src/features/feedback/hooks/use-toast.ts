@@ -8,5 +8,6 @@ import { useToastStore } from './toast-store';
 export function useToast() {
   const showError = useToastStore((state) => state.show);
   const dismiss = useToastStore((state) => state.dismiss);
-  return { showError, dismiss };
+  const dismissRetry = useToastStore((state) => state.dismissRetry);
+  return { showError, dismiss, dismissRetry };
 }

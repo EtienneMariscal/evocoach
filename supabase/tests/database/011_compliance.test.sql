@@ -8,7 +8,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(176);
+select plan(177);
 
 select pg_temp.setup_actors();
 
@@ -162,8 +162,16 @@ select isnt((select id from public.record_consent('health_data', true, '1.1')), 
 select is((select count(*) from public.consents where purpose = 'health_data'), 2::bigint, 'son dos');
 select is((select granted from public.record_consent('health_data', false, '1.1')), false, 'retirarlo es otra fila, con granted = false');
 select is((select granted from public.current_consents where purpose = 'health_data'), false, 'y ahora el vigente es «retirado»');
+select is((select status::text from public.client_links where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'), 'ended', 'y termina su vínculo con pro-a (T9.2; el detalle, en 047)');
 select is((select granted from public.record_consent('health_data', true, '1.1')), true, 'volver a concederlo es otra fila más');
 select is((select count(*) from public.consents where purpose = 'health_data'), 4::bigint, 'son cuatro: nada se edita ni se borra');
+-- Las pruebas de las fotos, más abajo, necesitan un vínculo activo: se vincula otra vez
+select pg_temp.act_reset();
+insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', '11111111-1111-4111-8111-111111111111', 'NWV00236', 'redeemed', '44444444-4444-4444-8444-444444444444', now());
+insert into public.client_links (id, professional_id, client_id, status, invitation_id, started_at)
+values ('cccccccc-cccc-4ccc-8ccc-ccccccccccc2', '11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 'active', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', now());
+select pg_temp.act_as('cli_a');
 select results_eq(
   $$ select granted, source::text collate "default", text_hash::text collate "default" from public.record_consent('analytics', true, '1.0', repeat('a', 64), 'settings') $$,
   $$ values (true, 'settings'::text, repeat('a', 64)) $$,
@@ -291,7 +299,7 @@ select lives_ok($$ select public.record_consent('progress_photos', true, '1.1') 
 select pg_temp.act_as('pro_a');
 select is((select count(*) from public.progress_photos), 2::bigint, 'pro-a las vuelve a ver');
 select pg_temp.act_as('cli_a');
-select lives_ok($$ select public.end_link('cccccccc-cccc-4ccc-8ccc-ccccccccccc1') $$, 'cli-a termina su vínculo con pro-a');
+select lives_ok($$ select public.end_link('cccccccc-cccc-4ccc-8ccc-ccccccccccc2') $$, 'cli-a termina su vínculo con pro-a');
 select pg_temp.act_as('pro_a');
 select is((select count(*) from public.progress_photos), 0::bigint, 'con el vínculo terminado, pro-a no ve fotos aunque el consentimiento siga concedido');
 select pg_temp.act_reset();

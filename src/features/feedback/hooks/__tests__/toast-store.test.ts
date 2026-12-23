@@ -76,6 +76,18 @@ describe('toast-store', () => {
     expect(current()?.messageKey).toBe('errors:network');
   });
 
+  it('dismissRetry cierra solo un aviso que ofrece «Reintentar»', () => {
+    useToastStore.getState().show(new AppError('network'), { onRetry: jest.fn() });
+    useToastStore.getState().dismissRetry();
+    expect(current()).toBeNull();
+
+    useToastStore.getState().show(new AppError('network'));
+    const plain = current();
+    useToastStore.getState().dismissRetry();
+    expect(current()).toBe(plain);
+    expect(plain).not.toBeNull();
+  });
+
   it('dismiss con el id del aviso a la vista lo cierra', () => {
     show(new AppError('server'));
     useToastStore.getState().dismiss(current()?.id);

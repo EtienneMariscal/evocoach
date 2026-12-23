@@ -33,3 +33,14 @@ export function useGrantPhotoConsent() {
   });
   return { grant: mutation.mutateAsync, isPending: mutation.isPending };
 }
+
+/**
+ * El permiso de una cuenta se ha dado o retirado desde los ajustes (T9.2): la pantalla de subir fotos lo sabe sin volver a leerlo. Recibe la
+ * cuenta que hizo el cambio: la respuesta puede llegar cuando ya hay otra sesión.
+ */
+export function useSetPhotoConsent() {
+  const queryClient = useQueryClient();
+  return (userId: string, granted: boolean) => {
+    queryClient.setQueryData(photoConsentKey(userId), granted);
+  };
+}

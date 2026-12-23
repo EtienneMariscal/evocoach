@@ -67,7 +67,8 @@ explícito de salud).
 - **Textos legales provisionales**: los consentimientos explican la finalidad pero no enlazan a documentos (no existen hasta T9.1).
   Antes de la beta con personas reales hay que publicar los textos, subir `POLICY_VERSION` y revisar el wording con la gestoría
   (T0.14).
-- Retirar un consentimiento después (ajustes, T9.2) es una fila nueva con `granted = false`; esta tarea solo lo da.
+- Retirar un consentimiento después es una fila nueva con `granted = false`; esta tarea solo lo da. Se hace en Ajustes → Privacidad desde T9.2, y retirar
+  el de los datos de salud termina el vínculo (ADR 0082).
 - **No probado en un Android real**: ni con fuente grande ni con TalkBack (regla de «una vez por hito»); lo cubren las pruebas de
   RNTL con roles y estados de accesibilidad.
 - El alta completa depende de que la sesión siga viva: si caduca a mitad, el envío devuelve `auth` y el texto lleva a iniciar

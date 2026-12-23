@@ -7,6 +7,7 @@ import { useClearRemindersWhen } from '@/features/reminders';
 import { useTheme } from '@/ui/theme';
 
 import { useAppAccess } from '../hooks/use-app-access';
+import { useDismissRetryOnAccountChange } from '../hooks/use-dismiss-retry-on-account-change';
 import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
 
 /**
@@ -18,7 +19,7 @@ import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
  * rutas: con una ruta repetida en dos zonas, un enlace en frío abriría la primera por orden alfabético (ADR 0017).
  * `dev/gallery` y `dev/monitoring` son rutas de desarrollo sin guarda de acceso: se protegen solas con `__DEV__`.
  *
- * También ata lo que depende de QUIÉN es la persona: vacía la caché de consultas al irse la cuenta y anota el rol en los
+ * También ata lo que depende de QUIÉN es la persona: vacía la caché de consultas y cierra el aviso con «Reintentar» al irse la cuenta, y anota el rol en los
  * registros (T2.12, ADR 0024), y mantiene registrado el dispositivo para los avisos si ya hay permiso (T8.5, ADR 0074).
  * Fuera de la zona del cliente no queda ningún recordatorio programado en el móvil (T8.10, ADR 0079).
  * `useClearQueriesOnAccountChange` va ANTES de `useAppAccess`: su efecto debe correr antes que el
@@ -26,6 +27,7 @@ import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
  */
 export function AppNavigator() {
   useClearQueriesOnAccountChange();
+  useDismissRetryOnAccountChange();
   const { access } = useAppAccess();
   const theme = useTheme();
   useDiscardDraftWhenFinished();

@@ -1,0 +1,51 @@
+{
+  "title": "Privacidad",
+  "description": "Aquí decides qué permisos das. Cámbialos cuando quieras: el cambio vale desde ese momento.",
+  "loading": "Cargando tus permisos…",
+  "retry": "Reintentar",
+  "card": {
+    "description": "Revisa los permisos que has dado y retira los que quieras.",
+    "open": "Ver mis permisos"
+  },
+  "status": {
+    "granted": "Permiso dado el {{date}}.",
+    "refused": "Sin permiso desde el {{date}}.",
+    "unanswered": "Aún no has dado este permiso."
+  },
+  "items": {
+    "health_data": {
+      "title": "Datos de salud",
+      "grant": "Dar permiso para mis datos de salud",
+      "withdraw": "Retirar el permiso de mis datos de salud"
+    },
+    "progress_photos": {
+      "title": "Fotos de progreso",
+      "grant": "Dar permiso para mis fotos",
+      "withdraw": "Retirar el permiso de mis fotos"
+    },
+    "analytics": {
+      "title": "Uso de la app",
+      "grant": "Permitir medir mi uso",
+      "withdraw": "Dejar de medir mi uso"
+    }
+  },
+  "accepted": {
+    "title": "Para tener cuenta",
+    "description": "Lo aceptaste al crear la cuenta y hace falta para usar evocoach.",
+    "terms": "Términos de uso",
+    "privacyPolicy": "Política de privacidad",
+    "at": "Aceptado el {{date}}"
+  },
+  "confirm": {
+    "title": "¿Retirar el permiso de tus datos de salud?",
+    "message": "Si tienes un profesional, dejará de ver tus datos ahora mismo: vuestro vínculo termina y tu plan se archiva. Para volver a tener uno necesitarás otro código.\n\nNo podrás registrar nada hasta que vuelvas a dar el permiso. Lo que ya has registrado sigue en tu cuenta.",
+    "cancel": "Cancelar",
+    "confirm": "Retirar el permiso"
+  },
+  "withdrawn": {
+    "title": "Permiso retirado",
+    "heading": "Has retirado el permiso de tus datos de salud",
+    "body": "Sin él no podemos guardar tu peso, tus medidas ni tus fotos, ni vincularte con un profesional. Puedes volver a darlo cuando quieras.",
+    "action": "Ver mis permisos"
+  }
+}

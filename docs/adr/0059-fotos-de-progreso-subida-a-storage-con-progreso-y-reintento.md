@@ -48,8 +48,8 @@ era subir el archivo desde el móvil con una barra de avance, poder repetirlo si
    formulario y «Doy mi permiso» lo registra con `record_consent` (`source: 'app'`, `POLICY_VERSION` de `onboarding`, que ahora exporta). No
    se enseña nada hasta saber si hay permiso (ni un «sin permiso» antes de tiempo; el fallo de lectura sale con su código y «Reintentar»).
    **El texto es PROVISIONAL**, como todos los legales hasta T9.1: dice que son datos de salud, que quedan en la cuenta y que con el permiso el
-   profesional también podrá verlas, y que se puede retirar. La retirada la ofrecerá T9.2 (ajustes de consentimientos); hasta entonces solo
-   se puede dar. El profesional todavía no puede ver ninguna (el visor llega con T7.3/T7.5).
+   profesional también podrá verlas, y que se puede retirar. Se retira en Ajustes → Privacidad desde T9.2
+   (ADR 0082). El profesional todavía no puede ver ninguna (el visor llega con T7.3/T7.5).
 6. **Pantalla.** Tras la vista previa, `PhotoSaveSection`: postura (de frente, de lado, de espaldas: **se elige, sin ninguna por defecto**,
    para que una postura equivocada no estropee el comparador de T7.4) y día (`dd/mm/aaaa`, hoy por defecto, con «Hoy»; el esquema repite
    `progress_photos_date_range` y que no sea futuro; la validación del campo de día se movió a `core/utils/day-field.ts`, compartida con peso

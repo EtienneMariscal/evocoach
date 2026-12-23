@@ -86,3 +86,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0079 | [Recordatorios del cliente: avisos locales que se repiten y siguen al plan](0079-recordatorios-del-cliente-avisos-locales-que-se-repiten-y-siguen-al-plan.md) | Aceptada |
 | 0080 | [Pulsar un aviso abre su pantalla](0080-pulsar-un-aviso-abre-su-pantalla.md) | Aceptada |
 | 0081 | [Pruebas de los avisos: `deno test` del `index.ts` y un recorrido en la base](0081-pruebas-de-los-avisos-deno-test-del-index-y-recorrido-en-la-base.md) | Aceptada |
+| 0082 | [Retirar el permiso de los datos de salud termina el vínculo](0082-retirar-el-permiso-de-los-datos-de-salud-termina-el-vinculo.md) | Aceptada |

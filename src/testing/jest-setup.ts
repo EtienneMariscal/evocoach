@@ -90,6 +90,16 @@ jest.mock('@/features/reminders/data/reminders-repository', () => ({
     checkinWeekday: () => Promise.resolve(null),
   },
 }));
+/**
+ * Los consentimientos (T9.2): los leen la pantalla de privacidad y las cuatro rutas del cliente que necesitan el permiso de los datos de salud.
+ * Por defecto no hay ninguno (nada retirado); las pruebas del repositorio lo restauran con `jest.unmock` y las de la pantalla ponen el suyo.
+ */
+jest.mock('@/features/privacy/data/consents-repository', () => ({
+  consentsRepository: {
+    current: () => Promise.resolve([]),
+    record: () => Promise.reject(new Error('consents repository: not available in tests')),
+  },
+}));
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
   dashboardRepository: {
     read: () => Promise.resolve([]),

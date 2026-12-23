@@ -474,6 +474,14 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   almacén propio. El aviso del servidor solo trae su id: se lee la fila bajo RLS (`noticesRepository`) y `noticeDestination` da la pantalla; el recordatorio lleva `data: { reminder }`
   y no lee nada. Un tipo de aviso nuevo se añade en `domain/notification-link.ts`; nunca se navega a una ruta que venga en los datos. A una pestaña se vuelve con `router.dismissTo`
   (`navigate` apilaría otra copia de las pestañas); a una pantalla, `router.navigate`. `jest-setup.ts` sustituye `notification-tap` en toda la suite.
+- Privacidad (`src/features/privacy`, T9.2, ADR 0082, migración 035; NO probado en móvil): `PrivacyScreen({ role })` en `/client/privacy` y `/professional/privacy`, desde la tarjeta
+  `PrivacyCard` de los ajustes. Lee `current_consents` y escribe con `record_consent` (`source: 'settings'`). Un toque da o retira cada permiso; solo retirar `health_data` pregunta antes,
+  porque TERMINA el vínculo en la misma transacción (`private.end_link`). Mientras esté retirado la base rechaza con `consent_missing` los vínculos nuevos, el peso, las medidas y las fotos
+  (triggers): una tabla nueva de datos de salud que el cliente pueda escribir SIN plan ni vínculo lleva también `private.require_health_consent()`. Volver a darlo no recupera el vínculo. Las
+  rutas `invitation-code`, `weight/new`, `measurements/new` y `photos/new` van dentro de `HealthConsentGate` (lo une la RUTA: `privacy` importa de `links` y `photos`). Los términos y la
+  política no se retiran (borrar la cuenta, T9.4). `jest-setup.ts` sustituye `consentsRepository` para toda la suite (sin ninguna respuesta). Una acción que no se deshace y
+  puede repetirse más tarde («Reintentar», una confirmación) comprueba con `getSessionUser()` que la cuenta sigue siendo la que la pidió; `AppNavigator` cierra además los avisos con
+  «Reintentar» al irse la cuenta.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,
