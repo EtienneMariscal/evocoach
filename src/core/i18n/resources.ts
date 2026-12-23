@@ -13,6 +13,7 @@ import notifications from './locales/es/notifications.json';
 import onboarding from './locales/es/onboarding.json';
 import photos from './locales/es/photos.json';
 import plans from './locales/es/plans.json';
+import reminders from './locales/es/reminders.json';
 import settings from './locales/es/settings.json';
 import sync from './locales/es/sync.json';
 import today from './locales/es/today.json';
@@ -37,6 +38,7 @@ export const resources = {
     onboarding,
     navigation,
     notifications,
+    reminders,
     settings,
     sync,
     invitations,

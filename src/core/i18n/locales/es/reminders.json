@@ -1,0 +1,88 @@
+{
+  "title": "Recordatorios",
+  "channel": "Recordatorios",
+  "description": "Suenan en este móvil aunque no tengas conexión. La hora es aproximada: el sistema puede retrasarlos unos minutos.",
+  "loading": "Cargando tus recordatorios…",
+  "retry": "Reintentar",
+  "empty": "Aún no tienes recordatorios.",
+  "add": "Añadir recordatorio",
+  "full_one": "Puedes tener {{count}} recordatorio como máximo. Borra el que ya no uses para añadir otro.",
+  "full_other": "Puedes tener {{count}} recordatorios como máximo. Borra alguno para añadir otro.",
+  "card": {
+    "description": "Elige cuándo quieres que el móvil te recuerde tus comidas, tu entreno, tu peso o tu check-in.",
+    "open": "Ver recordatorios"
+  },
+  "permission": {
+    "off": "Este móvil no tiene permiso para mostrar avisos: tus recordatorios no sonarán."
+  },
+  "kinds": {
+    "meal": "Comida",
+    "workout": "Entreno",
+    "weight": "Peso",
+    "checkin": "Check-in"
+  },
+  "row": {
+    "title": "{{kind}} · {{time}}",
+    "hint": "Abre el recordatorio para cambiarlo o borrarlo."
+  },
+  "days": {
+    "every": "Todos los días",
+    "checkin": "El día de tu check-in",
+    "off": "Desactivado"
+  },
+  "silent": {
+    "meal": "No sonará: tu dieta no tiene comidas esos días.",
+    "workout": "No sonará: tu rutina no tiene entreno esos días.",
+    "checkin": "No sonará: tu profesional no te ha asignado un check-in."
+  },
+  "weekdays": {
+    "1": "Lunes",
+    "2": "Martes",
+    "3": "Miércoles",
+    "4": "Jueves",
+    "5": "Viernes",
+    "6": "Sábado",
+    "7": "Domingo"
+  },
+  "form": {
+    "newTitle": "Nuevo recordatorio",
+    "editTitle": "Recordatorio",
+    "kind": "Qué te recordamos",
+    "when": {
+      "meal": "Solo los días en que tu dieta tiene comidas.",
+      "workout": "Solo los días en que tu rutina tiene entreno.",
+      "weight": "Los días que elijas.",
+      "checkin": "El día que ha puesto tu profesional."
+    },
+    "time": "Hora",
+    "timeHint": "En formato de 24 horas, por ejemplo 18:30 o 1830.",
+    "days": "Días",
+    "enabled": "Activado",
+    "save": "Guardar recordatorio",
+    "remove": "Borrar recordatorio",
+    "gone": "Este recordatorio ya no existe."
+  },
+  "validation": {
+    "required": "Escribe una hora.",
+    "invalid": "Escribe una hora válida, por ejemplo 18:30.",
+    "noDays": "Elige al menos un día."
+  },
+  "notification": {
+    "meal": {
+      "title": "Recordatorio de comida",
+      "body": "Abre evocoach para ver lo que te toca hoy."
+    },
+    "workout": {
+      "title": "Recordatorio de entreno",
+      "body": "Abre evocoach para ver tu entreno de hoy."
+    },
+    "weight": {
+      "title": "Recordatorio de peso",
+      "body": "Apunta tu peso en evocoach cuando puedas."
+    },
+    "checkin": {
+      "title": "Recordatorio de check-in",
+      "body": "Hoy te toca. Si ya lo has enviado, no tienes que hacer nada."
+    }
+  }
+}

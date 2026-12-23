@@ -97,8 +97,8 @@ module.exports = {
       name: 'notifications-native-only-here',
       severity: 'error',
       comment:
-        'expo-notifications (módulo nativo que registra cosas del sistema al importarse) solo lo importa el adaptador core/notifications/push-device.ts. El resto de la app pide el permiso y el token por su API y se prueba sin el módulo (ADR 0074).',
-      from: { pathNot: '^src/core/notifications/push-device\\.ts$' },
+        'expo-notifications (módulo nativo que registra cosas del sistema al importarse) solo lo importan los adaptadores de core/notifications: push-device.ts (permiso y token, ADR 0074) y reminder-device.ts (recordatorios locales, ADR 0079). El resto de la app los usa por su API y se prueba sin el módulo.',
+      from: { pathNot: '^src/core/notifications/(push|reminder)-device\\.ts$' },
       to: { path: '^node_modules/expo-notifications(/|$)' },
     },
     {

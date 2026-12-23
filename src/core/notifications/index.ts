@@ -8,3 +8,5 @@ export {
   requestPushPermission,
 } from './push-device';
 export type { PushDevice, PushPlatform } from './push-device';
+export { clearDeviceReminders, replaceDeviceReminders } from './reminder-device';
+export type { DeviceReminder } from './reminder-device';
