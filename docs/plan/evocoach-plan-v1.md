@@ -344,6 +344,7 @@ Las vistas se crean con `security_invoker = true` para que respeten RLS.
 ### 4.5 Storage
 - Bucket **`progress-photos`** privado: máx. 3 MB, solo `image/jpeg`, ruta `{client_id}/{photo_id}.jpg`. Políticas `INSERT/SELECT/DELETE` solo para el dueño (`(storage.foldername(name))[1] = (select auth.uid())::text`). **El profesional no tiene política de lectura**: accede únicamente mediante la Edge Function `photo-access`, que verifica vínculo + consentimiento, registra el acceso y devuelve una URL firmada de 60 s.
 - Bucket **`exports`** privado: solo `service_role` escribe; descarga por URL firmada de 24 h.
+- **Archivos sin fila (migración 038 y función `purge-orphans`, T9.5, ADR 0085):** un job diario borra los que no tienen fila en `progress_photos` o `data_exports` y llevan más de 24 horas subidos.
 
 ### 4.6 Migraciones versionadas
 Reglas: Supabase CLI (`supabase migration new`), **solo hacia delante**, una responsabilidad por migración, jamás editar una migración ya aplicada, cambios destructivos en dos pasos (expandir/contraer), RLS e índices dentro de la propia migración, *staging* antes que *prod* (con aprobación manual), tipos regenerados y commiteados (`database.types.ts`), CI detecta deriva de esquema. Semillas: `supabase/seed.sql` (solo local/test) y `scripts/import-catalog` (idempotente, para staging/prod).
