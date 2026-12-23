@@ -61,6 +61,16 @@ jest.mock('@/core/notifications/push-device', () => ({
   getPushDevice: () => Promise.reject(new Error('push device not available in tests')),
   openNotificationSettings: () => Promise.resolve(),
 }));
+/**
+ * Las preferencias de aviso (T8.9): los ajustes de las dos zonas las leen al abrirse. Por defecto no hay ninguna guardada (todo activado) y
+ * guardar devuelve lo enviado; las pruebas del repositorio lo restauran con `jest.unmock` y las de la tarjeta lo sustituyen por el suyo.
+ */
+jest.mock('@/features/notifications/data/notification-preferences-repository', () => ({
+  notificationPreferencesRepository: {
+    read: () => Promise.resolve([]),
+    save: (_userId: string, rows: unknown) => Promise.resolve(rows),
+  },
+}));
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
   dashboardRepository: {
     read: () => Promise.resolve([]),

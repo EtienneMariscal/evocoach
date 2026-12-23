@@ -17,5 +17,39 @@
   "failed": {
     "description": "No se ha podido registrar este dispositivo para recibir avisos.",
     "retry": "Reintentar"
+  },
+  "preferences": {
+    "title": "Qué avisos recibes",
+    "description": "Valen para todos los dispositivos en los que tengas los avisos activados.",
+    "loading": "Cargando tus preferencias…",
+    "retry": "Reintentar",
+    "kinds": {
+      "plan_published": {
+        "label": "Plan nuevo o actualizado",
+        "description": "Cuando tu profesional publica un plan o lo cambia."
+      },
+      "checkin_due": {
+        "label": "Check-in pendiente",
+        "description": "Cuando te toca contestar un check-in."
+      },
+      "client_inactive": {
+        "label": "Clientes inactivos",
+        "description": "Un aviso al día por cada cliente que lleve sin actividad los días que has elegido."
+      }
+    },
+    "quiet": {
+      "label": "Horas sin avisos",
+      "description": "Lo que llegue en ese rato espera a que termine.",
+      "start": "Desde",
+      "end": "Hasta",
+      "helper": "En formato de 24 horas, por ejemplo 22:00 o 2200.",
+      "validation": {
+        "required": "Escribe una hora.",
+        "invalid": "Escribe una hora válida, por ejemplo 22:00.",
+        "same": "Tiene que ser distinta de la hora de inicio."
+      }
+    },
+    "save": "Guardar preferencias",
+    "saved": "Preferencias guardadas."
   }
 }
