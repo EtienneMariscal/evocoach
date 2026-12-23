@@ -11,6 +11,14 @@ export function useSessionUser(): SessionUser | null {
   return useSessionStore((state) => state.user);
 }
 
+/**
+ * Quién tiene la sesión en este instante, fuera de React. Para comprobar que quien pidió algo sigue siendo quien tiene la sesión cuando se
+ * ejecuta más tarde («Reintentar» de un aviso, una confirmación abierta); para pintar, `useSessionUser`.
+ */
+export function getSessionUser(): SessionUser | null {
+  return useSessionStore.getState().user;
+}
+
 /** Por qué no arrancó la app (solo para enseñarlo en desarrollo), o `null`. */
 export function useBootFailureReason(): string | null {
   return useSessionStore((state) => (state.status === 'failed' ? state.reason : null));

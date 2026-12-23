@@ -4,6 +4,7 @@ import { userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { linksRepository } from '../data/links-repository';
+import type { MyProfessional } from '../domain/link';
 
 const linksKeys = userQueryKeys('links');
 
@@ -30,6 +31,17 @@ export function useRefreshLinks() {
     userId === undefined
       ? Promise.resolve()
       : queryClient.invalidateQueries({ queryKey: linksKeys.user(userId) });
+}
+
+/**
+ * El vínculo del cliente ha terminado por otra vía que `end_link` (retirar el permiso de los datos de salud, T9.2) y el servidor ya lo ha
+ * confirmado: «Tu profesional» deja de enseñarlo sin esperar a otra lectura. Recibe la cuenta que hizo el cambio.
+ */
+export function useForgetMyProfessional() {
+  const queryClient = useQueryClient();
+  return (userId: string) => {
+    queryClient.setQueryData<MyProfessional | null>(myProfessionalKey(userId), null);
+  };
 }
 
 /**

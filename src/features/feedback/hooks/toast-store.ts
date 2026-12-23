@@ -16,6 +16,8 @@ type ToastState = {
   readonly show: (error: unknown, options?: ShowToastOptions) => void;
   /** Cierra el aviso (con `id`, solo si sigue siendo ese: el temporizador de uno viejo no cierra el siguiente). */
   readonly dismiss: (id?: number) => void;
+  /** Cierra el aviso si ofrece «Reintentar»: ese botón repetiría la acción de quien lo provocó. */
+  readonly dismissRetry: () => void;
 };
 
 let lastId = 0;
@@ -38,5 +40,8 @@ export const useToastStore = create<ToastState>((set) => ({
   },
   dismiss: (id) => {
     set((state) => (id === undefined || state.toast?.id === id ? { toast: null } : state));
+  },
+  dismissRetry: () => {
+    set((state) => (state.toast?.onRetry === undefined ? state : { toast: null }));
   },
 }));

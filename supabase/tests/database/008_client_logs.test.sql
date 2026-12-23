@@ -207,10 +207,12 @@ select results_eq(
   $$,
   $$
     values
+      ('body_measurements', 'body_measurements_health_consent', true, true, true),
       ('body_measurements', 'body_measurements_prepare', true, true, true),
       ('body_measurements', 'body_measurements_touch_activity', false, true, true),
       ('meal_completions', 'meal_completions_prepare', true, true, true),
       ('meal_completions', 'meal_completions_touch_activity', false, true, true),
+      ('progress_photos', 'progress_photos_health_consent', true, true, false),
       ('progress_photos', 'progress_photos_prepare', true, true, false),
       ('progress_photos', 'progress_photos_touch_activity', false, true, false),
       ('workout_logs', 'workout_logs_prepare', true, true, true),
