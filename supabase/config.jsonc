@@ -485,6 +485,11 @@
     "photo-access": {
       "verify_jwt": true,
     },
+    // `send-push` (T8.7, ADR 0076) la llama el job de `pg_cron`, no una persona: no hay JWT que comprobar, así que la función exige ella
+    // misma el secreto `SEND_PUSH_SECRET` en la cabecera `x-send-push-secret`.
+    "send-push": {
+      "verify_jwt": false,
+    },
   },
 
   "analytics": {

@@ -43,11 +43,12 @@ select results_eq(
   'los 18 enums de public tienen los valores del plan'
 );
 
--- Esquema private: solo `authenticated` puede usarlo ----------------------------------------------------------
+-- Esquema private: `authenticated` y, desde la 032 (T8.7), `service_role` solo pueden USARLO --------------------
 select has_schema('private', 'existe el esquema private');
 select schema_privs_are('private', 'authenticated', array['USAGE'], 'authenticated solo tiene USAGE en private');
 select schema_privs_are('private', 'anon', array[]::text[], 'anon no tiene ningún permiso en private');
-select schema_privs_are('private', 'service_role', array[]::text[], 'service_role no tiene ningún permiso en private');
+-- USAGE solo deja nombrar objetos: cada función concede su EXECUTE aparte. Qué ejecuta service_role lo fija 043_send_push.
+select schema_privs_are('private', 'service_role', array['USAGE'], 'service_role solo tiene USAGE en private');
 
 -- Permisos por defecto: un objeto nuevo creado por `postgres` no llega a los roles de la API -------------------
 create table public.t_default_privs (id int);

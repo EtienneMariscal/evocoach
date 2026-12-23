@@ -465,14 +465,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"dedupe_key": string | null,"error": string | null,"expo_ticket_id": string | null,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"payload": NonNullable<Json>,"read_at": string | null,"scheduled_for": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"user_id": string
+                    "attempts": number,"claimed_at": string | null,"created_at": string,"dedupe_key": string | null,"error": string | null,"expo_ticket_id": string | null,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"payload": NonNullable<Json>,"read_at": string | null,"scheduled_for": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dedupe_key"?: string | null,"error"?: string | null,"expo_ticket_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"payload"?: NonNullable<Json>,"read_at"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id": string
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"error"?: string | null,"expo_ticket_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"payload"?: NonNullable<Json>,"read_at"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dedupe_key"?: string | null,"error"?: string | null,"expo_ticket_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"payload"?: NonNullable<Json>,"read_at"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id"?: string
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"dedupe_key"?: string | null,"error"?: string | null,"expo_ticket_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"payload"?: NonNullable<Json>,"read_at"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -748,6 +748,16 @@ isOneToOne: false
 "assign_template":
 { Args: { "p_client_id": string,"p_starts_on"?: string,"p_template_id": string }; Returns: string
                            },
+"claim_push_messages":
+{ Args: { "p_limit"?: number }; Returns: {
+              "expo_token": string,"kind": Database["public"]['Enums']["notification_kind"],"locale": string,"notification_id": string,"token_id": string
+            }[]
+                           },
+"claim_push_receipts":
+{ Args: { "p_limit"?: number }; Returns: {
+              "ticket_id": string
+            }[]
+                           },
 "clear_checkin_assignment":
 { Args: { "p_client_id": string }; Returns: undefined
                            },
@@ -868,6 +878,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"record_push_receipts":
+{ Args: { "p_receipts": Json }; Returns: undefined
+                           },
+"record_push_results":
+{ Args: { "p_results": Json }; Returns: undefined
+                           },
 "redeem_invitation":
 { Args: { "p_code": string }; Returns: Json
                            },
