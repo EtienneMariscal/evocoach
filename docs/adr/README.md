@@ -87,3 +87,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0080 | [Pulsar un aviso abre su pantalla](0080-pulsar-un-aviso-abre-su-pantalla.md) | Aceptada |
 | 0081 | [Pruebas de los avisos: `deno test` del `index.ts` y un recorrido en la base](0081-pruebas-de-los-avisos-deno-test-del-index-y-recorrido-en-la-base.md) | Aceptada |
 | 0082 | [Retirar el permiso de los datos de salud termina el vínculo](0082-retirar-el-permiso-de-los-datos-de-salud-termina-el-vinculo.md) | Aceptada |
+| 0083 | [Retirar el permiso de las fotos se nota también en lo que ya está abierto, y corta las nuevas](0083-retirar-el-permiso-de-las-fotos-se-nota-tambien-en-lo-que-ya-esta-abierto.md) | Aceptada |

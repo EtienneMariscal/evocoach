@@ -77,6 +77,7 @@ function ChoiceCard({
   disabled: boolean;
   onChange: (change: ConsentChange) => void;
 }) {
+  const { t } = useTranslation(['privacy']);
   const { purpose, status } = choice;
   const texts = usePurposeTexts(purpose);
   const statusText = useStatusText(choice);
@@ -94,6 +95,9 @@ function ChoiceCard({
       >
         {statusText}
       </Text>
+      {purpose === 'progress_photos' && status === 'refused' ? (
+        <Text testID="consent-photos-withheld">{t('privacy:items.progress_photos.withheld')}</Text>
+      ) : null}
       <Button
         testID={`consent-action-${purpose}`}
         variant={granted ? 'secondary' : 'primary'}

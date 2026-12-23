@@ -9,7 +9,7 @@ import { useSessionUser } from '@/features/auth';
 import { photosRepository } from '../data/photos-repository';
 import type { PhotoDetails } from '../domain/photo-form';
 import { uploadPercent, type PreparedPhoto } from '../domain/photo-rules';
-import { photoListKey } from './photos-keys';
+import { photoConsentKey, photoListKey } from './photos-keys';
 
 /** Cómo va guardarse la foto: nada en marcha, subiéndose o ya guardada. */
 export type PhotoUploadStatus = 'idle' | 'uploading' | 'saved';
@@ -68,6 +68,12 @@ export function usePhotoUpload() {
     onSuccess: () => {
       if (userId !== undefined) {
         void queryClient.invalidateQueries({ queryKey: photoListKey(userId) });
+      }
+    },
+    // El permiso se retiró desde otro sitio y aquí se creía dado: al releerlo, la pantalla vuelve a pedirlo en vez de dejar un «Guardar» inútil.
+    onError: (error) => {
+      if (userId !== undefined && error instanceof AppError && error.code === 'consent_missing') {
+        void queryClient.invalidateQueries({ queryKey: photoConsentKey(userId) });
       }
     },
   });

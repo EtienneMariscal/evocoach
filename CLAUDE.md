@@ -482,6 +482,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   política no se retiran (borrar la cuenta, T9.4). `jest-setup.ts` sustituye `consentsRepository` para toda la suite (sin ninguna respuesta). Una acción que no se deshace y
   puede repetirse más tarde («Reintentar», una confirmación) comprueba con `getSessionUser()` que la cuenta sigue siendo la que la pidió; `AppNavigator` cierra además los avisos con
   «Reintentar» al irse la cuenta.
+- Permiso de las fotos retirado (T9.3, ADR 0083, migración 036; NO probado en móvil): la base corta la lista y las URL en la siguiente lectura; `useClientPhotos` la repite cada 10 s
+  mientras su pantalla está delante (`useIsFocused`) y al volver a primer plano, así que la foto abierta se cierra sola. Es leer metadatos: no deja accesos registrados. Sin permiso la base
+  tampoco guarda fotos (`consent_missing`, trigger `progress_photos_photo_consent`).
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

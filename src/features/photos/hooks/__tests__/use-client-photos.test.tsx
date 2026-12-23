@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { createTestQueryClient, QueryTestProvider } from '@/core/query/test-utils';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
@@ -10,11 +11,14 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { photosRepository } from '../../data/photos-repository';
 import type { ProgressPhoto } from '../../domain/photo-gallery';
 import { clientPhotoListKey } from '../photos-keys';
-import { useClientPhotos } from '../use-client-photos';
+import { CLIENT_PHOTOS_RECHECK_MS, useClientPhotos } from '../use-client-photos';
 
 jest.mock('../../data/photos-repository', () => ({
   photosRepository: { list: jest.fn() },
 }));
+
+let mockFocused = true;
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 
 const list = jest.mocked(photosRepository.list);
 
@@ -32,12 +36,34 @@ const photoOf = (clientId: string): ProgressPhoto => ({
 });
 
 let client: QueryClient;
+let appStateHandlers: ((state: AppStateStatus) => void)[] = [];
+
+const appStateIs = (state: AppStateStatus) =>
+  act(async () => {
+    for (const handler of appStateHandlers) {
+      handler(state);
+    }
+    await Promise.resolve();
+  });
 
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryTestProvider client={client}>{children}</QueryTestProvider>;
 }
 
 beforeEach(() => {
+  mockFocused = true;
+  appStateHandlers = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+    _event: string,
+    handler: (state: AppStateStatus) => void,
+  ) => {
+    appStateHandlers.push(handler);
+    return {
+      remove: () => {
+        appStateHandlers = appStateHandlers.filter((other) => other !== handler);
+      },
+    };
+  }) as unknown as typeof AppState.addEventListener);
   client = createTestQueryClient();
   list.mockReset().mockImplementation((clientId) => Promise.resolve([photoOf(clientId)]));
   useSessionStore.setState(LOADING_SESSION);
@@ -45,6 +71,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
   client.clear();
   useSessionStore.setState(LOADING_SESSION);
 });
@@ -94,5 +122,78 @@ describe('useClientPhotos', () => {
     expect(result.current.data).toBeUndefined();
     expect(result.current.fetchStatus).toBe('idle');
     expect(list).not.toHaveBeenCalled();
+  });
+
+  describe('si el permiso se retira con la pantalla abierta (T9.3)', () => {
+    const later = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    /** El hook con la lista ya leída, en una pantalla que está delante o no. */
+    async function watching(clientId = CLIENT_A) {
+      jest.useFakeTimers();
+      const view = await renderHook(() => useClientPhotos(clientId), { wrapper });
+      await later(0);
+      expect(view.result.current.data).toEqual([photoOf(clientId)]);
+      expect(list).toHaveBeenCalledTimes(1);
+      return view;
+    }
+
+    it('vuelve a leer la lista sola cada pocos segundos y se queda sin fotos', async () => {
+      expect(CLIENT_PHOTOS_RECHECK_MS).toBe(10_000);
+      const { result } = await watching();
+      list.mockResolvedValue([]);
+
+      await later(9_000);
+      expect(result.current.data).toHaveLength(1);
+      await later(1_500);
+      expect(result.current.data).toEqual([]);
+
+      await later(10_000);
+      expect(list).toHaveBeenCalledTimes(3);
+    });
+
+    it('una pantalla que no está delante no pregunta, ni al volver la app', async () => {
+      mockFocused = false;
+      await watching();
+
+      await later(60_000);
+      await appStateIs('active');
+      await later(0);
+
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it('al volver la app a primer plano no espera al siguiente turno', async () => {
+      const { result } = await watching();
+      list.mockResolvedValue([]);
+
+      await appStateIs('background');
+      await later(0);
+      expect(list).toHaveBeenCalledTimes(1);
+      await appStateIs('active');
+      await later(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(result.current.data).toEqual([]);
+    });
+
+    it('y solo vuelve a leer las de ese cliente', async () => {
+      client.setQueryData(clientPhotoListKey(PRO, CLIENT_B), [photoOf(CLIENT_B)]);
+      await watching(CLIENT_A);
+
+      await appStateIs('active');
+      await later(0);
+
+      expect(client.getQueryState(clientPhotoListKey(PRO, CLIENT_B))?.isInvalidated).toBe(false);
+    });
+
+    it('al salir deja de preguntar y de escuchar', async () => {
+      const { unmount } = await watching();
+      expect(appStateHandlers).toHaveLength(1);
+
+      await unmount();
+      await later(60_000);
+
+      expect(appStateHandlers).toHaveLength(0);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
   });
 });

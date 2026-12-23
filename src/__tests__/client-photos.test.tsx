@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
@@ -469,5 +469,106 @@ describe('abrir una foto (T7.5)', () => {
 
     expect(await screen.findByText(errorsTexts.network)).toBeOnTheScreen();
     expect(access.signedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('si el cliente retira el permiso con las fotos abiertas (T9.3)', () => {
+  const RECHECK = 10_000;
+  const later = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+  /** Cada lectura falla con su propio error, como en la realidad. */
+  const failWith = (code: 'forbidden' | 'network') =>
+    photos.list.mockImplementation(() => Promise.reject(new AppError(code)));
+
+  it('la foto abierta desaparece sola, dice por qué y no se pide ningún archivo más', async () => {
+    await openPhotos();
+    await openViewer('p-3');
+    await viewerImageWith(urlFor('p-3'));
+    photos.list.mockResolvedValue([]);
+
+    await later(RECHECK);
+
+    expect(await screen.findByTestId('client-photo-viewer-not-found')).toBeOnTheScreen();
+    expect(screen.queryByTestId('client-photo-viewer-image')).toBeNull();
+    expect(access.signedUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it('la lista abierta se vacía sola', async () => {
+    await openPhotos();
+    await screen.findByTestId('client-photo-row-p-3');
+    photos.list.mockResolvedValue([]);
+
+    await later(RECHECK);
+
+    expect(await screen.findByTestId('client-photos-empty')).toBeOnTheScreen();
+    expect(rowIds()).toEqual([]);
+  });
+
+  it('mientras el permiso sigue, la foto se queda como está: volver a mirar la lista no es otro acceso', async () => {
+    await openPhotos();
+    await openViewer('p-3');
+    await viewerImageWith(urlFor('p-3'));
+    const reads = photos.list.mock.calls.length;
+
+    await later(3 * RECHECK);
+
+    expect(uriOf(screen.getByTestId('client-photo-viewer-image'))).toBe(urlFor('p-3'));
+    expect(access.signedUrl).toHaveBeenCalledTimes(1);
+    // Una lectura por turno: la lista que queda debajo del visor no pregunta también.
+    expect(photos.list).toHaveBeenCalledTimes(reads + 3);
+  });
+
+  it('si la primera lectura falla, el error y su «Reintentar» se quedan quietos', async () => {
+    failWith('forbidden');
+    await openPhotos();
+    await screen.findByText(errorsTexts.forbidden);
+    const reads = photos.list.mock.calls.length;
+
+    await later(3 * RECHECK);
+
+    expect(screen.getByText(errorsTexts.forbidden)).toBeOnTheScreen();
+    expect(photos.list).toHaveBeenCalledTimes(reads);
+  });
+
+  it('una racha de lecturas fallidas avisa una vez, y otra vez si se repite después de recuperarse', async () => {
+    const toast = () => useToastStore.getState().toast;
+    await openPhotos();
+    await screen.findByTestId('client-photo-row-p-3');
+    failWith('forbidden');
+
+    await later(RECHECK);
+    const first = toast();
+    expect(first).toMatchObject({ messageKey: 'errors:forbidden' });
+    await later(3 * RECHECK);
+    expect([null, first]).toContain(toast());
+    expect(screen.getByTestId('client-photo-row-p-3')).toBeOnTheScreen();
+
+    await act(() => {
+      useToastStore.setState({ toast: null });
+    });
+    photos.list.mockResolvedValue(ALL);
+    await later(RECHECK);
+    failWith('forbidden');
+    await later(RECHECK);
+
+    expect(toast()).toMatchObject({ messageKey: 'errors:forbidden' });
+  });
+
+  it('si la persona pulsa «Reintentar» y vuelve a fallar, se le dice', async () => {
+    // Un fallo de red se repite solo unas cuantas veces antes de darse por perdido.
+    const GIVE_UP = 20_000;
+    await openPhotos();
+    await screen.findByTestId('client-photo-row-p-3');
+    failWith('network');
+    await later(RECHECK + GIVE_UP);
+    const first = useToastStore.getState().toast;
+    expect(first?.onRetry).toBeDefined();
+
+    await act(async () => {
+      useToastStore.setState({ toast: null });
+      first?.onRetry?.();
+      await jest.advanceTimersByTimeAsync(GIVE_UP);
+    });
+
+    expect(useToastStore.getState().toast).toMatchObject({ messageKey: 'errors:network' });
   });
 });

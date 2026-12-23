@@ -11,7 +11,7 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 
 import { photosRepository } from '../../data/photos-repository';
 import type { PreparedPhoto } from '../../domain/photo-rules';
-import { photoListKey } from '../photos-keys';
+import { photoConsentKey, photoListKey } from '../photos-keys';
 import { usePhotoUpload } from '../use-photo-upload';
 
 jest.mock('../../data/photos-repository', () => ({
@@ -94,5 +94,26 @@ describe('usePhotoUpload · la galería al guardar (T7.4)', () => {
 
     expect(saved).toBe(false);
     expect(client.getQueryState(photoListKey(USER))?.isInvalidated).toBe(false);
+  });
+});
+
+describe('usePhotoUpload · el permiso retirado desde otro sitio (T9.3)', () => {
+  const failing = async (code: 'consent_missing' | 'forbidden') => {
+    client.setQueryData(photoConsentKey(USER), true);
+    client.setQueryData(photoConsentKey('otra'), true);
+    save.mockRejectedValue(new AppError(code));
+    const { result } = await renderHook(() => usePhotoUpload(), { wrapper });
+    await act(async () => {
+      await expect(result.current.save(PHOTO, DETAILS)).rejects.toMatchObject({ code });
+    });
+    return [USER, 'otra'].map((id) => client.getQueryState(photoConsentKey(id))?.isInvalidated);
+  };
+
+  it('si la base dice que falta el permiso, el de esa cuenta se vuelve a leer', async () => {
+    expect(await failing('consent_missing')).toEqual([true, false]);
+  });
+
+  it('con cualquier otro fallo no se toca', async () => {
+    expect(await failing('forbidden')).toEqual([false, false]);
   });
 });

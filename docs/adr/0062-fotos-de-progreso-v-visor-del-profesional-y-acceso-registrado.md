@@ -107,3 +107,5 @@ cliente, que no pasa por la función (ADR 0061). Esta tarea es la otra mitad: lo
 - T9.12 añade `FLAG_SECURE` al visor del profesional y a las pantallas de fotos del cliente.
 - Un comparador del profesional (seguimiento posible) abre dos fotos: dos accesos.
 - Cada pantalla nueva que llame a `photo-access` debe pedir la URL cuando la persona abre la foto, no antes, y sin reintentos automáticos.
+
+> **Nota (2026-12-23, ADR 0083, T9.3):** la lista se vuelve a leer sola cada 10 s con la pantalla delante; si el permiso se retira o la foto se borra, el visor abierto se cierra.
