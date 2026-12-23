@@ -252,6 +252,7 @@ describe('actualizaciones sin build (ADR 0088)', () => {
   const app = { version: '1.2.3', plugins: ['expo-router'], android: { allowBackup: false } };
   const lock = {
     'node_modules/expo-image': { version: '58.0.1' },
+    'node_modules/react-native': { version: '0.88.2' },
     'node_modules/zod': { version: '4.0.0' },
   };
   const base = resolveRuntimeVersion(app, lock);

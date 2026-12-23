@@ -233,6 +233,15 @@ describe('scrubEvent', () => {
     });
   });
 
+  it('deja las que dicen qué actualización corría (ADR 0088): sin ellas un fallo suyo parecería de la build', () => {
+    const tags = {
+      'expo.updates.update_id': '0194f3a2-7c1e-7b3a-9d42-5e8f0a1b2c3d',
+      'expo.updates.channel': 'preview',
+      'expo.updates.runtime_version': '0.1.0-93f63eaadbf1',
+    };
+    expect(scrubEvent({ ...leakyEvent(), tags }).tags).toEqual(tags);
+  });
+
   it('de los contextos deja los conocidos, sin el nombre del dispositivo, y filtra el del logger', () => {
     expect(scrubEvent(leakyEvent()).contexts).toEqual({
       device: { model: 'Pixel 8', family: 'Pixel' },

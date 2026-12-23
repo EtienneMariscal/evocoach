@@ -44,7 +44,8 @@ if (npmCli === undefined) {
 if (message === '') {
   fail('Falta decir qué cambia: npm run update:preview -- "Qué cambia"');
 }
-if (git('status', '--porcelain') !== '') {
+// `docs/` no viaja en la app: unas notas sin guardar no cambian lo que se publica.
+if (git('status', '--porcelain', '--', ':!docs') !== '') {
   fail('Hay cambios sin guardar en git. Se publicaría algo que no está en ningún commit.');
 }
 git('fetch', '--quiet', 'origin', 'main');
