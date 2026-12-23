@@ -401,7 +401,7 @@ select is((select count(*) from public.deletion_requests), 0::bigint, 'pro-b, co
 select pg_temp.act_as('anon');
 select throws_ok($$ select 1 from public.deletion_requests $$, '42501', 'permission denied for table deletion_requests', 'anon no lee deletion_requests');
 select pg_temp.act_as('service_role');
-select throws_ok($$ select 1 from public.deletion_requests $$, '42501', 'permission denied for table deletion_requests', 'service_role tampoco (de momento: lo concederá T9.4)');
+select throws_ok($$ select 1 from public.deletion_requests $$, '42501', 'permission denied for table deletion_requests', 'service_role tampoco: `delete-account` solo tiene sus dos funciones (T9.4)');
 select pg_temp.act_reset();
 
 -- data_exports -----------------------------------------------------------------------------------------------------------------

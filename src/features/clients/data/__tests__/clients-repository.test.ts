@@ -56,7 +56,7 @@ describe('clientsRepository.list', () => {
 
     expect(from).toHaveBeenCalledWith('client_links');
     expect(select).toHaveBeenCalledWith(
-      'id, client_id, started_at, profiles!client_links_client_fkey(full_name)',
+      'id, client_id, started_at, profiles!client_links_client_fkey!inner(full_name)',
     );
     expect(eq).toHaveBeenCalledWith('status', 'active');
     expect(order).toHaveBeenCalledWith('started_at', { ascending: false });
@@ -142,7 +142,7 @@ describe('clientsRepository.get', () => {
 
     expect(from).toHaveBeenCalledWith('client_links');
     expect(select).toHaveBeenCalledWith(
-      'id, client_id, started_at, profiles!client_links_client_fkey(full_name)',
+      'id, client_id, started_at, profiles!client_links_client_fkey!inner(full_name)',
     );
     expect(eqClient).toHaveBeenCalledWith('client_id', 'cli-1');
     expect(eqStatus).toHaveBeenCalledWith('status', 'active');

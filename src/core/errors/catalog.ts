@@ -78,6 +78,8 @@ export const ERROR_CATALOG = {
   invalid_plan_state: fixed('conflict'),
   already_submitted: fixed('conflict'),
   consent_missing: fixed('forbidden'),
+  // Cancelar el borrado de la cuenta cuando ya ha empezado (`cancel_account_deletion`, migración 037).
+  deletion_started: fixed('conflict'),
   // Acceso (Supabase Auth).
   invalid_credentials: fixed('validation'),
   email_not_confirmed: fixed('validation'),

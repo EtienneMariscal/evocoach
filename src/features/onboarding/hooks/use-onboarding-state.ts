@@ -1,4 +1,5 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { isWaitingForNetwork, userQueryKeys } from '@/core/query';
@@ -20,6 +21,24 @@ export const onboardingStateKey = (userId: string) => onboardingKeys.scoped(user
  *   done        el alta está completa
  */
 export type OnboardingStatus = 'signed-out' | 'loading' | 'error' | 'needed' | 'done';
+
+/**
+ * Anota que la cuenta se borrará en esa fecha, o que ya no (`null`), en cuanto lo confirma el servidor (T9.4): la navegación cambia de zona sin
+ * esperar a otra lectura. Después se vuelve a leer, lo que además corta una lectura de antes que siguiera en marcha y taparía el cambio.
+ */
+export function useSetDeletesAt() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (userId: string, deletesAt: string | null): void => {
+      const queryKey = onboardingStateKey(userId);
+      queryClient.setQueryData<OnboardingState>(queryKey, (state) =>
+        state === undefined ? undefined : { ...state, deletesAt },
+      );
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    [queryClient],
+  );
+}
 
 export type OnboardingStateResult = {
   readonly status: OnboardingStatus;

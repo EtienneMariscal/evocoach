@@ -106,6 +106,10 @@ Salieron al diseñar la base de datos y están anotadas en las migraciones:
     instante, archiva el plan y no guarda más datos hasta que se vuelva a dar. Lo ya guardado sigue en la cuenta del
     cliente hasta que lo borre. ¿Es correcto conservarlo así, o hay que ofrecer el borrado en el mismo momento? ¿Hay que
     informar al profesional del motivo?
+13. **Borrar la cuenta** (T9.4, ADR 0084): desde que un cliente lo pide, su profesional deja de ver sus datos, y a los 14
+    días se borran todos. ¿Puede eso chocar con lo que el profesional deba conservar (punto 7)? Al revés, si se borra un
+    profesional, sus clientes conservan los planes que recibieron, sin su nombre. ¿Es correcto? ¿Hay que avisar a los
+    clientes, y con qué antelación?
 
 ## Notas de la consulta
 

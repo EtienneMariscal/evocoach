@@ -88,4 +88,5 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0081 | [Pruebas de los avisos: `deno test` del `index.ts` y un recorrido en la base](0081-pruebas-de-los-avisos-deno-test-del-index-y-recorrido-en-la-base.md) | Aceptada |
 | 0082 | [Retirar el permiso de los datos de salud termina el vínculo](0082-retirar-el-permiso-de-los-datos-de-salud-termina-el-vinculo.md) | Aceptada |
 | 0083 | [Retirar el permiso de las fotos se nota también en lo que ya está abierto, y corta las nuevas](0083-retirar-el-permiso-de-las-fotos-se-nota-tambien-en-lo-que-ya-esta-abierto.md) | Aceptada |
+| 0084 | [Borrar la cuenta: 14 días en pausa y después, de verdad](0084-borrar-la-cuenta-14-dias-en-pausa-y-despues-de-verdad.md) | Aceptada |
 | 0085 | [Barrido diario de los archivos de Storage sin fila](0085-barrido-diario-de-los-archivos-de-storage-sin-fila.md) | Aceptada |

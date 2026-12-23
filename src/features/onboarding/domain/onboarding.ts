@@ -13,8 +13,13 @@ export const INVITATION_CODE_LENGTH = 8;
 /** Lo máximo que se deja escribir: el código con espacios o guiones de por medio (p. ej. `ABCD-1234`). */
 export const INVITATION_CODE_INPUT_MAX_LENGTH = 16;
 
-/** Lo que dice la base de datos del alta de una persona (el rol y si ya la completó). */
-export type OnboardingState = { readonly completed: boolean; readonly role: Role | null };
+/** Lo que dice la base de datos del alta de una persona (el rol y si ya la completó) y si ha pedido borrar la cuenta. */
+export type OnboardingState = {
+  readonly completed: boolean;
+  readonly role: Role | null;
+  /** Cuándo se borrará la cuenta, si lo ha pedido (T9.4). Opcional: no lo lleva quien acaba de completar el alta ni una caché de antes. */
+  readonly deletesAt?: string | null;
+};
 
 /**
  * Los mensajes de validación son CÓDIGOS (no textos): el dominio no conoce el idioma. La pantalla los traduce con

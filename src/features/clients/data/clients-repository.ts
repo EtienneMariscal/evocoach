@@ -9,8 +9,9 @@ import type { ClientSummary } from '../domain/client-list';
 export const CLIENT_LIST_LIMIT = 500;
 
 // El perfil se trae con la clave foránea compuesta del vínculo (`client_links_client_fkey`): la política de lectura de
-// `profiles` deja ver solo a los clientes con vínculo activo, que es lo que se filtra también aquí.
-const COLUMNS = 'id, client_id, started_at, profiles!client_links_client_fkey(full_name)';
+// `profiles` deja ver solo a los clientes con vínculo activo, que es lo que se filtra también aquí. Con `!inner` no sale el vínculo cuyo perfil
+// no se puede leer: el de quien ha pedido borrar su cuenta (T9.4), que saldría sin nombre.
+const COLUMNS = 'id, client_id, started_at, profiles!client_links_client_fkey!inner(full_name)';
 
 const clientRow = z.object({
   id: z.string(),

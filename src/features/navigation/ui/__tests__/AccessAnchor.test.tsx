@@ -40,6 +40,7 @@ describe('AccessAnchor', () => {
     ['onboarding', '/role'],
     ['professional', '/professional'],
     ['client', '/client'],
+    ['leaving', '/account-deletion'],
   ] as const)('con acceso «%s» lleva a %s UNA sola vez', async (access, href) => {
     setAccess(access);
 

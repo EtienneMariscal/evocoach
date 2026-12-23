@@ -488,6 +488,12 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Permiso de las fotos retirado (T9.3, ADR 0083, migración 036; NO probado en móvil): la base corta la lista y las URL en la siguiente lectura; `useClientPhotos` la repite cada 10 s
   mientras su pantalla está delante (`useIsFocused`) y al volver a primer plano, así que la foto abierta se cierra sola. Es leer metadatos: no deja accesos registrados. Sin permiso la base
   tampoco guarda fotos (`consent_missing`, trigger `progress_photos_photo_consent`).
+- Borrar la cuenta (T9.4, ADR 0084, migración 037; función `delete-account` NO desplegada, guía `docs/runbooks/delete-account.md`; NO probado en móvil): `request_account_deletion()` /
+  `cancel_account_deletion()` ponen la cuenta EN PAUSA 14 días (`profiles.deleted_at`), sin terminar el vínculo. Lo que se corta es el acceso, en `my_client_ids`, `is_pro_of`,
+  `my_photo_client_ids` y `get_dashboard`: una lectura nueva del profesional sobre sus clientes sale de ellas, NUNCA de `client_links` a pelo; y un `select` que embeba `profiles` del cliente
+  lleva `!inner`. En la app es otra zona (`AppAccess` `leaving`, `src/app/(leaving)`; `OnboardingState.deletesAt`). El job `delete-account` llama cada hora a la función, que vacía Storage y borra el
+  usuario de Auth: toda tabla nueva con datos de una persona cuelga de su perfil con `on delete cascade` (lo comprueba `049_account_deletion` por el nombre de la columna de cuenta: una columna con otro
+  nombre se añade a `rows_of`). `plans.professional_id` puede ser nulo: historial de un cliente cuyo profesional se borró. Una función nueva que llame un job usa `supabase/functions/_shared/platform.ts`.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

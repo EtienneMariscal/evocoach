@@ -17,6 +17,7 @@ import type { OnboardingOutcome } from '../domain/onboarding-outcome';
 const stateRow = z.object({
   role: z.enum(ROLES).nullable(),
   onboarding_completed_at: z.string().nullable(),
+  deletion_requests: z.array(z.object({ execute_after: z.string() })),
 });
 
 const previewReply = z.discriminatedUnion('ok', [
@@ -72,13 +73,15 @@ async function call<T extends object>(
   }
 }
 
-/** Lee la fila del perfil. Una excepción del cliente se reduce a un `AppError` (nunca su mensaje). */
+/** Lee la fila del perfil, con la solicitud de borrado que siga en marcha (como mucho una). Una excepción del cliente se reduce a un `AppError` (nunca su mensaje). */
 async function fetchStateRow(userId: string) {
   try {
     return await getSupabase()
       .from('profiles')
-      .select('role, onboarding_completed_at')
+      .select('role, onboarding_completed_at, deletion_requests(execute_after)')
       .eq('id', userId)
+      .is('deletion_requests.cancelled_at', null)
+      .is('deletion_requests.completed_at', null)
       .maybeSingle();
   } catch (error) {
     throw mapSupabaseError(error);
@@ -87,7 +90,7 @@ async function fetchStateRow(userId: string) {
 
 /** El alta de una persona: lee su estado, comprueba un código de invitación, registra consentimientos y completa el perfil. */
 export const onboardingRepository = {
-  /** Si la persona ya completó el alta y con qué rol. Lanza `AppError` (para TanStack Query). */
+  /** Si la persona ya completó el alta, con qué rol y si ha pedido borrar la cuenta. Lanza `AppError` (para TanStack Query). */
   async readState(userId: string): Promise<OnboardingState> {
     const { data, error } = await fetchStateRow(userId);
     if (error !== null) {
@@ -100,6 +103,7 @@ export const onboardingRepository = {
     return {
       completed: row.data.role !== null && row.data.onboarding_completed_at !== null,
       role: row.data.role,
+      deletesAt: row.data.deletion_requests[0]?.execute_after ?? null,
     };
   },
 
