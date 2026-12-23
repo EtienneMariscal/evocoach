@@ -81,4 +81,5 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0074 | [Avisos push del dispositivo: permiso en contexto, token registrado por RPC y revocado al cerrar la sesión](0074-avisos-push-del-dispositivo-permiso-en-contexto-token-por-rpc-y-revocado-al-cerrar-la-sesion.md) | Aceptada |
 | 0075 | [Push en Android: google-services.json fuera del repositorio y la clave FCM solo en EAS](0075-push-en-android-google-services-fuera-del-repositorio-y-clave-fcm-solo-en-eas.md) | Aceptada |
 | 0076 | [Envío de avisos push: cola en notifications, función send-push y recibos](0076-envio-de-avisos-push-cola-en-notifications-funcion-send-push-y-recibos.md) | Aceptada |
+| 0077 | [Aviso diario al profesional por cada cliente inactivo](0077-aviso-diario-al-profesional-por-cada-cliente-inactivo.md) | Aceptada |
 | 0078 | [Preferencias de aviso y horas silenciosas: las aplica el servidor al reclamar la cola](0078-preferencias-de-aviso-y-horas-silenciosas-las-aplica-el-servidor-al-reclamar-la-cola.md) | Aceptada |
