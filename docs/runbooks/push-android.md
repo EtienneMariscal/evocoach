@@ -5,6 +5,8 @@ Decisiones en el [ADR 0075](../adr/0075-push-en-android-google-services-fuera-de
 - Proyecto de Firebase: `evocoach-caad4`.
 - Apps Android dadas de alta: `es.evocoach.dev` y `es.evocoach.staging`. Falta `es.evocoach` (producción).
 - Proyecto de EAS: `@tienn73/evocoach`.
+- En las credenciales de EAS puede aparecer `app.evocoach.staging`: es el identificador ANTIGUO (antes del 19-12-2026). No subas nada ahí: usa `es.evocoach.staging`
+  (_Add application identifier_ si no está).
 
 Hay DOS ficheros distintos de Firebase. No los confundas:
 
@@ -66,6 +68,41 @@ npx eas-cli build -p android --profile preview
 3. En <https://expo.dev/notifications>, pega el token, escribe un título y un texto GENÉRICOS (nunca datos de salud) y envía.
 4. Comprueba que llega con la app en segundo plano y en primer plano (SDK 58 enseña también los que llegan con la app abierta).
 5. Cierra la sesión y repite la consulta: el token debe tener `revoked_at`.
+
+## 5. El envío desde el servidor (`send-push`, ADR 0076)
+
+Necesita permiso expreso: toca el proyecto alojado.
+
+1. Aplica la migración 032 a staging (`npx supabase db push --remote=<ref>`, primero con `--dry-run`).
+2. Despliega la función (`verify_jwt` sale de `supabase/config.jsonc`, desactivado a propósito):
+
+   ```powershell
+   npx supabase functions deploy send-push --project-ref <ref>
+   ```
+
+3. Genera un secreto y dáselo a la función. No lo pegues en el chat ni lo commitees:
+
+   ```powershell
+   $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+   npx supabase secrets set "SEND_PUSH_SECRET=$secret" --project-ref <ref>
+   ```
+
+4. En el editor SQL del proyecto, guarda en Vault la URL del proyecto y el MISMO secreto (sin ellos el job no llama a nada):
+
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co', 'project_url');
+   select vault.create_secret('<el secreto>', 'send_push_secret');
+   ```
+
+5. Comprueba que corre:
+
+   ```sql
+   select job, last_run_at, last_count from private.job_runs where job = 'send_push';
+   select status_code, content, created from net._http_response order by created desc limit 5;
+   select status, error, count(*) from public.notifications group by 1, 2;
+   ```
+
+Con la «seguridad reforzada» de push activada en Expo, añade el secreto `EXPO_ACCESS_TOKEN`.
 
 ## Si algo falla
 
