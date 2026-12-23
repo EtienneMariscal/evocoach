@@ -220,6 +220,7 @@ describe('los recordatorios en el móvil (T8.10)', () => {
       hour: 14,
       minute: 5,
       weekday: null,
+      data: { reminder: 'meal' },
     });
   });
 

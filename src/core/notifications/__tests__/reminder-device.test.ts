@@ -41,6 +41,7 @@ const reminder = (id: string, weekday: number | null): DeviceReminder => ({
   hour: 18,
   minute: 5,
   weekday,
+  data: { reminder: id },
 });
 
 beforeEach(() => {
@@ -73,12 +74,12 @@ describe('replaceDeviceReminders', () => {
     expect(setChannel).toHaveBeenCalledWith('reminders', { name: 'Recordatorios', importance: 5 });
     expect(schedule).toHaveBeenNthCalledWith(1, {
       identifier: 'reminder:a',
-      content: { title: 'Recordatorio', body: 'Abre evocoach.' },
+      content: { title: 'Recordatorio', body: 'Abre evocoach.', data: { reminder: 'a' } },
       trigger: { type: 'daily', hour: 18, minute: 5, channelId: 'reminders' },
     });
     expect(schedule).toHaveBeenNthCalledWith(2, {
       identifier: 'reminder:b',
-      content: { title: 'Recordatorio', body: 'Abre evocoach.' },
+      content: { title: 'Recordatorio', body: 'Abre evocoach.', data: { reminder: 'b' } },
       trigger: { type: 'weekly', weekday: 2, hour: 18, minute: 5, channelId: 'reminders' },
     });
   });

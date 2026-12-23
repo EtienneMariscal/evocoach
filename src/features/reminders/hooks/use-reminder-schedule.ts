@@ -61,6 +61,8 @@ export function useReminderSchedule(): void {
         hour: Number(time.slice(0, 2)),
         minute: Number(time.slice(3)),
         weekday,
+        // Pulsarlo abre la pantalla de lo que recuerda (T8.11, ADR 0080).
+        data: { reminder: kind },
       }),
     );
     applyReminders(wanted, channelName).catch((error: unknown) => {

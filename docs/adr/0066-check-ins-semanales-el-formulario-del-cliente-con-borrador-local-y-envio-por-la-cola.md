@@ -74,7 +74,7 @@ push y su enlace, T8.7 y T8.11.
   las respuestas ya no están en el formulario (el borrador se borró al guardar). Es el compromiso de tratar la cola como el registro de lo que
   la persona hizo; el caso real es una pregunta obligatoria añadida a mitad de semana. El aviso lo dice la pantalla de pendientes.
 - **No hay aún** historial de check-ins del cliente ni el feedback del profesional (T7.10), ni el aviso push ni su enlace a esta pantalla
-  (T8.7, T8.11), ni un recordatorio en «Hoy».
+  (llegaron con T8.7 y T8.11, ADR 0076 y 0080), ni un recordatorio en «Hoy».
 
 ## Seguridad
 

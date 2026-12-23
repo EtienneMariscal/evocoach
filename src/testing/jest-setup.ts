@@ -79,6 +79,11 @@ jest.mock('@/core/notifications/reminder-device', () => ({
   replaceDeviceReminders: () => Promise.resolve(),
   clearDeviceReminders: () => Promise.resolve(),
 }));
+/** El aviso pulsado (T8.11), que las dos zonas miran al abrirse: el tercer adaptador de `expo-notifications`. Por defecto, ninguno. */
+jest.mock('@/core/notifications/notification-tap', () => ({
+  useNotificationTap: () => null,
+  clearNotificationTap: () => undefined,
+}));
 jest.mock('@/features/reminders/data/reminders-repository', () => ({
   remindersRepository: {
     list: () => Promise.resolve([]),

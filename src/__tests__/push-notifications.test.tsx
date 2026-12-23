@@ -28,6 +28,7 @@ jest.mock('@/core/notifications', () => ({
   requestPushPermission: jest.fn(),
   getPushDevice: jest.fn(),
   openNotificationSettings: jest.fn(),
+  useNotificationTap: () => null,
 }));
 jest.mock('@/features/notifications/data/push-tokens-repository', () => ({
   pushTokensRepository: { register: jest.fn(), revoke: jest.fn() },

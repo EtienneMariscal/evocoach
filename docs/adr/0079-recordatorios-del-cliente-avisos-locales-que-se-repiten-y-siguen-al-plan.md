@@ -62,7 +62,7 @@ la tarjeta «Recordatorios» de los ajustes del cliente.
 - Tras cambiar de zona horaria, el siguiente aviso puede salir a la hora antigua hasta que se vuelve a abrir la app.
 - Un plan nuevo cambia los días cuando la app lo lee, no antes.
 - Un ahorro de batería agresivo (Xiaomi, por ejemplo) puede retrasarlos o impedirlos: hay que verlo en el móvil.
-- Pulsar el aviso abre la app donde estuviera; llevar a la pantalla correcta es T8.11.
+- Pulsar el aviso abre la pantalla de lo que recuerda desde T8.11 (ADR 0080).
 
 ## Verificación
 

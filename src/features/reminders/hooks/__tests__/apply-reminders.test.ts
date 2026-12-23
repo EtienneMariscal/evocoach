@@ -20,6 +20,7 @@ const reminder = (id: string): DeviceReminder => ({
   hour: 8,
   minute: 0,
   weekday: null,
+  data: {},
 });
 const A = [reminder('a')];
 const B = [reminder('b')];
