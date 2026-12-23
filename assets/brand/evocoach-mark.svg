@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 -2 100 100">
+  <!-- El símbolo de evocoach: tres impulsos, cada uno más alto que el anterior, y el último es una flecha (ADR 0086). -->
+  <defs>
+    <linearGradient id="advance" gradientUnits="userSpaceOnUse" x1="3" y1="82" x2="96" y2="14">
+      <stop offset="0" stop-color="#19B5DC" />
+      <stop offset="1" stop-color="#D4FF3A" />
+    </linearGradient>
+  </defs>
+  <g id="mark" fill="url(#advance)">
+    <path d="M3 82H19L30 60H14Z" />
+    <path d="M27 82H43L64 40H48Z" />
+    <path d="M51 82H67L82 52V62L96 69V14H46L53 28H78Z" />
+  </g>
+</svg>
