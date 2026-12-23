@@ -90,8 +90,8 @@ select pg_temp.act_reset();
 select is(
   (select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
    where p.pronamespace = 'private'::regnamespace and has_function_privilege('service_role', p.oid, 'execute')),
-  'account_storage_objects, claim_due_deletions, claim_push_messages, claim_push_receipts, is_valid_notification_payload, is_valid_question_config, is_valid_weekdays, is_visible_text, record_push_receipts, record_push_results, search_key',
-  'service_role solo ejecuta en private la cola de avisos, el borrado de cuentas y los validadores'
+  'account_storage_objects, claim_due_deletions, claim_push_messages, claim_push_receipts, is_valid_notification_payload, is_valid_question_config, is_valid_weekdays, is_visible_text, orphan_storage_objects, record_push_receipts, record_push_results, search_key',
+  'service_role solo ejecuta en private la cola de avisos, el borrado de cuentas (T9.4), la lista de archivos sin fila (T9.5) y los validadores'
 );
 select is(
   (select count(*) from pg_class c where c.relnamespace = 'private'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')

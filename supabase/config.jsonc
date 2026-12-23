@@ -485,6 +485,11 @@
     "photo-access": {
       "verify_jwt": true,
     },
+    // `purge-orphans` (T9.5, ADR 0085): la llama un job, como a `send-push` (justo debajo), con `PURGE_ORPHANS_SECRET` en
+    // `x-purge-orphans-secret`.
+    "purge-orphans": {
+      "verify_jwt": false,
+    },
     // `send-push` (T8.7, ADR 0076) la llama el job de `pg_cron`, no una persona: no hay JWT que comprobar, así que la función exige ella
     // misma el secreto `SEND_PUSH_SECRET` en la cabecera `x-send-push-secret`.
     "send-push": {

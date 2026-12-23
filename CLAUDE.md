@@ -437,6 +437,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `useDeletePhotoFlow`; la foto sale de la lista al confirmar el servidor y esta se relee siempre) y comparador `client/photos/compare?photoId=` (misma postura,
   «Antes» a la izquierda y «Después» a la derecha, `orderForComparison`; pareja propuesta = la más antigua, `defaultCompanion`). Las miniaturas son el archivo
   entero (≤ 600 KB, sin transformaciones de Storage). NO probado contra un Storage real ni en móvil. `FLAG_SECURE` y el visor del profesional siguen pendientes.
+- Archivos sin fila (T9.5, ADR 0085, migración 038; función `purge-orphans` NO desplegada, guía `docs/runbooks/purge-orphans.md`): un job diario borra de Storage los archivos sin fila en la
+  tabla de su bucket (`progress_photos`, `data_exports`) subidos hace más de 24 horas. Un bucket nuevo se añade a mano a `private.orphan_storage_objects` (lo recuerda la prueba 050). Una
+  función que llame un job usa `supabase/functions/_shared/platform.ts`.
 - Fotos de progreso V (T7.5, ADR 0062, sin migración, dependencias ni módulos nativos): el visor del profesional. Entrada: `ClientPhotosCard` (en `features/clients`, solo
   navega: no lee nada) en la pestaña «Seguimiento»; pantallas de pila `professional/client/[id]/photos` (la LISTA, de días y posturas, SIN imágenes: `useClientPhotos`
   = `photosRepository.list(clientId)` bajo RLS, así que sin permiso del cliente llega vacía y se dice sin distinguirla de «sin fotos») y

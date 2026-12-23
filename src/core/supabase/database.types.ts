@@ -844,6 +844,11 @@ isOneToOne: false
 "my_professional":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"orphan_storage_objects":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
+                           },
 "preview_invitation":
 { Args: { "p_code": string }; Returns: Json
                            },
