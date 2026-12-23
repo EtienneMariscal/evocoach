@@ -20,6 +20,7 @@
     },
     "progress_photos": {
       "title": "Fotos de progreso",
+      "withheld": "Tu profesional no puede ver tus fotos y no guardamos ninguna nueva. Las que ya tengas siguen en tu cuenta; si vuelves a dar el permiso, podrá verlas todas.",
       "grant": "Dar permiso para mis fotos",
       "withdraw": "Retirar el permiso de mis fotos"
     },

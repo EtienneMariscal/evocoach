@@ -482,6 +482,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   política no se retiran (borrar la cuenta, T9.4). `jest-setup.ts` sustituye `consentsRepository` para toda la suite (sin ninguna respuesta). Una acción que no se deshace y
   puede repetirse más tarde («Reintentar», una confirmación) comprueba con `getSessionUser()` que la cuenta sigue siendo la que la pidió; `AppNavigator` cierra además los avisos con
   «Reintentar» al irse la cuenta.
+- Permiso de las fotos retirado (T9.3, ADR 0083, migración 036; NO probado en móvil): la base corta la lista y las URL en la siguiente lectura; `useClientPhotos` la repite cada 10 s
+  mientras su pantalla está delante (`useIsFocused`) y al volver a primer plano, así que la foto abierta se cierra sola. Es leer metadatos: no deja accesos registrados. Sin permiso la base
+  tampoco guarda fotos (`consent_missing`, trigger `progress_photos_photo_consent`).
 - Borrar la cuenta (T9.4, ADR 0084, migración 037; función `delete-account` NO desplegada, guía `docs/runbooks/delete-account.md`; NO probado en móvil): `request_account_deletion()` /
   `cancel_account_deletion()` ponen la cuenta EN PAUSA 14 días (`profiles.deleted_at`), sin terminar el vínculo. Lo que se corta es el acceso, en `my_client_ids`, `is_pro_of`,
   `my_photo_client_ids` y `get_dashboard`: una lectura nueva del profesional sobre sus clientes sale de ellas, NUNCA de `client_links` a pelo; y un `select` que embeba `profiles` del cliente

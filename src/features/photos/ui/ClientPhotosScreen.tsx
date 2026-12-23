@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
@@ -54,11 +54,18 @@ export function ClientPhotosScreen() {
   const { refetch } = query;
   const [pose, setPose] = useState<PoseFilterValue>('all');
 
+  // Un aviso por racha de fallos, no uno por cada relectura (`useClientPhotos` la repite sola cada pocos segundos).
   const refreshError = query.isError && query.data !== undefined ? query.error : null;
+  const announced = useRef(false);
   useEffect(() => {
-    if (refreshError !== null) {
+    if (refreshError === null) {
+      announced.current = false;
+    } else if (!announced.current) {
+      announced.current = true;
       showError(refreshError, {
         onRetry: () => {
+          // Lo ha pedido la persona: si vuelve a fallar, se le dice.
+          announced.current = false;
           void refetch();
         },
       });

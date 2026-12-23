@@ -88,7 +88,8 @@ Salieron al diseñar la base de datos y están anotadas en las migraciones:
 3. **Registro de accesos**: solo registra lo que pasa por la entrega de fotos y la apertura de la ficha del cliente, no
    toda lectura. ¿Cómo redactar la promesa al cliente sin decir «todos los accesos»?
 4. **Fotos sin consentimiento**: el cliente puede subirlas aunque no haya consentido (lo impide la pantalla, no la base
-   de datos). ¿Es aceptable?
+   de datos). Si ha dicho que no, o lo retira, la base ya no guarda ninguna más (T9.3). ¿Es aceptable? ¿Y conservar las que
+   ya tenía al retirarlo?
 5. **Borrado de cuenta**: no queda huella del consentimiento ni de la solicitud de borrado. ¿Debe conservarse alguna
    prueba, y cuánto tiempo?
 6. **Retirada del consentimiento**: una URL firmada ya emitida (60 s) sigue valiendo hasta caducar.
