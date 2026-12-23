@@ -3,6 +3,9 @@ const expoPreset = require('jest-expo/jest-preset');
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  // Las pruebas de pantalla montan la app entera (`renderApp`) y la primera de cada fichero paga la carga de todas las rutas: con varios
+  // procesos a la vez (el CI, o el equipo cargado) pasaba de los 5 s por defecto sin que nada fallara. Una prueba colgada sigue fallando.
+  testTimeout: 15000,
   // FlashList mide sus filas con el diseño nativo, que Jest no tiene: su ayuda de pruebas fija tamaños para que pinte filas.
   setupFiles: ['@shopify/flash-list/jestSetup'],
   // El runtime de sincronización necesita módulos nativos: en Jest se sustituye (ver el fichero) para toda la suite.
