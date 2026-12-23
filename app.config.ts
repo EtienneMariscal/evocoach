@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
@@ -108,6 +110,36 @@ export function resolveGoogleServicesFile(
   return hasLocalFile ? GOOGLE_SERVICES_FILE : null;
 }
 
+/**
+ * Actualizaciones sin build (ADR 0088). Una actualización solo llega a las builds con su misma `runtimeVersion`, así que tiene que cambiar
+ * cuando cambia la parte nativa: si no, el JavaScript nuevo llamaría a un módulo que esa build no lleva y la app se cerraría al abrirse.
+ *
+ * Se calcula de dos ficheros del repositorio: los paquetes con código nativo de `package-lock.json` y la parte nativa de `app.json`. No se usa
+ * `{ policy: 'fingerprint' }`: tiene en cuenta `google-services.json`, que está en el servidor de EAS y no en el PC, y EAS hace FALLAR la build si
+ * los dos no obtienen el mismo valor. Por eso aquí no puede entrar nada que dependa del entorno ni de `node_modules`.
+ */
+export const NATIVE_PACKAGE =
+  /(?:^|\/)node_modules\/(?:expo(?:-[^/]+)?|@expo\/(?:dom-webview|log-box)|(?:@sentry\/)?react-native(?:-[^/]+)?)$/;
+
+type LockPackages = Record<string, { version?: string }>;
+type NativeConfig = Pick<ExpoConfig, 'version' | 'plugins' | 'android'>;
+
+export function resolveRuntimeVersion(app: NativeConfig, packages: LockPackages): string {
+  const native = Object.entries(packages)
+    .filter(([location]) => NATIVE_PACKAGE.test(location))
+    .map(([location, { version }]) => `${location}@${version ?? ''}`)
+    .sort();
+  const hash = createHash('sha256')
+    .update(JSON.stringify([native, app.plugins, app.android]))
+    .digest('hex')
+    .slice(0, 12);
+  return `${app.version ?? '0'}-${hash}`;
+}
+
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(path.join(__dirname, file), 'utf8')) as T;
+}
+
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
   const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
@@ -131,6 +163,11 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     // `slug` es el mismo en todas las variantes: identifica el proyecto en EAS.
     slug: config.slug ?? APP_NAME,
     name: `${APP_NAME}${VARIANT_LABEL[variant]}`,
+    // Del fichero y no de `config`: Expo puede haberle añadido valores propios de cada máquina.
+    runtimeVersion: resolveRuntimeVersion(
+      readJson<{ expo: NativeConfig }>('app.json').expo,
+      readJson<{ packages: LockPackages }>('package-lock.json').packages,
+    ),
     // Un esquema por variante: evita que dos instalaciones se disputen los enlaces profundos.
     scheme: variant === 'production' ? APP_NAME : `${APP_NAME}-${variant}`,
     android: {

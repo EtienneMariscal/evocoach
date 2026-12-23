@@ -6,8 +6,10 @@ import type { ConfigContext } from 'expo/config';
 import createConfig, {
   BASE_APPLICATION_ID,
   GOOGLE_SERVICES_FILE,
+  NATIVE_PACKAGE,
   resolveGoogleServicesFile,
   resolveInviteLinkHost,
+  resolveRuntimeVersion,
   resolveVariant,
 } from '../app.config';
 import { isInviteLinkHost } from '../src/core/config/invite-link-host';
@@ -237,6 +239,104 @@ describe('app.config', () => {
     // Literal a propósito: es el id de la app en Play Console y es permanente; cambiarlo sería publicar otra app.
     expect(config.android?.package).toBe('es.evocoach');
     expect(config.extra?.appVariant).toBe('production');
+  });
+});
+
+describe('actualizaciones sin build (ADR 0088)', () => {
+  const root = path.join(__dirname, '..');
+  const readJson = (file: string): unknown =>
+    JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  const { packages } = readJson('package-lock.json') as {
+    packages: Record<string, { version?: string }>;
+  };
+  const app = { version: '1.2.3', plugins: ['expo-router'], android: { allowBackup: false } };
+  const lock = {
+    'node_modules/expo-image': { version: '58.0.1' },
+    'node_modules/zod': { version: '4.0.0' },
+  };
+  const base = resolveRuntimeVersion(app, lock);
+
+  it('la versión nativa lleva la de la app delante y no depende del orden de los paquetes', () => {
+    expect(base).toMatch(/^1\.2\.3-[0-9a-f]{12}$/);
+    const reversed = Object.fromEntries(Object.entries(lock).reverse());
+    expect(resolveRuntimeVersion(app, reversed)).toBe(base);
+  });
+
+  it.each([
+    [
+      'otra versión de un paquete nativo',
+      app,
+      { ...lock, 'node_modules/expo-image': { version: '58.0.2' } },
+    ],
+    [
+      'un paquete nativo nuevo',
+      app,
+      { ...lock, 'node_modules/react-native-svg': { version: '15.0.0' } },
+    ],
+    [
+      'una copia anidada',
+      app,
+      { ...lock, 'node_modules/expo/node_modules/expo-font': { version: '1.0.0' } },
+    ],
+    ['otro plugin', { ...app, plugins: ['expo-router', 'expo-sqlite'] }, lock],
+    ['otra configuración de Android', { ...app, android: { allowBackup: true } }, lock],
+    ['otra versión de la app', { ...app, version: '1.2.4' }, lock],
+  ])(
+    'cambia con %s: esa actualización no llega a una build que no la soporta',
+    (_, nextApp, nextLock) => {
+      expect(resolveRuntimeVersion(nextApp, nextLock)).not.toBe(base);
+    },
+  );
+
+  it('no cambia con un paquete que es solo JavaScript: esa actualización sí llega', () => {
+    const next = { ...lock, 'node_modules/zod': { version: '4.1.0' } };
+    expect(resolveRuntimeVersion(app, next)).toBe(base);
+  });
+
+  // Si falla: un paquete con código nativo no cuenta para la versión nativa. Hay que añadirlo a `NATIVE_PACKAGE`.
+  it('tiene en cuenta todos los paquetes instalados con código nativo de Android', () => {
+    const withNativeCode = Object.keys(packages).filter((location) =>
+      ['build.gradle', 'build.gradle.kts'].some((file) =>
+        fs.existsSync(path.join(root, location, 'android', file)),
+      ),
+    );
+
+    expect(withNativeCode).toContain('node_modules/expo-sqlite');
+    expect(withNativeCode.filter((location) => !NATIVE_PACKAGE.test(location))).toEqual([]);
+    expect(NATIVE_PACKAGE.test('node_modules/react-native')).toBe(true);
+  });
+
+  // EAS hace fallar la build si el PC y el servidor no obtienen la misma versión: `google-services.json` solo está en el servidor.
+  it('no depende del entorno: es la misma en el PC y en el servidor', () => {
+    const names = ['APP_VARIANT', 'GOOGLE_SERVICES_JSON', 'INVITE_LINK_HOST'] as const;
+    const original = names.map((name) => [name, process.env[name]] as const);
+    process.env.APP_VARIANT = 'staging';
+    const here = createConfig(context).runtimeVersion;
+    process.env.GOOGLE_SERVICES_JSON = '/home/expo/secrets/google-services.json';
+    process.env.INVITE_LINK_HOST = 'evocoach.es';
+    const there = createConfig(context).runtimeVersion;
+    for (const [name, value] of original) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+
+    expect(typeof here).toBe('string');
+    expect(there).toBe(here);
+  });
+
+  it('cada perfil que se instala escucha un canal, y el de desarrollo ninguno', () => {
+    const { build } = readJson('eas.json') as { build: Record<string, { channel?: string }> };
+    const { expo } = readJson('app.json') as {
+      expo: { updates: { url: string }; extra: { eas: { projectId: string } } };
+    };
+
+    expect(build.preview?.channel).toBe('preview');
+    expect(build.production?.channel).toBe('production');
+    expect(build.development?.channel).toBeUndefined();
+    expect(expo.updates.url).toBe(`https://u.expo.dev/${expo.extra.eas.projectId}`);
   });
 });
 

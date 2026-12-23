@@ -90,3 +90,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0083 | [Retirar el permiso de las fotos se nota también en lo que ya está abierto, y corta las nuevas](0083-retirar-el-permiso-de-las-fotos-se-nota-tambien-en-lo-que-ya-esta-abierto.md) | Aceptada |
 | 0084 | [Borrar la cuenta: 14 días en pausa y después, de verdad](0084-borrar-la-cuenta-14-dias-en-pausa-y-despues-de-verdad.md) | Aceptada |
 | 0085 | [Barrido diario de los archivos de Storage sin fila](0085-barrido-diario-de-los-archivos-de-storage-sin-fila.md) | Aceptada |
+| 0088 | [Actualizaciones sin build, con una versión nativa propia](0088-actualizaciones-sin-build.md) | Aceptada |
