@@ -25,6 +25,7 @@ import type { PhotoPose } from '@/features/photos/domain/photo-rules';
 import { todayRepository } from '@/features/today/data/today-repository';
 import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
 import { renderApp } from '@/testing/render-app';
+import { captureBlocks } from '@/testing/screen-capture';
 import { mockNativeSettings } from '@/ui/test-utils';
 
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
@@ -145,6 +146,7 @@ afterEach(() => {
 beforeEach(() => {
   jest.useFakeTimers();
   mockNativeSettings();
+  captureBlocks.clear();
   pendingWrites.mockReset().mockResolvedValue(false);
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(null);
@@ -189,6 +191,38 @@ describe('la galería de «Progreso» → «Fotos» (T7.4)', () => {
     expect(StyleSheet.flatten(image.props.style).aspectRatio).toBe(3 / 4);
     expect(image.props.accessibilityRole).toBe('image');
     expect(image.props.accessibilityLabel).toBe('Foto de frente del 1 de diciembre de 2026');
+  });
+
+  it('mientras se ven las fotos no se puede capturar la pantalla; al pasar a otra pestaña, sí (T9.12)', async () => {
+    await openGallery();
+    await screen.findByTestId('photo-thumb-p-3');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(captureBlocks.size).toBeGreaterThan(0);
+
+    // «Progreso» sigue montada detrás: lo que cuenta es la pantalla que está delante.
+    await testRouter.navigate('/client');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(captureBlocks.size).toBe(0);
+
+    await testRouter.navigate('/client/progress');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(captureBlocks.size).toBeGreaterThan(0);
+  });
+
+  it('en las otras secciones de «Progreso» se puede capturar', async () => {
+    await openGallery();
+    await screen.findByTestId('photo-thumb-p-3');
+
+    await fireEvent.press(screen.getByTestId('progress-section-weight'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(captureBlocks.size).toBe(0);
   });
 
   it('cada foto se anuncia como un botón que la abre', async () => {
@@ -380,6 +414,18 @@ describe('una foto abierta (T7.4)', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('photo-delete').props.style).backgroundColor,
     ).not.toBe('transparent');
+  });
+
+  it('tampoco se puede capturar la foto abierta (T9.12)', async () => {
+    await openGallery();
+    await openPhoto('p-3');
+    await screen.findByTestId('photo-detail-image');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    // Las miniaturas de detrás ya lo han soltado: solo queda la foto abierta.
+    expect(captureBlocks.size).toBe(1);
   });
 
   it('mientras lee la lista no dice que la foto ya no está', async () => {

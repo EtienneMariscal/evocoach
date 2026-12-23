@@ -27,6 +27,7 @@ import { plansRepository } from '@/features/plans/data/plans-repository';
 import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
 import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import { renderApp } from '@/testing/render-app';
+import { captureBlocks } from '@/testing/screen-capture';
 import { mockNativeSettings } from '@/ui/test-utils';
 
 jest.mock('@/features/clients/data/clients-repository', () => ({
@@ -147,6 +148,7 @@ const rowIds = () =>
 beforeEach(() => {
   jest.useFakeTimers();
   mockNativeSettings();
+  captureBlocks.clear();
   onboarding.readState.mockReset();
   clients.list.mockReset().mockResolvedValue([ANA]);
   clients.get.mockReset().mockResolvedValue(ANA);
@@ -260,6 +262,8 @@ describe('la lista de fotos de un cliente (T7.5)', () => {
     expect(access.signedUrl).not.toHaveBeenCalled();
     expect(photos.signedUrl).not.toHaveBeenCalled();
     expect(screen.queryByRole('image')).toBeNull();
+    // La lista no enseña fotos: no hay nada que proteger de una captura.
+    expect(captureBlocks.size).toBe(0);
   });
 
   it('filtra por postura, con cuántas hay de cada una y diciendo cuál está elegida', async () => {
@@ -368,6 +372,19 @@ describe('abrir una foto (T7.5)', () => {
     expect(screen.getByText('Día: 1 de diciembre de 2026')).toBeOnTheScreen();
     // Las demás fotos de la lista no se piden.
     expect(photos.signedUrl).not.toHaveBeenCalled();
+  });
+
+  it('el profesional no puede capturar la foto abierta, y al salir se levanta el bloqueo (T9.12)', async () => {
+    await openPhotos();
+    await openViewer('p-3');
+    await viewerImageWith(urlFor('p-3'));
+    expect(captureBlocks.size).toBe(1);
+
+    await testRouter.back();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(captureBlocks.size).toBe(0);
   });
 
   it('cada vez que se abre una foto es un acceso nuevo', async () => {
