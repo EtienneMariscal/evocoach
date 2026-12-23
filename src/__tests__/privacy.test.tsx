@@ -179,6 +179,27 @@ describe('privacidad (T9.2)', () => {
       expect(screen.getByRole('button', { name: analytics.grant })).toBeOnTheScreen();
     });
 
+    it('sin el permiso de las fotos dice qué significa (T9.3)', async () => {
+      stored = [given('health_data', false), given('progress_photos', false)];
+      await openPrivacy();
+
+      const withheld = await screen.findByTestId('consent-photos-withheld');
+      expect(withheld).toHaveTextContent(privacyTexts.items.progress_photos.withheld);
+      expect(within(card('progress_photos')).getByTestId('consent-photos-withheld')).toBeTruthy();
+      expect(screen.getAllByTestId('consent-photos-withheld')).toHaveLength(1);
+    });
+
+    it.each([
+      ['dado', [given('progress_photos')]],
+      ['sin responder', [given('health_data')]],
+    ])('con el permiso %s no lo dice', async (_name, records) => {
+      stored = records;
+      await openPrivacy();
+      await screen.findByTestId('consent-progress_photos');
+
+      expect(screen.queryByTestId('consent-photos-withheld')).toBeNull();
+    });
+
     it('los términos y la política salen como lo que aceptó, cada uno con su fecha y sin botón', async () => {
       stored = [given('terms'), { ...given('privacy_policy'), at: NOW }, given('health_data')];
       await openPrivacy();

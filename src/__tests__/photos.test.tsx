@@ -470,6 +470,23 @@ describe('Nueva foto · el permiso de las fotos (T7.2)', () => {
   });
 });
 
+describe('Nueva foto · el permiso retirado desde otro móvil (T9.3)', () => {
+  it('al guardar lo dice, y la pantalla vuelve a pedir el permiso en vez de dejar un «Guardar» inútil', async () => {
+    await openPreparedPhoto();
+    await fireEvent.press(await screen.findByTestId('photo-pose-front'));
+    consent.isGranted.mockResolvedValue(false);
+    photos.save.mockRejectedValueOnce(new AppError('consent_missing'));
+
+    await fireEvent.press(screen.getByTestId('photo-save'));
+
+    expect(await screen.findByTestId('photo-consent')).toBeOnTheScreen();
+    expect(screen.queryByTestId('photo-save-form')).toBeNull();
+    const toast = within(screen.getByTestId('toast'));
+    expect(toast.getByText(errorsTexts.consent_missing)).toBeOnTheScreen();
+    expect(toast.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+});
+
 describe('Nueva foto · el formulario de guardar (T7.2)', () => {
   it('con permiso dado enseña la postura (sin ninguna elegida) y el día de hoy', async () => {
     await openPreparedPhoto();

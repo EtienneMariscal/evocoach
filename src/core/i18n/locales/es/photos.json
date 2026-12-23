@@ -47,7 +47,7 @@
     },
     "consent": {
       "title": "Antes de guardar tus fotos",
-      "body": "Las fotos de progreso son datos de salud, así que necesitamos tu permiso para guardarlas. Quedan en tu cuenta y, con este permiso, tu profesional también podrá verlas. Puedes retirarlo cuando quieras.",
+      "body": "Las fotos de progreso son datos de salud, así que necesitamos tu permiso para guardarlas. Quedan en tu cuenta y, con este permiso, tu profesional también podrá verlas, incluidas las que ya tengas. Puedes retirarlo cuando quieras.",
       "grant": "Doy mi permiso",
       "grantHint": "Registra tu consentimiento para guardar tus fotos de progreso y que tu profesional pueda verlas",
       "checking": "Comprobando tu permiso…",
