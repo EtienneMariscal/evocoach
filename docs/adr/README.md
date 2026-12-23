@@ -84,3 +84,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0077 | [Aviso diario al profesional por cada cliente inactivo](0077-aviso-diario-al-profesional-por-cada-cliente-inactivo.md) | Aceptada |
 | 0078 | [Preferencias de aviso y horas silenciosas: las aplica el servidor al reclamar la cola](0078-preferencias-de-aviso-y-horas-silenciosas-las-aplica-el-servidor-al-reclamar-la-cola.md) | Aceptada |
 | 0079 | [Recordatorios del cliente: avisos locales que se repiten y siguen al plan](0079-recordatorios-del-cliente-avisos-locales-que-se-repiten-y-siguen-al-plan.md) | Aceptada |
+| 0080 | [Pulsar un aviso abre su pantalla](0080-pulsar-un-aviso-abre-su-pantalla.md) | Aceptada |

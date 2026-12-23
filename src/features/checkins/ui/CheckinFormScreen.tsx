@@ -139,21 +139,26 @@ function CheckinForm({ checkin }: FormProps) {
 /**
  * Responder el check-in pendiente (T7.9, ADR 0066): el de la ruta `/client/checkin/<id>`. Sin datos, la carga o el fallo con «Reintentar»
  * (sin red y sin nada guardado: «sin red», y se reanuda solo). Si el check-in de la ruta ya no es el pendiente (se envió, o el
- * profesional ya no lo tiene), lo dice y vuelve a la pestaña. El formulario se queda con el check-in con el que se abrió aunque la
- * consulta pase a «ninguno» al enviar: la pantalla no debe cambiar mientras se cierra.
+ * profesional ya no lo tiene), lo dice y vuelve a la pestaña, pero solo cuando lo ha leído DESPUÉS de abrirse: quien llega desde el aviso
+ * de un check-in recién creado (T8.11) trae en la caché el estado de antes de que existiera. El formulario se queda con el check-in con
+ * el que se abrió aunque la consulta pase a «ninguno» al enviar: la pantalla no debe cambiar mientras se cierra.
  */
 export function CheckinFormScreen() {
   const { t } = useTranslation(['checkins']);
   const router = useRouter();
   const checkinId = routeParam(useLocalSearchParams<{ id: string }>().id);
-  const query = usePendingCheckin();
-  useRefreshFailureToast(query);
-  const current = query.data?.id === checkinId ? query.data : null;
+  const pending = usePendingCheckin();
+  const current = pending.data?.id === checkinId ? pending.data : null;
   const [kept, setKept] = useState<PendingCheckin | null>(null);
   if (current !== null && current !== kept) {
     setKept(current);
   }
   const checkin = current ?? kept;
+  // Lo que hubiera en la caché al abrir no dice nada de ESTE check-in: mientras no se lea, la pantalla está como sin datos.
+  const answered = pending.isFetchedAfterMount && pending.isSuccess;
+  const query =
+    checkin !== null || answered ? pending : ({ ...pending, data: undefined } as typeof pending);
+  useRefreshFailureToast(query);
 
   let body;
   if (checkin !== null) {

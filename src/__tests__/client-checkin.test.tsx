@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
 
 import '@/core/i18n';
@@ -485,6 +485,29 @@ describe('formulario del check-in (T7.9)', () => {
 
     expect(await screen.findByTestId('checkin-gone')).toBeOnTheScreen();
   });
+
+  it.each(['server', 'network'] as const)(
+    'si antes no había ninguno y ahora no se puede leer (%s), dice el fallo y no que ya no está pendiente',
+    async (code) => {
+      server = null;
+      await openTab();
+      expect(await screen.findByTestId('checkin-none')).toBeOnTheScreen();
+      onlineManager.setOnline(code !== 'network');
+      repo.pending.mockRejectedValue(new AppError(code));
+
+      await testRouter.navigate('/client/checkin/c-1');
+      expect(screen.queryByTestId('checkin-gone')).toBeNull();
+      await act(() => jest.advanceTimersByTimeAsync(30_000));
+
+      expect(screen.queryByTestId('checkin-gone')).toBeNull();
+      expect(screen.getAllByText(errorsTexts[code]).length).toBeGreaterThan(0);
+      server = CHECKIN;
+      onlineManager.setOnline(true);
+      repo.pending.mockResolvedValue(CHECKIN);
+      await fireEvent.press(screen.getAllByRole('button', { name: texts.form.retry })[0]!);
+      expect(await screen.findByTestId('checkin-send')).toBeOnTheScreen();
+    },
+  );
 
   it('si no se puede leer, dice el fallo con su texto y «Reintentar»', async () => {
     repo.pending.mockRejectedValue(new AppError('server'));

@@ -66,8 +66,8 @@ en un enlace en frío, abre la primera por orden alfabético).
 
 - **Enlaces profundos.** Un enlace en frío a una ruta interna (`/client/plan`, una notificación, una invitación) llega con la
   zona aún sin saberse: la ruta está cerrada, se cae al ancla y, ya sabida la zona, se va a su inicio. El destino se pierde.
-  T3.2 (enlaces de invitación) y T8.11 (enlaces desde notificaciones) tienen que guardar el destino pendiente y reproducirlo
-  cuando `useAppAccess` dé una zona. La navegación imperativa a una zona ajena no hace nada (la persona se queda donde estaba).
+  T3.2 (enlaces de invitación, ADR 0026) y T8.11 (enlaces desde notificaciones, ADR 0080) lo resuelven cada uno a su manera: el
+  código se guarda en memoria, y la pulsación de un aviso la guarda el módulo nativo hasta que la atiende la zona abierta. La navegación imperativa a una zona ajena no hace nada (la persona se queda donde estaba).
 - **El perfil se lee una vez por sesión** (`staleTime` infinito en `useOnboardingState`): por eso la zona no parpadea a
   «cargando» al volver a primer plano. Si un día el rol pudiera cambiar con la sesión abierta habría que invalidar esa consulta.
 - **Sin red al arrancar no hay zona.** El perfil (rol y alta) solo vive en memoria, así que un arranque en frío sin conexión se

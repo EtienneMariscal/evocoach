@@ -34,6 +34,8 @@ export type DeviceReminder = {
   readonly minute: number;
   /** 1 = lunes … 7 = domingo; `null` = todos los días. */
   readonly weekday: number | null;
+  /** Lo que recibe la app al pulsarlo (`useNotificationTap`). No sale del móvil. */
+  readonly data: Readonly<Record<string, string>>;
 };
 
 /** Expo cuenta los días de 1 = domingo a 7 = sábado. */
@@ -56,7 +58,7 @@ async function schedule(reminder: DeviceReminder): Promise<void> {
   };
   await scheduleNotificationAsync({
     identifier: PREFIX + reminder.id,
-    content: { title: reminder.title, body: reminder.body },
+    content: { title: reminder.title, body: reminder.body, data: { ...reminder.data } },
     trigger:
       reminder.weekday === null
         ? { type: SchedulableTriggerInputTypes.DAILY, ...time }

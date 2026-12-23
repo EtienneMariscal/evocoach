@@ -14,8 +14,8 @@ import { toPushPermission, type PushPermission } from '@/core/utils/push-permiss
 
 /**
  * El adaptador de los avisos push del dispositivo (T8.5, ADR 0074): el permiso, el canal de Android y el token de Expo, tras una
- * puerta que NO sabe qué es un cliente ni un profesional. Es el único fichero que importa `expo-notifications`; `domain/`, `hooks/` y
- * `data/` no lo importan directamente (CLAUDE.md). Sin variante web: la web es la landing (ADR 0019).
+ * puerta que NO sabe qué es un cliente ni un profesional. Solo este fichero, `reminder-device.ts` y `notification-tap.ts` importan
+ * `expo-notifications`; `domain/`, `hooks/` y `data/` no lo importan directamente (CLAUDE.md). Sin variante web: la web es la landing (ADR 0019).
  *
  * Lo que garantiza, de la documentación de Expo (SDK 58) y del código del módulo instalado:
  *   - en Android 13 o posterior el diálogo del permiso no sale hasta que existe al menos un canal, y el token se pide DESPUÉS de crearlo:
