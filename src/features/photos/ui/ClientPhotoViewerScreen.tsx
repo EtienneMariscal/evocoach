@@ -42,7 +42,7 @@ function ClientPhotoViewer({ photo }: { photo: ProgressPhoto }) {
  * Una foto de progreso de un cliente, a pantalla completa (T7.5, ADR 0062): la ÚNICA pantalla del profesional que enseña el archivo
  * de una foto. Sale de la lista del cliente (`useClientPhotos`): sin ella, la carga o el fallo; si ya no está (el cliente la borró
  * o retiró el permiso) lo dice y no pide nada. Es una pantalla propia, sin copia de la foto en disco (`cachePolicy="memory"`, URL de
- * 60 s que no se guarda ni se registra). Bloquear la captura de pantalla (`FLAG_SECURE`) llega en T9.12.
+ * 60 s que no se guarda ni se registra), y `PhotoFrame` impide capturarla (T9.12).
  */
 export function ClientPhotoViewerScreen() {
   const { t } = useTranslation(['photos']);

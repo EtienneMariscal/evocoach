@@ -91,4 +91,5 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0084 | [Borrar la cuenta: 14 días en pausa y después, de verdad](0084-borrar-la-cuenta-14-dias-en-pausa-y-despues-de-verdad.md) | Aceptada |
 | 0085 | [Barrido diario de los archivos de Storage sin fila](0085-barrido-diario-de-los-archivos-de-storage-sin-fila.md) | Aceptada |
 | 0086 | [Logotipo e iconos: todo sale de un solo SVG](0086-logotipo-e-iconos-desde-un-solo-svg.md) | Aceptada |
+| 0087 | [Las fotos de progreso no se pueden capturar](0087-las-fotos-de-progreso-no-se-pueden-capturar.md) | Aceptada |
 | 0088 | [Actualizaciones sin build, con una versión nativa propia](0088-actualizaciones-sin-build.md) | Aceptada |

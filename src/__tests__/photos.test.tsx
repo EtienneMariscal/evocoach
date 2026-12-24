@@ -33,6 +33,7 @@ import { photosRepository, type SavePhotoInput } from '@/features/photos/data/ph
 import { todayRepository } from '@/features/today/data/today-repository';
 import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
 import { renderApp } from '@/testing/render-app';
+import { captureBlocks } from '@/testing/screen-capture';
 import { mockNativeSettings } from '@/ui/test-utils';
 
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
@@ -131,6 +132,7 @@ afterEach(() => {
 beforeEach(() => {
   jest.useFakeTimers();
   mockNativeSettings();
+  captureBlocks.clear();
   pendingWrites.mockReset().mockResolvedValue(false);
   onboarding.readState.mockReset();
   links.myProfessional.mockReset().mockResolvedValue(null);
@@ -167,6 +169,7 @@ describe('«Progreso» · la sección «Fotos» (T7.1)', () => {
     expect(screen.getByText(texts.capture.cameraReason)).toBeOnTheScreen();
     expect(screen.queryByTestId('photo-preview')).toBeNull();
     expect(screen.queryByTestId('photo-discard')).toBeNull();
+    expect(captureBlocks.size).toBe(0);
     expect(access).not.toHaveBeenCalled();
     expect(pick).not.toHaveBeenCalled();
   });
@@ -184,6 +187,8 @@ describe('Nueva foto · la galería', () => {
     // La foto de salud solo existe en su fichero: la imagen no se guarda en la caché de imágenes (ni en memoria ni en disco).
     expect(screen.getByLabelText(texts.capture.previewLabel)).toHaveProp('cachePolicy', 'none');
     expect(pick).toHaveBeenCalledWith('library');
+    // Con la foto delante no se puede capturar la pantalla (T9.12).
+    expect(captureBlocks.size).toBe(1);
     // La galería es el selector del sistema: no se pide el permiso de la cámara.
     expect(access).not.toHaveBeenCalled();
     // La original del selector no se queda en la caché; la foto preparada, sí (es la que se enseña).

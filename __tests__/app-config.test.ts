@@ -375,6 +375,14 @@ describe('app.json · las fotos (T7.1)', () => {
     expect(blocked).not.toContain('android.permission.CAMERA');
   });
 
+  // `expo-screen-capture` declara los dos. El primero solo sirve para DETECTAR capturas en Android 13 y Google Play lo restringe. Sin el segundo
+  // la app se cerraría al arrancar en Android 14 o posterior: el módulo registra su aviso de captura al cargarse.
+  it('quita el permiso de leer fotos que añade el bloqueo de capturas, y solo ese (T9.12)', () => {
+    expect(appJson.expo.android?.blockedPermissions).toEqual([
+      'android.permission.READ_MEDIA_IMAGES',
+    ]);
+  });
+
   it('no declara el permiso de lectura de fotos de Android 13 (el selector del sistema no lo necesita)', () => {
     expect(appJson.expo.android?.permissions ?? []).not.toContain(
       'android.permission.READ_MEDIA_IMAGES',
