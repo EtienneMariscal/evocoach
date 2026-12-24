@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { usePreventScreenCapture } from '@/core/media/screen-capture';
 import { useToast } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
@@ -18,10 +19,11 @@ const useStyles = createStyles((theme) => ({
   image: { width: '100%', borderRadius: theme.radius.md },
 }));
 
-/** La foto ya preparada, con lo que mide y pesa: lo que se va a usar es lo que se ve, sin metadatos. */
+/** La foto ya preparada, con lo que mide y pesa: lo que se va a usar es lo que se ve, sin metadatos. Tampoco se puede capturar (ADR 0087). */
 function PhotoPreview({ photo }: { photo: PreparedPhoto }) {
   const { t } = useTranslation(['photos']);
   const styles = useStyles();
+  usePreventScreenCapture(useIsFocused());
   return (
     <Card testID="photo-preview">
       <Text variant="heading">{t('photos:capture.ready')}</Text>

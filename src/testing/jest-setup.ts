@@ -5,6 +5,7 @@
  * Las pruebas de `runtime.ts` lo restauran con `jest.unmock`, y las que necesitan una sesión la simulan ellas.
  */
 import type { AppError as AppErrorClass } from '@/core/errors';
+import type * as ScreenCaptureFake from '@/testing/screen-capture';
 
 jest.mock('@/core/offline/runtime', () => ({
   startAppSyncSession: jest.fn(() => new Promise(() => undefined)),
@@ -49,6 +50,11 @@ jest.mock('@/features/sync/data/snapshot-repository', () => {
  * y un umbral de 3 días, el valor por defecto de la base. Son funciones simples, no `jest.fn`: `restoreAllMocks` no las toca. Las
  * pruebas del repositorio lo restauran con `jest.unmock`, y las del panel y las del umbral lo sustituyen por el suyo.
  */
+/** El bloqueo de capturas (T9.12): el módulo nativo solo anota quién lo tiene pedido (`captureBlocks`); el adaptador es el real. */
+jest.mock(
+  'expo-screen-capture',
+  () => jest.requireActual<typeof ScreenCaptureFake>('@/testing/screen-capture').fakeScreenCapture,
+);
 /**
  * El adaptador de los avisos del dispositivo (T8.5): importa `expo-notifications`, que al cargarse registra cosas del sistema, así que
  * ninguna prueba lo carga de verdad. Por defecto el permiso está sin preguntar (nada se registra) y no hay token; las pruebas de la

@@ -102,6 +102,14 @@ module.exports = {
       to: { path: '^node_modules/expo-notifications(/|$)' },
     },
     {
+      name: 'screen-capture-native-only-here',
+      severity: 'error',
+      comment:
+        'expo-screen-capture solo lo importa core/media/screen-capture.ts: su propio hook quita el bloqueo de quien use la misma clave y deja al descubierto la animación de salida (ADR 0087).',
+      from: { pathNot: '^src/core/media/screen-capture\\.ts$' },
+      to: { path: '^node_modules/expo-screen-capture(/|$)' },
+    },
+    {
       name: 'logging-core-pure',
       severity: 'error',
       comment:

@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { usePreventScreenCapture } from '@/core/media/screen-capture';
 import { Button, Text } from '@/ui/primitives';
 import { createStyles, useTheme } from '@/ui/theme';
 
@@ -41,6 +43,9 @@ export type PhotoFrameProps = {
  * es una credencial y la foto, un dato de salud que no debe quedarse en el móvil fuera de la app). Mientras llega la URL enseña un hueco
  * con «cargando»; si falla, el texto de su código y, si `canRetry`, «Reintentar». Si la URL llega pero la imagen no se descarga (la red
  * se cae a medias, o la URL caduca con la pantalla abierta), lo dice y «Reintentar» pide otra URL (`onRefresh`).
+ *
+ * Mientras su pantalla está delante no se puede capturar ni grabar (T9.12, ADR 0087). Va aquí y no en cada pantalla para que una nueva que
+ * enseñe fotos no tenga que acordarse.
  */
 export function PhotoFrame({
   photo,
@@ -55,6 +60,7 @@ export function PhotoFrame({
   const theme = useTheme();
   const styles = useStyles();
   const text = usePhotoText();
+  usePreventScreenCapture(useIsFocused());
   // La URL cuya descarga falló: con otra distinta (la que se pide al reintentar) se vuelve a intentar.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const frame = { aspectRatio: aspectRatio ?? photo.width / photo.height };
