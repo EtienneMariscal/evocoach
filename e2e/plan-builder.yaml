@@ -197,7 +197,7 @@ env:
 - assertVisible: '¿Publicar el plan\?'
 - tapOn: 'Publicar'
 - extendedWaitUntil:
-    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    visible: 'Plan publicado: el cliente ya lo ve\.'
     timeout: 20000
 - assertVisible: 'Publicar los cambios'
 - assertVisible: 'Archivar'
@@ -242,7 +242,7 @@ env:
 - assertVisible: '¿Publicar el plan\?'
 - tapOn: 'Publicar'
 - extendedWaitUntil:
-    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    visible: 'Plan publicado: el cliente ya lo ve\.'
     timeout: 20000
 - back
 # Los dos planes están publicados: ninguno queda en borrador.

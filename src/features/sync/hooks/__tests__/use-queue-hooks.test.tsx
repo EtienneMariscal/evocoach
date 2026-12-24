@@ -11,6 +11,7 @@ import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { failureOf } from '@/testing/outbox-fixtures';
 import { startTestSyncSession, type TestSyncSession } from '@/testing/test-sync-session';
 
+import { useCheckinWaiting } from '../use-checkin-waiting';
 import { useQueueEntries } from '../use-queue-entries';
 import { useSyncStatus } from '../use-sync-status';
 
@@ -316,6 +317,53 @@ describe('useSyncStatus', () => {
 
     expect(stopQueue).toHaveBeenCalledTimes(1);
     expect(stopEngine).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useCheckinWaiting', () => {
+  const checkin = { entity: 'checkin', op: 'submit', payload: '{}' } as const;
+
+  it('sí mientras un check-in espera; deja de estarlo cuando llega al servidor', async () => {
+    const test = await newSession();
+    test.send.mockRejectedValue(failureOf('network'));
+    setActiveSyncSession(test.session);
+    const { result } = await renderHook(() => useCheckinWaiting(), { wrapper });
+    await act(async () => {
+      await test.session.enqueue(test.input('w'));
+    });
+    expect(result.current).toBe(false);
+
+    await act(async () => {
+      await test.session.enqueue(test.input('c', checkin));
+    });
+    await waitFor(() => {
+      expect(result.current).toBe(true);
+    });
+
+    test.send.mockResolvedValue(undefined);
+    await act(async () => {
+      test.sources.online(true);
+    });
+    await waitFor(() => {
+      expect(result.current).toBe(false);
+    });
+  });
+
+  it('uno que el servidor rechazó no espera: no va a salir solo', async () => {
+    const test = await newSession();
+    test.send.mockRejectedValue(forbidden);
+    setActiveSyncSession(test.session);
+    const { result } = await renderHook(
+      () => ({ waiting: useCheckinWaiting(), queue: useQueueEntries() }),
+      { wrapper },
+    );
+    await act(async () => {
+      await test.session.enqueue(test.input('c', checkin));
+    });
+    await waitFor(() => {
+      expect(result.current.queue?.status.failed).toBe(1);
+    });
+    expect(result.current.waiting).toBe(false);
   });
 });
 

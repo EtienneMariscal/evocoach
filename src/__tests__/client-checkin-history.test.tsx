@@ -4,7 +4,7 @@ import { testRouter } from 'expo-router/testing-library';
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
 import type * as OfflineModule from '@/core/offline';
-import { hasPendingSyncWrites } from '@/core/offline';
+import { hasPendingSyncWrites, setActiveSyncSession } from '@/core/offline';
 import checkinsTexts from '@/core/i18n/locales/es/checkins.json';
 import errorsTexts from '@/core/i18n/locales/es/errors.json';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
@@ -18,7 +18,9 @@ import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { todayRepository } from '@/features/today/data/today-repository';
+import { failureOf } from '@/testing/outbox-fixtures';
 import { renderApp } from '@/testing/render-app';
+import { startTestSyncSession } from '@/testing/test-sync-session';
 import { mockNativeSettings } from '@/ui/test-utils';
 
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
@@ -167,6 +169,21 @@ describe('historial de la pestaña «Check-in» (T7.10)', () => {
     expect(await screen.findByTestId('checkin-history-empty')).toHaveTextContent(
       texts.history.empty,
     );
+  });
+
+  it('uno enviado sin red no desaparece: dice que está enviado y espera, y no que nunca se envió ninguno', async () => {
+    records.forClient.mockResolvedValue([]);
+    const { session, send, input } = await startTestSyncSession();
+    send.mockRejectedValue(failureOf('network'));
+    await session.enqueue(input('c-9', { entity: 'checkin', op: 'submit', payload: '{}' }));
+    setActiveSyncSession(session);
+    await openTab();
+
+    expect(await screen.findByTestId('checkin-waiting')).toHaveTextContent(texts.history.waiting);
+    expect(screen.queryByTestId('checkin-history-empty')).toBeNull();
+
+    setActiveSyncSession(null);
+    await session.stop();
   });
 
   it('convive con el check-in pendiente de responder', async () => {

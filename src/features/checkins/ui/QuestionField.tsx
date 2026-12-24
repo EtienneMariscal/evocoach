@@ -186,13 +186,17 @@ export function QuestionField({ question, value, onChange, error }: Props) {
               testID={`checkin-q-${question.id}-${String(scaleValue)}`}
               variant={selected ? 'primary' : 'secondary'}
               label={String(scaleValue)}
-              {...(selected
-                ? {
-                    accessibilityLabel: t('checkins:client.form.scale.selected', {
+              accessibilityLabel={
+                selected
+                  ? t('checkins:client.form.scale.selected', {
+                      label: question.label,
                       value: scaleValue,
-                    }),
-                  }
-                : {})}
+                    })
+                  : t('checkins:client.form.scale.option', {
+                      label: question.label,
+                      value: scaleValue,
+                    })
+              }
               onPress={() => {
                 onChange(scaleValue);
               }}

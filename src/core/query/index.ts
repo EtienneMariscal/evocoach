@@ -19,5 +19,6 @@ export {
   type SerializedQueryCache,
 } from './query-cache-persistence';
 export { createQueryClient, queryClient } from './query-client';
+export { prefetchIfMissing } from './prefetch-if-missing';
 export { queryFailureCode } from './query-failure';
 export { isWaitingForNetwork } from './status';

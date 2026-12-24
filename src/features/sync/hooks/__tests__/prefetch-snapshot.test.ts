@@ -11,7 +11,11 @@ import { mealCompletionsKey } from '@/features/today/hooks/today-keys';
 import { todayPlanKey } from '@/features/today/hooks/use-today-plan';
 import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { activeRoutineKey } from '@/features/workouts/hooks/use-active-routine';
-import { recentWorkoutsKey } from '@/features/workouts/hooks/workout-keys';
+import { bodyMeasurementsRepository } from '@/features/tracking/data/body-measurements-repository';
+import { MEASUREMENT_TYPES } from '@/features/tracking/domain/measurements';
+import { measurementHistoryKey, weightHistoryKey } from '@/features/tracking/hooks/tracking-keys';
+import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
+import { recentWorkoutsKey, workoutHistoryKey } from '@/features/workouts/hooks/workout-keys';
 import { pendingCheckinKey } from '@/features/checkins/hooks/use-checkins';
 
 import { snapshotRepository } from '../../data/snapshot-repository';
@@ -25,6 +29,13 @@ jest.mock('@/features/today/data/today-repository', () => ({
 jest.mock('@/features/workouts/data/routine-repository', () => ({
   routineRepository: { activeRoutine: jest.fn() },
 }));
+jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
+  RECENT_WORKOUTS_LIMIT: 5,
+  workoutSessionsRepository: { history: jest.fn() },
+}));
+jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
+  bodyMeasurementsRepository: { weightHistory: jest.fn(), measurementHistory: jest.fn() },
+}));
 jest.mock('@/core/offline', () => ({
   ...jest.requireActual<object>('@/core/offline'),
   mayHavePendingSyncWrites: jest.fn(),
@@ -34,6 +45,9 @@ const mockGet = jest.mocked(snapshotRepository.get);
 const mockActiveDiet = jest.mocked(todayRepository.activeDiet);
 const mockActiveRoutine = jest.mocked(routineRepository.activeRoutine);
 const mockPending = jest.mocked(mayHavePendingSyncWrites);
+const mockWorkouts = jest.mocked(workoutSessionsRepository.history);
+const mockWeight = jest.mocked(bodyMeasurementsRepository.weightHistory);
+const mockMeasurements = jest.mocked(bodyMeasurementsRepository.measurementHistory);
 
 const USER = 'cli-1';
 const snapshot = clientSnapshotSchema.parse(snapshotSample);
@@ -72,6 +86,9 @@ beforeEach(() => {
   mockActiveDiet.mockReset().mockResolvedValue(diet);
   mockActiveRoutine.mockReset().mockResolvedValue(routine);
   mockPending.mockReset().mockResolvedValue(false);
+  mockWorkouts.mockReset().mockResolvedValue([]);
+  mockWeight.mockReset().mockResolvedValue([]);
+  mockMeasurements.mockReset().mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -370,6 +387,53 @@ describe('prefetchSnapshot · la versión del plan', () => {
 
     expect(result.plans).toEqual(['diet', 'routine']);
     expect(meta()?.plans.diet?.id).toBe(DIET?.id);
+  });
+});
+
+describe('prefetchSnapshot · el historial de «Progreso»', () => {
+  it('si nunca se ha leído, lo deja en la caché: la pestaña se abre sin red', async () => {
+    await run();
+
+    expect(client.getQueryData(workoutHistoryKey(USER))).toEqual([]);
+    expect(client.getQueryData(weightHistoryKey(USER))).toEqual([]);
+    for (const type of MEASUREMENT_TYPES) {
+      expect(client.getQueryData(measurementHistoryKey(USER, type))).toEqual([]);
+      expect(mockMeasurements).toHaveBeenCalledWith(USER, type);
+    }
+    expect(mockWorkouts).toHaveBeenCalledWith(USER);
+    expect(mockWeight).toHaveBeenCalledWith(USER);
+  });
+
+  it('si ya está, no lo vuelve a pedir', async () => {
+    await run();
+    await run();
+
+    expect(mockWorkouts).toHaveBeenCalledTimes(1);
+    expect(mockWeight).toHaveBeenCalledTimes(1);
+    expect(mockMeasurements).toHaveBeenCalledTimes(MEASUREMENT_TYPES.length);
+  });
+
+  it('con algo sin enviar no lo lee: el servidor aún no lo tiene y la lista saldría sin ello', async () => {
+    mockPending.mockResolvedValue(true);
+    await run();
+
+    expect(mockWorkouts).not.toHaveBeenCalled();
+    expect(mockWeight).not.toHaveBeenCalled();
+  });
+
+  it('si una lectura falla, las demás se quedan, la lectura del snapshot vale y se registra', async () => {
+    mockWorkouts.mockRejectedValue(new AppError('server'));
+
+    expect((await run()).complete).toBe(true);
+    expect(client.getQueryData(weightHistoryKey(USER))).toEqual([]);
+    expect(records.map((record) => record.event)).toEqual(['snapshot.history_failed']);
+  });
+
+  it('un fallo por falta de red no se registra: es lo normal sin conexión', async () => {
+    mockWeight.mockRejectedValue(new AppError('network'));
+
+    expect((await run()).complete).toBe(true);
+    expect(records).toEqual([]);
   });
 });
 

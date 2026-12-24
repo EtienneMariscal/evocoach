@@ -21,9 +21,9 @@ const useStyles = createStyles((theme) => ({
  * Los check-ins que el cliente ya envió (T7.10, ADR 0067), el más reciente primero, cada uno con su estado en texto: enviado, a la
  * espera de que su profesional lo revise, o revisado (y si trae comentario, lo dice). Cada fila abre sus respuestas y el comentario.
  * Se vuelve a leer al recuperar el foco de la pestaña: así el comentario aparece sin reiniciar la app. Un check-in recién enviado
- * desde el móvil sin red sale aquí cuando llega al servidor (hasta entonces está en «Pendiente de sincronizar»).
+ * desde el móvil sin red sale aquí cuando llega al servidor; hasta entonces (`waiting`) un texto dice que está enviado y espera.
  */
-export function CheckinHistory() {
+export function CheckinHistory({ waiting }: { waiting: boolean }) {
   const { t } = useTranslation(['checkins']);
   const router = useRouter();
   const styles = useStyles();
@@ -51,7 +51,7 @@ export function CheckinHistory() {
       />
     );
   } else if (items.length === 0) {
-    content = (
+    content = waiting ? null : (
       <Text tone="secondary" testID="checkin-history-empty">
         {t('checkins:client.history.empty')}
       </Text>
@@ -82,6 +82,9 @@ export function CheckinHistory() {
       <Text variant="heading" accessibilityRole="header">
         {t('checkins:client.history.title')}
       </Text>
+      {waiting ? (
+        <Text testID="checkin-waiting">{t('checkins:client.history.waiting')}</Text>
+      ) : null}
       {content}
     </Box>
   );

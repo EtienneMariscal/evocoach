@@ -269,7 +269,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   cambio de versión se lee igual si la caché no tiene su dato); (2) siembra las
   marcas de comidas de cada día de la ventana y la «última vez» de cada día de la rutina (`seedMealCompletions`, `seedRecentWorkouts`), SOLO
   si `mayHavePendingSyncWrites` (`core/offline`: ante la duda dice que sí) no ve nada sin enviar ANTES de pedir ni DESPUÉS de recibir, y sin pisar una consulta leída después de
-  empezar la petición; (3) apunta lo leído si los dos planes se leyeron bien. No siembra peso, medidas, entrenos en curso ni check-in. En Jest
+  empezar la petición; (3) apunta lo leído si los dos planes se leyeron bien. No siembra entrenos en curso.
+  Al final, con la cola vacía, lee el historial de «Progreso» (peso, medidas, entrenos) que la caché no tenga (`prefetchIfMissing`). En Jest
   `jest-setup.ts` sustituye `snapshotRepository` por uno que responde «sin red». NO probado en un móvil.
 - UI de la sincronización (`features/sync`, T6.9, ADR 0002): `SyncBadge` va en la cabecera de TODAS las pestañas del cliente (la ruta
   `src/app/client/(tabs)/_layout.tsx` se la pasa a `ClientTabs` en `headerRight`: `navigation` no importa `sync`) y abre

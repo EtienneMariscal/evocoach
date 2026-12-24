@@ -218,7 +218,8 @@
       "back": "Volver al check-in",
       "scale": {
         "group": "{{label}}. Elige un valor del 1 al 10.",
-        "selected": "{{value}}, seleccionado"
+        "option": "{{label}}: {{value}} de 10",
+        "selected": "{{label}}: {{value}} de 10, seleccionado"
       },
       "yes": "Sí",
       "no": "No",
@@ -250,6 +251,7 @@
       "loading": "Cargando tus check-ins…",
       "retry": "Reintentar el historial",
       "empty": "Todavía no has enviado ningún check-in.",
+      "waiting": "Has enviado un check-in. Le llegará a tu profesional en cuanto haya conexión.",
       "row": {
         "title": "Check-in del {{date}}",
         "openHint": "Abre tus respuestas y el comentario de tu profesional"
@@ -278,6 +280,7 @@
       "title": "Respuestas",
       "empty": "Este check-in no tiene ninguna respuesta.",
       "scale": "{{value}} de 10",
+      "withUnit": "{{value}} {{unit}}",
       "yes": "Sí",
       "no": "No"
     },

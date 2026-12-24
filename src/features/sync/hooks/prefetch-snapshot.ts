@@ -7,7 +7,12 @@ import { userQueryKeys } from '@/core/query';
 import { toLocalDate } from '@/core/utils/local-date';
 import { seedPendingCheckin } from '@/features/checkins';
 import { prefetchTodayPlan, seedMealCompletions } from '@/features/today';
-import { prefetchActiveRoutine, seedRecentWorkouts } from '@/features/workouts';
+import { prefetchTracking } from '@/features/tracking';
+import {
+  prefetchActiveRoutine,
+  prefetchWorkoutHistory,
+  seedRecentWorkouts,
+} from '@/features/workouts';
 
 import { snapshotRepository } from '../data/snapshot-repository';
 import {
@@ -71,6 +76,22 @@ async function readPlan(read: () => Promise<void>, name: 'diet' | 'routine'): Pr
 }
 
 /**
+ * El historial de peso, medidas y entrenos, que el snapshot no trae entero: solo lo que nunca se ha leído, para que «Progreso» se abra
+ * sin red aunque sea la primera vez. Un fallo no estropea lo demás: la próxima vez se vuelve a intentar.
+ */
+async function readMissingHistory(queryClient: QueryClient, userId: string): Promise<void> {
+  const results = await Promise.allSettled([
+    prefetchWorkoutHistory(queryClient, userId),
+    prefetchTracking(queryClient, userId),
+  ]);
+  for (const result of results) {
+    if (result.status === 'rejected' && !isOfflineError(result.reason)) {
+      logger.warn('snapshot.history_failed', result.reason);
+    }
+  }
+}
+
+/**
  * El prefetch del snapshot del cliente (T6.8, ADR 0002 «Actualización (T6.8)»): pide `get_client_snapshot` de hoy ± 7 días y, con lo
  * que llega, deja la caché lista para abrir sin red.
  *   1. PLANES: si la dieta o la rutina tienen otro id o `version` que la última vez que se apuntaron (publicar sube la versión, y un
@@ -83,6 +104,7 @@ async function readPlan(read: () => Promise<void>, name: 'diet' | 'routine'): Pr
  *      la cola aún se abre), lo local es más reciente que el servidor y sembrarlo lo pisaría; ya se releerá cuando la cola se vacíe
  *      (`SyncHost`). Nunca se pisa una consulta leída después de empezar.
  *   3. Se apunta lo leído (`snapshotMetaKey`) si los planes se leyeron bien.
+ *   4. Con la cola vacía, se lee el historial de «Progreso» que la caché aún no tenga (`readMissingHistory`).
  * Lanza lo que lance la petición del snapshot (`AppError`); no escribe nada en ese caso.
  */
 export async function prefetchSnapshot(
@@ -161,6 +183,9 @@ export async function prefetchSnapshot(
       to: snapshot.to,
       plans: stamps,
     });
+  }
+  if (!recordsSkipped) {
+    await readMissingHistory(queryClient, userId);
   }
   return {
     plans: [
