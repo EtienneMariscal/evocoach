@@ -659,3 +659,5 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   SDK nuevo los mueve, falla `src/__tests__/screen-safe-area.test.tsx`.
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
 - Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.
+- Logotipo e iconos (ADR 0086): la única fuente es `assets/brand/evocoach-mark.svg`; `npm run icons` (antes, `npm --prefix web ci`) dibuja los PNG de
+  `assets/images/`, que no se editan a mano. Solo cambian con una build nueva. `app.json` repite colores del tema: lo vigila `__tests__/brand-icons.test.ts`.
