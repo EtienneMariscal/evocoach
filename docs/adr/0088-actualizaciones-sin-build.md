@@ -30,7 +30,8 @@ expreso, como una build.
 ## Consecuencias y límites
 
 - La primera vez que se abre una actualización **sin conexión**, «Hoy» no tiene nada guardado que enseñar hasta que vuelva la red. Lo pendiente de enviar no se pierde: vive en otra base.
-- Cambiar un icono o un plugin también cambia la versión nativa, aunque el JavaScript fuera compatible. Se prefiere pedir una build de más a cerrar la app de alguien.
+- Cambiar `plugins` o `android` en `app.json` también cambia la versión nativa, aunque el JavaScript fuera compatible. Se prefiere pedir una build de más a cerrar la app de alguien.
+- Redibujar un icono sin cambiar su ruta no la cambia: la actualización llega y el icono sigue igual hasta la siguiente build.
 - **No se puede volver atrás** a una actualización anterior a un cambio de la base local: esa versión no sabe abrir una base más nueva y no sincronizaría. Se corrige publicando otra hacia delante.
 - **Fallos en Sentry**: cada uno lleva la actualización que corría (lo añade su SDK y nuestro filtro lo deja pasar). Las trazas salen sin nombres de función, como ya pasa en las builds de prueba: subir los
   _sourcemaps_ necesita el token de Sentry, que no está puesto.

@@ -7,7 +7,8 @@ Decisiones en el [ADR 0088](../adr/0088-actualizaciones-sin-build.md).
 ## Cuándo sirve
 
 - **Sí**: textos, pantallas, cálculos, colores, errores del código de la app.
-- **No**: un paquete nativo nuevo, el icono, los permisos o la versión de Expo. Hace falta una build (el comando lo detecta y se niega).
+- **No**: un paquete nativo nuevo, los permisos o la versión de Expo. Hace falta una build (el comando lo detecta y se niega).
+- **El icono tampoco**, y si solo se ha redibujado la imagen el comando no lo detecta: publica lo demás y el icono sigue igual hasta la siguiente build.
 - Solo la reciben las builds hechas **después** de añadir `expo-updates`.
 - Los cambios del servidor (migraciones y funciones) van aparte y **antes**, si la actualización los necesita.
 
