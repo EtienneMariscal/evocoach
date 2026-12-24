@@ -39,10 +39,17 @@ No hace falta para construir la app ni para registrar el token; sí para que lle
 
 **En Expo** (súbela):
 
-1. Abre <https://expo.dev> → proyecto `evocoach` → _Project settings_ → _Credentials_.
-2. En _Android_, elige el identificador `es.evocoach.staging` (o _Add application identifier_ si no está).
-3. _Service credentials_ → _FCM V1 service account key_ → _Add a service account key_ → _Upload new key_ → sube el `.json` → _Save_.
-4. Repite con `es.evocoach.dev` eligiendo la clave ya subida (solo si vas a probar avisos en el cliente de desarrollo).
+La página web de Expo pide antes un almacén de claves (`.jks` o `.p12`) si ese identificador aún no ha tenido ninguna build. No lo crees ni lo subas: desde la terminal no hace falta. Con `main` al día:
+
+```powershell
+npx eas-cli credentials -p android
+```
+
+1. Perfil `preview` → _Google Service Account_ → _Manage your Google Service Account Key for Push Notifications (FCM V1)_.
+2. Si la clave ya está en la cuenta de Expo, _Select an existing Google Service Account Key_; si no, _Set up a Google Service Account Key_ y la ruta del `.json`.
+3. Repite con el perfil `development` solo si vas a probar avisos en el cliente de desarrollo.
+
+`es.evocoach.staging` la tiene asignada desde el 2026-12-23.
 
 Después borra el `.json` de Descargas o guárdalo en un gestor de contraseñas. Si alguna vez se filtra, revócala en Google Cloud → IAM → Cuentas de servicio y
 sube otra.

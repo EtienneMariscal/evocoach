@@ -1,3 +1,4 @@
+export { prefetchTracking } from './hooks/prefetch-tracking';
 export { ClientMeasurementsSection } from './ui/ClientMeasurementsSection';
 export { ClientWeightSection } from './ui/ClientWeightSection';
 export { NewMeasurementScreen } from './ui/NewMeasurementScreen';

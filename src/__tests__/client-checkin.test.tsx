@@ -278,8 +278,11 @@ describe('formulario del check-in (T7.9)', () => {
 
     await fireEvent.press(screen.getByTestId('checkin-q-energy-7'));
 
-    expect(screen.getByRole('button', { name: '7, seleccionado' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: '8, seleccionado' })).toBeNull();
+    // Cada botón dice la pregunta: al saltar de uno a otro, un «7» suelto no dice de qué.
+    expect(
+      screen.getByRole('button', { name: 'Energía: 7 de 10, seleccionado' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Energía: 8 de 10' })).toBeOnTheScreen();
   });
 
   it('enviar sin responder las obligatorias dice cuáles faltan y no envía nada', async () => {
@@ -537,7 +540,9 @@ describe('borrador del formulario (T7.9)', () => {
 
     expect(screen.getByTestId('checkin-q-weight')).toHaveDisplayValue('71,2');
     expect(screen.getByTestId('checkin-q-notes')).toHaveDisplayValue('A medias');
-    expect(screen.getByRole('button', { name: '4, seleccionado' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Energía: 4 de 10, seleccionado' }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Sí' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'B' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'A' })).not.toBeChecked();

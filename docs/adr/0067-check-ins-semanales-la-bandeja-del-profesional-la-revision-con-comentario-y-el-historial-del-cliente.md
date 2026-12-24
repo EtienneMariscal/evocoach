@@ -54,7 +54,8 @@ solo desde `submitted`, y una vez revisado nada cambia), pero ninguna forma de e
    profesional). Cada fila abre `/client/checkin/sent/[id]` (`SentCheckinScreen`, solo lectura): cuándo lo envió, sus respuestas y el
    comentario de su profesional, o que aún no lo ha revisado. La pestaña se relee al recuperar el foco (`useRefreshMyCheckinsOnFocus`,
    sin reiniciar una lectura en curso): sin eso el comentario no aparecería hasta reiniciar la app, porque las pestañas siguen montadas.
-   Un check-in recién enviado sin red sale en el historial cuando llega al servidor; hasta entonces está en «Pendiente de sincronizar».
+   Un check-in recién enviado sin red sale en el historial cuando llega al servidor; hasta entonces está en «Pendiente de sincronizar»
+   y, desde el 2026-12-24, encima del historial un texto dice que está enviado y espera (`useCheckinWaiting` de `sync`, que une la ruta).
 7. **Revisar exige conexión.** Los planes y todo lo del profesional se editan en línea (plan §3.5); no se encola. Leer sí funciona sin red
    con lo que ya estaba en la caché persistida (T6.7), con el aviso de siempre cuando una relectura falla (ADR 0023).
 8. **El formulario repite lo que comprueba la RPC** (`domain/feedback-form.ts`): vacío o en blanco es «sin comentario» (`toFeedback` da

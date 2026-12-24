@@ -21,7 +21,7 @@ import {
   RECORD_COLUMNS,
   detailRow,
   inboxRow,
-  positionRow,
+  questionInfoRow,
   recordRow,
   toInboxItem,
   toReceivedAnswer,
@@ -97,25 +97,29 @@ export const checkinRecordsRepository = {
     if (!row.success) {
       throw new AppError('unknown');
     }
-    // La posición de cada pregunta en su cuestionario (también las archivadas, que son de las que ya se contestaron).
-    const positions = z
-      .array(positionRow)
+    // La posición y la unidad de cada pregunta (también las archivadas, que son de las que ya se contestaron): editar una pregunta crea
+    // otra, así que la unidad es la que tenía cuando se contestó.
+    const questions = z
+      .array(questionInfoRow)
       .safeParse(
         await execute(() =>
           getSupabase()
             .from('checkin_questions')
-            .select('id, position')
+            .select('id, position, config')
             .eq('template_id', row.data.template_id),
         ),
       );
-    if (!positions.success) {
+    if (!questions.success) {
       throw new AppError('unknown');
     }
+    const units = new Map(questions.data.map(({ id, config }) => [id, config.unit]));
     return {
       ...toInboxItem(row.data),
       answers: sortAnswers(
-        row.data.checkin_answers.map(toReceivedAnswer),
-        new Map(positions.data.map((question) => [question.id, question.position])),
+        row.data.checkin_answers.map((answer) =>
+          toReceivedAnswer(answer, units.get(answer.question_id)),
+        ),
+        new Map(questions.data.map((question) => [question.id, question.position])),
       ),
     };
   },

@@ -79,7 +79,11 @@ const DETAIL: CheckinDetail = {
   ...SUBMITTED,
   answers: [
     { questionId: 'q-1', label: 'Energía', answer: { type: 'scale', value: 8 } },
-    { questionId: 'q-2', label: 'Peso de hoy', answer: { type: 'number', value: 72.5 } },
+    {
+      questionId: 'q-2',
+      label: 'Peso de hoy',
+      answer: { type: 'number', value: 72.5, unit: 'kg' },
+    },
     { questionId: 'q-3', label: '¿Dormiste bien?', answer: { type: 'yes_no', value: false } },
     { questionId: 'q-4', label: 'Ánimo', answer: { type: 'single_choice', value: 'Bien' } },
     { questionId: 'q-5', label: 'Molestias', answer: { type: 'multi_choice', value: ['A', 'C'] } },
@@ -278,7 +282,7 @@ describe('revisar un check-in (T7.10)', () => {
       expect(within(item).getByText(value)).toBeOnTheScreen();
     };
     await answer('q-1', 'Energía', '8 de 10');
-    await answer('q-2', 'Peso de hoy', '72,5');
+    await answer('q-2', 'Peso de hoy', '72,5 kg');
     await answer('q-3', '¿Dormiste bien?', 'No');
     await answer('q-4', 'Ánimo', 'Bien');
     await answer('q-5', 'Molestias', 'A, C');

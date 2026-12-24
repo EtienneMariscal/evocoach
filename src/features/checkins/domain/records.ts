@@ -11,7 +11,8 @@ export type RecordStatus = (typeof RECORD_STATUSES)[number];
 /** Una respuesta tal como la guardó el servidor, con el tipo de su pregunta (cada respuesta lleva copia del texto y del tipo). */
 export type ReceivedAnswerValue =
   | { readonly type: 'scale'; readonly value: number }
-  | { readonly type: 'number'; readonly value: number }
+  /** `unit`: la de su pregunta («pasos», «kg»), si tiene y se conoce. */
+  | { readonly type: 'number'; readonly value: number; readonly unit?: string }
   | { readonly type: 'yes_no'; readonly value: boolean }
   | { readonly type: 'single_choice'; readonly value: string }
   | { readonly type: 'multi_choice'; readonly value: readonly string[] }

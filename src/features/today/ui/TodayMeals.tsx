@@ -3,25 +3,12 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/core/i18n';
 import { queryFailureCode } from '@/core/query';
 import { formatDecimal } from '@/core/utils/format-number';
-import { dayTotals, MacroLine, mealTotals } from '@/features/plans';
+import { dayTotals, MacroLine, mealTotals, useMealTitle } from '@/features/plans';
 import { Box, Button, Card, Checkbox, Text } from '@/ui/primitives';
 
 import { isMealDone, type MealCompletion } from '../domain/meal-completions';
-import type { MealType, TodayDay, TodayMeal, TodayPlan } from '../domain/today-plan';
+import type { TodayDay, TodayMeal, TodayPlan } from '../domain/today-plan';
 import { useMealCompletions, useSetMealDone } from '../hooks/use-meal-completions';
-
-/** Los nombres de los tipos de comida (los mismos textos que enseña el profesional al montarlas). */
-function useMealTypeLabels(): Record<MealType, string> {
-  const { t } = useTranslation(['plans']);
-  return {
-    breakfast: t('plans:mealTypes.breakfast'),
-    mid_morning: t('plans:mealTypes.mid_morning'),
-    lunch: t('plans:mealTypes.lunch'),
-    snack: t('plans:mealTypes.snack'),
-    dinner: t('plans:mealTypes.dinner'),
-    other: t('plans:mealTypes.other'),
-  };
-}
 
 type MealCardProps = {
   meal: TodayMeal;
@@ -34,10 +21,7 @@ type MealCardProps = {
 /** Una comida del día: su nombre, sus alimentos con la cantidad y las kcal, lo que suma y la casilla de «hecha». */
 function MealCard({ meal, done, disabled, onDoneChange }: MealCardProps) {
   const { t } = useTranslation(['today', 'plans']);
-  const labels = useMealTypeLabels();
-  const type = labels[meal.mealType];
-  const title =
-    meal.label === null ? type : t('plans:builder.meals.withLabel', { label: meal.label, type });
+  const title = useMealTitle()(meal);
   return (
     <Card>
       <Text variant="heading">{title}</Text>

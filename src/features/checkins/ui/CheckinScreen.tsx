@@ -13,9 +13,10 @@ import { CheckinHistory } from './CheckinHistory';
  * La pestaña «Check-in» del cliente (T7.9, ADR 0066): el check-in que tiene por responder (su día y cuántas preguntas tiene, con el
  * botón que abre el formulario) o que no tiene ninguno. Sin datos, la carga o el fallo con «Reintentar» (sin red y sin nada
  * guardado: «sin red», y se reanuda solo); con datos y un fallo al releer, los datos se quedan y sale un aviso. Se vuelve a leer al
- * recuperar el foco. Debajo, el historial de los ya enviados con el comentario del profesional (T7.10, ADR 0067).
+ * recuperar el foco. Debajo, el historial de los ya enviados con el comentario del profesional (T7.10, ADR 0067). `waiting` dice si uno
+ * enviado sin red sigue en el dispositivo: se lo pasa la ruta, que es quien puede preguntar a la cola.
  */
-export function CheckinScreen() {
+export function CheckinScreen({ waiting }: { waiting: boolean }) {
   const { t } = useTranslation(['checkins']);
   const router = useRouter();
   const query = usePendingCheckin();
@@ -67,7 +68,7 @@ export function CheckinScreen() {
   return (
     <Screen>
       {body}
-      <CheckinHistory />
+      <CheckinHistory waiting={waiting} />
     </Screen>
   );
 }

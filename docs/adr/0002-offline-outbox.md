@@ -517,6 +517,8 @@ de **hoy ± 7 días del DISPOSITIVO** (`snapshotWindow`: 15 días con los dos ex
   servidor no la tiene. Cuando la cola se vacía, `SyncHost` ya relee todo, así que lo omitido se recupera. Además, no se pisa una consulta
   leída desde que se empezó a pedir el snapshot (`dataUpdatedAt >= startedAt`: una lectura de una pantalla puede traer algo más reciente) y,
   si la cuenta se va durante una espera (`isCancelled`, tras la red, tras los planes y tras la cola), no se toca ni se apunta nada.
+- **El historial de «Progreso»** (peso, cada medida y entrenos) no viene entero en el snapshot: si la caché no lo tiene, se lee con su repositorio
+  al final (`prefetchIfMissing`, añadido el 2026-12-24). Antes, abrir esa pestaña por primera vez sin red solo decía que no había conexión.
 - **Disparadores**: montaje, primer plano y red de vuelta; una petición a la vez (single-flight); al menos 60 s entre intentos
   (`shouldFetchSnapshot`), salvo tras un fallo por falta de red, que se repite en cuanto vuelva. NO se dispara al vaciarse la cola (eso ya
   relee todo). Los fallos se registran (`snapshot.refreshed | offline | failed | plan_failed | plan_offline`: solo códigos y cuántos
@@ -528,8 +530,8 @@ de **hoy ± 7 días del DISPOSITIVO** (`snapshotWindow`: 15 días con los dos ex
 
 **Límites conocidos**:
 
-- **No se siembran** el peso ni las medidas (el snapshot trae 30 días y esas consultas son el historial completo: sembrarlas lo
-  recortaría), ni los entrenos en curso, ni las marcas de periodo de la vista semanal (T5.9; sí las de cada día), ni el check-in (T7.x).
+- **No se siembran** desde el snapshot el peso ni las medidas (trae 30 días y esas consultas son el historial completo: sembrarlas lo
+  recortaría; desde el 2026-12-24 se leen aparte si faltan, ver arriba), ni los entrenos en curso, ni las marcas de periodo de la vista semanal (T5.9; sí las de cada día), ni el check-in (T7.x).
   Siguen dependiendo de la caché persistida de T6.7.
 - La ventana es la de cuando se pidió: con la app abierta varios días, «hoy ± 7» se queda atrás hasta el siguiente primer plano o red de
   vuelta (al menos 60 s después). Fuera de la ventana no hay marcas sembradas: esos días se leen del servidor o fallan sin red.

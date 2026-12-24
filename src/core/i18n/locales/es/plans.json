@@ -44,7 +44,7 @@
     }
   },
   "publish": {
-    "draftHint": "El cliente no ve este plan hasta que lo publiques. Al publicarlo recibe un aviso y, si ya tenía un plan vigente de este tipo, ese pasa al histórico.",
+    "draftHint": "El cliente no ve este plan hasta que lo publiques. Al publicarlo lo verá en su app y, si ya tenía un plan vigente de este tipo, ese pasará al histórico.",
     "activeHint": "Este es el plan vigente del cliente y lo ve tal como está. Si has hecho cambios, publícalos para avisarle de que el plan se ha actualizado.",
     "publish": "Publicar",
     "publishChanges": "Publicar los cambios",
@@ -53,13 +53,13 @@
     "confirm": "Publicar",
     "archiveConfirm": "Archivar",
     "firstTitle": "¿Publicar el plan?",
-    "firstMessage": "El cliente lo verá y recibirá un aviso. Si ya tiene un plan vigente de este tipo, pasará al histórico.",
+    "firstMessage": "El cliente lo verá en su app y, si tiene los avisos activados, recibirá uno. Si ya tiene un plan vigente de este tipo, pasará al histórico.",
     "changesTitle": "¿Publicar los cambios?",
-    "changesMessage": "El cliente recibirá un aviso de que su plan se ha actualizado.",
+    "changesMessage": "Si el cliente tiene los avisos activados, recibirá uno de que su plan se ha actualizado.",
     "archiveTitle": "¿Archivar el plan?",
     "archiveMessage": "Pasará al histórico: el cliente se queda sin plan vigente de este tipo y ya no se podrá editar. No se puede deshacer.",
-    "donePublished": "Plan publicado: el cliente lo ve y ha recibido un aviso.",
-    "doneChanges": "Cambios publicados: el cliente ha recibido un aviso."
+    "donePublished": "Plan publicado: el cliente ya lo ve.",
+    "doneChanges": "Cambios publicados."
   },
   "form": {
     "newTitle": {
@@ -108,7 +108,7 @@
       "empty": "Todavía no hay días. Añade el primero para empezar a montar las comidas.",
       "defaultName": "Día {{number}}",
       "nameLabel": "Nombre del día (opcional)",
-      "nameHint": "Por ejemplo, «Lunes» o «Día de entreno».",
+      "nameHint": "Por ejemplo, «Día de entreno». El nombre no fija el día de la semana: en una dieta, los días se turnan en orden.",
       "add": "Añadir día",
       "save": "Guardar nombre",
       "saveFor": "Guardar el nombre de {{name}}",

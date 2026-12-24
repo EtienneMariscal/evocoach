@@ -10,7 +10,6 @@ import {
   MEAL_LABEL_MAX_LENGTH,
   MEAL_TYPES,
   type DietMeal,
-  type MealType,
   type PlanDay,
 } from '../domain/plan-structure';
 import {
@@ -26,19 +25,7 @@ import {
 } from '../domain/structure-forms';
 import { isStaleEdit } from '../domain/stale-edit';
 import { useAddDay, useAddMeal, useUpdateDay, useUpdateMeal } from '../hooks/use-plan-structure';
-
-/** Los nombres de los tipos de comida. Un mapa literal: el comprobador de claves no ve las compuestas. */
-export function useMealTypeLabels(): Record<MealType, string> {
-  const { t } = useTranslation(['plans']);
-  return {
-    breakfast: t('plans:mealTypes.breakfast'),
-    mid_morning: t('plans:mealTypes.mid_morning'),
-    lunch: t('plans:mealTypes.lunch'),
-    snack: t('plans:mealTypes.snack'),
-    dinner: t('plans:mealTypes.dinner'),
-    other: t('plans:mealTypes.other'),
-  };
-}
+import { useMealTypeLabels } from './use-meal-title';
 
 /** El nombre opcional de un día: lo comparten el alta y la edición (cada uno con su `testID`, para que no se repitan en pantalla). */
 function DayNameField({ control, testID }: { control: Control<DayFormValues>; testID: string }) {

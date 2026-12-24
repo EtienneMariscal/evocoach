@@ -56,7 +56,12 @@ export const detailRow = inboxRow.extend({
   checkin_answers: z.array(answerRow),
 });
 
-export const positionRow = z.object({ id: z.string(), position: z.number() });
+/** De cada pregunta del cuestionario, lo que la respuesta no lleva copiado: su lugar y su unidad. */
+export const questionInfoRow = z.object({
+  id: z.string(),
+  position: z.number(),
+  config: z.object({ unit: z.string().optional() }),
+});
 
 export const toRecord = (row: z.infer<typeof recordRow>): CheckinRecord => ({
   id: row.id,
@@ -109,8 +114,14 @@ function toAnswerValue(row: z.infer<typeof answerRow>): ReceivedAnswerValue {
   throw new AppError('unknown');
 }
 
-export const toReceivedAnswer = (row: z.infer<typeof answerRow>): ReceivedAnswer => ({
-  questionId: row.question_id,
-  label: row.question_label,
-  answer: toAnswerValue(row),
-});
+export function toReceivedAnswer(
+  row: z.infer<typeof answerRow>,
+  unit?: string | undefined,
+): ReceivedAnswer {
+  const answer = toAnswerValue(row);
+  return {
+    questionId: row.question_id,
+    label: row.question_label,
+    answer: answer.type === 'number' && unit !== undefined ? { ...answer, unit } : answer,
+  };
+}

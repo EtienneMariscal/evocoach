@@ -121,6 +121,24 @@ describe('toReceivedAnswer', () => {
     });
   });
 
+  it('un número lleva la unidad de su pregunta; los demás tipos, no', () => {
+    const row = (type: string) =>
+      detailRow.shape.checkin_answers.element.parse({
+        question_id: 'q-1',
+        question_label: 'Pasos',
+        question_type: type,
+        value_number: 8,
+        value_text: null,
+        value_json: null,
+      });
+    expect(toReceivedAnswer(row('number'), 'pasos').answer).toEqual({
+      type: 'number',
+      value: 8,
+      unit: 'pasos',
+    });
+    expect(toReceivedAnswer(row('scale'), 'pasos').answer).toEqual({ type: 'scale', value: 8 });
+  });
+
   it('un número 0 es una respuesta (no un hueco)', () => {
     expect(parseAnswer({ question_type: 'number', value_number: 0 }).answer).toEqual({
       type: 'number',

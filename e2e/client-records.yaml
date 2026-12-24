@@ -200,7 +200,7 @@ env:
 - assertVisible: '¿Publicar el plan\?'
 - tapOn: 'Publicar'
 - extendedWaitUntil:
-    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    visible: 'Plan publicado: el cliente ya lo ve\.'
     timeout: 20000
 - back
 - extendedWaitUntil:
@@ -243,7 +243,7 @@ env:
 - assertVisible: '¿Publicar el plan\?'
 - tapOn: 'Publicar'
 - extendedWaitUntil:
-    visible: 'Plan publicado: el cliente lo ve y ha recibido un aviso\.'
+    visible: 'Plan publicado: el cliente ya lo ve\.'
     timeout: 20000
 - back
 - extendedWaitUntil:

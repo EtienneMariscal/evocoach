@@ -20,9 +20,10 @@ import { PublishPlan } from './PublishPlan';
 import { RoutineBuilder } from './RoutineBuilder';
 import { SaveAsTemplate } from './SaveAsTemplate';
 import { MealActions, OptionsToggle, type PanelMode } from './StructureActions';
-import { AddDayForm, AddMealForm, EditMealForm, useMealTypeLabels } from './StructureForms';
+import { AddDayForm, AddMealForm, EditMealForm } from './StructureForms';
 import { TargetNotice } from './TargetNotice';
 import { TargetsCard } from './TargetsCard';
+import { useMealTitle } from './use-meal-title';
 
 /** Un mensaje de estado de la pantalla del plan (cargando, error con «Reintentar», no encontrado). */
 function Status({ children }: { children: React.ReactNode }) {
@@ -60,11 +61,8 @@ type MealRowProps = {
 function MealRow({ planId, dayId, meal, mealIds, editable }: MealRowProps) {
   const { t } = useTranslation(['plans']);
   const router = useRouter();
-  const labels = useMealTypeLabels();
   const [panel, setPanel] = useState<PanelMode>('closed');
-  const type = labels[meal.mealType];
-  const title =
-    meal.label === null ? type : t('plans:builder.meals.withLabel', { label: meal.label, type });
+  const title = useMealTitle()(meal);
   return (
     <Box testID={`meal-${meal.id}`} gap={2}>
       <Box row align="center" gap={2}>

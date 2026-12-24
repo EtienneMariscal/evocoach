@@ -207,8 +207,8 @@ describe('checkinRecordsRepository.read', () => {
       checkins: { data: DETAIL, error: null },
       checkin_questions: {
         data: [
-          { id: 'q-2', position: 1 },
-          { id: 'q-1', position: 0 },
+          { id: 'q-2', position: 1, config: {} },
+          { id: 'q-1', position: 0, config: {} },
         ],
         error: null,
       },
@@ -225,13 +225,29 @@ describe('checkinRecordsRepository.read', () => {
       ['checkins', 'eq', 'id', 'c-1'],
       ['checkins', 'in', 'status', ['submitted', 'reviewed']],
       ['checkins', 'maybeSingle'],
-      ['checkin_questions', 'select', 'id, position'],
+      ['checkin_questions', 'select', 'id, position, config'],
       ['checkin_questions', 'eq', 'template_id', 't-1'],
     ]);
     expect(detail?.clientName).toBe('Eva');
     expect(detail?.answers.map((answer) => answer.questionId)).toEqual(['q-1', 'q-2']);
     expect(detail?.answers[0]?.answer).toEqual({ type: 'scale', value: 8 });
     expect(detail?.answers[1]?.answer).toEqual({ type: 'yes_no', value: true });
+  });
+
+  it('una respuesta numérica lleva la unidad de SU pregunta', async () => {
+    const steps = { ...DETAIL.checkin_answers[1], question_type: 'number', value_number: 8500 };
+    replies = {
+      checkins: { data: { ...DETAIL, checkin_answers: [steps] }, error: null },
+      checkin_questions: {
+        data: [
+          { id: 'q-1', position: 0, config: { min: 0, unit: 'pasos' } },
+          { id: 'q-2', position: 1, config: { unit: 'kg' } },
+        ],
+        error: null,
+      },
+    };
+    const detail = await checkinRecordsRepository.read('c-1');
+    expect(detail?.answers[0]?.answer).toEqual({ type: 'number', value: 8500, unit: 'pasos' });
   });
 
   it('si no se conocen las preguntas (cuestionario borrado) las respuestas se ordenan por texto', async () => {

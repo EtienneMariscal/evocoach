@@ -25,8 +25,12 @@ export function AnswerList({ answers, density }: Props) {
     switch (answer.type) {
       case 'scale':
         return t('checkins:records.answers.scale', { value: answer.value });
-      case 'number':
-        return formatDecimal(answer.value, NUMBER_DECIMALS);
+      case 'number': {
+        const value = formatDecimal(answer.value, NUMBER_DECIMALS);
+        return answer.unit === undefined
+          ? value
+          : t('checkins:records.answers.withUnit', { value, unit: answer.unit });
+      }
       case 'yes_no':
         return answer.value ? t('checkins:records.answers.yes') : t('checkins:records.answers.no');
       case 'multi_choice':
