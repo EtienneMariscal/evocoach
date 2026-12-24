@@ -11,10 +11,31 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
+let mockUpdateId: string | null = null;
+jest.mock('expo-updates', () => ({
+  get updateId() {
+    return mockUpdateId;
+  },
+}));
+
+beforeEach(() => {
+  mockUpdateId = null;
+});
+
 describe('readAppVersion', () => {
   it('devuelve la versión de la compilación', () => {
     mockExpoConfig = { version: '1.4.2' };
     expect(readAppVersion()).toBe('1.4.2');
+  });
+
+  it('distingue dos actualizaciones de la misma versión: el código cambia aunque la versión no', () => {
+    mockExpoConfig = { version: '1.4.2' };
+    mockUpdateId = 'a';
+    const first = readAppVersion();
+    mockUpdateId = 'b';
+
+    expect(first).toBe('1.4.2+a');
+    expect(readAppVersion()).toBe('1.4.2+b');
   });
 
   it.each([

@@ -58,3 +58,4 @@ Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supaba
 | PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | Sin configurar                                 |
 | Proveedor SMTP          | Correo electrónico del usuario          | Proveedor de la UE (por elegir, T2.6)     | Sin elegir                                     |
 | EAS / GitHub            | Código y builds, sin datos de usuarios  | —                                         | —                                              |
+| Expo (actualizaciones)  | IP e identificador aleatorio de la instalación, al abrir la app | EE. UU.            | ADR 0088; va en la política de privacidad (T9.1) |

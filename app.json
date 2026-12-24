@@ -7,6 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "evocoach",
     "userInterfaceStyle": "automatic",
+    "updates": {
+      "url": "https://u.expo.dev/6fb70532-80b6-4a07-8150-fea17825f80f"
+    },
     "android": {
       "allowBackup": false,
       "blockedPermissions": ["android.permission.READ_MEDIA_IMAGES"],

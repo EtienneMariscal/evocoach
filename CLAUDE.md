@@ -51,6 +51,9 @@ Documentos de referencia (léelos antes de tareas grandes):
   Proyecto EAS: `@tienn73/evocoach` (cuenta personal; `owner` y `extra.eas.projectId` están en `app.json`).
   Si vuelves a ejecutar `eas init`, revisa el diff de `app.json`: vuelca ahí valores generados por la config dinámica
   (`appVariant`, `router`) que no deben quedarse.
+- Actualizaciones sin build (ADR 0088, guía `docs/runbooks/actualizaciones.md`): `npm run update:preview -- "Qué cambia"` (`--dry-run` solo comprueba). LLEGA A LOS MÓVILES DE LOS TESTERS: no la
+  lances sin permiso expreso, y nunca `eas update` a mano (diría que es la variante de desarrollo). La `runtimeVersion` la calcula `app.config.ts` con los paquetes nativos del lockfile y `app.json`, y no puede depender
+  del entorno: si el PC y EAS no coinciden, la build falla. Lo que se guarde en el dispositivo con una forma de datos lleva `readAppVersion()`, que cambia con cada actualización.
 
 Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; revisa `package.json` y muévelos a
 `devDependencies` si son de desarrollo.
