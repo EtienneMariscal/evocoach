@@ -93,3 +93,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0086 | [Logotipo e iconos: todo sale de un solo SVG](0086-logotipo-e-iconos-desde-un-solo-svg.md) | Aceptada |
 | 0087 | [Las fotos de progreso no se pueden capturar](0087-las-fotos-de-progreso-no-se-pueden-capturar.md) | Aceptada |
 | 0088 | [Actualizaciones sin build, con una versión nativa propia](0088-actualizaciones-sin-build.md) | Aceptada |
+| 0090 | [Abrir un aviso cuando Android ha cerrado la app](0090-abrir-un-aviso-cuando-android-ha-cerrado-la-app.md) | Aceptada |

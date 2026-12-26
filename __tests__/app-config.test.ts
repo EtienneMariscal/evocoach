@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import type { ConfigContext } from 'expo/config';
@@ -7,6 +8,7 @@ import createConfig, {
   BASE_APPLICATION_ID,
   GOOGLE_SERVICES_FILE,
   NATIVE_PACKAGE,
+  readLocalPlugins,
   resolveGoogleServicesFile,
   resolveInviteLinkHost,
   resolveRuntimeVersion,
@@ -292,6 +294,35 @@ describe('actualizaciones sin build (ADR 0088)', () => {
   it('no cambia con un paquete que es solo JavaScript: esa actualización sí llega', () => {
     const next = { ...lock, 'node_modules/zod': { version: '4.1.0' } };
     expect(resolveRuntimeVersion(app, next)).toBe(base);
+  });
+
+  it('cambia si cambia el contenido de un plugin propio, aunque su ruta sea la misma', () => {
+    expect(resolveRuntimeVersion(app, lock, ['a'])).not.toBe(
+      resolveRuntimeVersion(app, lock, ['b']),
+    );
+  });
+
+  it('lee los plugins propios, con o sin opciones, y le dan igual los finales de línea', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plugins-'));
+    fs.writeFileSync(path.join(dir, 'a.cjs'), 'uno\r\ndos\r\n');
+    fs.writeFileSync(path.join(dir, 'b.cjs'), 'uno\ndos\n');
+
+    expect(readLocalPlugins(['expo-router', './a.cjs', ['./b.cjs', { x: 1 }], []], dir)).toEqual([
+      'uno\ndos\n',
+      'uno\ndos\n',
+    ]);
+    expect(readLocalPlugins(undefined, dir)).toEqual([]);
+    fs.rmSync(dir, { recursive: true });
+  });
+
+  it('la versión de la app cuenta los plugins propios que registra `app.json`', () => {
+    const { expo } = readJson('app.json') as { expo: Parameters<typeof resolveRuntimeVersion>[0] };
+    const sources = readLocalPlugins(expo.plugins);
+
+    expect(sources).toHaveLength(1);
+    expect(createConfig(context).runtimeVersion).toBe(
+      resolveRuntimeVersion(expo, packages, sources),
+    );
   });
 
   // Si falla: un paquete con código nativo no cuenta para la versión nativa. Hay que añadirlo a `NATIVE_PACKAGE`.

@@ -51,7 +51,8 @@
             "image": "./assets/images/splash-icon-dark.png"
           }
         }
-      ]
+      ],
+      "./plugins/with-relaunch-intent.cjs"
     ],
     "experiments": {
       "typedRoutes": true,
