@@ -22,6 +22,7 @@ const day = (
   id,
   position,
   name: null,
+  weekdays: [],
   meals,
   exercises,
   updatedAt: STAMP,

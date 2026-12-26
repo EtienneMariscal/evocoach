@@ -331,7 +331,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Ficha del cliente (`src/features/clients`, T4.6, ADR 0033): ruta `professional/client/[id]` con el id de la CUENTA del cliente
   (`client_id`, no el del vínculo); `clientsRepository.get` lee bajo RLS y da `null` si no hay vínculo activo. Cuatro pestañas
   (Resumen, Planes, Seguimiento, Check-ins; `domain/client-tabs.ts`) como botones, no como rutas: cada tarea sustituye su panel
-  (`ClientPanel`). `ListItem` admite `action`: un control HERMANO del botón de la fila (nunca un botón dentro de otro botón).
+  (`ClientPanel`). «Resumen» = `ClientStatusCard` (`dashboard`: la fila del cliente en el Panel, misma consulta y caché) + `CurrentPlansCard` (`plans`), así que `clients` importa los dos y
+  ninguno importa `clients`. El estado de un plan se escribe con `usePlanStatus` (una plantilla es un borrador en la base, pero se enseña «Plantilla»). `ListItem` admite `action`: un control HERMANO del botón de la fila (nunca un botón dentro de otro botón).
 - Planes (`src/features/plans`, T4.7, ADR 0034): `plansRepository.list(clientId | null)` (null = plantillas) y `create(owner, clientId |
   null, { kind, name })` bajo RLS, SIN migración: el plan nace siempre en borrador (la API no puede escribir `status`, `version` ni
   `published_at`; publicar/archivar serán RPC). `PlansPanel({ clientId })` sirve a la pestaña «Planes» de la ficha y a la sección
@@ -364,6 +365,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   sin filas = `not_found`); borrar pide `Alert.alert` con lo que se lleva. UI: botón «Opciones» por día y comida (`OptionsToggle`,
   `DayActions`/`MealActions` en `StructureActions.tsx`; `EditDayForm`/`EditMealForm` reutilizan `DayNameField`/`MealFields` con
   `testID` prefijado). `moveId` (dominio) mueve una posición; «Día N» cuenta por el lugar en la lista, no por `position`.
+- Días de la semana (ADR 0089): se eligen en `EditDayForm` (dieta y rutina) y se guardan en `plan_days.weekdays` con `updateDay` (`null` si no hay ninguno: la base no admite lista vacía).
+  `daySchedule` (dominio) dice cuándo toca un día y avisa si al cliente no le saldrá; repite la regla de `scheduledDayOn` (adherencia) y una prueba las compara. `WEEKDAYS` está en
+  `core/utils/local-date`.
 - Rutina (T4.12, ADR 0039): sin migración. `PlanDay` lleva `meals` Y `exercises` (un día solo tiene lo de su tipo; la otra lista sale
   vacía) y `read` pide los dos embebidos en UNA consulta. `addExercise` manda SOLO `plan_day_id, position, exercise_id, sets, reps_min,
   reps_max, rest_seconds, target_rpe, notes` (el trigger `snapshot_routine_exercise` copia el nombre; `@ts-expect-error` por el tipo

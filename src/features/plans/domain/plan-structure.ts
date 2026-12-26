@@ -1,3 +1,5 @@
+import type { Weekday } from '@/core/utils/local-date';
+
 import type { DietTargets } from './diet-targets';
 import type { PlanSummary } from './plan';
 
@@ -89,6 +91,8 @@ export type PlanDay = {
   readonly position: number;
   /** Sin nombre = «Día N», que pone la pantalla. */
   readonly name: string | null;
+  /** Los días de la semana en que toca (ADR 0089), de lunes a domingo. Vacío = no se han elegido. */
+  readonly weekdays: readonly Weekday[];
   readonly updatedAt: string;
   readonly meals: readonly DietMeal[];
   readonly exercises: readonly RoutineExercise[];

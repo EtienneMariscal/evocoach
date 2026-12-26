@@ -4,6 +4,10 @@ const MS_PER_DAY = 86_400_000;
 const EPOCH_ISO_WEEKDAY = 4;
 const DAYS_PER_WEEK = 7;
 
+/** Los días de la semana como en la base de datos: 1 = lunes … 7 = domingo. */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
 const pad = (value: number, width: number) => String(value).padStart(width, '0');
 
 /**

@@ -7,14 +7,13 @@ import type { PlanDay } from '../domain/plan-structure';
 import { DayHeader } from './DayHeader';
 import { ExerciseRow } from './ExerciseRow';
 import { AddDayForm } from './StructureForms';
+import { useDayTitle } from './use-day-title';
 
 type DayCardProps = {
   planId: string;
   day: PlanDay;
-  /** Su lugar en el plan (1 = el primero): el nombre que se enseña si no tiene uno («Día N»). */
-  number: number;
-  /** Los ids de todos los días del plan, por orden (lo que se manda a reordenar). */
-  dayIds: readonly string[];
+  /** Todos los días del plan, por orden. */
+  days: readonly PlanDay[];
   editable: boolean;
 };
 
@@ -22,15 +21,21 @@ type DayCardProps = {
  * Un día de la rutina: su nombre con sus «Opciones» (T4.11), sus ejercicios por orden y, si el plan se puede editar, «Añadir
  * ejercicio», que abre el selector de la biblioteca en su propia pantalla (`add-exercise?day=`).
  */
-function RoutineDayCard({ planId, day, number, dayIds, editable }: DayCardProps) {
+function RoutineDayCard({ planId, day, days, editable }: DayCardProps) {
   const { t } = useTranslation(['plans']);
   const router = useRouter();
-  // «Día N» cuenta por el lugar en la lista, no por `position`: al borrar un día quedan huecos en las posiciones.
-  const title = day.name ?? t('plans:builder.days.defaultName', { number });
+  const title = useDayTitle()(days, day.id);
   const exerciseIds = day.exercises.map((exercise) => exercise.id);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
-      <DayHeader planId={planId} day={day} title={title} dayIds={dayIds} editable={editable} />
+      <DayHeader
+        planId={planId}
+        kind="routine"
+        day={day}
+        title={title}
+        days={days}
+        editable={editable}
+      />
       {day.exercises.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.routine.noExercises')}</Text>
       ) : (
@@ -73,21 +78,13 @@ type Props = {
  */
 export function RoutineBuilder({ planId, days, editable }: Props) {
   const { t } = useTranslation(['plans']);
-  const dayIds = days.map((day) => day.id);
   return (
     <>
       {days.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.routine.daysEmpty')}</Text>
       ) : null}
-      {days.map((day, index) => (
-        <RoutineDayCard
-          key={day.id}
-          planId={planId}
-          day={day}
-          number={index + 1}
-          dayIds={dayIds}
-          editable={editable}
-        />
+      {days.map((day) => (
+        <RoutineDayCard key={day.id} planId={planId} day={day} days={days} editable={editable} />
       ))}
       {editable ? <AddDayForm planId={planId} /> : null}
     </>

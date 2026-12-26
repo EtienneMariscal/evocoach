@@ -1,21 +1,17 @@
 import { useRouter } from 'expo-router';
-import { Fragment } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { Box, Button, ListItem, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
-import { sortPlans, type PlanKind, type PlanStatus, type PlanSummary } from '../domain/plan';
+import { sortPlans, type PlanKind, type PlanSummary } from '../domain/plan';
 import { usePlans } from '../hooks/use-plans';
-
-const useStyles = createStyles((theme) => ({
-  list: { overflow: 'hidden' },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
-}));
+import { RowList } from './RowList';
+import { usePlanStatus } from './use-plan-status';
 
 type RowProps = {
   plan: PlanSummary;
@@ -29,18 +25,14 @@ function PlanRow({ plan }: RowProps) {
     diet: t('plans:kinds.diet'),
     routine: t('plans:kinds.routine'),
   };
-  const statuses: Record<PlanStatus, string> = {
-    draft: t('plans:statuses.draft'),
-    active: t('plans:statuses.active'),
-    archived: t('plans:statuses.archived'),
-  };
+  const statusOf = usePlanStatus();
   return (
     <ListItem
       testID={`plan-${plan.id}`}
       title={plan.name}
       subtitle={t('plans:row.subtitle', {
         kind: kinds[plan.kind],
-        status: statuses[plan.status],
+        status: statusOf(plan),
         date: formatLongDate(plan.updatedAt),
       })}
       onPress={() => {
@@ -65,7 +57,6 @@ export function PlansPanel({ clientId }: Props) {
   const { t } = useTranslation(['plans', 'errors']);
   const theme = useTheme();
   const router = useRouter();
-  const styles = useStyles();
   const plans = usePlans(clientId);
   const isTemplates = clientId === null;
 
@@ -136,14 +127,11 @@ export function PlansPanel({ clientId }: Props) {
           <Text tone="secondary" accessibilityLiveRegion="polite">
             {t('plans:panel.count', { count: sorted.length })}
           </Text>
-          <Box bordered radius="lg" background="surface" style={styles.list}>
-            {sorted.map((plan, index) => (
-              <Fragment key={plan.id}>
-                {index === 0 ? null : <View style={styles.separator} />}
-                <PlanRow plan={plan} />
-              </Fragment>
+          <RowList>
+            {sorted.map((plan) => (
+              <PlanRow key={plan.id} plan={plan} />
             ))}
-          </Box>
+          </RowList>
         </>
       )}
     </Box>

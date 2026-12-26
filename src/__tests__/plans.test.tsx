@@ -164,16 +164,17 @@ describe('pestaña «Planes» de la ficha del cliente (T4.7)', () => {
   });
 
   it('mientras carga lo dice, y si no se puede leer dice por qué y «Reintentar» lo vuelve a pedir', async () => {
-    plans.list.mockRejectedValueOnce(new AppError('forbidden'));
+    plans.list.mockRejectedValue(new AppError('forbidden'));
 
     await openClientPlans();
 
     expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeOnTheScreen();
+    const reads = plans.list.mock.calls.length;
     plans.list.mockResolvedValue([plan('Vigente')]);
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByText('Vigente')).toBeOnTheScreen();
-    expect(plans.list).toHaveBeenCalledTimes(2);
+    expect(plans.list).toHaveBeenCalledTimes(reads + 1);
   });
 
   it('«Nuevo plan» abre el alta pasando el cliente en la ruta', async () => {
@@ -313,6 +314,7 @@ describe('plantillas en la Biblioteca (T4.7)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Nueva plantilla' }));
     await screen.findByRole('button', { name: 'Crear plantilla' });
     expect(screen.getByText(plansTexts.form.intro.template)).toBeOnTheScreen();
+    expect(screen.queryByText(plansTexts.form.draftHint)).toBeNull();
     plans.list.mockResolvedValue([plan('Base 2000 kcal', { clientId: null })]);
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Dieta' }));
@@ -327,6 +329,12 @@ describe('plantillas en la Biblioteca (T4.7)', () => {
     });
     expect(await screen.findByText('Base 2000 kcal')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Plantillas, seleccionado' })).toBeOnTheScreen();
+    // En la base es un borrador, pero una plantilla no se publica: no se la llama así.
+    expect(
+      screen.getByText(
+        `Dieta · Plantilla · actualizado el ${formatLongDate('2026-12-03T10:00:00Z')}`,
+      ),
+    ).toBeOnTheScreen();
   });
 
   it('un `clientId` vacío en la ruta es una plantilla, no un cliente sin id', async () => {

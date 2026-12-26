@@ -116,7 +116,7 @@ function NewPlanForm({ clientId }: FormProps) {
           );
         }}
       />
-      <Text tone="secondary">{t('plans:form.draftHint')}</Text>
+      {isTemplate ? null : <Text tone="secondary">{t('plans:form.draftHint')}</Text>}
       <Button
         label={isTemplate ? t('plans:form.save.template') : t('plans:form.save.client')}
         onPress={() => void submit()}
