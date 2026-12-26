@@ -104,6 +104,7 @@ describe('structureRepository.read', () => {
               id: 'd2',
               position: 1,
               name: null,
+              weekdays: null,
               updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [],
@@ -112,6 +113,7 @@ describe('structureRepository.read', () => {
               id: 'd1',
               position: 0,
               name: 'Lunes',
+              weekdays: null,
               updated_at: DAY_STAMP,
               routine_exercises: [],
               diet_meals: [
@@ -147,7 +149,7 @@ describe('structureRepository.read', () => {
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('plans');
     const columns = String(select.mock.calls[0]?.[0]);
-    expect(columns).toContain('plan_days(id, position, name, updated_at, diet_meals(');
+    expect(columns).toContain('plan_days(id, position, name, weekdays, updated_at, diet_meals(');
     expect(columns).toContain('label, updated_at, diet_meal_items(');
     // Cada alimento pide también su marca (T4.14): sin ella la edición no tendría con qué condicionarse.
     expect(columns).toContain(
@@ -243,6 +245,7 @@ describe('structureRepository.read', () => {
       id: 'd1',
       position: 0,
       name: null,
+      weekdays: null,
       updated_at: DAY_STAMP,
       diet_meals: [meal],
       routine_exercises: [EXERCISE_ROW],
@@ -264,6 +267,34 @@ describe('structureRepository.read', () => {
       replies = [{ data: { ...PLAN_ROW, plan_days: [variant] }, error: null }];
       await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
     }
+  });
+
+  it('los días de la semana llegan de lunes a domingo (null = ninguno) y uno que no existe es un error', async () => {
+    const day = {
+      id: 'd1',
+      position: 0,
+      name: null,
+      updated_at: DAY_STAMP,
+      diet_meals: [],
+      routine_exercises: [],
+    };
+    replies = [
+      {
+        data: {
+          ...PLAN_ROW,
+          plan_days: [
+            { ...day, weekdays: [7, 1, 3] },
+            { ...day, id: 'd2', position: 1, weekdays: null },
+          ],
+        },
+        error: null,
+      },
+    ];
+    const structure = await structureRepository.read('plan-1');
+    expect(structure?.days.map((d) => d.weekdays)).toEqual([[1, 3, 7], []]);
+
+    replies = [{ data: { ...PLAN_ROW, plan_days: [{ ...day, weekdays: [8] }] }, error: null }];
+    await expect(structureRepository.read('plan-1')).rejects.toBeInstanceOf(AppError);
   });
 
   it('un plan que no existe o no es suyo es null (la RLS no distingue los casos)', async () => {
@@ -711,18 +742,18 @@ describe('structureRepository.deleteDay / deleteMeal (T4.11)', () => {
 });
 
 describe('structureRepository.updateDay / updateMeal (T4.11)', () => {
-  it('renombrar un día cambia SOLO su nombre (null = sin nombre), con la marca leída', async () => {
+  it('editar un día cambia SOLO su nombre (null = sin nombre) y sus días de la semana (ninguno = null), con la marca leída', async () => {
     replies = [
       { data: [{ id: 'd1' }], error: null },
       { data: [{ id: 'd1' }], error: null },
     ];
 
-    await structureRepository.updateDay('d1', { name: 'Lunes' }, STAMP);
-    await structureRepository.updateDay('d1', { name: null }, DAY_STAMP);
+    await structureRepository.updateDay('d1', { name: 'Lunes', weekdays: [1, 4] }, STAMP);
+    await structureRepository.updateDay('d1', { name: null, weekdays: [] }, DAY_STAMP);
 
     expect(from).toHaveBeenNthCalledWith(1, 'plan_days');
-    expect(update).toHaveBeenNthCalledWith(1, { name: 'Lunes' });
-    expect(update).toHaveBeenNthCalledWith(2, { name: null });
+    expect(update).toHaveBeenNthCalledWith(1, { name: 'Lunes', weekdays: [1, 4] });
+    expect(update).toHaveBeenNthCalledWith(2, { name: null, weekdays: null });
     expect(updateEq).toHaveBeenCalledWith('id', 'd1');
     expect(updateEq).toHaveBeenCalledWith('updated_at', STAMP);
     expect(updateEq).toHaveBeenCalledWith('updated_at', DAY_STAMP);
@@ -744,7 +775,7 @@ describe('structureRepository.updateDay / updateMeal (T4.11)', () => {
     replies = [{ data: null, error: { code: '23514', message: 'nombre de Ana' } }];
 
     const failure = await structureRepository
-      .updateDay('d1', { name: 'x' }, STAMP)
+      .updateDay('d1', { name: 'x', weekdays: [] }, STAMP)
       .catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(AppError);
@@ -776,6 +807,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: 'Pecho',
+              weekdays: null,
               updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [
@@ -835,6 +867,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: null,
+              weekdays: null,
               updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [{ ...EXERCISE_ROW, target_rpe: null, notes: null }],
@@ -860,6 +893,7 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
               id: 'd1',
               position: 0,
               name: null,
+              weekdays: null,
               updated_at: DAY_STAMP,
               diet_meals: [],
               routine_exercises: [{ ...EXERCISE_ROW, sets: '4' }],
@@ -875,7 +909,16 @@ describe('structureRepository.read: rutinas (T4.12)', () => {
       {
         data: {
           ...PLAN_ROW,
-          plan_days: [{ id: 'd1', position: 0, name: null, updated_at: DAY_STAMP, diet_meals: [] }],
+          plan_days: [
+            {
+              id: 'd1',
+              position: 0,
+              name: null,
+              weekdays: null,
+              updated_at: DAY_STAMP,
+              diet_meals: [],
+            },
+          ],
         },
         error: null,
       },
@@ -1065,7 +1108,7 @@ const EDITS: readonly {
     name: 'updateDay',
     table: 'plan_days',
     id: 'd1',
-    run: (stamp) => structureRepository.updateDay('d1', { name: 'x' }, stamp),
+    run: (stamp) => structureRepository.updateDay('d1', { name: 'x', weekdays: [] }, stamp),
   },
   {
     name: 'updateMeal',

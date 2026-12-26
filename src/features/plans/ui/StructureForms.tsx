@@ -1,10 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { Controller, useForm, type Control } from 'react-hook-form';
 
 import { useTranslation } from '@/core/i18n';
+import { WEEKDAYS, type Weekday } from '@/core/utils/local-date';
 import { useToast } from '@/features/feedback';
-import { Box, Button, Input, RadioOption, Text } from '@/ui/primitives';
+import { Box, Button, Checkbox, Input, RadioOption, Text } from '@/ui/primitives';
 
+import type { PlanKind } from '../domain/plan';
+import { toggleWeekday, weekdayOwner } from '../domain/plan-weekdays';
 import {
   DAY_NAME_MAX_LENGTH,
   MEAL_LABEL_MAX_LENGTH,
@@ -25,10 +29,19 @@ import {
 } from '../domain/structure-forms';
 import { isStaleEdit } from '../domain/stale-edit';
 import { useAddDay, useAddMeal, useUpdateDay, useUpdateMeal } from '../hooks/use-plan-structure';
+import { useDayTitle } from './use-day-title';
 import { useMealTypeLabels } from './use-meal-title';
 
 /** El nombre opcional de un día: lo comparten el alta y la edición (cada uno con su `testID`, para que no se repitan en pantalla). */
-function DayNameField({ control, testID }: { control: Control<DayFormValues>; testID: string }) {
+function DayNameField({
+  control,
+  testID,
+  helper,
+}: {
+  control: Control<DayFormValues>;
+  testID: string;
+  helper: string;
+}) {
   const { t } = useTranslation(['plans']);
   return (
     <Controller
@@ -40,7 +53,7 @@ function DayNameField({ control, testID }: { control: Control<DayFormValues>; te
           <Input
             testID={testID}
             label={t('plans:builder.days.nameLabel')}
-            helper={t('plans:builder.days.nameHint')}
+            helper={helper}
             value={field.value}
             onChangeText={field.onChange}
             autoCapitalize="sentences"
@@ -147,7 +160,7 @@ export function AddDayForm({ planId }: { planId: string }) {
 
   return (
     <Box gap={3} testID="add-day-form">
-      <DayNameField control={control} testID="day-name" />
+      <DayNameField control={control} testID="day-name" helper={t('plans:builder.days.nameHint')} />
       <Button
         label={t('plans:builder.days.add')}
         onPress={() => void submit()}
@@ -158,19 +171,71 @@ export function AddDayForm({ planId }: { planId: string }) {
   );
 }
 
+type WeekdayFieldProps = {
+  kind: PlanKind;
+  day: PlanDay;
+  /** Todos los días del plan, por orden: un día de la semana que ya tiene otro no se puede elegir. */
+  days: readonly PlanDay[];
+  chosen: readonly Weekday[];
+  disabled: boolean;
+  onChange: (weekdays: readonly Weekday[]) => void;
+};
+
+/**
+ * Los días de la semana en que toca un día del plan (ADR 0089), todos opcionales. El que ya tiene otro día sale desactivado y dice cuál; si los dos
+ * lo tienen (al duplicar un día), aquí se puede quitar.
+ */
+function WeekdayField({ kind, day, days, chosen, disabled, onChange }: WeekdayFieldProps) {
+  const { t } = useTranslation(['plans']);
+  const titleOf = useDayTitle();
+  return (
+    <Box gap={1}>
+      <Text variant="label">{t('plans:builder.weekdays.label')}</Text>
+      <Text variant="secondary" tone="secondary">
+        {t(`plans:builder.weekdays.hint.${kind}`)}
+      </Text>
+      {WEEKDAYS.map((weekday) => {
+        const owner = weekdayOwner(days, day.id, weekday);
+        const checked = chosen.includes(weekday);
+        return (
+          <Checkbox
+            key={weekday}
+            testID={`edit-day-weekday-${day.id}-${weekday}`}
+            label={t(`plans:builder.weekdays.names.${weekday}`)}
+            description={
+              owner === null
+                ? undefined
+                : t('plans:builder.weekdays.taken', { name: titleOf(days, owner) })
+            }
+            checked={checked}
+            disabled={disabled || (owner !== null && !checked)}
+            onCheckedChange={(on) => {
+              onChange(toggleWeekday(chosen, weekday, on));
+            }}
+          />
+        );
+      })}
+    </Box>
+  );
+}
+
 type EditDayProps = {
   planId: string;
+  kind: PlanKind;
   day: PlanDay;
+  /** Todos los días del plan, por orden. */
+  days: readonly PlanDay[];
   /** El nombre del día (o «Día N»), para que el botón diga a qué día se refiere. */
   title: string;
   onDone: () => void;
 };
 
-/** Cambia el nombre de un día (T4.11): vacío lo deja sin nombre. */
-export function EditDayForm({ planId, day, title, onDone }: EditDayProps) {
+/** Cambia el nombre de un día (T4.11; vacío lo deja sin nombre) y los días de la semana en que toca (ADR 0089). */
+export function EditDayForm({ planId, kind, day, days, title, onDone }: EditDayProps) {
   const { t } = useTranslation(['plans']);
   const { showError } = useToast();
   const updateDay = useUpdateDay(planId);
+  const [weekdays, setWeekdays] = useState(day.weekdays);
   const { control, handleSubmit } = useForm<DayFormValues>({
     resolver: zodResolver(dayFormSchema),
     defaultValues: { name: day.name ?? '' },
@@ -182,7 +247,7 @@ export function EditDayForm({ planId, day, title, onDone }: EditDayProps) {
       return;
     }
     updateDay.mutate(
-      { ...input, dayId: day.id, updatedAt: day.updatedAt },
+      { ...input, weekdays, dayId: day.id, updatedAt: day.updatedAt },
       {
         onSuccess: onDone,
         onError: (error) => {
@@ -202,7 +267,19 @@ export function EditDayForm({ planId, day, title, onDone }: EditDayProps) {
 
   return (
     <Box gap={3} testID={`edit-day-form-${day.id}`}>
-      <DayNameField control={control} testID={`edit-day-name-${day.id}`} />
+      <DayNameField
+        control={control}
+        testID={`edit-day-name-${day.id}`}
+        helper={t('plans:builder.days.nameEditHint')}
+      />
+      <WeekdayField
+        kind={kind}
+        day={day}
+        days={days}
+        chosen={weekdays}
+        disabled={updateDay.isPending}
+        onChange={setWeekdays}
+      />
       <Box row wrap gap={2}>
         <Button
           testID={`edit-day-save-${day.id}`}

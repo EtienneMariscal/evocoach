@@ -124,6 +124,7 @@ function plan({
     position: 0,
     name: 'Lunes',
     meals: [meal(items)],
+    weekdays: [],
     exercises: [],
     updatedAt: DAY_STAMP,
   };

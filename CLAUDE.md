@@ -362,6 +362,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   sin filas = `not_found`); borrar pide `Alert.alert` con lo que se lleva. UI: botón «Opciones» por día y comida (`OptionsToggle`,
   `DayActions`/`MealActions` en `StructureActions.tsx`; `EditDayForm`/`EditMealForm` reutilizan `DayNameField`/`MealFields` con
   `testID` prefijado). `moveId` (dominio) mueve una posición; «Día N» cuenta por el lugar en la lista, no por `position`.
+- Días de la semana (ADR 0089): se eligen en `EditDayForm` (dieta y rutina) y se guardan en `plan_days.weekdays` con `updateDay` (`null` si no hay ninguno: la base no admite lista vacía).
+  `daySchedule` (dominio) dice cuándo toca un día y avisa si al cliente no le saldrá; repite la regla de `scheduledDayOn` (adherencia) y una prueba las compara. `WEEKDAYS` está en
+  `core/utils/local-date`.
 - Rutina (T4.12, ADR 0039): sin migración. `PlanDay` lleva `meals` Y `exercises` (un día solo tiene lo de su tipo; la otra lista sale
   vacía) y `read` pide los dos embebidos en UNA consulta. `addExercise` manda SOLO `plan_day_id, position, exercise_id, sets, reps_min,
   reps_max, rest_seconds, target_rpe, notes` (el trigger `snapshot_routine_exercise` copia el nombre; `@ts-expect-error` por el tipo

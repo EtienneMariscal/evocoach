@@ -7,7 +7,7 @@ import { structureRepository } from '../data/structure-repository';
 import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
 import type { RoutineDetails, RoutineExerciseInput } from '../domain/routine-form';
-import type { DayInput, MealInput } from '../domain/structure-forms';
+import type { DayEdit, DayInput, MealInput } from '../domain/structure-forms';
 import { planDetailKey } from './use-plans';
 
 /** El plan con sus días y comidas, por el `id` de la ruta. */
@@ -173,9 +173,12 @@ export function useDeleteMeal(planId: string) {
   );
 }
 
-/** Cambia el nombre de un día; `null` lo deja sin nombre (T4.11). `updatedAt` es la marca del día tal como se leyó (T4.14). */
+/**
+ * Cambia el nombre de un día (`null` lo deja sin nombre, T4.11) y sus días de la semana (ADR 0089). `updatedAt` es la marca del día tal como se
+ * leyó (T4.14).
+ */
 export function useUpdateDay(planId: string) {
-  return useStructureMutation<DayInput & { dayId: string; updatedAt: string }>(
+  return useStructureMutation<DayEdit & { dayId: string; updatedAt: string }>(
     planId,
     ({ dayId, updatedAt, ...input }) => structureRepository.updateDay(dayId, input, updatedAt),
   );

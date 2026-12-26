@@ -47,6 +47,6 @@ pantalla que las llena.
 - **No se ha probado en un móvil** (fuente grande, TalkBack) ni contra un PostgREST real: la consulta embebida por la clave compuesta
   `(plan_day_id, plan_id)` de `diet_meals` se ha probado solo con el cliente simulado. Hay que comprobarla en staging antes de
   fiarse (si no resolviera, se leerían días y comidas en dos consultas).
-- No se pueden elegir los días de la semana (`weekdays`) ni la hora (`time_hint`). (Editar, borrar y reordenar días y comidas: T4.11,
+- No se pueden elegir los días de la semana (`weekdays`; desde la ADR 0089, sí) ni la hora (`time_hint`). (Editar, borrar y reordenar días y comidas: T4.11,
   ADR 0038.)
 - Una comida todavía no tiene alimentos: dice «Sin alimentos todavía» hasta T4.9.

@@ -370,7 +370,12 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
     );
 
     await act(async () => {
-      await result.current.day.mutateAsync({ dayId: 'd1', name: 'Lunes', updatedAt: STAMP });
+      await result.current.day.mutateAsync({
+        dayId: 'd1',
+        name: 'Lunes',
+        weekdays: [1],
+        updatedAt: STAMP,
+      });
       await result.current.meal.mutateAsync({
         mealId: 'm1',
         mealType: 'dinner',
@@ -379,7 +384,7 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
       });
     });
 
-    expect(repo.updateDay).toHaveBeenCalledWith('d1', { name: 'Lunes' }, STAMP);
+    expect(repo.updateDay).toHaveBeenCalledWith('d1', { name: 'Lunes', weekdays: [1] }, STAMP);
     expect(repo.updateMeal).toHaveBeenCalledWith('m1', { mealType: 'dinner', label: null }, STAMP);
     expect(invalidated()).toBe(true);
   });
@@ -420,7 +425,7 @@ describe('reordenar, duplicar, borrar y editar días y comidas (T4.11)', () => {
       await all.deleteDay.mutateAsync({ dayId: 'd1' }).catch(() => undefined);
       await all.deleteMeal.mutateAsync({ mealId: 'm1' }).catch(() => undefined);
       await all.updateDay
-        .mutateAsync({ dayId: 'd1', name: null, updatedAt: STAMP })
+        .mutateAsync({ dayId: 'd1', name: null, weekdays: [], updatedAt: STAMP })
         .catch(() => undefined);
       await all.updateMeal
         .mutateAsync({ mealId: 'm1', mealType: 'lunch', label: null, updatedAt: STAMP })
@@ -484,7 +489,7 @@ describe('las ediciones llevan la marca de la fila y esperan a la nueva lectura 
     let failure: unknown;
     await act(async () => {
       failure = await result.current
-        .mutateAsync({ dayId: 'd1', name: 'x', updatedAt: STAMP })
+        .mutateAsync({ dayId: 'd1', name: 'x', weekdays: [], updatedAt: STAMP })
         .catch((error: unknown) => error);
     });
 

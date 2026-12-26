@@ -119,6 +119,7 @@ const D1: PlanDay = {
   position: 0,
   name: 'Lunes',
   meals: [M1, M2],
+  weekdays: [],
   exercises: [],
   updatedAt: DAY_STAMP,
 };
@@ -127,6 +128,7 @@ const D2: PlanDay = {
   position: 1,
   name: null,
   meals: [],
+  weekdays: [],
   exercises: [],
   updatedAt: DAY_STAMP,
 };
@@ -135,6 +137,7 @@ const D3: PlanDay = {
   position: 2,
   name: 'Miércoles',
   meals: [M3],
+  weekdays: [],
   exercises: [],
   updatedAt: DAY_STAMP,
 };
@@ -301,8 +304,24 @@ describe('opciones de un día y de una comida (T4.11)', () => {
   it('«Día N» cuenta por el lugar en la lista, no por la posición: un hueco tras borrar no salta números', async () => {
     structure.read.mockResolvedValue(
       plan([
-        { id: 'd1', position: 0, name: null, meals: [], exercises: [], updatedAt: DAY_STAMP },
-        { id: 'd4', position: 3, name: null, meals: [], exercises: [], updatedAt: DAY_STAMP },
+        {
+          id: 'd1',
+          position: 0,
+          name: null,
+          meals: [],
+          weekdays: [],
+          exercises: [],
+          updatedAt: DAY_STAMP,
+        },
+        {
+          id: 'd4',
+          position: 3,
+          name: null,
+          meals: [],
+          weekdays: [],
+          exercises: [],
+          updatedAt: DAY_STAMP,
+        },
       ]),
     );
 
@@ -603,10 +622,14 @@ describe('editar el nombre de un día (T4.11)', () => {
     await openEditDay();
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), '  Martes  ');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
 
     await waitFor(() => {
-      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: 'Martes' }, DAY_STAMP);
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Martes', weekdays: [] },
+        DAY_STAMP,
+      );
     });
     await waitFor(() => {
       expect(screen.queryByTestId('edit-day-form-d1')).toBeNull();
@@ -617,10 +640,14 @@ describe('editar el nombre de un día (T4.11)', () => {
     await openEditDay();
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), '   ');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
 
     await waitFor(() => {
-      expect(structure.updateDay).toHaveBeenCalledWith('d1', { name: null }, DAY_STAMP);
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: null, weekdays: [] },
+        DAY_STAMP,
+      );
     });
   });
 
@@ -631,7 +658,7 @@ describe('editar el nombre de un día (T4.11)', () => {
       'x'.repeat(DAY_NAME_MAX_LENGTH + 1),
     );
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
 
     expect(
       await screen.findByText('El nombre del día es demasiado largo (máximo 80 caracteres).'),
@@ -656,7 +683,7 @@ describe('editar el nombre de un día (T4.11)', () => {
     await openEditDay();
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), 'Martes');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
 
     expect(await screen.findByText(NETWORK_TEXT)).toBeOnTheScreen();
     expect(screen.getByTestId('edit-day-form-d1')).toBeOnTheScreen();
@@ -666,7 +693,11 @@ describe('editar el nombre de un día (T4.11)', () => {
     await waitFor(() => {
       expect(structure.updateDay).toHaveBeenCalledTimes(2);
     });
-    expect(structure.updateDay).toHaveBeenLastCalledWith('d1', { name: 'Martes' }, DAY_STAMP);
+    expect(structure.updateDay).toHaveBeenLastCalledWith(
+      'd1',
+      { name: 'Martes', weekdays: [] },
+      DAY_STAMP,
+    );
   });
 
   it('si otro cambió el día antes (conflict) avisa sin «Reintentar», cierra el formulario y enseña el nombre de ahora; editar de nuevo manda la marca nueva', async () => {
@@ -677,7 +708,7 @@ describe('editar el nombre de un día (T4.11)', () => {
     await openEditDay();
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), 'Martes');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
 
     expect(await screen.findByText(CONFLICT_TEXT)).toBeOnTheScreen();
     expect(
@@ -694,12 +725,12 @@ describe('editar el nombre de un día (T4.11)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Cambiado fuera' }));
     expect(await screen.findByTestId('edit-day-name-d1')).toHaveDisplayValue('Cambiado fuera');
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Guardar el nombre de Cambiado fuera' }),
+      screen.getByRole('button', { name: 'Guardar los cambios de Cambiado fuera' }),
     );
     await waitFor(() => {
       expect(structure.updateDay).toHaveBeenLastCalledWith(
         'd1',
-        { name: 'Cambiado fuera' },
+        { name: 'Cambiado fuera', weekdays: [] },
         NEWER_STAMP,
       );
     });
@@ -1046,5 +1077,128 @@ describe('opciones: espera, reintentos y detalles (T4.11)', () => {
     expect(cancel?.text).toBe('Cancelar');
     expect(cancel?.onPress).toBeUndefined();
     expect(structure.deleteMeal).not.toHaveBeenCalled();
+  });
+});
+
+describe('días de la semana (ADR 0089)', () => {
+  const editDay = async (days: readonly PlanDay[], id: string, title: string) => {
+    structure.read.mockResolvedValue(plan(days));
+    await openOptions(`day-options-${id}`);
+    await fireEvent.press(screen.getByRole('button', { name: `Editar ${title}` }));
+    return within(await screen.findByTestId(`edit-day-form-${id}`));
+  };
+  const save = (title: string) =>
+    fireEvent.press(screen.getByRole('button', { name: `Guardar los cambios de ${title}` }));
+
+  it('se marcan y desmarcan al editar el día y se guardan de lunes a domingo, con el nombre y la marca leída', async () => {
+    const form = await editDay([{ ...D1, weekdays: [3] }, D2, D3], 'd1', 'Lunes');
+
+    expect(
+      form.getAllByRole('checkbox').map((box) => String(box.props.accessibilityLabel)),
+    ).toEqual(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']);
+    expect(form.getByRole('checkbox', { name: 'Miércoles' })).toBeChecked();
+    await fireEvent.press(form.getByRole('checkbox', { name: 'Domingo' }));
+    await fireEvent.press(form.getByRole('checkbox', { name: 'Lunes' }));
+    await fireEvent.press(form.getByRole('checkbox', { name: 'Miércoles' }));
+    expect(form.getByRole('checkbox', { name: 'Miércoles' })).not.toBeChecked();
+    await save('Lunes');
+
+    await waitFor(() => {
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Lunes', weekdays: [1, 7] },
+        DAY_STAMP,
+      );
+    });
+  });
+
+  it('quitarlos todos deja el día sin días de la semana', async () => {
+    const form = await editDay([{ ...D1, weekdays: [1] }, D2, D3], 'd1', 'Lunes');
+
+    await fireEvent.press(form.getByRole('checkbox', { name: 'Lunes' }));
+    await save('Lunes');
+
+    await waitFor(() => {
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Lunes', weekdays: [] },
+        DAY_STAMP,
+      );
+    });
+  });
+
+  it('un día de la semana que ya tiene otro no se puede elegir, y dice cuál', async () => {
+    const form = await editDay([D1, { ...D2, weekdays: [2] }, D3], 'd1', 'Lunes');
+
+    const taken = form.getByRole('checkbox', { name: 'Martes' });
+    expect(taken).toBeDisabled();
+    expect(form.getByText('Ya lo tiene «Día 2».')).toBeOnTheScreen();
+    await fireEvent.press(taken);
+    expect(taken).not.toBeChecked();
+    expect(form.getByRole('checkbox', { name: 'Lunes' })).toBeEnabled();
+  });
+
+  it('si dos días tienen el mismo (al duplicar uno), en cualquiera se puede quitar', async () => {
+    const form = await editDay(
+      [
+        { ...D1, weekdays: [1] },
+        { ...D2, weekdays: [1] },
+      ],
+      'd2',
+      'Día 2',
+    );
+
+    const shared = form.getByRole('checkbox', { name: 'Lunes' });
+    expect(shared).toBeEnabled();
+    await fireEvent.press(shared);
+    expect(shared).not.toBeChecked();
+  });
+
+  it('mientras se guarda no se pueden cambiar', async () => {
+    structure.updateDay.mockReturnValue(new Promise(() => undefined));
+    const form = await editDay([D1, D2, D3], 'd1', 'Lunes');
+
+    await save('Lunes');
+
+    await waitFor(() => {
+      expect(form.getByRole('checkbox', { name: 'Lunes' })).toBeDisabled();
+    });
+  });
+
+  it('sin ninguno en todo el plan no hay avisos; la pista dice que los días se turnan', async () => {
+    const form = await editDay([D1, D2, D3], 'd1', 'Lunes');
+
+    expect(screen.queryByTestId(/^day-schedule-/)).toBeNull();
+    expect(
+      form.getByText(
+        'Los días en que toca esta dieta. Si no eliges ninguno en todo el plan, los días se turnan en orden.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('cada día enseña los suyos; el que no tiene y el que repite uno anterior avisan de lo que verá el cliente', async () => {
+    structure.read.mockResolvedValue(
+      plan([
+        { ...D1, weekdays: [1, 2] },
+        { ...D2, weekdays: [2, 5] },
+        { ...D3, weekdays: [] },
+      ]),
+    );
+    await openPlan();
+
+    expect(await screen.findByTestId('day-schedule-d1')).toHaveTextContent(
+      'Días de la semana: Lunes, Martes',
+    );
+    const second = within(screen.getByTestId('day-schedule-d2'));
+    expect(second.getByText('Días de la semana: Martes, Viernes')).toBeOnTheScreen();
+    expect(
+      second.getByText(
+        'Martes: ya lo tiene «Lunes», que va antes. Ese día el cliente verá «Lunes».',
+      ),
+    ).toBeOnTheScreen();
+    expect(second.queryByText(/^Viernes: ya/)).toBeNull();
+    expect(screen.getByTestId('day-schedule-d3')).toHaveTextContent(
+      'Al cliente no le saldrá este día: otros días del plan tienen día de la semana y este no.',
+    );
   });
 });

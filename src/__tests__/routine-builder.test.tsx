@@ -128,7 +128,7 @@ const day = (
   position: number,
   name: string | null,
   exercises: readonly RoutineExercise[] = [],
-): PlanDay => ({ id, position, name, meals: [], exercises, updatedAt: DAY_STAMP });
+): PlanDay => ({ id, position, name, weekdays: [], meals: [], exercises, updatedAt: DAY_STAMP });
 
 function plan(
   days: readonly PlanDay[] = [day('d1', 0, 'Lunes', [PRESS, SQUAT]), day('d2', 1, null)],
@@ -408,14 +408,51 @@ describe('opciones de un día de rutina (T4.11 en una rutina)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Lunes' }));
     await fireEvent.changeText(screen.getByTestId('edit-day-name-d1'), 'Pecho y tríceps');
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar el nombre de Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
     await waitFor(() => {
       expect(structure.updateDay).toHaveBeenCalledWith(
         'd1',
-        { name: 'Pecho y tríceps' },
+        { name: 'Pecho y tríceps', weekdays: [] },
         DAY_STAMP,
       );
     });
+  });
+});
+
+describe('días de la semana de una rutina (ADR 0089)', () => {
+  it('se eligen al editar el día, y la pista dice qué pasa si no se elige ninguno', async () => {
+    await openPlan();
+    await fireEvent.press(await screen.findByTestId('day-options-d1'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Lunes' }));
+
+    expect(
+      screen.getByText(
+        'Los días en que toca este entreno. Si no eliges ninguno en todo el plan, el cliente elige qué entreno hace cada día.',
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Lunes' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar los cambios de Lunes' }));
+    await waitFor(() => {
+      expect(structure.updateDay).toHaveBeenCalledWith(
+        'd1',
+        { name: 'Lunes', weekdays: [1] },
+        DAY_STAMP,
+      );
+    });
+  });
+
+  it('cada día enseña los suyos, y el que se queda sin ninguno avisa', async () => {
+    structure.read.mockResolvedValue(
+      plan([{ ...day('d1', 0, 'Pecho'), weekdays: [1, 4] }, day('d2', 1, null)]),
+    );
+    await openPlan();
+
+    expect(await screen.findByTestId('day-schedule-d1')).toHaveTextContent(
+      'Días de la semana: Lunes, Jueves',
+    );
+    expect(screen.getByTestId('day-schedule-d2')).toHaveTextContent(
+      'Al cliente no le saldrá este día: otros días del plan tienen día de la semana y este no.',
+    );
   });
 });
 
