@@ -45,6 +45,10 @@ pruebas del dominio fueran el contrato del SQL.
    `adherence_computed_at` en nulo, y eso es lo que el job entiende por «hay cambios sin recalcular». Así un registro que llega tarde (un cliente que
    sincroniza el lunes lo que hizo el sábado sin cobertura) se refleja en minutos y no al día siguiente. Es la única función existente que cambia, con
    una línea más; todo lo demás de la 008 y la 009 queda como estaba.
+   **Y, desde la migración 039, también los cambios del plan** (prueba en el móvil del 2026-12-25: el Panel decía 19 % y el cliente veía 14 %): publicar,
+   publicar los cambios, archivar o mover la fecha de inicio cambia lo planificado de esos siete días, así que un trigger de `plans`
+   (`private.mark_adherence_stale`) deja la fila igual de pendiente. No recalcula en el momento, para que un fallo de la cuenta no impida publicar, y no
+   toca `last_activity_at`: publicar no es actividad del cliente. Editar los días o las comidas de un plan activo sin publicar los cambios no marca nada.
 6. **El job `refresh-client-activity` corre cada 15 minutos** (minutos 7, 22, 37 y 52, para no coincidir con el de check-ins) y recalcula, por
    `private.refresh_stale_client_activity`, a los clientes con vínculo ACTIVO y cuenta no borrada cuya fila falta, está pendiente o se calculó un día
    local anterior al de ahora (cada cliente cambia de día en SU zona: Auckland no espera a Madrid). Los pendientes primero, luego los más antiguos, hasta
