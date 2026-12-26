@@ -140,6 +140,8 @@ Apunta el resultado en la última columna. El envío corre cada minuto: espera h
 | 10 | Pulsar el de inactividad (profesional) | Abre la ficha de ese cliente | |
 | 11 | Con un aviso recibido y sin pulsar: cerrar sesión, pulsarlo y entrar con la misma cuenta | Al entrar, abre su pantalla | |
 | 12 | Tras abrir la app con un aviso: salir a inicio, `adb shell am kill es.evocoach.staging` y volver desde «recientes» | Se abre normal, SIN repetir la pantalla del aviso. Si la repite, es el límite que anota el ADR 0080: hay que arreglarlo | |
+| 12 bis | Con un aviso recibido y sin pulsar: salir a inicio, `adb shell am kill es.evocoach.staging` y pulsar el aviso | Abre la pantalla del aviso, no la inicial (ADR 0090). Repetirlo habiendo abierto antes la app con OTRO aviso: abre la del nuevo | |
+| 12 ter | Lo mismo con un enlace: inicio, `am kill` y `adb shell am start -W -a android.intent.action.VIEW -d "evocoach-staging://invite/7K3M9Q2X"` | Se guarda el código de invitación, como con la app abierta | |
 
 **C. No llegan cuando no toca**
 

@@ -114,7 +114,8 @@ export function resolveGoogleServicesFile(
  * Actualizaciones sin build (ADR 0088). Una actualización solo llega a las builds con su misma `runtimeVersion`, así que tiene que cambiar
  * cuando cambia la parte nativa: si no, el JavaScript nuevo llamaría a un módulo que esa build no lleva y la app se cerraría al abrirse.
  *
- * Se calcula de dos ficheros del repositorio: los paquetes con código nativo de `package-lock.json` y la parte nativa de `app.json`. No se usa
+ * Se calcula de ficheros del repositorio: los paquetes con código nativo de `package-lock.json`, la parte nativa de `app.json` y el contenido
+ * de los plugins propios (`plugins/`), que cambian el código nativo sin que cambie su ruta. No se usa
  * `{ policy: 'fingerprint' }`: tiene en cuenta `google-services.json`, que está en el servidor de EAS y no en el PC, y EAS hace FALLAR la build si
  * los dos no obtienen el mismo valor. Por eso aquí no puede entrar nada que dependa del entorno ni de `node_modules`.
  */
@@ -124,16 +125,28 @@ export const NATIVE_PACKAGE =
 type LockPackages = Record<string, { version?: string }>;
 type NativeConfig = Pick<ExpoConfig, 'version' | 'plugins' | 'android'>;
 
-export function resolveRuntimeVersion(app: NativeConfig, packages: LockPackages): string {
+export function resolveRuntimeVersion(
+  app: NativeConfig,
+  packages: LockPackages,
+  localPlugins: readonly string[] = [],
+): string {
   const native = Object.entries(packages)
     .filter(([location]) => NATIVE_PACKAGE.test(location))
     .map(([location, { version }]) => `${location}@${version ?? ''}`)
     .sort();
   const hash = createHash('sha256')
-    .update(JSON.stringify([native, app.plugins, app.android]))
+    .update(JSON.stringify([native, app.plugins, app.android, localPlugins]))
     .digest('hex')
     .slice(0, 12);
   return `${app.version ?? '0'}-${hash}`;
+}
+
+/** El contenido de los plugins propios. Git puede guardar los finales de línea de otra forma en Windows y en EAS: se igualan. */
+export function readLocalPlugins(plugins: NativeConfig['plugins'], root = __dirname): string[] {
+  return (plugins ?? [])
+    .map((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin))
+    .filter((name) => name?.startsWith('./') === true)
+    .map((file) => readFileSync(path.join(root, file as string), 'utf8').replace(/\r\n/g, '\n'));
 }
 
 function readJson<T>(file: string): T {
@@ -158,6 +171,8 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     );
   }
 
+  const app = readJson<{ expo: NativeConfig }>('app.json').expo;
+
   return {
     ...config,
     // `slug` es el mismo en todas las variantes: identifica el proyecto en EAS.
@@ -165,8 +180,9 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     name: `${APP_NAME}${VARIANT_LABEL[variant]}`,
     // Del fichero y no de `config`: Expo puede haberle añadido valores propios de cada máquina.
     runtimeVersion: resolveRuntimeVersion(
-      readJson<{ expo: NativeConfig }>('app.json').expo,
+      app,
       readJson<{ packages: LockPackages }>('package-lock.json').packages,
+      readLocalPlugins(app.plugins),
     ),
     // Un esquema por variante: evita que dos instalaciones se disputen los enlaces profundos.
     scheme: variant === 'production' ? APP_NAME : `${APP_NAME}-${variant}`,
