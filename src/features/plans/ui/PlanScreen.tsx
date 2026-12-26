@@ -23,6 +23,7 @@ import { MealActions, OptionsToggle, type PanelMode } from './StructureActions';
 import { AddDayForm, AddMealForm, EditMealForm } from './StructureForms';
 import { TargetNotice } from './TargetNotice';
 import { TargetsCard } from './TargetsCard';
+import { useDayTitle } from './use-day-title';
 import { useMealTitle } from './use-meal-title';
 
 /** Un mensaje de estado de la pantalla del plan (cargando, error con «Reintentar», no encontrado). */
@@ -33,10 +34,8 @@ function Status({ children }: { children: React.ReactNode }) {
 type DayCardProps = {
   planId: string;
   day: PlanDay;
-  /** Su lugar en el plan (1 = el primero): el nombre que se enseña si no tiene uno («Día N»). */
-  number: number;
-  /** Los ids de todos los días del plan, por orden (lo que se manda a reordenar). */
-  dayIds: readonly string[];
+  /** Todos los días del plan, por orden. */
+  days: readonly PlanDay[];
   targets: DietTargets;
   editable: boolean;
   adding: boolean;
@@ -144,8 +143,7 @@ function MealRow({ planId, dayId, meal, mealIds, editable }: MealRowProps) {
 function DayCard({
   planId,
   day,
-  number,
-  dayIds,
+  days,
   targets,
   editable,
   adding,
@@ -153,14 +151,20 @@ function DayCard({
   onDone,
 }: DayCardProps) {
   const { t } = useTranslation(['plans']);
-  // «Día N» cuenta por el lugar en la lista, no por `position`: al borrar un día quedan huecos en las posiciones.
-  const title = day.name ?? t('plans:builder.days.defaultName', { number });
+  const title = useDayTitle()(days, day.id);
   const hasItems = day.meals.some((meal) => meal.items.length > 0);
   const totals = dayTotals(day);
   const mealIds = day.meals.map((meal) => meal.id);
   return (
     <Card density="pro" testID={`day-${day.id}`}>
-      <DayHeader planId={planId} day={day} title={title} dayIds={dayIds} editable={editable} />
+      <DayHeader
+        planId={planId}
+        kind="diet"
+        day={day}
+        title={title}
+        days={days}
+        editable={editable}
+      />
       {day.meals.length === 0 ? (
         <Text tone="secondary">{t('plans:builder.meals.empty')}</Text>
       ) : (
@@ -278,7 +282,6 @@ export function PlanScreen() {
 
   const { plan, targets, days } = structure.data;
   const editable = isPlanEditable(plan);
-  const dayIds = days.map((day) => day.id);
   return (
     <>
       {header}
@@ -306,13 +309,12 @@ export function PlanScreen() {
             {days.length === 0 ? (
               <Text tone="secondary">{t('plans:builder.days.empty')}</Text>
             ) : null}
-            {days.map((day, index) => (
+            {days.map((day) => (
               <DayCard
                 key={day.id}
                 planId={plan.id}
                 day={day}
-                number={index + 1}
-                dayIds={dayIds}
+                days={days}
                 targets={targets}
                 editable={editable}
                 adding={addingTo === day.id}

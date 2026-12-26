@@ -101,6 +101,7 @@ const MONDAY: PlanDay = {
       updatedAt: STAMP,
     },
   ],
+  weekdays: [],
   exercises: [],
   updatedAt: STAMP,
 };
@@ -109,6 +110,7 @@ const SECOND: PlanDay = {
   position: 1,
   name: null,
   meals: [],
+  weekdays: [],
   exercises: [],
   updatedAt: STAMP,
 };
@@ -117,6 +119,7 @@ const MONDAY_ROUTINE: PlanDay = {
   position: 0,
   name: 'Lunes',
   meals: [],
+  weekdays: [],
   exercises: [],
   updatedAt: STAMP,
 };

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { Weekday } from '@/core/utils/local-date';
+
 import {
   DAY_NAME_MAX_LENGTH,
   MEAL_LABEL_MAX_LENGTH,
@@ -25,6 +27,8 @@ const lengthOf = (text: string) => [...text].length;
 export type DayFormValues = { name: string };
 export const EMPTY_DAY_FORM: DayFormValues = { name: '' };
 export type DayInput = { readonly name: string | null };
+/** Lo que cambia al editar un día: su nombre y sus días de la semana (ninguno = lista vacía). */
+export type DayEdit = DayInput & { readonly weekdays: readonly Weekday[] };
 
 /** El nombre del día es opcional: vacío (o solo espacios) = sin nombre. */
 export const dayFormSchema = z.object({

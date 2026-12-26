@@ -3,26 +3,29 @@ import { useState } from 'react';
 import { Box, Text } from '@/ui/primitives';
 
 import type { PlanDay } from '../domain/plan-structure';
+import type { PlanKind } from '../domain/plan';
+import { DaySchedule } from './DaySchedule';
 import { DayActions, OptionsToggle, type PanelMode } from './StructureActions';
 import { EditDayForm } from './StructureForms';
 
 type Props = {
   planId: string;
+  kind: PlanKind;
   day: PlanDay;
   /** El nombre que se enseña: el del día o «Día N». */
   title: string;
-  /** Los ids de todos los días del plan, por orden (lo que se manda a reordenar). */
-  dayIds: readonly string[];
+  /** Todos los días del plan, por orden. */
+  days: readonly PlanDay[];
   /** El plan admite cambios (no está archivado): sin esto no hay «Opciones». */
   editable: boolean;
 };
 
 /**
- * La cabecera de un día, igual en una dieta y en una rutina: su nombre y, si el plan se puede editar, el botón «Opciones» que abre
- * subir, bajar, duplicar, editar el nombre y borrar el día (T4.11, ADR 0038) o el formulario del nombre. Subir, bajar, duplicar
+ * La cabecera de un día, igual en una dieta y en una rutina: su nombre, los días de la semana en que toca (ADR 0089) y, si el plan se puede editar, el botón «Opciones» que abre
+ * subir, bajar, duplicar, editar y borrar el día (T4.11, ADR 0038) o el formulario de edición. Subir, bajar, duplicar
  * y borrar valen para cualquier plan: la RPC y la RLS son las mismas, y el día se lleva lo que tenga dentro (comidas o ejercicios).
  */
-export function DayHeader({ planId, day, title, dayIds, editable }: Props) {
+export function DayHeader({ planId, kind, day, title, days, editable }: Props) {
   const [panel, setPanel] = useState<PanelMode>('closed');
   return (
     <>
@@ -43,12 +46,13 @@ export function DayHeader({ planId, day, title, dayIds, editable }: Props) {
           />
         ) : null}
       </Box>
+      <DaySchedule day={day} days={days} />
       {editable && panel === 'actions' ? (
         <DayActions
           planId={planId}
           day={day}
           title={title}
-          dayIds={dayIds}
+          dayIds={days.map(({ id }) => id)}
           onEdit={() => {
             setPanel('edit');
           }}
@@ -60,7 +64,9 @@ export function DayHeader({ planId, day, title, dayIds, editable }: Props) {
       {editable && panel === 'edit' ? (
         <EditDayForm
           planId={planId}
+          kind={kind}
           day={day}
+          days={days}
           title={title}
           onDone={() => {
             setPanel('closed');

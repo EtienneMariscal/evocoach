@@ -108,10 +108,11 @@
       "empty": "Todavía no hay días. Añade el primero para empezar a montar las comidas.",
       "defaultName": "Día {{number}}",
       "nameLabel": "Nombre del día (opcional)",
-      "nameHint": "Por ejemplo, «Día de entreno». El nombre no fija el día de la semana: en una dieta, los días se turnan en orden.",
+      "nameHint": "Por ejemplo, «Día de entreno». El nombre no fija el día de la semana: eso se elige después, en «Opciones» y «Editar».",
+      "nameEditHint": "Por ejemplo, «Día de entreno». El nombre no fija el día de la semana: elígelo aquí debajo.",
       "add": "Añadir día",
-      "save": "Guardar nombre",
-      "saveFor": "Guardar el nombre de {{name}}",
+      "save": "Guardar día",
+      "saveFor": "Guardar los cambios de {{name}}",
       "cancel": "Cancelar",
       "deleteTitle": "¿Borrar el día?",
       "deleteEmpty": "Se borrará «{{name}}». No se puede deshacer.",
@@ -119,6 +120,26 @@
       "deleteMessage_other": "Se borrará «{{name}}» con sus {{count}} comidas y los alimentos que tengan. No se puede deshacer.",
       "deleteExercises_one": "Se borrará «{{name}}» con su ejercicio. No se puede deshacer.",
       "deleteExercises_other": "Se borrará «{{name}}» con sus {{count}} ejercicios. No se puede deshacer."
+    },
+    "weekdays": {
+      "label": "Días de la semana (opcional)",
+      "hint": {
+        "diet": "Los días en que toca esta dieta. Si no eliges ninguno en todo el plan, los días se turnan en orden.",
+        "routine": "Los días en que toca este entreno. Si no eliges ninguno en todo el plan, el cliente elige qué entreno hace cada día."
+      },
+      "taken": "Ya lo tiene «{{name}}».",
+      "chosen": "Días de la semana: {{days}}",
+      "lost": "{{weekday}}: ya lo tiene «{{name}}», que va antes. Ese día el cliente verá «{{name}}».",
+      "never": "Al cliente no le saldrá este día: otros días del plan tienen día de la semana y este no.",
+      "names": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
+      }
     },
     "routine": {
       "daysEmpty": "Todavía no hay días. Añade el primero para empezar a montar los ejercicios.",

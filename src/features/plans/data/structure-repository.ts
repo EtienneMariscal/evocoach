@@ -3,12 +3,13 @@ import { z } from 'zod';
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
+import { WEEKDAYS } from '@/core/utils/local-date';
 
 import type { DietTargets } from '../domain/diet-targets';
 import type { ItemInput } from '../domain/item-form';
 import { MEAL_TYPES, nextPosition, sortDays, type PlanStructure } from '../domain/plan-structure';
 import type { RoutineDetails, RoutineExerciseInput } from '../domain/routine-form';
-import type { DayInput, MealInput } from '../domain/structure-forms';
+import type { DayEdit, DayInput, MealInput } from '../domain/structure-forms';
 import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
 
 const itemRow = z.object({
@@ -55,12 +56,13 @@ const EXERCISE_COLUMNS =
 const TARGET_COLUMNS = 'kcal_target, protein_target_g, carbs_target_g, fat_target_g';
 // Los dos embebidos de cada día: un plan solo tiene lo de su tipo (comidas en una dieta, ejercicios en una rutina) y el otro
 // sale como lista vacía, así que una sola consulta vale para los dos.
-const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, updated_at, diet_meals(id, position, meal_type, label, updated_at, diet_meal_items(${ITEM_COLUMNS})), routine_exercises(${EXERCISE_COLUMNS}))`;
+const STRUCTURE_COLUMNS = `${PLAN_COLUMNS}, ${TARGET_COLUMNS}, plan_days(id, position, name, weekdays, updated_at, diet_meals(id, position, meal_type, label, updated_at, diet_meal_items(${ITEM_COLUMNS})), routine_exercises(${EXERCISE_COLUMNS}))`;
 
 const dayRow = z.object({
   id: z.string(),
   position: z.number(),
   name: z.string().nullable(),
+  weekdays: z.array(z.literal(WEEKDAYS)).nullable(),
   updated_at: z.string(),
   diet_meals: z.array(mealRow),
   routine_exercises: z.array(exerciseRow),
@@ -125,8 +127,8 @@ function toRoutineColumns(details: RoutineDetails) {
  *   - `reorderDays` / `reorderMeals` / `duplicateDay` / `duplicateMeal` (T4.11, ADR 0038): RPC atómicas de la migración 017. Reordenar
  *     manda la lista COMPLETA de ids en el orden nuevo (si ya no es la del plan, `conflict`); duplicar copia con sus alimentos justo
  *     después del original. No son escrituras sueltas: un intercambio de posiciones por `update` chocaría con la restricción única.
- *   - `deleteDay` / `deleteMeal`: borran por id (lo de dentro cae en cascada). `updateDay` / `updateMeal`: renombran (y cambian el tipo
- *     de la comida).
+ *   - `deleteDay` / `deleteMeal`: borran por id (lo de dentro cae en cascada). `updateDay` cambia el nombre y los días de la
+ *     semana (ADR 0089); `updateMeal`, el nombre y el tipo de la comida.
  *   - Control de concurrencia (T4.14, ADR 0041): las cinco ediciones en su sitio (`updateExercise`, `updateItemQuantity`,
  *     `updateTargets`, `updateDay`, `updateMeal`) reciben la marca (`updated_at`) de la fila tal como se leyó y solo escriben si sigue
  *     siendo esa (`... where id = x and updated_at = marca`). Sin filas tocadas, `conflict` si la fila sigue existiendo (otro cambió
@@ -157,6 +159,7 @@ export const structureRepository = {
           id: day.id,
           position: day.position,
           name: day.name,
+          weekdays: WEEKDAYS.filter((weekday) => day.weekdays?.includes(weekday) ?? false),
           updatedAt: day.updated_at,
           exercises: day.routine_exercises.map((exercise) => ({
             id: exercise.id,
@@ -408,11 +411,15 @@ export const structureRepository = {
     await execute(() => getSupabase().from('diet_meals').delete().eq('id', mealId));
   },
 
-  async updateDay(dayId: string, input: DayInput, updatedAt: string): Promise<void> {
+  async updateDay(dayId: string, input: DayEdit, updatedAt: string): Promise<void> {
     const rows = await execute(() =>
       getSupabase()
         .from('plan_days')
-        .update({ name: input.name })
+        // Sin días elegidos es `null`: la base no admite una lista vacía.
+        .update({
+          name: input.name,
+          weekdays: input.weekdays.length === 0 ? null : [...input.weekdays],
+        })
         .eq('id', dayId)
         .eq('updated_at', updatedAt)
         .select('id'),

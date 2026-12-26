@@ -29,6 +29,8 @@ const DEFAULTS = {
     'library:exerciseForm.validation.',
     'plans:form.validation.',
     'plans:builder.validation.',
+    'plans:builder.weekdays.hint.',
+    'plans:builder.weekdays.names.',
     'plans:assign.validation.',
     'tracking:weight.validation.',
     'tracking:measurements.validation.',
