@@ -34,7 +34,7 @@ type MetricProps = {
 };
 
 /** Una cifra con su nombre: un solo elemento para el lector de pantalla («Clientes inactivos: 3»). */
-function Metric({ label, value, caption, testID }: MetricProps) {
+export function Metric({ label, value, caption, testID }: MetricProps) {
   const { t } = useTranslation(['dashboard']);
   return (
     <Box
@@ -150,7 +150,7 @@ const FLAG_MARKS = {
   checkin_to_review: { glyph: '•', tone: 'info' },
 } as const satisfies Record<DashboardFlag, { glyph: string; tone: 'danger' | 'warning' | 'info' }>;
 
-function useActivityText() {
+export function useActivityText() {
   const { t } = useTranslation(['dashboard']);
   return (row: DashboardRow): string => {
     const status = activityStatus(row);
@@ -169,7 +169,7 @@ function useActivityText() {
   };
 }
 
-function useFlagText() {
+export function useFlagText() {
   const { t } = useTranslation(['dashboard']);
   return (flag: DashboardFlag, row: DashboardRow): string => {
     switch (flag) {
@@ -188,7 +188,7 @@ function useFlagText() {
 type FlagBadgeProps = { flag: DashboardFlag; text: string };
 
 /** El signo se oculta al lector de pantalla: el texto de al lado ya dice lo mismo con palabras. */
-function FlagBadge({ flag, text }: FlagBadgeProps) {
+export function FlagBadge({ flag, text }: FlagBadgeProps) {
   const mark = FLAG_MARKS[flag];
   return (
     <Box row align="center" gap={1} testID={`dashboard-flag-${flag}`}>

@@ -33,9 +33,6 @@
       "checkins": "Check-ins",
       "selected": "{{name}}, pestaña seleccionada"
     },
-    "summary": {
-      "hint": "En las otras pestañas verás sus planes, su seguimiento y sus check-ins."
-    },
     "photos": {
       "title": "Fotos de progreso",
       "description": "Las fotos que tu cliente ha decidido compartir contigo. Cuando abres una, queda constancia de que la has visto.",

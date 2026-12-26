@@ -53,3 +53,14 @@ aún no existen, así que esta tarea es el **armazón**: la ruta, la lectura del
 - La cabecera de la ficha repite la de las pantallas de biblioteca y de invitaciones (`Stack.Screen` con los tokens del tema): hay
   tres copias; conviene extraerla a un componente compartido cuando haya una cuarta.
 - Tres de las cuatro pestañas son marcadores de posición hasta T4.7, T5.10 y T7.10.
+
+## Nota (2026-12-26): el Resumen deja de estar vacío
+
+En las pruebas en el móvil, el Resumen (punto 6) no decía nada útil. Ahora enseña además:
+
+- **Cómo va**: adherencia de los últimos 7 días, última actividad, último check-in y avisos. Es la fila del cliente en el Panel
+  (`get_dashboard`, misma consulta y misma caché), así que las dos pantallas no se pueden contradecir y no hace falta otra RPC. Un
+  cliente que queda fuera del tope de 500 filas del Panel no enseña esta tarjeta.
+- **Planes vigentes**: la dieta y la rutina activas, de la misma lista que la pestaña «Planes». Pulsar una la abre.
+
+`client_profiles` sigue sin leerse, por el mismo motivo.

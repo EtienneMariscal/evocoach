@@ -329,7 +329,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Ficha del cliente (`src/features/clients`, T4.6, ADR 0033): ruta `professional/client/[id]` con el id de la CUENTA del cliente
   (`client_id`, no el del vínculo); `clientsRepository.get` lee bajo RLS y da `null` si no hay vínculo activo. Cuatro pestañas
   (Resumen, Planes, Seguimiento, Check-ins; `domain/client-tabs.ts`) como botones, no como rutas: cada tarea sustituye su panel
-  (`ClientPanel`). `ListItem` admite `action`: un control HERMANO del botón de la fila (nunca un botón dentro de otro botón).
+  (`ClientPanel`). «Resumen» = `ClientStatusCard` (`dashboard`: la fila del cliente en el Panel, misma consulta y caché) + `CurrentPlansCard` (`plans`), así que `clients` importa los dos y
+  ninguno importa `clients`. El estado de un plan se escribe con `usePlanStatus` (una plantilla es un borrador en la base, pero se enseña «Plantilla»). `ListItem` admite `action`: un control HERMANO del botón de la fila (nunca un botón dentro de otro botón).
 - Planes (`src/features/plans`, T4.7, ADR 0034): `plansRepository.list(clientId | null)` (null = plantillas) y `create(owner, clientId |
   null, { kind, name })` bajo RLS, SIN migración: el plan nace siempre en borrador (la API no puede escribir `status`, `version` ni
   `published_at`; publicar/archivar serán RPC). `PlansPanel({ clientId })` sirve a la pestaña «Planes» de la ficha y a la sección
