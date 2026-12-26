@@ -24,6 +24,7 @@ import { AddDayForm, AddMealForm, EditMealForm } from './StructureForms';
 import { TargetNotice } from './TargetNotice';
 import { TargetsCard } from './TargetsCard';
 import { useMealTitle } from './use-meal-title';
+import { usePlanStatus } from './use-plan-status';
 
 /** Un mensaje de estado de la pantalla del plan (cargando, error con «Reintentar», no encontrado). */
 function Status({ children }: { children: React.ReactNode }) {
@@ -214,11 +215,7 @@ export function PlanScreen() {
   const { t } = useTranslation(['plans', 'errors']);
   const theme = useTheme();
   const kinds = { diet: t('plans:kinds.diet'), routine: t('plans:kinds.routine') };
-  const statuses = {
-    draft: t('plans:statuses.draft'),
-    active: t('plans:statuses.active'),
-    archived: t('plans:statuses.archived'),
-  };
+  const statusOf = usePlanStatus();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const structure = usePlanStructure(id);
@@ -284,7 +281,7 @@ export function PlanScreen() {
       {header}
       <Screen density="pro">
         <Text tone="secondary" testID="plan-summary">
-          {t('plans:builder.summary', { kind: kinds[plan.kind], status: statuses[plan.status] })}
+          {t('plans:builder.summary', { kind: kinds[plan.kind], status: statusOf(plan) })}
         </Text>
         {!editable ? <Text tone="secondary">{t('plans:builder.archivedNotice')}</Text> : null}
         <PublishPlan plan={plan} />

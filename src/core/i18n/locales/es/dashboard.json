@@ -52,6 +52,13 @@
       "range": "Tiene que estar entre 1 y 30 días."
     }
   },
+  "client": {
+    "title": "Cómo va",
+    "loading": "Cargando cómo va…",
+    "adherenceBasis": "De los últimos 7 días, sin contar hoy",
+    "lastCheckin": "Último check-in: {{date}}",
+    "noCheckin": "Aún no ha enviado ningún check-in"
+  },
   "count_one": "{{count}} cliente",
   "count_other": "{{count}} clientes",
   "noMatch": "Ningún cliente cumple este filtro.",

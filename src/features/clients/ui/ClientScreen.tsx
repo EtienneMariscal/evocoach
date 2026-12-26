@@ -7,7 +7,8 @@ import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { ClientCheckinsPanel } from '@/features/checkins';
-import { PlansPanel } from '@/features/plans';
+import { ClientStatusCard } from '@/features/dashboard';
+import { CurrentPlansCard, PlansPanel } from '@/features/plans';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
@@ -60,18 +61,21 @@ type PanelProps = {
 };
 
 /**
- * Lo que enseña cada pestaña. «Check-ins» lleva el cuestionario asignado y su día (T7.7) y los check-ins que el cliente ha enviado,
+ * Lo que enseña cada pestaña. «Resumen» lleva cómo va el cliente (los datos de su fila del Panel) y sus planes vigentes. «Check-ins» lleva el cuestionario asignado y su día (T7.7) y los check-ins que el cliente ha enviado,
  * con su revisión (T7.10).
  */
 function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
   const { t } = useTranslation(['clients']);
   if (tab === 'summary') {
     return (
-      <Card density="pro" testID="client-panel-summary">
-        <Text variant="heading">{name}</Text>
-        <Text tone="secondary">{t('clients:since', { date: formatLongDate(startedAt) })}</Text>
-        <Text tone="secondary">{t('clients:detail.summary.hint')}</Text>
-      </Card>
+      <Box gap={3} testID="client-panel-summary">
+        <Card density="pro">
+          <Text variant="heading">{name}</Text>
+          <Text tone="secondary">{t('clients:since', { date: formatLongDate(startedAt) })}</Text>
+        </Card>
+        <ClientStatusCard clientId={clientId} />
+        <CurrentPlansCard clientId={clientId} />
+      </Box>
     );
   }
   if (tab === 'plans') {

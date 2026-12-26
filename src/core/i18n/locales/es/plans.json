@@ -6,7 +6,13 @@
   "statuses": {
     "draft": "Borrador",
     "active": "Activo",
-    "archived": "Archivado"
+    "archived": "Archivado",
+    "template": "Plantilla"
+  },
+  "current": {
+    "title": "Planes vigentes",
+    "noDiet": "Sin dieta vigente.",
+    "noRoutine": "Sin rutina vigente."
   },
   "row": {
     "subtitle": "{{kind}} · {{status}} · actualizado el {{date}}",
@@ -189,7 +195,7 @@
     },
     "saveAsTemplate": {
       "open": "Guardar como plantilla",
-      "hint": "Copia este plan a tu Biblioteca como una plantilla nueva, en borrador, con todo su contenido. Este plan no cambia.",
+      "hint": "Copia este plan a tu Biblioteca como una plantilla nueva, con todo su contenido. Este plan no cambia.",
       "nameLabel": "Nombre de la plantilla",
       "save": "Guardar plantilla"
     },

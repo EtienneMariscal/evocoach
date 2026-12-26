@@ -154,7 +154,7 @@ describe('«Guardar como plantilla» en el plan de un cliente (T4.15, ADR 0042)'
       expect(screen).toHavePathname('/professional/plan/tpl-9');
     });
     expect(structure.read).toHaveBeenCalledWith('tpl-9');
-    expect(await screen.findByTestId('plan-summary')).toHaveTextContent('Dieta · Borrador');
+    expect(await screen.findByTestId('plan-summary')).toHaveTextContent('Dieta · Plantilla');
     // La plantilla nueva no es de ningún cliente: no vuelve a ofrecer guardarse a sí misma.
     expect(screen.queryByTestId('save-as-template')).toBeNull();
   });
