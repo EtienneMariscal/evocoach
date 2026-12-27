@@ -65,7 +65,7 @@ alcanzaban.
   una sola vez).
 - **No recorre** las otras formas de pregunta (número, sí/no, opciones), el borrador al reabrir, el envío sin conexión ni la bandeja con
   varios check-ins: los cubren Jest y la cola (`offline-sync.yaml`).
-- **Los check-ins sin responder se acumulan** (uno por semana si el cliente no los contesta): decisión pendiente, T9.9.
+- **Los check-ins sin responder se acumulan** (uno por semana si el cliente no los contesta). Desde T9.9 se borran a los 28 días (ADR 0093).
 - El aviso push del comentario (`checkin_reviewed`, T8.7/T8.11) y el registro de acceso de la apertura por el profesional (`view_checkin`,
   T9.7) siguen fuera, como decidió el ADR 0067.
 

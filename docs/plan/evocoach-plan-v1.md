@@ -520,7 +520,8 @@ Nota: para nutricionistas/dietistas (profesión sanitaria) podría invocarse tam
 | Datos de salud del cliente | Mientras exista la cuenta; borrado en cascada al eliminarla |
 | Vínculo terminado | El profesional pierde el acceso; datos del cliente permanecen en su cuenta |
 | `access_logs` | 12 meses |
-| `notifications` entregadas | 90 días |
+| `notifications`, entregadas o no | 90 días; las que hablan de un cliente sin cuenta, hasta la siguiente pasada (ADR 0093) |
+| Check-ins sin contestar | 28 días (ADR 0093); uno contestado no caduca |
 | `data_exports` | La copia vale 24 h; sus archivos los borra el barrido diario al caducar (ADR 0091) y la fila se purga a los 7 días |
 | Outbox `failed` | 30 días en el dispositivo |
 | Copias de seguridad del proveedor | Hasta su caducidad (se declara en la política) |

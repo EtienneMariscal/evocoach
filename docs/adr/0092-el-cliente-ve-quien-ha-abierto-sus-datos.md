@@ -41,7 +41,7 @@ cuenta ya no existe, el acceso sigue ahí, «Un profesional que ya no tiene cuen
   contrario, y no deben hacerlo los legales (T9.1).
 - La primera vez que se abra la app con esta versión la lista solo tendrá fotos: lo anterior no se anotó.
 - La lista no dice qué check-in ni qué foto. Los accesos anteriores a los 100 están en la copia de los datos (ADR 0091).
-- Un acceso se guarda hasta que la retención de 12 meses lo borre (T9.9).
+- Un acceso se guarda 12 meses (ADR 0093).
 - Una pantalla nueva del profesional que enseñe datos de un cliente llama a `useLogClientAccess`.
 
 ## Alternativas consideradas

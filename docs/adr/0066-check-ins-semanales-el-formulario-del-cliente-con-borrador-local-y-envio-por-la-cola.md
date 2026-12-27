@@ -67,7 +67,7 @@ push y su enlace, T8.7 y T8.11.
 
 ## Límites conocidos (decididos)
 
-- **Un check-in sin responder no caduca.** El job crea uno por semana y no existe el estado `expired`: al responder el más reciente aparece el
+- **Un check-in sin responder no caduca** (desde T9.9, a los 28 días: ADR 0093). El job crea uno por semana y no existe el estado `expired`: al responder el más reciente aparece el
   anterior pendiente, y así hasta vaciarlos. Es lo que hay hasta decidir qué hacer con los antiguos (caducarlos por tiempo en el job o al
   retener datos, T9.9); lo que enseña la pestaña es siempre el más reciente.
 - **Tras un rechazo definitivo no se puede reenviar el mismo check-in** hasta descartar la fila fallida (la clave `checkin:<id>` la bloquea), y
