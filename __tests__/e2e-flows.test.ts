@@ -101,12 +101,12 @@ function selectorsOf(step: unknown): Selector[] {
   });
 }
 
-/** Rutas de los flujos que un paso llama (`runFlow: fichero.yaml` o `runFlow: { file: … }`). */
+/** Rutas de los flujos y guiones que un paso llama (`runFlow: fichero.yaml`, `runFlow: { file: … }` o lo mismo con `runScript`). */
 function calledFilesOf(step: unknown): string[] {
-  if (!isRecord(step) || !('runFlow' in step)) {
+  if (!isRecord(step) || !('runFlow' in step || 'runScript' in step)) {
     return [];
   }
-  const argument = step.runFlow;
+  const argument = step.runFlow ?? step.runScript;
   if (typeof argument === 'string') {
     return [argument];
   }
@@ -198,14 +198,17 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina, el de registros del cliente, el de sin conexión y el del check-in', () => {
-    const names = entryFlows.map((flow) => flow.name);
-    expect(names).toContain('smoke-login.yaml');
-    expect(names).toContain('invite-redeem.yaml');
-    expect(names).toContain('plan-builder.yaml');
-    expect(names).toContain('client-records.yaml');
-    expect(names).toContain('offline-sync.yaml');
-    expect(names).toContain('checkin-review.yaml');
+  it('están los ocho recorridos del plan (§9.3)', () => {
+    expect(entryFlows.map((flow) => flow.name).sort()).toEqual([
+      'checkin-review.yaml',
+      'client-records.yaml',
+      'invite-redeem.yaml',
+      'leave-account.yaml',
+      'offline-sync.yaml',
+      'plan-builder.yaml',
+      'sign-up.yaml',
+      'smoke-login.yaml',
+    ]);
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -216,7 +219,7 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
-    '%s: los flujos a los que llama existen',
+    '%s: los flujos y guiones a los que llama existen',
     (_name, flow) => {
       const called = flow.steps.flatMap(calledFilesOf);
       for (const relative of called) {
@@ -257,18 +260,8 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it('los flujos de evocoach buscan textos e ids (la extracción de selectores no queda vacía)', () => {
-    for (const name of [
-      'smoke-login.yaml',
-      'invite-redeem.yaml',
-      'plan-builder.yaml',
-      'client-records.yaml',
-      'offline-sync.yaml',
-      'checkin-review.yaml',
-    ]) {
-      const flow = entryFlows.find((candidate) => candidate.name === name);
-      const kinds = new Set(
-        (flow?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
-      );
+    for (const flow of entryFlows) {
+      const kinds = new Set(flow.steps.flatMap(selectorsOf).map((selector) => selector.kind));
       expect([...kinds].sort()).toEqual(['id', 'text']);
     }
   });
@@ -287,26 +280,38 @@ describe('flujos de Maestro (e2e/)', () => {
     ).toEqual([{ kind: 'id', value: 'no-existe' }]);
   });
 
-  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
-    '%s: el usuario y la contraseña de su cabecera son los de la semilla local',
-    (_name, flow) => {
-      const env = flow.header.env;
-      if (!isRecord(env)) {
-        throw new Error(`${flow.name} no declara \`env\` en su cabecera.`);
-      }
-      const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
-      const emails = Object.entries(env).filter(([key]) => key.endsWith('_EMAIL'));
-      const passwords = Object.entries(env).filter(([key]) => key.endsWith('PASSWORD'));
-      expect(emails.length).toBeGreaterThan(0);
-      expect(passwords.length).toBeGreaterThan(0);
-      for (const [, email] of emails) {
-        expect(seed).toContain(`'${String(email)}'`);
-      }
-      for (const [, password] of passwords) {
-        expect(seed).toContain(`crypt('${String(password)}'`);
-      }
-    },
-  );
+  it('el flujo que crea una cuenta usa un correo que no está en la semilla, y lee el código de ese mismo correo', () => {
+    const signUp = entryFlows.find((flow) => flow.name === 'sign-up.yaml');
+    const email = isRecord(signUp?.header.env) ? signUp.header.env.NEW_EMAIL : undefined;
+    expect(email).toMatch(/@evocoach\.test$/);
+    expect(fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8')).not.toContain(email);
+    const script = signUp?.steps.find((step) => isRecord(step) && 'runScript' in step);
+    expect(script).toEqual({
+      runScript: { file: 'scripts/read-email-code.js', env: { EMAIL: '${NEW_EMAIL}' } },
+    });
+  });
+
+  it.each(
+    entryFlows
+      .filter((flow) => flow.name !== 'sign-up.yaml')
+      .map((flow) => [flow.name, flow] as const),
+  )('%s: el usuario y la contraseña de su cabecera son los de la semilla local', (_name, flow) => {
+    const env = flow.header.env;
+    if (!isRecord(env)) {
+      throw new Error(`${flow.name} no declara \`env\` en su cabecera.`);
+    }
+    const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
+    const emails = Object.entries(env).filter(([key]) => key.endsWith('_EMAIL'));
+    const passwords = Object.entries(env).filter(([key]) => key.endsWith('PASSWORD'));
+    expect(emails.length).toBeGreaterThan(0);
+    expect(passwords.length).toBeGreaterThan(0);
+    for (const [, email] of emails) {
+      expect(seed).toContain(`'${String(email)}'`);
+    }
+    for (const [, password] of passwords) {
+      expect(seed).toContain(`crypt('${String(password)}'`);
+    }
+  });
 
   // Una variable mal escrita en un `env:` o una que falta no da error al leer el YAML: Maestro teclea el texto `${EMAIL}` tal cual.
   it.each(entryFlows.map((flow) => [flow.name, flow] as const))(

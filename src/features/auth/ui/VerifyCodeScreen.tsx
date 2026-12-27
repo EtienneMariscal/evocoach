@@ -39,6 +39,7 @@ function VerifyCodeForm({ email }: { email: string }) {
       <FormInput
         control={control}
         name="code"
+        testID="verify-code"
         label={t('auth:fields.code')}
         inputMode="numeric"
         keyboardType="number-pad"
@@ -51,6 +52,7 @@ function VerifyCodeForm({ email }: { email: string }) {
       />
       <FormError code={verify.error} />
       <Button
+        testID="verify-submit"
         label={t('auth:verify.submit')}
         onPress={() => void submit()}
         loading={verify.pending}

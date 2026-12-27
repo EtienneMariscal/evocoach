@@ -1,13 +1,7 @@
 # Pruebas E2E con Maestro
 
-Flujos de [Maestro](https://docs.maestro.dev) que prueban la app instalada en un móvil o emulador Android (ADR 0025).
-Hoy hay seis: el **flujo de humo del acceso** (la app arranca sin sesión, enseña el acceso y un usuario de la semilla entra), el
-de **invitar y canjear** (un profesional invita, un cliente se da de alta con el código y el profesional lo ve en su lista), el de
-**crear dieta y rutina** (un profesional vincula a un cliente, monta una dieta y una rutina para él y las publica) y el de
-**registros del cliente** (con un plan publicado, el cliente marca su comida, hace un entreno y registra su peso, y el profesional
-lo ve en la pestaña «Seguimiento» de su ficha) y el de **sin conexión** (el cliente registra su peso en modo avión, cierra la app,
-recupera la red y el profesional lo ve; es el único que NO lanza `npm run e2e`, ver «Flujo sin conexión») y el del **check-in** (el cliente
-responde el que tiene pendiente, el profesional lo revisa con un comentario y el cliente lo lee en su historial; ver «Flujo del check-in»).
+Flujos de [Maestro](https://docs.maestro.dev) que recorren la app instalada en un emulador o un móvil Android (ADR 0025 y 0098). **Corren cada noche en
+GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Hoy hay seis:
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -15,14 +9,28 @@ responde el que tiene pendiente, el profesional lo revisa con un comentario y el
 | `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `client-records.yaml`            | `pro-c` se da de alta, vincula a `cli-c` y le publica una dieta y una rutina (como arriba) → `cli-c` marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina) y registra su peso → `pro-c` abre la ficha, pestaña «Seguimiento», y ve ese peso y un entreno terminado. **Necesita `npx supabase db reset` antes de cada ejecución.** |
-| `offline-sync.yaml`              | `pro-d` se da de alta y vincula a `cli-d` → `cli-d` pone el modo avión, guarda su peso y lo corrige (dos escrituras de la misma clave en la cola), mira «Pendiente de sincronizar», cierra la app a lo bruto y la abre otra vez sin borrar sus datos → quita el modo avión y ve «Sincronizado» sin tocar nada → `pro-d` abre «Seguimiento» y ve el peso corregido. **Necesita `npx supabase db reset` antes de cada ejecución y la app hablando con Supabase por la RED (ver «Flujo sin conexión»).** Lanza `npm run e2e:offline`. |
+| `offline-sync.yaml`              | `pro-d` se da de alta y vincula a `cli-d` → `cli-d` pone el modo avión, guarda su peso y lo corrige (dos escrituras de la misma clave en la cola), mira «Pendiente de sincronizar», cierra la app a lo bruto y la abre otra vez sin borrar sus datos → quita el modo avión y ve «Sincronizado» sin tocar nada → `pro-d` abre «Seguimiento» y ve el peso corregido. **Necesita `npx supabase db reset` antes de cada ejecución y la app hablando con Supabase por la RED (ver «Flujo sin conexión»).** En un móvil lo lanza `npm run e2e:offline`. |
 | `checkin-review.yaml`            | `cli-e` abre «Check-in», responde la escala con un 7 y lo envía → `pro-e` abre Clientes → «Check-ins por revisar», entra en el de `Dario Pons`, escribe un comentario y lo marca como revisado → `cli-e` lo ve en su historial como «Revisado, con comentario de tu profesional» y lee el comentario. **Necesita `npx supabase db reset` antes de cada ejecución.** No da de alta a nadie: su par llega ya con el alta hecha desde la semilla. |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
 
-`npm test` comprueba, sin móvil, que los textos, los `testID` y las credenciales de los flujos siguen existiendo en el código,
+`npm test` comprueba, sin emulador, que los textos, los `testID` y las credenciales de los flujos siguen existiendo en el código,
 en `src/core/i18n/locales/es` y en `supabase/seed.sql` (`__tests__/e2e-flows.test.ts`). Eso NO sustituye a ejecutarlos.
+
+## En el CI
+
+`.github/workflows/e2e.yml` compila una app de pruebas (sin EAS) y lanza cada flujo en su propio emulador, contra su propio Supabase recién sembrado. Corre
+cada noche, en los PR que tocan los flujos o cómo se compila la app, y a mano:
+
+```powershell
+gh workflow run E2E --ref main
+```
+
+Para saber por qué ha fallado uno, descarga su artefacto (`e2e-<flujo>`, se guarda 7 días): lleva la última pantalla, la captura y el árbol de accesibilidad del
+paso que falló (`maestro/`), y el registro del emulador.
+
+La clave de `app.env` es la pública que el CLI de Supabase da a cualquier proyecto local. Si al subir la versión del CLI cambia, el CI lo dice.
 
 ## Instalar Maestro (Windows 11, una vez)
 
@@ -37,7 +45,7 @@ Maestro no es una dependencia del proyecto (no se instala con `npm`): es una her
 
 La documentación oficial describe la instalación en Windows sin WSL y desaconseja WSL salvo necesidad.
 
-## Ejecutar los flujos
+## Ejecutar los flujos en un móvil
 
 Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falta «Instalar vía USB» y, si los toques no llegan,
 «Depuración USB (ajustes de seguridad)»):
@@ -51,7 +59,7 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
      `adb reverse tcp:8081 tcp:8081`. El flujo abre el paquete solo (`subflows/open-dev-client.yaml`). OJO: el cliente instalado
      tiene que corresponder a las librerías nativas actuales (Sentry, `expo-network`); si es anterior, hay que reconstruirlo
      (consume cuota de EAS, ADR 0013).
-   - **Build sin lanzador** (un build de pruebas independiente, todavía sin perfil en `eas.json`): el flujo se salta el lanzador.
+   - **Build sin lanzador** (como la del CI, que es solo para emuladores x86_64): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
    vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, `plan-builder.yaml` a `pro-b` y a `cli-b` y `client-records.yaml`
    a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, y `checkin-review.yaml` gasta el check-in por responder de `cli-e`, así que una sola
@@ -70,6 +78,8 @@ ver el profesional—; `offline-sync.yaml` usa `PRO_EMAIL`, `CLIENT_EMAIL`, `E2E
 `CLIENT_EMAIL`, `E2E_PASSWORD`, `CLIENT_NAME` —el de la semilla, que es el título de la fila de la bandeja— y `FEEDBACK`—el comentario del profesional—).
 
 ## Flujo sin conexión (`offline-sync.yaml`, T6.12)
+
+En el CI corre como los demás: el emulador llega a su máquina por `10.0.2.2`, que el modo avión sí corta. Lo que sigue es para un móvil por USB.
 
 Es el único que necesita la app hablando con Supabase **por la red** y no por `adb reverse`. Motivo: el modo avión apaga el Wi-Fi y los
 datos del móvil, pero NO el túnel USB de `adb reverse tcp:54321`; con el túnel, las escrituras saldrían igualmente y el flujo no
@@ -111,8 +121,12 @@ de caos de T6.11), la pausa por sesión caducada y cerrar sesión con pendientes
   una expresión regular de Maestro (`set-weight-.*-1`). La prueba estática la acepta si el código declara el `testID` como plantilla
   inline de VARIOS huecos (`` testID={`set-weight-${exercise.id}-${setIndex}`} ``, no a través de una función) y comprueba la parte
   fija; con un solo hueco exige su valor entre comillas, así que ahí no vale una expresión regular: pide un texto o un id fijo.
-- **Desplazamiento**: `scrollUntilVisible` (su `element` también se comprueba) para lo que cae fuera de la pantalla; `tapOn` no
-  desplaza solo.
+- **Desplazamiento**: `tapOn` no desplaza solo. Antes de tocar algo que pueda quedar fuera de la pantalla va un `scrollUntilVisible` con
+  `centerElement: true` (la prueba estática lo exige): sin centrarlo, Maestro da por visible un botón que solo asoma por el borde y el toque cae en la barra
+  de Android.
+- **Teclado**: `hideKeyboard` tras cada campo de un formulario largo, porque tapa los de abajo. Es el botón «atrás» de Android: sin teclado abierto, sale de la
+  pantalla.
+- **Buscadores**: escribe solo el principio de lo que buscas. Con el texto entero, el selector encuentra antes el propio campo que la fila de la lista.
 - **Variables**: las que usa un flujo (`${NOMBRE}`) se declaran en su `env:` de cabecera con un valor por defecto, y a un subflujo se le
   pasan con `runFlow: { file, env: { … } }` todas las que usa; una errata no da error al leer el YAML (Maestro escribiría el texto
   `${EMAIL}`), así que la prueba estática lo comprueba. De un texto con `${…}` no se busca el texto entero (lo completa el propio
@@ -125,57 +139,17 @@ de caos de T6.11), la pausa por sesión caducada y cerrar sesión con pendientes
 - Un flujo nuevo lleva el `appId` de `development`, y si necesita datos, los pone una semilla o un paso del propio flujo, nunca
   la base compartida de staging.
 
-## Sin verificar todavía
+## Lo que no recorren
 
-El flujo de humo está escrito con la documentación de Maestro y comprobado de forma estática, pero **no se ha ejecutado en un
-móvil** (T2.13 queda abierta hasta que se haga). Lo más probable que haya que ajustar al primer intento, con Maestro Studio
-(`maestro studio`): el título «Development servers» con el que el flujo reconoce el lanzador (va tras `when:` y la prueba
-estática no lo mira), el enlace que abre el paquete de Metro en el cliente de desarrollo, el botón «Continue» del aviso del
-menú del cliente, `hideKeyboard` antes de pulsar «Entrar» y los tiempos de espera del arranque en frío.
+Los flujos prueban el camino principal. Lo demás lo cubren Jest y pgTAP, que es donde sale barato:
 
-`invite-redeem.yaml` (T3.6) está en el mismo punto: escrito con la documentación y comprobado de forma estática, **sin ejecutar** (sin
-Maestro ni móvil en la sesión que lo escribió), así que «Flujo E2E verde» sigue pendiente. Lo más probable que haya que ajustar:
-`copyTextFrom` sobre el código (un `Text` `selectable`), tocar las tarjetas «Soy profesional»/«Soy cliente» por su texto, que los
-`testID` de pestaña lleguen como `resource-id` en Android, `back` para salir de la pantalla de invitaciones, `hideKeyboard` y los
-tiempos de espera tras «Completar el alta». Lo que NO recorre: canjear desde «Introducir mi código» y desvincular (un `Alert`
-nativo); los cubren Jest y `supabase/tests/database/015_invitation_journey.test.sql`.
+- **Invitar y canjear**: canjear desde «Introducir mi código» y desvincular (`015_invitation_journey`).
+- **Crear dieta y rutina**: «Guardar como plantilla» y «Asignar a un cliente» (`023_plan_builder_journey`).
+- **Registros del cliente**: las medidas por tipo y «Ver más entrenos» (`client-tracking.test.tsx`), y quién puede leerlos (`081_rls_matrix_logs`).
+- **Avisos, fotos, exportar y borrar la cuenta**: necesitan Firebase, la cámara o las Edge Functions. El borrado y la exportación tienen su propio recorrido
+  (`npm run test:account`).
 
-`plan-builder.yaml` (T4.18) también está escrito con la documentación y comprobado de forma estática, **sin ejecutar**: «Flujo E2E
-verde» sigue pendiente. Repite los pasos de alta e invitación de `invite-redeem.yaml` en vez de llamar a subflujos porque no está
-comprobado que `${maestro.copiedText}` sobreviva a una llamada a un subflujo. Lo más probable que haya que ajustar: el diálogo de
-confirmación de «Publicar» (es un `Alert` nativo y el botón del diálogo se llama igual que el de la pantalla: si Maestro toca el de
-detrás, hará falta `index:`), que `back` desde el formulario de un plan nuevo caiga en la ficha del cliente, el teclado al escribir
-en el buscador de ejercicios (`exercise-search`, `testID` añadido para este flujo, igual que `food-search`) y los tiempos de espera
-tras crear cada plan. Los textos con `${…}` (el nombre del alimento, del ejercicio y de los planes, y las kcal de la comida) los
-escribe o los calcula el propio flujo: la prueba estática no los busca en i18n. No recorre la pantalla del cliente tras publicar
-(T5.1), «Guardar como plantilla» ni «Asignar a un cliente»; los cubren Jest y `supabase/tests/database/023_plan_builder_journey.test.sql`,
-que encadena en SQL todo el recorrido (dieta, rutina, publicar, histórico, plantilla) y lo que ve cada actor.
-
-`client-records.yaml` (T5.12) está igual: escrito con la documentación y comprobado de forma estática, **sin ejecutar** (sin Maestro ni
-móvil en la sesión que lo escribió), así que «Flujo E2E verde» sigue pendiente. Repite el alta, la invitación, el alimento y los dos
-planes de `plan-builder.yaml` (el cliente necesita un plan publicado) con su propio par de usuarios de la semilla (`pro-c` y `cli-c`).
-Lo más probable que haya que ajustar: que la casilla de la comida exponga `checked`/`enabled` a Maestro (la prueba la marca con
-`accessibilityState`; si no llega, sustituirlo por esperar a que aparezca la marca ✓ o por la pestaña «Plan»), `scrollUntilVisible`
-con `direction: UP` al volver a «Hoy», las expresiones regulares de `id:` de las series, `hideKeyboard` entre campos de la fila de
-la serie, el diálogo de «Terminar el entreno» (un `Alert` nativo cuyo botón, «Terminar», no se confunde con «Terminar entreno» porque
-Maestro compara el texto entero) y el desplazamiento hasta `finish-workout-button`, `summary-back` y `client-workouts-count`. No
-recorre lo que el profesional aún no ve, las comidas marcadas (llegan con el panel y la adherencia, T8.x), ni las medidas por tipo
-ni «Ver más entrenos»: los cubren Jest (`src/__tests__/client-tracking.test.tsx`) y, para la RLS de lectura con vínculo activo,
-`supabase/tests/database/026_weight.test.sql`, `008_client_logs.test.sql` y `081_rls_matrix_logs.test.sql`.
-
-`offline-sync.yaml` (T6.12) también está escrito con la documentación (los comandos `setAirplaneMode`, `stopApp`, las etiquetas y
-`onFlowComplete` se leyeron en docs.maestro.dev) y comprobado de forma estática, **sin ejecutar**: «Flujo E2E verde» sigue pendiente.
-Lo más probable que haya que ajustar: que `setAirplaneMode` funcione en HyperOS (Maestro no dice nada de móviles reales ni de la
-interfaz de Xiaomi: si no, hay que quitar la red a mano, o probar `adb shell cmd connectivity airplane-mode enable`, sin comprobar), y que
-`setAirplaneMode` valga dentro de `onFlowComplete` (la página de «hooks» solo dice que admite los mismos comandos que un subflujo: si no, el
-flujo se marcaría como fallido al final aunque todo lo anterior pasara; habría que moverlo a un subflujo), cuánto tarda el
-Wi-Fi en volver (el flujo espera 120 s a «Sincronizado»), que el aviso de red de `expo-network` llegue al reconectar (si no, el motor
-reintenta por su espera creciente, hasta 5 minutos, y el flujo falla por tiempo: sería un hallazgo de verdad), que el cliente de
-desarrollo vuelva a abrir Metro sin red (el flujo reutiliza `open-dev-client.yaml`), que la sesión y el perfil se restauren sin red al
-reabrir (ADR 0014 y T6.7: si no, saldría el fallo de `AccessAnchor` con «Reintentar») y los selectores por texto de la insignia
-(`.*Sincronizado.*`, `.*(pendiente|en espera).*`: la insignia tiene el texto visible y otro para el lector de pantalla, y cualquiera
-de los dos sirve). Un selector por `id` y texto a la vez solo vale si el `testID` está en el propio texto (por eso se espera
-`weight-latest`, que es un contenedor, aparte de su valor).
+Tampoco se han lanzado en un **móvil de verdad**: solo en el emulador (Android 13).
 
 ## Flujo del check-in (`checkin-review.yaml`, T7.11)
 
@@ -190,11 +164,5 @@ El resto lo cubren las pruebas de más abajo: el alta, la invitación, el cuesti
 Jest y `supabase/tests/database/036_checkin_journey.test.sql`, que encadena en SQL todo el recorrido (plantilla → asignación → job →
 lectura del cliente → envío → bandeja y revisión → comentario → semana siguiente → pregunta nueva a mitad de ciclo → fin del vínculo).
 
-Como los otros flujos, está escrito con la documentación y comprobado de forma estática (`__tests__/e2e-flows.test.ts`), **sin ejecutar**
-(sin Maestro ni móvil): «Flujo E2E verde» sigue pendiente. Lo más probable que haya que ajustar: que Maestro vea el `testID` de cada botón
-de la escala por expresión regular (`checkin-q-.*-7`: el uuid de la pregunta va en medio), que la fila de la bandeja se toque por el nombre
-del cliente (su `testID` lleva solo el id del check-in, que el flujo no conoce), el desplazamiento hasta `checkin-send` y
-`checkin-review-send`, los dos `back` seguidos para salir de la pantalla de revisión y de la bandeja, y los textos del historial, que salen
-del estado del check-in. No recorre las otras formas de pregunta, el borrador al reabrir, el envío sin conexión ni la bandeja con varios
-check-ins: los cubren Jest (`src/__tests__/client-checkin.test.tsx`, `checkin-review.test.tsx`, `client-checkin-history.test.tsx`) y la cola
-(`offline-sync.yaml`).
+No recorre las otras formas de pregunta, el borrador al reabrir, el envío sin conexión ni la bandeja con varios check-ins: los cubren Jest
+(`src/__tests__/client-checkin.test.tsx`, `checkin-review.test.tsx`, `client-checkin-history.test.tsx`) y la cola (`offline-sync.yaml`).

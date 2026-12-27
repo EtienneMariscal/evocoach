@@ -71,11 +71,13 @@ jobs:
         # Todos los de `e2e/` (lo comprueba `__tests__/e2e-flows.test.ts`). Cada uno, con su base y su emulador.
         flow:
           - smoke-login
+          - sign-up
           - invite-redeem
           - plan-builder
           - client-records
           - checkin-review
           - offline-sync
+          - leave-account
     env:
       MAESTRO_VERSION: 2.14.0
       MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
@@ -107,7 +109,8 @@ jobs:
         # Están en el rango que Linux reparte a las conexiones salientes: si una coge el 54322, la base no arranca.
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Supabase local, con la semilla
-        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,realtime,supavisor,postgres-meta
+        # Con el buzón (el código del alta) y las Edge Functions (la copia de los datos).
+        run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,supavisor,postgres-meta
       - name: La clave de la app es la de este Supabase
         run: |
           source e2e/app.env

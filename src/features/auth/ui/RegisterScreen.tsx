@@ -31,6 +31,7 @@ export function RegisterScreen() {
       <FormInput
         control={control}
         name="email"
+        testID="register-email"
         label={t('auth:fields.email')}
         keyboardType="email-address"
         autoCapitalize="none"
@@ -42,6 +43,7 @@ export function RegisterScreen() {
       <FormInput
         control={control}
         name="password"
+        testID="register-password"
         label={t('auth:fields.password')}
         helper={t('auth:fields.passwordHint', { min: PASSWORD_MIN_LENGTH })}
         secret
@@ -54,6 +56,7 @@ export function RegisterScreen() {
       />
       <FormError code={signUp.error} />
       <Button
+        testID="register-submit"
         label={t('auth:register.submit')}
         onPress={() => void submit()}
         loading={signUp.pending}

@@ -1,0 +1,89 @@
+# Crear una cuenta (T10.4, plan §9.3 flujo 1): alguien sin cuenta se registra con su correo, escribe el código que recibe, se da de alta como
+# profesional, cierra la sesión y vuelve a entrar.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n y `testID` del código).
+#
+# Necesita Supabase local CON su buzón (Mailpit, que `npx supabase start` arranca por defecto): `scripts/read-email-code.js` lee ahí el código.
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA (`npx supabase db reset`): la segunda vez, la cuenta ya existiría.
+appId: es.evocoach.dev
+env:
+  # Un correo que NO está en la semilla: la cuenta la crea este flujo.
+  NEW_EMAIL: alta-nueva@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Nuria Salas
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. Se registra. La pantalla del código sale en cuanto el servidor ha mandado el correo.
+- tapOn: 'Crear una cuenta'
+- extendedWaitUntil:
+    visible: 'Crea tu cuenta'
+    timeout: 20000
+- tapOn:
+    id: register-email
+- inputText: ${NEW_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: register-password
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: register-submit
+- extendedWaitUntil:
+    visible: 'Verifica tu correo'
+    timeout: 30000
+
+# 2. Escribe el código del correo: con él se abre la sesión y empieza el alta.
+- runScript:
+    file: scripts/read-email-code.js
+    env:
+      EMAIL: ${NEW_EMAIL}
+- tapOn:
+    id: verify-code
+- inputText: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: verify-submit
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 30000
+
+# 3. Se da de alta como profesional.
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Entrenamiento'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- scrollUntilVisible:
+    centerElement: true
+    element: 'Completar el alta'
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible:
+      id: tab-panel
+    timeout: 30000
+
+# 4. Cierra la sesión y vuelve a entrar con su contraseña: va directo a su zona, sin repetir el alta.
+- runFlow: subflows/sign-out.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${NEW_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: tab-panel
+    timeout: 30000
