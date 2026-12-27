@@ -76,7 +76,7 @@ para un cliente sin profesional: abrir el enlace de un profesional nuevo cuando 
   el vínculo con el `link_id` que ya devuelve la RPC).
 - **Nombre y negocio llegan tal cual los escribió el profesional** (`full_name`, `business_name`): cadenas libres que se pintan en
   el móvil de otra persona. React Native no interpreta marcado, pero los caracteres de control o de dirección del texto (bidi)
-  pueden desordenar lo que se lee. **Pendiente en T10.5** (saneado de campos libres en la revisión de seguridad).
+  pueden desordenar lo que se lee. _Hecho en T10.5 (migración 046, ADR 0096): la base los rechaza en los dos nombres._
 - **N:M.** `my_professional()` devuelve un solo vínculo porque el índice parcial lo asegura (1:1, plan §4.3). Si algún día un
   cliente tiene varios profesionales, la RPC pasará a devolver una lista y «Hoy» a pintar varias tarjetas: es una migración
   nueva (`my_professionals`), no un cambio de la actual.

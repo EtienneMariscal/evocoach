@@ -26,7 +26,7 @@ select results_eq(
 );
 select throws_ok($$ select pg_temp.actor('nadie') $$, '22023', 'unknown test actor: nadie', 'actor(): un nombre desconocido falla');
 
--- Solo existen estas cuatro funciones, en pg_temp. authenticated puede cambiar de actor, pero no montar el fixture.
+-- Solo existen estas funciones, en pg_temp. authenticated puede cambiar de actor, pero no montar el fixture.
 select results_eq(
   $$
     select p.proname::text collate "default", has_function_privilege('authenticated', p.oid, 'execute')
@@ -34,8 +34,8 @@ select results_eq(
     where p.pronamespace = pg_my_temp_schema()
     order by 1
   $$,
-  $$ values ('act_as', true), ('act_reset', true), ('actor', true), ('new_user', false), ('setup_actors', false) $$,
-  'las funciones del arnés: actor, act_as y act_reset las puede ejecutar authenticated; new_user y setup_actors, no'
+  $$ values ('act_as', true), ('act_reset', true), ('actor', true), ('give_health_consent', false), ('new_user', false), ('setup_actors', false) $$,
+  'las funciones del arnés: actor, act_as y act_reset las puede ejecutar authenticated; las que montan datos, no'
 );
 select is(
   (select count(*) from pg_proc where pronamespace = pg_my_temp_schema() and prosecdef),
@@ -46,7 +46,7 @@ select is(
   (
     select count(*)
     from pg_proc p
-    where p.proname in ('actor', 'act_as', 'act_reset', 'setup_actors', 'new_user') and p.pronamespace <> pg_my_temp_schema()
+    where p.proname in ('actor', 'act_as', 'act_reset', 'setup_actors', 'new_user', 'give_health_consent') and p.pronamespace <> pg_my_temp_schema()
   ),
   0::bigint,
   'el arnés no deja ninguna función fuera de pg_temp'

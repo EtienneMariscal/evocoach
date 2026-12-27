@@ -46,6 +46,7 @@ language plpgsql as $f$
 begin
   perform pg_temp.new_user(pg_temp.cid(p_n));
   update public.profiles set role = 'client', full_name = p_name, timezone = p_tz where id = pg_temp.cid(p_n);
+  perform pg_temp.give_health_consent(pg_temp.cid(p_n));
 end;
 $f$;
 

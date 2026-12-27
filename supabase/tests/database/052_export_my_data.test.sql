@@ -89,7 +89,7 @@ create function pg_temp.counts(p_who text) returns jsonb language sql as $f$
 $f$;
 select is(
   pg_temp.counts('cli_a'),
-  '{"profiles": 1, "consents": 1, "access_logs": 1, "deletion_requests": 1, "data_exports": 1, "push_tokens": 1, "notification_preferences": 1, "reminders": 1,
+  '{"profiles": 1, "consents": 2, "access_logs": 1, "deletion_requests": 1, "data_exports": 1, "push_tokens": 1, "notification_preferences": 1, "reminders": 1,
     "notifications": 1, "client_profiles": 1, "client_links": 1, "client_activity": 1, "meal_completions": 1, "workout_logs": 1, "workout_set_logs": 1,
     "body_measurements": 1, "progress_photos": 1, "checkins": 1, "checkin_answers": 1, "plans": 2, "plan_days": 2, "diet_meals": 1, "diet_meal_items": 1,
     "routine_exercises": 1}'::jsonb,

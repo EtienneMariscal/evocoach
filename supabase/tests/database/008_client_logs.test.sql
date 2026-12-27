@@ -15,6 +15,8 @@ begin;
 select plan(272);
 
 select pg_temp.setup_actors();
+-- También pro-a, para que su propio peso se rechace por no ser cliente y no por el permiso
+select pg_temp.give_health_consent(pg_temp.actor('pro_a'));
 
 -- Día UTC de hoy (el que usa la base de datos para rechazar días «de día» futuros)
 create function pg_temp.today() returns date language sql stable as $f$ select (now() at time zone 'utc')::date $f$;

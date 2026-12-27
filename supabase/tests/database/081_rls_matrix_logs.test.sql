@@ -117,11 +117,9 @@ values
   ('55555555-5555-4555-8555-555555555555', 'plan_published');
 
 -- Cumplimiento: cli-a concede salud y fotos; cli-b, solo salud
+-- (el de salud de los dos lo ha dado ya el arnés)
 insert into public.consents (user_id, purpose, granted, policy_version)
-values
-  ('44444444-4444-4444-8444-444444444444', 'health_data', true, '1.0'),
-  ('44444444-4444-4444-8444-444444444444', 'progress_photos', true, '1.0'),
-  ('55555555-5555-4555-8555-555555555555', 'health_data', true, '1.0');
+values ('44444444-4444-4444-8444-444444444444', 'progress_photos', true, '1.0');
 insert into public.access_logs (actor_id, subject_id, action, resource_type)
 values
   ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 'view_client', 'client'),

@@ -47,7 +47,7 @@ igual al borrar un usuario desde el panel de Supabase.
 - Borrada la cuenta, un token de acceso ya emitido vale hasta una hora, pero no encuentra ninguna fila. Un archivo que subiera en ese rato lo barre T9.5.
 - Quien no terminó el alta puede pedirlo a la base, pero la app no le enseña dónde: lo cubrirá la web (T9.8).
 - No queda ninguna prueba de la solicitud ni de los consentimientos (§5.5 de la consulta legal). Las copias de seguridad del proveedor los conservan hasta que caducan.
-- `review_checkin` y la asignación de cuestionario miran el vínculo y no la pausa: no enseñan ningún dato y hace falta un id que el profesional ya no puede leer.
+- La asignación de cuestionario mira el vínculo y no la pausa: guarda un ajuste que en pausa no crea nada. (`review_checkin`, `archive_plan` y el job de check-ins sí la miran desde la migración 045, ADR 0096.)
 - `find_invitation` y `get_dashboard` se han vuelto a crear enteras: solo cambia la condición de la pausa.
 
 ## Alternativas consideradas

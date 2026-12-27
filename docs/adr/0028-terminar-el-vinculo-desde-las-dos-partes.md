@@ -74,7 +74,7 @@ ni el profesional cómo dar de baja a un cliente.
 - **Vínculos `pending`.** `end_link` también los termina, pero ningún flujo actual los crea (el canje crea vínculos activos): no hay
   interfaz para ellos.
 - **El nombre del cliente** se pinta tal cual lo escribió en el título de la confirmación: cadena libre en el móvil de otra persona
-  (mismo pendiente que el ADR 0027, saneado en T10.5).
+  (resuelto como en el ADR 0027: la migración 046 rechaza los caracteres que lo falsean).
 - **No verificado en un Android real:** ni el aspecto de la fila con fuente grande (el botón a la derecha del nombre se aprieta con
   nombres largos), ni la lectura con TalkBack, ni el `Alert` nativo. Las pruebas son de Jest (`links.test.tsx`: confirmación,
   cancelar, éxito, botón ocupado, tarjeta ya sin profesional aunque la relectura tarde o falle, fallo pasajero con reintento, fallo
