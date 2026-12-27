@@ -153,6 +153,12 @@ function readJson<T>(file: string): T {
   return JSON.parse(readFileSync(path.join(__dirname, file), 'utf8')) as T;
 }
 
+/**
+ * «Mostrar sobre otras aplicaciones»: la plantilla nativa de Expo lo declara siempre, pero solo lo usan las herramientas de desarrollo de React
+ * Native. Lo que se instala fuera del equipo no lo pide (T10.5). No cambia `runtimeVersion`: ningún código de la app depende de él.
+ */
+export const DEV_ONLY_PERMISSION = 'android.permission.SYSTEM_ALERT_WINDOW';
+
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
   const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
@@ -189,6 +195,10 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
     android: {
       ...config.android,
       package: `${BASE_APPLICATION_ID}${VARIANT_SUFFIX[variant]}`,
+      blockedPermissions: [
+        ...(config.android?.blockedPermissions ?? []),
+        ...(variant === 'development' ? [] : [DEV_ONLY_PERMISSION]),
+      ],
       ...(googleServicesFile === null ? null : { googleServicesFile }),
       ...(inviteLinkHost === null
         ? null

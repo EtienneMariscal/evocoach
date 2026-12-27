@@ -6,6 +6,7 @@ import type { ConfigContext } from 'expo/config';
 
 import createConfig, {
   BASE_APPLICATION_ID,
+  DEV_ONLY_PERMISSION,
   GOOGLE_SERVICES_FILE,
   NATIVE_PACKAGE,
   readLocalPlugins,
@@ -69,6 +70,28 @@ describe('app.config', () => {
     process.env.APP_VARIANT = 'development';
 
     expect(createConfig(context).android?.allowBackup).toBe(false);
+  });
+
+  it.each([
+    ['development', ['uno']],
+    ['staging', ['uno', DEV_ONLY_PERMISSION]],
+    ['production', ['uno', DEV_ONLY_PERMISSION]],
+  ])(
+    '%s bloquea los permisos %j: el de desarrollo solo queda en desarrollo (T10.5)',
+    (variant, blocked) => {
+      process.env.APP_VARIANT = variant;
+      const config = createConfig({
+        config: { ...context.config, android: { blockedPermissions: ['uno'] } },
+      } as ConfigContext);
+
+      expect(config.android?.blockedPermissions).toEqual(blocked);
+    },
+  );
+
+  it('sin permisos bloqueados en app.json tampoco falla', () => {
+    process.env.APP_VARIANT = 'development';
+
+    expect(createConfig(context).android?.blockedPermissions).toEqual([]);
   });
 
   describe('plugin de Sentry (T2.10)', () => {
