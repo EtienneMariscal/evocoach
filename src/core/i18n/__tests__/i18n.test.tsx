@@ -138,6 +138,7 @@ describe('i18next', () => {
       'plan_empty',
       'plan_archived',
       'invalid_plan_state',
+      'limit_reached',
     ];
     for (const code of codes) {
       expect(Object.keys(resources.es.errors)).toContain(code);

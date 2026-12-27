@@ -41,17 +41,18 @@ select is(
 );
 select policies_are(
   'storage', 'objects',
-  array['progress_photos_objects_insert_own', 'progress_photos_objects_select_own', 'progress_photos_objects_delete_own'],
-  'políticas de storage.objects: solo las tres de las fotos (sin UPDATE y ninguna para exports ni para el profesional)'
+  array['progress_photos_objects_insert_own', 'progress_photos_objects_quota', 'progress_photos_objects_select_own', 'progress_photos_objects_delete_own'],
+  'políticas de storage.objects: las tres de las fotos y su tope (sin UPDATE y ninguna para exports ni para el profesional)'
 );
 select policies_are('storage', 'buckets', array[]::name[], 'storage.buckets sin políticas: la API no ve ni toca los buckets');
 select results_eq(
-  $$ select policyname::text collate "default", cmd::text collate "default", roles::text collate "default"
+  $$ select policyname::text collate "default", cmd::text collate "default", roles::text collate "default", permissive::text collate "default"
      from pg_policies where schemaname = 'storage' and tablename = 'objects' order by policyname $$,
-  $$ values ('progress_photos_objects_delete_own'::text, 'DELETE'::text, '{authenticated}'::text),
-            ('progress_photos_objects_insert_own'::text, 'INSERT'::text, '{authenticated}'::text),
-            ('progress_photos_objects_select_own'::text, 'SELECT'::text, '{authenticated}'::text) $$,
-  'cada política, para su operación y solo para authenticated'
+  $$ values ('progress_photos_objects_delete_own'::text, 'DELETE'::text, '{authenticated}'::text, 'PERMISSIVE'::text),
+            ('progress_photos_objects_insert_own'::text, 'INSERT'::text, '{authenticated}'::text, 'PERMISSIVE'::text),
+            ('progress_photos_objects_quota'::text, 'INSERT'::text, '{authenticated}'::text, 'RESTRICTIVE'::text),
+            ('progress_photos_objects_select_own'::text, 'SELECT'::text, '{authenticated}'::text, 'PERMISSIVE'::text) $$,
+  'cada política, para su operación y solo para authenticated; la del tope solo resta (restrictiva)'
 );
 
 -- Montaje: un objeto de cli-b y otro en exports, escritos con privilegios ---------------------------------------------

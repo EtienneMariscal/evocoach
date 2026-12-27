@@ -138,7 +138,9 @@ select results_eq(
     values
       ('notification_preferences', 'notification_preferences_protect', true, false, true),
       ('notifications', 'notifications_protect', true, false, true),
+      ('push_tokens', 'push_tokens_keep_latest', false, true, false),
       ('push_tokens', 'push_tokens_protect', true, true, true),
+      ('reminders', 'reminders_limit', false, true, false),
       ('reminders', 'reminders_protect', true, false, true)
   $$,
   'triggers de notificaciones: lista cerrada'

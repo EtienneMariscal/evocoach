@@ -77,6 +77,8 @@ export const ERROR_CATALOG = {
   // Publicar o archivar un plan que no está en el estado que hace falta (`publish_plan` y `archive_plan`, migración 021).
   invalid_plan_state: fixed('conflict'),
   already_submitted: fixed('conflict'),
+  // Un tope por cuenta (migración 047, ADR 0097): ya hay demasiadas filas de eso. Repetirlo no cambia nada.
+  limit_reached: fixed('conflict'),
   consent_missing: fixed('forbidden'),
   // Cancelar el borrado de la cuenta cuando ya ha empezado (`cancel_account_deletion`, migración 037).
   deletion_started: fixed('conflict'),

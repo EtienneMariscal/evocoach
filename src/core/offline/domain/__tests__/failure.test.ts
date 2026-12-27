@@ -31,6 +31,7 @@ describe('classifyFailure: por tipo de error', () => {
     expect(classifyFailure(failureOf('not_linked'))).toBe('permanent');
     expect(classifyFailure(failureOf('consent_missing'))).toBe('permanent');
     expect(classifyFailure(failureOf('plan_empty'))).toBe('permanent');
+    expect(classifyFailure(failureOf('limit_reached'))).toBe('permanent');
   });
 });
 
