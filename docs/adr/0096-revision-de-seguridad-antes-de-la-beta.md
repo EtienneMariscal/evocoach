@@ -7,7 +7,7 @@
 
 ## Contexto
 
-Un agente que no había escrito el código leyó las 43 migraciones, las cuatro Edge Functions, la sesión, los datos guardados en el móvil, los registros, los enlaces y el CI, con una pregunta: qué consigue
+Un agente que no había escrito el código leyó las 43 migraciones, las cinco Edge Functions, la sesión, los datos guardados en el móvil, los registros, los enlaces y el CI, con una pregunta: qué consigue
 alguien que tiene una cuenta propia y llama a la API sin pasar por la app. Cada hallazgo se reprodujo después en la base local, y se añadió lo que el agente no miró: dependencias, manifiesto de Android,
 asesor de seguridad de Supabase en staging y ajustes del repositorio.
 
