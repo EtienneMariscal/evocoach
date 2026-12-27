@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import {
   Box,
   Button,
@@ -176,6 +176,7 @@ export function ReminderFormScreen() {
   const { t } = useTranslation(['reminders']);
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
   const reminders = useReminders();
+  useRefreshErrorToast(reminders);
   // El de cuando se abrió: si se borra desde aquí, la pantalla no cambia a «ya no existe» mientras se cierra.
   const found = reminders.data?.find((reminder) => reminder.id === id);
   const [opened, setOpened] = useState(found);

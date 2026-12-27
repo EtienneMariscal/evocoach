@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { useTranslation } from '@/core/i18n';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import type { CheckinQuestion } from '../domain/question';
@@ -98,6 +98,7 @@ export function QuestionFormScreen() {
   const rawQuestionId = routeParam(params.questionId);
   const questionId = rawQuestionId === '' ? undefined : rawQuestionId;
   const query = useCheckinTemplate(templateId);
+  useRefreshErrorToast(query);
   const found =
     questionId === undefined
       ? undefined

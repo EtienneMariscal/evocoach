@@ -1,8 +1,9 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { QueryStatus } from '@/features/feedback';
 import { Box, Button, Card, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { createStyles } from '@/ui/theme';
 
 import {
   DASHBOARD_FILTERS,
@@ -281,33 +282,15 @@ type EmptyProps = {
  * ADR 0023), la carga, «aún no tienes clientes» con el camino a invitar al primero, o «ningún cliente cumple este filtro».
  */
 export function DashboardEmpty({ panel, onInvite }: EmptyProps) {
-  const { t } = useTranslation(['dashboard', 'errors']);
-  const theme = useTheme();
-  if (panel.failure !== null) {
-    return (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${panel.failure}`)}
-        </Text>
-        <Button
-          testID="dashboard-retry"
-          variant="secondary"
-          label={t('dashboard:retry')}
-          onPress={() => {
-            void panel.query.refetch();
-          }}
-        />
-      </Box>
-    );
-  }
+  const { t } = useTranslation(['dashboard']);
   if (panel.rows === null) {
     return (
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('dashboard:loading')}
-        </Text>
-      </Box>
+      <QueryStatus
+        query={panel.query}
+        loadingMessage={t('dashboard:loading')}
+        retryLabel={t('dashboard:retry')}
+        retryTestID="dashboard-retry"
+      />
     );
   }
   if (panel.rows.length === 0) {

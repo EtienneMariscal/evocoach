@@ -5,6 +5,7 @@ import { useSessionUser } from '@/features/auth';
 import { foodsRepository } from '../data/foods-repository';
 import { normalizeFoodQuery } from '../domain/food';
 import { libraryKeys } from './library-keys';
+import { searchResult } from './search-result';
 
 /** Cuánto vale una búsqueda ya hecha antes de repetirla: el catálogo casi no cambia, y crear o editar un alimento propio invalida su familia (`foodsKey`). */
 const FOOD_SEARCH_STALE_MS = 5 * 60 * 1000;
@@ -21,11 +22,13 @@ export const foodSearchKey = (userId: string, query: string) =>
 export function useFoodSearch(text: string) {
   const userId = useSessionUser()?.id;
   const query = normalizeFoodQuery(text);
-  return useQuery({
-    queryKey: foodSearchKey(userId ?? '', query),
-    queryFn: userId === undefined ? skipToken : () => foodsRepository.search(query),
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === userId ? previous : undefined,
-    staleTime: FOOD_SEARCH_STALE_MS,
-  });
+  return searchResult(
+    useQuery({
+      queryKey: foodSearchKey(userId ?? '', query),
+      queryFn: userId === undefined ? skipToken : () => foodsRepository.search(query),
+      placeholderData: (previous, previousQuery) =>
+        previousQuery?.queryKey[1] === userId ? previous : undefined,
+      staleTime: FOOD_SEARCH_STALE_MS,
+    }),
+  );
 }

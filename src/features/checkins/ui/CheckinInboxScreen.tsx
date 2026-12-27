@@ -4,13 +4,12 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay, formatLongDate } from '@/core/utils/format-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import { INBOX_LIMIT } from '../domain/records';
 import { useCheckinInbox } from '../hooks/use-checkin-records';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 
 const useStyles = createStyles((theme) => ({
   list: { overflow: 'hidden' },
@@ -27,7 +26,7 @@ export function CheckinInboxScreen() {
   const router = useRouter();
   const styles = useStyles();
   const inbox = useCheckinInbox();
-  useRefreshFailureToast(inbox);
+  useRefreshErrorToast(inbox);
   const items = inbox.data;
 
   let content: ReactNode;

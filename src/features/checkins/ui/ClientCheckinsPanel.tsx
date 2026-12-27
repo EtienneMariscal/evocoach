@@ -4,13 +4,12 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay, formatLongDate } from '@/core/utils/format-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, ListItem, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import type { CheckinRecord } from '../domain/records';
 import { useClientCheckins } from '../hooks/use-checkin-records';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { CheckinAssignmentCard } from './CheckinAssignmentCard';
 
 const useStyles = createStyles((theme) => ({
@@ -33,7 +32,7 @@ export function ClientCheckinsPanel({ clientId, clientName }: Props) {
   const router = useRouter();
   const styles = useStyles();
   const records = useClientCheckins(clientId);
-  useRefreshFailureToast(records);
+  useRefreshErrorToast(records);
   const items = records.data;
 
   const subtitle = (record: CheckinRecord): string => {

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, RadioOption, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import {
@@ -17,7 +17,6 @@ import {
 import { sortTemplates, type CheckinTemplateSummary } from '../domain/question';
 import { useAssignCheckin, useCheckinAssignment } from '../hooks/use-checkin-assignment';
 import { useCheckinTemplates } from '../hooks/use-checkins';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { useWeekdayText } from './use-weekday-text';
 
 type FormProps = {
@@ -142,8 +141,8 @@ export function AssignCheckinScreen() {
   const clientId = routeParam(params.id);
   const assignment = useCheckinAssignment(clientId);
   const templates = useCheckinTemplates();
-  useRefreshFailureToast(assignment);
-  useRefreshFailureToast(templates);
+  useRefreshErrorToast(assignment);
+  useRefreshErrorToast(templates);
   const sorted = useMemo(
     () => (templates.data === undefined ? [] : sortTemplates(templates.data)),
     [templates.data],

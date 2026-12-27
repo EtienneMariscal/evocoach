@@ -1,15 +1,13 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
 import { formatDecimal } from '@/core/utils/format-number';
-import { useToast } from '@/features/feedback';
-import { Box, Button, Card, ListItem, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { QueryStatus, usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
+import { Button, Card, ListItem, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import { sortWeightEntries, summarizeWeight, type WeightEntry } from '../domain/weight';
 import { useRefreshWeightOnFocus, useWeightHistory } from '../hooks/use-weight';
@@ -19,7 +17,7 @@ import { WeightChart } from './WeightChart';
 const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.client.margin },
   header: { gap: theme.density.client.cardGap, paddingBottom: theme.density.client.cardGap },
-  status: { padding: theme.density.client.margin, gap: theme.density.client.cardGap },
+  status: { padding: theme.density.client.margin },
   separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
 }));
 
@@ -69,33 +67,6 @@ function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
   );
 }
 
-/** Cargando, o el fallo (también «sin red», ADR 0023) con «Reintentar»: lo que se ve mientras no hay historial que enseñar. */
-function WeightStatus({ failure, onRetry }: { failure: AppErrorCode | null; onRetry: () => void }) {
-  const { t } = useTranslation(['tracking', 'errors']);
-  const theme = useTheme();
-  const styles = useStyles();
-  if (failure !== null) {
-    return (
-      <View style={styles.status}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button variant="secondary" label={t('tracking:weight.retry')} onPress={onRetry} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.status}>
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('tracking:weight.loading')}
-        </Text>
-      </Box>
-    </View>
-  );
-}
-
 /**
  * El peso del cliente (T5.6, ADR 0050): su último valor, lo que cambió, la gráfica y el historial completo (una `FlashList`: son
  * hasta 400 días) con el botón que abre el formulario. Lee de `useWeightHistory`; se relee al recuperar el foco. Sin historial
@@ -107,20 +78,9 @@ export function WeightPanel() {
   const styles = useStyles();
   const router = useRouter();
   const query = useWeightHistory();
-  const { showError } = useToast();
-  const { refetch } = query;
+  useRefreshErrorToast(query);
+  const onRefresh = usePullToRefresh(query);
   useRefreshWeightOnFocus();
-
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const sorted = useMemo(
     () => (query.data === undefined ? [] : sortWeightEntries(query.data)),
@@ -128,18 +88,14 @@ export function WeightPanel() {
   );
 
   if (query.data === undefined) {
-    const failure: AppErrorCode | null = query.isError
-      ? mapSupabaseError(query.error).code
-      : isWaitingForNetwork(query)
-        ? 'network'
-        : null;
     return (
-      <WeightStatus
-        failure={failure}
-        onRetry={() => {
-          void refetch();
-        }}
-      />
+      <View style={styles.status}>
+        <QueryStatus
+          query={query}
+          loadingMessage={t('tracking:weight.loading')}
+          retryLabel={t('tracking:weight.retry')}
+        />
+      </View>
     );
   }
 
@@ -181,9 +137,7 @@ export function WeightPanel() {
       ListHeaderComponent={header}
       contentContainerStyle={styles.list}
       refreshing={query.isRefetching}
-      onRefresh={() => {
-        void refetch();
-      }}
+      onRefresh={onRefresh}
     />
   );
 }

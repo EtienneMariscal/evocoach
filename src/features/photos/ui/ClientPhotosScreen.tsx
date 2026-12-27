@@ -1,12 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
@@ -50,27 +50,9 @@ export function ClientPhotosScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const clientId = routeParam(params.id);
   const query = useClientPhotos(clientId);
-  const { showError } = useToast();
-  const { refetch } = query;
+  // Un aviso por racha: `useClientPhotos` repite la lectura sola cada pocos segundos.
+  useRefreshErrorToast(query, { oncePerStreak: true });
   const [pose, setPose] = useState<PoseFilterValue>('all');
-
-  // Un aviso por racha de fallos, no uno por cada relectura (`useClientPhotos` la repite sola cada pocos segundos).
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  const announced = useRef(false);
-  useEffect(() => {
-    if (refreshError === null) {
-      announced.current = false;
-    } else if (!announced.current) {
-      announced.current = true;
-      showError(refreshError, {
-        onRetry: () => {
-          // Lo ha pedido la persona: si vuelve a fallar, se le dice.
-          announced.current = false;
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const all = useMemo(() => (query.data === undefined ? [] : sortPhotos(query.data)), [query.data]);
   const counts = useMemo(() => countByPose(all), [all]);

@@ -1,11 +1,11 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
-import { useToast } from '@/features/feedback';
+import { usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
 import { Card, ListItem, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
@@ -100,20 +100,9 @@ export function WorkoutHistoryPanel() {
   const styles = useStyles();
   const query = useWorkoutHistory();
   const routine = useActiveRoutine();
-  const { showError } = useToast();
-  const { refetch } = query;
+  useRefreshErrorToast(query);
+  const onRefresh = usePullToRefresh(query);
   useRefreshWorkoutHistoryOnFocus();
-
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const sorted = useMemo(
     () => (query.data === undefined ? [] : sortWorkoutHistory(query.data)),
@@ -155,9 +144,7 @@ export function WorkoutHistoryPanel() {
       ListHeaderComponent={header}
       contentContainerStyle={styles.list}
       refreshing={query.isRefetching}
-      onRefresh={() => {
-        void refetch();
-      }}
+      onRefresh={onRefresh}
     />
   );
 }

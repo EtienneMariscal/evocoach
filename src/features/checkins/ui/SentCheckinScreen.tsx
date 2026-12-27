@@ -3,12 +3,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay, formatLongDate } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import type { CheckinDetail } from '../domain/records';
 import { useCheckinRecord } from '../hooks/use-checkin-records';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { AnswerList } from './AnswerList';
 
 type DetailProps = { checkin: CheckinDetail };
@@ -57,7 +56,7 @@ export function SentCheckinScreen() {
   const { t } = useTranslation(['checkins']);
   const params = useLocalSearchParams<{ id: string }>();
   const record = useCheckinRecord(routeParam(params.id));
-  useRefreshFailureToast(record);
+  useRefreshErrorToast(record);
   const checkin = record.data;
 
   let body;

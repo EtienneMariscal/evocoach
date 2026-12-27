@@ -3,13 +3,12 @@ import { Fragment, useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, ListItem, Screen, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import { sortTemplates } from '../domain/question';
 import { useCheckinTemplates } from '../hooks/use-checkins';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 
 const useStyles = createStyles((theme) => ({
   list: { overflow: 'hidden' },
@@ -31,7 +30,7 @@ export function CheckinTemplatesScreen({ switcher }: Props) {
   const router = useRouter();
   const styles = useStyles();
   const templates = useCheckinTemplates();
-  useRefreshFailureToast(templates);
+  useRefreshErrorToast(templates);
   const sorted = useMemo(
     () => (templates.data === undefined ? [] : sortTemplates(templates.data)),
     [templates.data],

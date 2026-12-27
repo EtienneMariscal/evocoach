@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { queryFailureCode } from '@/core/query';
-import { useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Checkbox, Input, Text } from '@/ui/primitives';
 import type { Density } from '@/ui/theme';
 
@@ -35,9 +34,9 @@ export function NotificationPreferencesCard({
   density: Density;
   role: NotificationRole;
 }) {
-  const { t } = useTranslation(['notifications', 'errors']);
+  const { t } = useTranslation(['notifications']);
   const preferences = useNotificationPreferences(role);
-  const failure = queryFailureCode(preferences);
+  useRefreshErrorToast(preferences);
 
   return (
     <Card density={density} testID="notification-preferences">
@@ -45,24 +44,13 @@ export function NotificationPreferencesCard({
         {t('notifications:preferences.title')}
       </Text>
       <Text tone="secondary">{t('notifications:preferences.description')}</Text>
-      {failure !== null ? (
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${failure}`)}
-          </Text>
-          <Button
-            testID="notification-preferences-retry"
-            variant="secondary"
-            label={t('notifications:preferences.retry')}
-            onPress={() => {
-              void preferences.refetch();
-            }}
-          />
-        </Box>
-      ) : preferences.data === undefined ? (
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('notifications:preferences.loading')}
-        </Text>
+      {preferences.data === undefined ? (
+        <QueryStatus
+          query={preferences}
+          loadingMessage={t('notifications:preferences.loading')}
+          retryLabel={t('notifications:preferences.retry')}
+          retryTestID="notification-preferences-retry"
+        />
       ) : (
         <PreferencesForm role={role} saved={preferences.data} />
       )}

@@ -8,6 +8,7 @@ import {
   clearActiveSyncSession,
   clearSyncSessionOpener,
   setActiveSyncSession,
+  setSyncSessionOpenFailed,
   setSyncSessionOpener,
   type SyncSession,
 } from '@/core/offline';
@@ -109,7 +110,12 @@ export function useSyncSession(): void {
           },
           (error: unknown) => {
             logger.error('sync.start_failed', error);
-            if (!cancelled && (manual || !warnedOpenFailure)) {
+            if (cancelled) {
+              return;
+            }
+            // La insignia y la pantalla de pendientes lo enseñan mientras dure, aunque el aviso ya se haya cerrado.
+            setSyncSessionOpenFailed(userId);
+            if (manual || !warnedOpenFailure) {
               // Los intentos automáticos avisan una sola vez por montaje: volver a primer plano con el disco aún roto no debe
               // avisar cada vez. Quien pulsa «Reintentar» espera una respuesta, y la tiene aunque ya se avisara antes.
               warnedOpenFailure = true;

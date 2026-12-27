@@ -1,12 +1,9 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, ListItem, RowList, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
 
 import { sortPlans, type PlanKind, type PlanSummary } from '../domain/plan';
 import { usePlans } from '../hooks/use-plans';
@@ -53,17 +50,11 @@ type Props = {
  * borradores y los archivados; dentro de cada grupo, el más reciente primero. No se virtualiza: el repositorio trae como mucho 200.
  */
 export function PlansPanel({ clientId }: Props) {
-  const { t } = useTranslation(['plans', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['plans']);
   const router = useRouter();
   const plans = usePlans(clientId);
+  useRefreshErrorToast(plans);
   const isTemplates = clientId === null;
-
-  const failure: AppErrorCode | null = plans.isError
-    ? mapSupabaseError(plans.error).code
-    : plans.data === undefined && isWaitingForNetwork(plans)
-      ? 'network'
-      : null;
 
   const newButton = (
     <Button
@@ -80,34 +71,15 @@ export function PlansPanel({ clientId }: Props) {
     />
   );
 
-  const errorBlock =
-    failure === null ? null : (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button
-          variant="secondary"
-          label={t('plans:panel.retry')}
-          onPress={() => {
-            void plans.refetch();
-          }}
-        />
-      </Box>
-    );
-
   if (plans.data === undefined) {
     return (
       <Box gap={3} testID="plans-panel">
         {newButton}
-        {errorBlock ?? (
-          <Box row align="center" gap={3}>
-            <ActivityIndicator color={theme.color.brand.primary} />
-            <Text tone="secondary" accessibilityLiveRegion="polite">
-              {t('plans:panel.loading')}
-            </Text>
-          </Box>
-        )}
+        <QueryStatus
+          query={plans}
+          loadingMessage={t('plans:panel.loading')}
+          retryLabel={t('plans:panel.retry')}
+        />
       </Box>
     );
   }
@@ -116,7 +88,6 @@ export function PlansPanel({ clientId }: Props) {
   return (
     <Box gap={3} testID="plans-panel">
       {newButton}
-      {errorBlock}
       {sorted.length === 0 ? (
         <Text tone="secondary">
           {isTemplates ? t('plans:panel.empty.templates') : t('plans:panel.empty.client')}

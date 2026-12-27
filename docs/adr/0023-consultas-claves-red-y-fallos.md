@@ -55,8 +55,9 @@ ADR 0016). Tres cosas estaban pendientes y se habían aplazado a T2.11:
 7. **Quién avisa a la persona: la pantalla, nunca la caché.** No hay aviso global (ADR 0018 lo descartó). Regla para quien escriba
    una pantalla con consultas:
    - Carga inicial fallida (sin datos): estado de error EN LA PANTALLA con «Reintentar» (patrón de `useOnboardingState`).
-   - Refresco fallido con datos ya en pantalla: no se avisa si el error es `network` (lo cubrirá el indicador de «última
-     sincronización», T6.9); con otro tipo, un aviso (`useToast().showError`) con «Reintentar» solo si es `retryable`.
+   - Refresco fallido con datos ya en pantalla: un aviso (`useToast().showError`) con «Reintentar» solo si es
+     `retryable`. *(Corregido en T10.3, ADR 0095: este punto excluía `network`, pero quien refresca sin red también tiene que saber
+     que ve datos viejos. Lo hace `useRefreshErrorToast`.)*
 
 ## Alternativas descartadas
 

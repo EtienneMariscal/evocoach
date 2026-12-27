@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
-import { isWaitingForNetwork } from '@/core/query';
+import { useRefreshErrorToast } from '@/features/feedback';
 
 import { filterClients, sortClients } from '../domain/client-list';
 import { useClients } from './use-clients';
 
 /**
  * La lista de clientes con su buscador, que comparten la pantalla de clientes y el selector de «Asignar plantilla» (T4.16): los de
- * vínculo activo por nombre, `visible` tras el filtro y `failure` con el código del error mientras no hay lista que enseñar (con la
- * lista ya cargada, un refresco fallido la deja y no es un fallo de esta pantalla).
+ * vínculo activo por nombre y `visible` tras el filtro. `sorted` es `null` mientras no hay lista que enseñar; con ella ya cargada, un
+ * refresco que falla la deja y avisa.
  */
 export function useClientList() {
   const clients = useClients();
+  useRefreshErrorToast(clients);
   const [query, setQuery] = useState('');
 
   const sorted = useMemo(
@@ -24,16 +24,7 @@ export function useClientList() {
     [sorted, query],
   );
 
-  const failure: AppErrorCode | null =
-    sorted !== null
-      ? null
-      : clients.isError
-        ? mapSupabaseError(clients.error).code
-        : isWaitingForNetwork(clients)
-          ? 'network'
-          : null;
-
-  return { clients, query, setQuery, sorted, visible, failure };
+  return { clients, query, setQuery, sorted, visible };
 }
 
 export type ClientList = ReturnType<typeof useClientList>;

@@ -1,14 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { discardPendingInvitation, useHasPendingInvitation } from '@/features/onboarding';
-import { Box, Button, Card, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
+import { Button, Card, Text } from '@/ui/primitives';
 
 import type { MyProfessional } from '../domain/link';
 import { useEndLinkFlow } from '../hooks/use-end-link';
@@ -88,38 +85,17 @@ function NoProfessionalCard() {
  * ofrece «Reintentar».
  */
 export function MyProfessionalCard() {
-  const { t } = useTranslation(['links', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['links']);
   const link = useMyProfessional();
+  useRefreshErrorToast(link);
 
   if (link.data !== undefined) {
     return link.data === null ? <NoProfessionalCard /> : <LinkedCard link={link.data} />;
   }
 
-  if (link.isError || isWaitingForNetwork(link)) {
-    const code: AppErrorCode = link.isError ? mapSupabaseError(link.error).code : 'network';
-    return (
-      <Card>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${code}`)}
-        </Text>
-        <Button
-          variant="secondary"
-          label={t('links:retry')}
-          onPress={() => {
-            void link.refetch();
-          }}
-        />
-      </Card>
-    );
-  }
-
   return (
-    <Box row align="center" gap={3}>
-      <ActivityIndicator color={theme.color.brand.primary} />
-      <Text tone="secondary" accessibilityLiveRegion="polite">
-        {t('links:loading')}
-      </Text>
-    </Box>
+    <Card>
+      <QueryStatus query={link} loadingMessage={t('links:loading')} retryLabel={t('links:retry')} />
+    </Card>
   );
 }

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { queryFailureCode } from '@/core/query';
-import { useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Input, Text } from '@/ui/primitives';
 import type { Density } from '@/ui/theme';
 
@@ -23,8 +22,9 @@ import {
  * falla al guardar, el aviso lleva el texto de su código y «Reintentar», y el campo conserva lo escrito.
  */
 export function InactivityThresholdCard({ density }: { density: Density }) {
-  const { t } = useTranslation(['dashboard', 'errors']);
+  const { t } = useTranslation(['dashboard']);
   const threshold = useInactivityThreshold();
+  useRefreshErrorToast(threshold);
   const { save, isPending } = useSaveInactivityThreshold();
   const { showError } = useToast();
   // Lo escrito, o `null` si aún no se ha tocado el campo (entonces se ve lo guardado). Tras guardar vuelve a `null`.
@@ -34,7 +34,6 @@ export function InactivityThresholdCard({ density }: { density: Density }) {
   const sending = useRef(false);
 
   const saved = threshold.data;
-  const failure = queryFailureCode(threshold);
   const text = draft ?? (saved === undefined ? '' : String(saved));
   const parsed = parseInactivityThreshold(text);
 
@@ -83,24 +82,13 @@ export function InactivityThresholdCard({ density }: { density: Density }) {
         {t('dashboard:threshold.title')}
       </Text>
       <Text tone="secondary">{t('dashboard:threshold.description')}</Text>
-      {failure !== null ? (
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${failure}`)}
-          </Text>
-          <Button
-            testID="inactivity-threshold-retry"
-            variant="secondary"
-            label={t('dashboard:threshold.retry')}
-            onPress={() => {
-              void threshold.refetch();
-            }}
-          />
-        </Box>
-      ) : saved === undefined ? (
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('dashboard:threshold.loading')}
-        </Text>
+      {saved === undefined ? (
+        <QueryStatus
+          query={threshold}
+          loadingMessage={t('dashboard:threshold.loading')}
+          retryLabel={t('dashboard:threshold.retry')}
+          retryTestID="inactivity-threshold-retry"
+        />
       ) : (
         <Box gap={3}>
           <Input

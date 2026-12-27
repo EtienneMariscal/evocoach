@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { formatDayInput } from '@/core/utils/day-input';
 import { toLocalDate } from '@/core/utils/local-date';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Input, RadioOption, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
@@ -217,6 +217,7 @@ type SectionProps = FormProps;
 export function PhotoSaveSection({ onSave, percent }: SectionProps) {
   const { t } = useTranslation(['photos']);
   const consent = usePhotoConsent();
+  useRefreshErrorToast(consent);
   if (consent.data === undefined) {
     return (
       <QueryStatus

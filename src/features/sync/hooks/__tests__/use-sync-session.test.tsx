@@ -7,6 +7,8 @@ import { AppError } from '@/core/errors';
 import { addLogSink, resetLogSinks, type LogRecord } from '@/core/logging';
 import {
   enqueueSyncWrite,
+  hasSyncSessionOpenFailed,
+  reopenSyncSession,
   setActiveSyncSession,
   type SyncSession,
   type SyncState,
@@ -179,6 +181,39 @@ describe('useSyncSession', () => {
 
     expect(await writeCode('cli-1')).toBe('local_storage');
     expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('si no se pudo abrir consta como fallida; al reabrirla bien deja de constar', async () => {
+    const fake = fakeSession('cli-1');
+    start.mockRejectedValueOnce(new Error('SQLITE_CANTOPEN')).mockResolvedValueOnce(fake.session);
+    await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(hasSyncSessionOpenFailed('cli-1')).toBe(true));
+
+    await act(async () => {
+      await reopenSyncSession('cli-1');
+    });
+
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(hasSyncSessionOpenFailed('cli-1')).toBe(false);
+    expect(await writeCode('cli-1')).toBe('guardada');
+  });
+
+  it('una apertura que falla cuando la cuenta ya se ha ido no consta (ni avisa)', async () => {
+    useToastStore.setState({ toast: null });
+    let fail!: (error: Error) => void;
+    start.mockReturnValue(new Promise<SyncSession>((_resolve, reject) => (fail = reject)));
+    const { unmount } = await renderHook(() => useSyncSession(), { wrapper });
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await unmount();
+    });
+
+    await act(async () => {
+      fail(new Error('SQLITE_CANTOPEN'));
+    });
+
+    expect(hasSyncSessionOpenFailed('cli-1')).toBe(false);
+    expect(useToastStore.getState().toast).toBeNull();
   });
 
   it('si la apertura falló, la siguiente escritura la REINTENTA y se guarda (no queda rota hasta salir de la zona)', async () => {

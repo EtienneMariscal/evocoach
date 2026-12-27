@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { useRefreshErrorToast } from '@/features/feedback';
 import { Box, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { findWorkoutDay } from '../domain/routine';
@@ -30,6 +31,7 @@ export function WorkoutSessionScreen() {
   const params = useLocalSearchParams<{ logId: string }>();
   const logId = Array.isArray(params.logId) ? (params.logId[0] ?? '') : params.logId;
   const session = useWorkoutSession(logId);
+  useRefreshErrorToast(session);
   const routine = useActiveRoutine();
   const timer = useRestTimer();
   const dayTitle = useDayTitle();

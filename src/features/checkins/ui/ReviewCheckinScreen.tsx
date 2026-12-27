@@ -6,7 +6,7 @@ import { useTranslation } from '@/core/i18n';
 import { formatLocalDay, formatLongDate } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
 import { useLogClientAccess } from '@/features/access';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Input, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import {
@@ -19,7 +19,6 @@ import {
 } from '../domain/feedback-form';
 import type { CheckinDetail } from '../domain/records';
 import { useCheckinRecord, useReviewCheckin } from '../hooks/use-checkin-records';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { AnswerList } from './AnswerList';
 
 type FormProps = { checkinId: string };
@@ -142,7 +141,7 @@ export function ReviewCheckinScreen() {
   const { t } = useTranslation(['checkins']);
   const params = useLocalSearchParams<{ id: string }>();
   const record = useCheckinRecord(routeParam(params.id));
-  useRefreshFailureToast(record);
+  useRefreshErrorToast(record);
   const checkin = record.data;
   useLogClientAccess(
     checkin ? { action: 'view_checkin', clientId: checkin.clientId, checkinId: checkin.id } : null,

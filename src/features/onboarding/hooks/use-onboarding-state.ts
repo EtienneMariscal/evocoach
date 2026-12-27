@@ -2,7 +2,7 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
-import { isWaitingForNetwork, userQueryKeys } from '@/core/query';
+import { isWaitingForNetwork, useRetryRead, userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { onboardingRepository } from '../data/onboarding-repository';
@@ -63,8 +63,9 @@ export function useOnboardingState(): OnboardingStateResult {
     staleTime: Infinity,
   });
 
+  const retryRead = useRetryRead();
   const retry = () => {
-    void query.refetch();
+    void retryRead(query.refetch);
   };
   if (userId === undefined) {
     return { status: 'signed-out', state: null, errorCode: null, retry };

@@ -2,10 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm, type Control, type FieldPath } from 'react-hook-form';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
-import { useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Button, Input, Screen, StackHeader, Text, type InputProps } from '@/ui/primitives';
 
 import {
@@ -22,7 +20,7 @@ import {
   type ExerciseFormValues,
 } from '../domain/exercise-form';
 import { useExercise, useSaveExercise } from '../hooks/use-exercise';
-import { EditLoading, EditStatus } from './FormParts';
+import { EditStatus } from './FormParts';
 
 type FieldProps = Omit<InputProps, 'value' | 'onChangeText' | 'error' | 'label'> & {
   control: Control<ExerciseFormValues>;
@@ -167,36 +165,25 @@ export function NewExerciseScreen() {
 
 /** Edición de un ejercicio propio (T4.5): carga la ficha por el `id` de la ruta y enseña el formulario con sus valores. */
 export function EditExerciseScreen() {
-  const { t } = useTranslation(['library', 'errors']);
+  const { t } = useTranslation(['library']);
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const exercise = useExercise(id);
+  useRefreshErrorToast(exercise);
 
   const header = <StackHeader title={t('library:exerciseForm.editTitle')} />;
 
   if (exercise.data === undefined) {
-    const failure: AppErrorCode | null = exercise.isError
-      ? mapSupabaseError(exercise.error).code
-      : isWaitingForNetwork(exercise)
-        ? 'network'
-        : null;
-    if (failure !== null) {
-      return (
-        <>
-          {header}
-          <EditStatus
-            message={t(`errors:${failure}`)}
-            onRetry={() => {
-              void exercise.refetch();
-            }}
-          />
-        </>
-      );
-    }
     return (
       <>
         {header}
-        <EditLoading message={t('library:exerciseForm.loading')} />
+        <Screen density="pro">
+          <QueryStatus
+            query={exercise}
+            loadingMessage={t('library:exerciseForm.loading')}
+            retryLabel={t('library:form.retry')}
+          />
+        </Screen>
       </>
     );
   }

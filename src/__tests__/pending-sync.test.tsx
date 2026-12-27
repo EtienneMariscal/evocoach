@@ -3,7 +3,8 @@ import { testRouter } from 'expo-router/testing-library';
 import { Alert, type AlertButton } from 'react-native';
 
 import '@/core/i18n';
-import { setActiveSyncSession } from '@/core/offline';
+import { setActiveSyncSession, setSyncSessionOpenFailed } from '@/core/offline';
+import { startAppSyncSession } from '@/core/offline/runtime';
 import { formatLongDate, formatTime } from '@/core/utils/format-date';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useRecoveryStore } from '@/features/auth/hooks/recovery-store';
@@ -47,6 +48,8 @@ const links = jest.mocked(linksRepository);
 const today = jest.mocked(todayRepository);
 const routine = jest.mocked(routineRepository);
 const completions = jest.mocked(mealCompletionsRepository);
+
+const start = jest.mocked(startAppSyncSession);
 
 const forbidden = failureOf('forbidden', { code: '42501', status: 403 });
 const NETWORK_TEXT = 'No hay conexión. Comprueba tu red e inténtalo de nuevo.';
@@ -205,16 +208,116 @@ describe('la insignia de sincronización (T6.9)', () => {
   });
 });
 
+describe('los registros del dispositivo no se pueden abrir (T10.3)', () => {
+  const UNAVAILABLE = 'No se han podido abrir tus registros';
+
+  afterEach(() => {
+    // El simulacro de toda la suite (`jest-setup`): una sesión que nunca llega a arrancar.
+    start.mockReset().mockImplementation(() => new Promise(() => undefined));
+    setSyncSessionOpenFailed(null);
+  });
+
+  it('la insignia dice «No disponible» y lleva a la pantalla, que lo explica en vez de cargar para siempre', async () => {
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await openClient();
+
+    const badge = await screen.findByTestId('sync-badge');
+    expect(within(badge).getByText('! No disponible')).toBeOnTheScreen();
+    expect(badge).toHaveAccessibleName('Sincronización: No disponible');
+    await fireEvent.press(badge);
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+    expect(screen.queryByText('Cargando tus registros…')).toBeNull();
+    expect(screen.queryByTestId('sync-summary')).toBeNull();
+  });
+
+  it('«Reintentar» la vuelve a abrir: si se abre, enseña los registros; si no, lo vuelve a decir', async () => {
+    start.mockRejectedValue(new Error('SQLITE_CANTOPEN'));
+    await openClient('/client/pending-sync');
+    await screen.findByText(UNAVAILABLE);
+    const before = start.mock.calls.length;
+
+    await fireEvent.press(screen.getByTestId('pending-unavailable-retry'));
+    await waitFor(() => {
+      expect(start).toHaveBeenCalledTimes(before + 1);
+    });
+    expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+
+    const test = await startTestSyncSession();
+    sessions.push(test);
+    start.mockResolvedValue(test.session);
+    await fireEvent.press(screen.getByTestId('pending-unavailable-retry'));
+
+    expect(await screen.findByText('Todo está sincronizado')).toBeOnTheScreen();
+    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+  });
+
+  it('si se abre pero la cola no se puede leer, también lo dice, y «Reintentar» la vuelve a leer', async () => {
+    await openClient('/client/pending-sync');
+    const test = await startTestSyncSession();
+    sessions.push(test);
+    const listed = jest
+      .spyOn(test.session.repository, 'list')
+      .mockRejectedValue(new Error('SQLITE_IOERR'));
+    await act(async () => {
+      setActiveSyncSession(test.session);
+    });
+    expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+
+    // Mientras la vuelve a leer, lo dice: pulsar y que no cambie nada parecería que el botón no funciona.
+    let fail: (error: Error) => void = () => undefined;
+    listed.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('pending-unavailable-retry'));
+    expect(screen.getByText('Cargando tus registros…')).toBeOnTheScreen();
+    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+    await act(async () => {
+      fail(new Error('SQLITE_IOERR'));
+    });
+    expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+
+    listed.mockRestore();
+    await fireEvent.press(screen.getByTestId('pending-unavailable-retry'));
+
+    expect(await screen.findByText('Todo está sincronizado')).toBeOnTheScreen();
+    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+  });
+});
+
+describe('una relectura de la cola que falla (T10.3)', () => {
+  it('conserva lo que ya se había leído: no dice que no se ha podido abrir', async () => {
+    await openClient('/client/pending-sync');
+    const test = await startSession();
+    await screen.findByText('Todo está sincronizado');
+    const listed = jest
+      .spyOn(test.session.repository, 'list')
+      .mockRejectedValue(new Error('SQLITE_IOERR'));
+
+    await act(async () => {
+      await test.session.enqueue(test.input('a'));
+    });
+    await waitFor(() => {
+      expect(listed).toHaveBeenCalled();
+    });
+
+    expect(screen.getByTestId('sync-summary')).toBeOnTheScreen();
+    expect(screen.queryByTestId('pending-unavailable')).toBeNull();
+  });
+});
+
 describe('«Pendiente de sincronizar» (T6.9)', () => {
   it('mientras la sesión de sincronización no está abierta dice que carga', async () => {
     await openClient('/client/pending-sync');
 
-    expect(await screen.findByText('Cargando…')).toBeOnTheScreen();
+    expect(await screen.findByText('Cargando tus registros…')).toBeOnTheScreen();
     expect(screen.queryByTestId('sync-summary')).toBeNull();
 
     await startSession();
     expect(await screen.findByTestId('sync-summary')).toBeOnTheScreen();
-    expect(screen.queryByText('Cargando…')).toBeNull();
+    expect(screen.queryByText('Cargando tus registros…')).toBeNull();
   });
 
   it('al día: lo dice, no hay registros y todavía no hay última sincronización', async () => {

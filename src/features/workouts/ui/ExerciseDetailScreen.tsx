@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { AppError } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { useToast } from '@/features/feedback';
+import { useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { findWorkoutExercise, type ExerciseInfo, type WorkoutExercise } from '../domain/routine';
@@ -89,6 +89,7 @@ export function ExerciseDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const routine = useActiveRoutine();
+  useRefreshErrorToast(routine);
 
   if (routine.data === undefined) {
     return (

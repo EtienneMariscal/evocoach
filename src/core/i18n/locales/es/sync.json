@@ -11,11 +11,17 @@
     "waiting_other": "{{count}} en espera",
     "paused": "Sesión caducada",
     "failed_one": "{{count}} con error",
-    "failed_other": "{{count}} con error"
+    "failed_other": "{{count}} con error",
+    "unavailable": "No disponible"
   },
   "screen": {
     "title": "Pendiente de sincronizar",
-    "loading": "Cargando…",
+    "loading": "Cargando tus registros…",
+    "unavailable": {
+      "title": "No se han podido abrir tus registros",
+      "description": "Este móvil no ha podido leer lo que tienes guardado sin enviar. Mientras no se abra, puede que lo que apuntes no se guarde.",
+      "retry": "Reintentar"
+    },
     "syncNow": "Sincronizar ahora",
     "syncNowHint": "Intenta enviar ya lo que está pendiente",
     "lastSync": {

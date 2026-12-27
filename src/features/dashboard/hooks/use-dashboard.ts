@@ -2,7 +2,6 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { queryFailureCode } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { dashboardRepository } from '../data/dashboard-repository';
@@ -38,8 +37,7 @@ export function useRefreshDashboardOnFocus() {
 
 /**
  * El panel del profesional con sesión (T8.3, ADR 0071): las filas que da `get_dashboard` (ya ordenadas por riesgo), el filtro
- * elegido, los números de arriba y las filas que quedan tras el filtro. `rows` es `null` mientras no hay lista que enseñar y
- * `failure` dice por qué (con la lista ya cargada, un refresco fallido la deja y no es un fallo de la pantalla).
+ * elegido, los números de arriba y las filas que quedan tras el filtro. `rows` es `null` mientras no hay lista que enseñar.
  */
 export function useDashboard() {
   const userId = useSessionUser()?.id;
@@ -63,7 +61,6 @@ export function useDashboard() {
     visible,
     filter,
     setFilter,
-    failure: queryFailureCode(query),
     /** La lista llegó al tope del servidor: puede haber clientes que no entran. */
     capped: rows !== null && rows.length >= DASHBOARD_LIMIT,
   };

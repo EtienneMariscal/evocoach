@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { OutboxStatus, SyncPhase, SyncSession } from '@/core/offline';
 
 import { syncStatus, type SyncStatus } from '../domain/sync-status';
-import { useQueueValue } from './use-queue-value';
+import { useQueueReading } from './use-queue-value';
 
 type Summary = { readonly phase: SyncPhase; readonly counts: Record<OutboxStatus, number> };
 
@@ -24,12 +24,14 @@ function sameSummary(a: Summary, b: Summary): boolean {
 
 /**
  * El estado de la sincronización de la cuenta con sesión (T6.9): el de la cola de escrituras del dispositivo y la fase del motor
- * (`syncStatus`). Se actualiza solo. `null` mientras no se puede saber (sin cuenta, o la sesión de sincronización aún se abre).
+ * (`syncStatus`). Se actualiza solo. `status` es `null` mientras no se puede saber (sin cuenta, o la sesión de sincronización aún se
+ * abre) y también si `failed`: los registros del dispositivo no se pudieron abrir o leer.
  */
-export function useSyncStatus(): SyncStatus | null {
-  const summary = useQueueValue(readSummary, sameSummary);
-  return useMemo(
+export function useSyncStatus(): { readonly status: SyncStatus | null; readonly failed: boolean } {
+  const { value: summary, failed } = useQueueReading(readSummary, sameSummary);
+  const status = useMemo(
     () => (summary === null ? null : syncStatus(summary.phase, summary.counts)),
     [summary],
   );
+  return { status, failed };
 }

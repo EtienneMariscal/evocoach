@@ -1,14 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
-import { useToast } from '@/features/feedback';
-import { Box, Button, Card, ListItem, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { QueryStatus, usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
+import { Button, Card, ListItem, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import {
   DEFAULT_MEASUREMENT_TYPE,
@@ -78,36 +76,6 @@ function MeasurementSummaryCard({
   );
 }
 
-/** Cargando, o el fallo (también «sin red», ADR 0023) con «Reintentar»: lo que se ve mientras no hay historial que enseñar. */
-function MeasurementsStatus({
-  failure,
-  onRetry,
-}: {
-  failure: AppErrorCode | null;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation(['tracking', 'errors']);
-  const theme = useTheme();
-  if (failure !== null) {
-    return (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button variant="secondary" label={t('tracking:measurements.retry')} onPress={onRetry} />
-      </Box>
-    );
-  }
-  return (
-    <Box row align="center" gap={3}>
-      <ActivityIndicator color={theme.color.brand.primary} />
-      <Text tone="secondary" accessibilityLiveRegion="polite">
-        {t('tracking:measurements.loading')}
-      </Text>
-    </Box>
-  );
-}
-
 /**
  * Las medidas del cliente (T5.7, ADR 0053): un selector de tipo (cintura, cadera, pecho, brazo, muslo, % de grasa) y, del tipo
  * elegido, su última medida, lo que cambió y el historial completo (una `FlashList`: hasta 400 días), con el botón que abre el
@@ -123,34 +91,14 @@ export function MeasurementsPanel() {
   const text = useMeasurementText();
   const [type, setType] = useState<MeasurementType>(DEFAULT_MEASUREMENT_TYPE);
   const query = useMeasurementHistory(type);
-  const { showError } = useToast();
-  const { refetch } = query;
+  useRefreshErrorToast(query);
+  const onRefresh = usePullToRefresh(query);
   useRefreshMeasurementsOnFocus();
-
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const sorted = useMemo(
     () => (query.data === undefined ? [] : sortMeasurementEntries(query.data)),
     [query.data],
   );
-
-  let failure: AppErrorCode | null = null;
-  if (query.data === undefined) {
-    failure = query.isError
-      ? mapSupabaseError(query.error).code
-      : isWaitingForNetwork(query)
-        ? 'network'
-        : null;
-  }
 
   const header = (
     <View style={styles.header}>
@@ -165,11 +113,10 @@ export function MeasurementsPanel() {
       />
       <MeasurementTypeSelector selected={type} onChange={setType} />
       {query.data === undefined ? (
-        <MeasurementsStatus
-          failure={failure}
-          onRetry={() => {
-            void refetch();
-          }}
+        <QueryStatus
+          query={query}
+          loadingMessage={t('tracking:measurements.loading')}
+          retryLabel={t('tracking:measurements.retry')}
         />
       ) : (
         <>
@@ -198,9 +145,7 @@ export function MeasurementsPanel() {
       ListHeaderComponent={header}
       contentContainerStyle={styles.list}
       refreshing={query.isRefetching}
-      onRefresh={() => {
-        void refetch();
-      }}
+      onRefresh={onRefresh}
     />
   );
 }

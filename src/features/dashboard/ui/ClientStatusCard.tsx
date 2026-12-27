@@ -1,6 +1,7 @@
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
-import { Box, Button, Card, Text } from '@/ui/primitives';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
+import { Box, Card, Text } from '@/ui/primitives';
 
 import { useDashboard } from '../hooks/use-dashboard';
 import { FlagBadge, Metric, useActivityText, useFlagText } from './DashboardParts';
@@ -11,10 +12,11 @@ import { FlagBadge, Metric, useActivityText, useFlagText } from './DashboardPart
  * que no entra en el tope del Panel no enseña nada.
  */
 export function ClientStatusCard({ clientId }: { clientId: string }) {
-  const { t } = useTranslation(['dashboard', 'errors']);
+  const { t } = useTranslation(['dashboard']);
   const activityText = useActivityText();
   const flagText = useFlagText();
-  const { query, rows, failure } = useDashboard();
+  const { query, rows } = useDashboard();
+  useRefreshErrorToast(query);
   const row = rows?.find((item) => item.clientId === clientId);
   if (rows !== null && row === undefined) {
     return null;
@@ -48,24 +50,13 @@ export function ClientStatusCard({ clientId }: { clientId: string }) {
             </Box>
           )}
         </>
-      ) : failure !== null ? (
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${failure}`)}
-          </Text>
-          <Button
-            testID="client-status-retry"
-            variant="secondary"
-            label={t('dashboard:retry')}
-            onPress={() => {
-              void query.refetch();
-            }}
-          />
-        </Box>
       ) : (
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('dashboard:client.loading')}
-        </Text>
+        <QueryStatus
+          query={query}
+          loadingMessage={t('dashboard:client.loading')}
+          retryLabel={t('dashboard:retry')}
+          retryTestID="client-status-retry"
+        />
       )}
     </Card>
   );

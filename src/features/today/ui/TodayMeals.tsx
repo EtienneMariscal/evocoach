@@ -1,8 +1,9 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { useTranslation } from '@/core/i18n';
-import { queryFailureCode } from '@/core/query';
+import { queryFailureCode, useRetryRead } from '@/core/query';
 import { formatDecimal } from '@/core/utils/format-number';
+import { useRefreshErrorToast } from '@/features/feedback';
 import { dayTotals, MacroLine, mealTotals, useMealTitle } from '@/features/plans';
 import { Box, Button, Card, Checkbox, Text } from '@/ui/primitives';
 
@@ -56,6 +57,7 @@ function MealCard({ meal, done, disabled, onDoneChange }: MealCardProps) {
 /** Por qué no se pueden leer las marcas del día, con «Reintentar». Nada mientras leen o si ya están leídas. */
 function CompletionsNotice({ query }: { query: UseQueryResult<readonly MealCompletion[]> }) {
   const { t } = useTranslation(['today', 'errors']);
+  const retry = useRetryRead();
   const failure = queryFailureCode(query);
   if (failure === null) {
     return null;
@@ -69,7 +71,7 @@ function CompletionsNotice({ query }: { query: UseQueryResult<readonly MealCompl
         variant="secondary"
         label={t('today:retry')}
         onPress={() => {
-          void query.refetch();
+          void retry(query.refetch);
         }}
       />
     </Box>
@@ -89,6 +91,7 @@ type DayProps = {
 export function TodayMeals({ plan, day, number, today }: DayProps) {
   const { t } = useTranslation(['today', 'plans']);
   const completions = useMealCompletions(today);
+  useRefreshErrorToast(completions);
   const setMealDone = useSetMealDone();
   const marked = completions.data;
   const count = plan.days.length;

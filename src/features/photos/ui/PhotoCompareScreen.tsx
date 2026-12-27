@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
 import { daysBetween } from '@/core/utils/local-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, Card, RadioOption, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import {
@@ -62,6 +62,7 @@ export function PhotoCompareScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ photoId: string }>();
   const query = usePhotos();
+  useRefreshErrorToast(query);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const photos = query.data;
   const photo = useMemo(

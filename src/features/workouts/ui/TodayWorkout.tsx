@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
 import { localDateToDate } from '@/core/utils/local-date';
+import { useRefreshErrorToast } from '@/features/feedback';
 import { Box, Card, Text } from '@/ui/primitives';
 
 import { workoutView, type WorkoutDay, type WorkoutPlan } from '../domain/routine';
@@ -63,6 +64,7 @@ function TodayDayCard({ plan, day, number }: TodayCardProps) {
 export function TodayWorkout({ today }: { today: string }) {
   const { t } = useTranslation(['workouts']);
   const routine = useActiveRoutine();
+  useRefreshErrorToast(routine);
   useRefreshRoutineOnFocus();
 
   if (routine.data === undefined) {

@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
+import { useRefreshErrorToast } from '@/features/feedback';
 import { Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { findWorkoutDay, type WorkoutExercise } from '../domain/routine';
@@ -48,6 +49,7 @@ export function WorkoutDayScreen() {
   const params = useLocalSearchParams<{ dayId: string }>();
   const dayId = Array.isArray(params.dayId) ? (params.dayId[0] ?? '') : params.dayId;
   const routine = useActiveRoutine();
+  useRefreshErrorToast(routine);
   const dayTitle = useDayTitle();
 
   if (routine.data === undefined) {

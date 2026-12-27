@@ -1,14 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
-import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { useDebouncedValue } from '@/core/hooks/use-debounced-value';
-import { isWaitingForNetwork } from '@/core/query';
-import { useToast } from '@/features/feedback';
-import { Box, Button, Input, ListItem, Screen, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { QueryStatus, usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
+import { Input, ListItem, Screen, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import {
   EXERCISE_SEARCH_DEBOUNCE_MS,
@@ -85,41 +83,19 @@ type Props = {
  * llena el tope, un aviso pide afinar el texto.
  */
 export function ExerciseSearchList({ top, rowAction }: Props) {
-  const { t } = useTranslation(['library', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['library']);
   const styles = useStyles();
-  const { showError } = useToast();
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text, EXERCISE_SEARCH_DEBOUNCE_MS);
   const search = useExerciseSearch(debounced);
-  const { refetch } = search;
+  useRefreshErrorToast(search);
+  const onRefresh = usePullToRefresh(search);
   const exercises = search.data;
-
-  // Un refresco que falla con la lista ya cargada deja la lista (obsoleta) y avisa, una vez por fallo.
-  const refreshError = search.isError && exercises !== undefined ? search.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const searching =
     exercises !== undefined &&
     (search.isPlaceholderData ||
       normalizeExerciseQuery(text) !== normalizeExerciseQuery(debounced));
-
-  const failure: AppErrorCode | null =
-    exercises !== undefined
-      ? null
-      : search.isError
-        ? mapSupabaseError(search.error).code
-        : isWaitingForNetwork(search)
-          ? 'network'
-          : null;
 
   const header = (
     <View style={styles.header}>
@@ -146,26 +122,12 @@ export function ExerciseSearchList({ top, rowAction }: Props) {
   );
 
   const empty =
-    failure !== null ? (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button
-          variant="secondary"
-          label={t('library:exercises.retry')}
-          onPress={() => {
-            void search.refetch();
-          }}
-        />
-      </Box>
-    ) : exercises === undefined ? (
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('library:exercises.loading')}
-        </Text>
-      </Box>
+    exercises === undefined ? (
+      <QueryStatus
+        query={search}
+        loadingMessage={t('library:exercises.loading')}
+        retryLabel={t('library:exercises.retry')}
+      />
     ) : searching ? null : (
       <Text tone="secondary">
         {normalizeExerciseQuery(debounced) === ''
@@ -195,9 +157,7 @@ export function ExerciseSearchList({ top, rowAction }: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={search.isRefetching && !search.isPlaceholderData}
-        onRefresh={() => {
-          void search.refetch();
-        }}
+        onRefresh={onRefresh}
       />
     </Screen>
   );

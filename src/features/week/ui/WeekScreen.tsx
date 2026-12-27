@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useToast } from '@/features/feedback';
-import { Box, Button, Card, Screen, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
+import { ReadStatus, useToast } from '@/features/feedback';
+import { Box, Card, Screen, Text } from '@/ui/primitives';
 
 import { useWeek } from '../hooks/use-week';
 import { AdherenceCard } from './AdherenceCard';
@@ -33,8 +31,7 @@ function QuotaLine({ done, planned }: { done: number; planned: number }) {
  * enseña la carga o el fallo con «Reintentar» (nunca «cargando» sin red); con ellos, un refresco que falla deja lo ya leído y avisa.
  */
 export function WeekScreen() {
-  const { t } = useTranslation(['week', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['week']);
   const { state, retry } = useWeek();
   const { showError } = useToast();
 
@@ -45,27 +42,15 @@ export function WeekScreen() {
     }
   }, [refreshError, showError, retry]);
 
-  if (state.kind === 'loading') {
+  if (state.kind !== 'ready') {
     return (
       <Screen density="client" testID="week-screen">
-        <Box row align="center" gap={3}>
-          <ActivityIndicator color={theme.color.brand.primary} />
-          <Text tone="secondary" accessibilityLiveRegion="polite">
-            {t('week:loading')}
-          </Text>
-        </Box>
-      </Screen>
-    );
-  }
-  if (state.kind === 'failed') {
-    return (
-      <Screen density="client" testID="week-screen">
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${state.code}`)}
-          </Text>
-          <Button variant="secondary" label={t('week:retry')} onPress={retry} />
-        </Box>
+        <ReadStatus
+          failure={state.kind === 'failed' ? state.code : null}
+          onRetry={retry}
+          loadingMessage={t('week:loading')}
+          retryLabel={t('week:retry')}
+        />
       </Screen>
     );
   }
