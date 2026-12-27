@@ -2,11 +2,10 @@ import { useRouter } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
 import { queryFailureCode } from '@/core/query';
-import { Box, Button, ListItem, Text } from '@/ui/primitives';
+import { Box, Button, ListItem, RowList, Text } from '@/ui/primitives';
 
 import { PLAN_KINDS } from '../domain/plan';
 import { usePlans } from '../hooks/use-plans';
-import { RowList } from './RowList';
 
 /** La dieta y la rutina vigentes de un cliente, para el resumen de su ficha. Pulsar una la abre; si falta alguna, lo dice. */
 export function CurrentPlansCard({ clientId }: { clientId: string }) {

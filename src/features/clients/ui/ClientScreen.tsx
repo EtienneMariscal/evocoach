@@ -6,6 +6,7 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
+import { useLogClientAccess } from '@/features/access';
 import { ClientCheckinsPanel } from '@/features/checkins';
 import { ClientStatusCard } from '@/features/dashboard';
 import { CurrentPlansCard, PlansPanel } from '@/features/plans';
@@ -91,7 +92,7 @@ function ClientPanel({ tab, clientId, name, startedAt }: PanelProps) {
  * La ficha de un cliente del profesional (T4.6): su nombre en la cabecera y cuatro pestañas (Resumen, Planes, Seguimiento y
  * Check-ins). El cliente se lee bajo RLS por el id de su cuenta: si el vínculo terminó o es de otro profesional, no sale
  * (se dice «no existe o ya no es tu cliente», sin distinguir los casos). Seguimiento (T5.10) es de solo lectura; Check-ins lleva el
- * cuestionario asignado y los check-ins recibidos (T7.7, T7.10).
+ * cuestionario asignado y los check-ins recibidos (T7.7, T7.10). Abrirla queda anotado a la vista del cliente (T9.7).
  */
 export function ClientScreen() {
   const { t } = useTranslation(['clients', 'errors']);
@@ -99,6 +100,9 @@ export function ClientScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const client = useClient(id);
+  useLogClientAccess(
+    client.data ? { action: 'view_client', clientId: client.data.clientId } : null,
+  );
   const [tab, setTab] = useState<ClientTab>(DEFAULT_CLIENT_TAB);
 
   const header = <StackHeader title={t('clients:detail.title')} />;

@@ -15,14 +15,14 @@ Borra cada día los archivos de Storage que se han quedado sin su fila (ADR 0085
 3. Despliega la función (`verify_jwt` sale de `supabase/config.jsonc`, desactivado a propósito):
 
    ```powershell
-   npx supabase functions deploy purge-orphans --project-ref <ref>
+   npx supabase functions deploy purge-orphans --remote=<ref>
    ```
 
 4. Genera un secreto propio y dáselo a la función. No lo pegues en el chat ni lo commitees:
 
    ```powershell
    $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-   npx supabase secrets set "PURGE_ORPHANS_SECRET=$secret" --project-ref <ref>
+   npx supabase secrets set "PURGE_ORPHANS_SECRET=$secret" --remote=<ref>
    ```
 
 5. En el editor SQL del proyecto, guarda el MISMO secreto en Vault. `project_url` es común con las demás funciones que llama un job: créalo solo si aún no está.

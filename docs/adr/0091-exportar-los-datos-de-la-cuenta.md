@@ -3,7 +3,7 @@
 - **Estado**: Aceptada
 - **Fecha**: 2026-12-27
 - **Tarea relacionada**: T9.6 («`export-my-data` + UI», aceptación: «Zip con todas las tablas del sujeto»). Migración 040, función `export-my-data` y tarjeta «Llevarme mis datos» en Privacidad. Sin
-  dependencias ni módulos nativos. **La función no está desplegada.**
+  dependencias ni módulos nativos. La función está desplegada en staging.
 
 ## Contexto
 
@@ -40,7 +40,7 @@ apóstrofo delante: parte la ha escrito otra persona.
 
 ## Consecuencias y límites
 
-- **Hasta desplegar la función, el botón da error.** Pasos en `docs/runbooks/export-my-data.md`.
+- **En un proyecto sin la función desplegada, el botón da error.** Pasos en `docs/runbooks/export-my-data.md`.
 - **No avisa cuando termina** (el plan decía «notifica»): se prepara con la app abierta, en segundos o pocos minutos. Si se cierra, se sigue al volver a pulsar.
 - Lo que el móvil aún no ha sincronizado no está en la copia.
 - Los nombres de las columnas van en inglés, como en la base; los de los archivos y el `LEEME.txt`, en español.

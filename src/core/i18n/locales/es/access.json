@@ -1,0 +1,22 @@
+{
+  "title": "Quién ha visto mis datos",
+  "description": "Cuando tu profesional abre en la app tu ficha, tu seguimiento o uno de tus check-ins, queda anotado aquí, como mucho una vez por hora. Cada foto que abre se anota siempre.",
+  "notLogged": "No se anota cuando mira su lista de clientes, donde ve tu nombre y un resumen de cómo vas.",
+  "loading": "Cargando los accesos…",
+  "retry": "Reintentar",
+  "empty": "Todavía no hay ningún acceso anotado.",
+  "limit": "Estos son los {{count}} más recientes. Los anteriores están en la copia de tus datos, que puedes pedir en Privacidad.",
+  "card": {
+    "description": "Consulta cuándo ha abierto tu profesional tu ficha, tu seguimiento, tus check-ins y tus fotos.",
+    "open": "Ver los accesos"
+  },
+  "kinds": {
+    "view_client": "Abrió tu ficha",
+    "view_measurements": "Vio tu peso, tus medidas y tus entrenos",
+    "view_checkin": "Vio uno de tus check-ins",
+    "view_photo": "Vio una de tus fotos",
+    "other": "Vio otros datos tuyos"
+  },
+  "row": "{{name}} · {{date}}, {{time}}",
+  "deletedActor": "Un profesional que ya no tiene cuenta"
+}

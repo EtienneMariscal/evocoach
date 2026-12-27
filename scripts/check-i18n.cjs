@@ -20,6 +20,7 @@ const DEFAULTS = {
   baseLanguage: 'es',
   defaultNS: 'common',
   dynamicPrefixes: [
+    'access:kinds.',
     'errors:',
     'auth:validation.',
     'onboarding:validation.',
