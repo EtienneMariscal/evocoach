@@ -159,8 +159,36 @@ function readJson<T>(file: string): T {
  */
 export const DEV_ONLY_PERMISSION = 'android.permission.SYSTEM_ALERT_WINDOW';
 
+/**
+ * La app de las pruebas E2E del CI (T10.4, ADR 0098): `E2E_BUILD=1` permite `http` hacia el Supabase del emulador y apaga las actualizaciones, para
+ * que las pruebas no dependan de internet. Solo con la variante `development` y nunca en EAS: así no puede acabar en una app que se instale.
+ */
+export const LOCAL_HTTP_PLUGIN = './plugins/with-local-http.cjs';
+
+export function resolveE2eBuild(
+  raw: string | undefined,
+  variant: AppVariant,
+  onEas: boolean,
+): boolean {
+  if (raw === undefined || raw === '') {
+    return false;
+  }
+  if (raw !== '1') {
+    throw new Error(`E2E_BUILD "${raw}" no es válido: usa 1 o no la pongas.`);
+  }
+  if (variant !== 'development' || onEas) {
+    throw new Error('E2E_BUILD solo vale para la variante development y fuera de EAS (ADR 0098).');
+  }
+  return true;
+}
+
 export default function createConfig({ config }: ConfigContext): ExpoConfig {
   const variant = resolveVariant(process.env.APP_VARIANT);
+  const e2eBuild = resolveE2eBuild(
+    process.env.E2E_BUILD,
+    variant,
+    process.env.EAS_BUILD === 'true',
+  );
   const inviteLinkHost = resolveInviteLinkHost(process.env.INVITE_LINK_HOST);
   const googleServicesFile = resolveGoogleServicesFile(
     process.env.GOOGLE_SERVICES_JSON,
@@ -190,6 +218,7 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
       readJson<{ packages: LockPackages }>('package-lock.json').packages,
       readLocalPlugins(app.plugins),
     ),
+    ...(e2eBuild ? { updates: { ...config.updates, enabled: false } } : null),
     // Un esquema por variante: evita que dos instalaciones se disputen los enlaces profundos.
     scheme: variant === 'production' ? APP_NAME : `${APP_NAME}-${variant}`,
     android: {
@@ -220,6 +249,7 @@ export default function createConfig({ config }: ConfigContext): ExpoConfig {
           disableAutoUpload: variant === 'development',
         },
       ],
+      ...(e2eBuild ? [LOCAL_HTTP_PLUGIN] : []),
     ],
     extra: {
       ...config.extra,

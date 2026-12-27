@@ -1,0 +1,144 @@
+name: E2E
+
+# Los flujos de Maestro (`e2e/`) en un emulador, contra un Supabase local recién sembrado (T10.4, ADR 0098). No usa EAS ni ningún secreto.
+on:
+  schedule:
+    # Cada noche (UTC). No a una hora en punto: es cuando más se retrasan los trabajos programados de GitHub.
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+  pull_request:
+    # Solo si cambian los propios flujos o cómo se compila la app de prueba: una pasada son unos 15 minutos.
+    paths:
+      - 'e2e/**'
+      - '.github/workflows/e2e.yml'
+      - 'app.config.ts'
+      - 'app.json'
+      - 'plugins/**'
+  # TEMPORAL (puesta a punto): se quita antes de abrir el PR.
+  push:
+    branches: [feat/T10.4-e2e-ci]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # No instalar los hooks de git en CI (script `prepare`).
+  LEFTHOOK: '0'
+
+jobs:
+  app:
+    name: e2e-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # La app solo se vuelve a compilar si cambia algo de lo que lleva dentro: cambiar un flujo no espera a Gradle.
+      - name: App ya compilada
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: dist/e2e/evocoach-e2e.apk
+          key: e2e-apk-${{ hashFiles('src/**', '!src/**/__tests__/**', 'shared/**', 'assets/**', 'plugins/**', 'app.json', 'app.config.ts', 'package-lock.json', 'metro.config.js', 'tsconfig.json', 'e2e/app.env', 'e2e/ci/build-app.sh') }}
+      - uses: actions/setup-node@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Compilar la app
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci --ignore-scripts
+          bash e2e/ci/build-app.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evocoach-e2e-apk
+          path: dist/e2e/evocoach-e2e.apk
+          retention-days: 3
+
+  flow:
+    name: e2e-${{ matrix.flow }}
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Que falle un flujo no para los demás: se ve de una vez todo lo que está roto.
+      fail-fast: false
+      matrix:
+        # Todos los de `e2e/` (lo comprueba `__tests__/e2e-flows.test.ts`). Cada uno, con su base y su emulador.
+        flow:
+          - smoke-login
+          - invite-redeem
+          - plan-builder
+          - client-records
+          - checkin-review
+          - offline-sync
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+      MAESTRO_CLI_NO_ANALYTICS: 'true'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      MAESTRO_DISABLE_UPDATE_CHECK: 'true'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '120000'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Solo hace falta el CLI de Supabase (versión fijada en package.json), sin los scripts de instalación.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: evocoach-e2e-apk
+          path: dist/e2e
+      - name: Maestro
+        # La versión y su huella van fijas: así una publicación nueva no cambia lo que se ejecuta.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Supabase local, con la semilla
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,realtime,supavisor,postgres-meta
+      - name: La clave de la app es la de este Supabase
+        run: |
+          source e2e/app.env
+          key="$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)"
+          if [ "$key" != "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo '::error::El CLI de Supabase da otra clave pública local: cámbiala en e2e/app.env.'
+            exit 1
+          fi
+      - name: Permitir la aceleración del emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Lanzar el flujo
+        # De terceros: por el commit y no por la etiqueta, que su dueño puede mover.
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          # Android 13, el del móvil con el que se prueba a mano. Sin los servicios de Google: ningún flujo los usa.
+          api-level: 33
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          # La hora de la semilla y de los usuarios. El resto son las opciones por defecto de la acción.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -timezone Europe/Madrid
+          script: bash e2e/ci/run-flow.sh ${{ matrix.flow }}
+      - name: Capturas y registros
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.flow }}
+          path: dist/e2e/report
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Parar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
