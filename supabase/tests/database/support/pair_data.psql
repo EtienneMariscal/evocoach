@@ -1,0 +1,64 @@
+-- Datos en todas las tablas de `public` para un profesional y su cliente, que ya tienen perfil y vínculo activo (T9.6 y T9.11). Uso, después del arnés:
+--   \ir support/pair_data.psql
+--   select pg_temp.seed_pair(1, '<profesional>', '<cliente>');
+-- `p_n` (una cifra) distingue los ids de cada pareja: `pg_temp.id('31', 1)` es la dieta activa de la primera. Una tabla nueva de alguien se siembra aquí.
+create function pg_temp.id(p_kind text, p_n integer) returns uuid language sql immutable as $f$
+  select (p_kind || '000000-0000-4000-8000-00000000000' || p_n::text)::uuid
+$f$;
+grant execute on function pg_temp.id(text, integer) to public;
+create function pg_temp.seed_pair(p_n integer, p_pro uuid, p_cli uuid) returns void language plpgsql as $f$
+declare
+  v_plan uuid;
+  v_plan_n integer;
+begin
+  insert into public.foods (id, owner_id, name, kcal_100g, protein_100g, carbs_100g, fat_100g) values (pg_temp.id('a1', p_n), p_pro, 'Alimento ' || p_n, 130, 2.7, 28, 0.3);
+  insert into public.food_portions (id, food_id, label, grams) values (pg_temp.id('b1', p_n), pg_temp.id('a1', p_n), 'taza', 150);
+  insert into public.exercises (id, owner_id, name, muscle_group) values (pg_temp.id('a2', p_n), p_pro, 'Ejercicio ' || p_n, 'Pierna');
+  -- La dieta activa (31), la rutina activa (32), un borrador (33) y una plantilla (34).
+  insert into public.plans (id, professional_id, client_id, kind, name, status, published_at) values
+    (pg_temp.id('31', p_n), p_pro, p_cli, 'diet', 'Dieta ' || p_n, 'active', now()),
+    (pg_temp.id('32', p_n), p_pro, p_cli, 'routine', 'Rutina ' || p_n, 'active', now()),
+    (pg_temp.id('33', p_n), p_pro, p_cli, 'diet', 'Borrador secreto ' || p_n, 'draft', null),
+    (pg_temp.id('34', p_n), p_pro, null, 'diet', 'Plantilla ' || p_n, 'draft', null);
+  for v_plan_n in 31..34 loop
+    v_plan := pg_temp.id(v_plan_n::text, p_n);
+    insert into public.plan_days (id, plan_id, position) values (pg_temp.id('4' || right(v_plan_n::text, 1), p_n), v_plan, 0);
+    if v_plan_n <> 32 then
+      insert into public.diet_meals (id, plan_day_id, position, meal_type) values (pg_temp.id('5' || right(v_plan_n::text, 1), p_n), pg_temp.id('4' || right(v_plan_n::text, 1), p_n), 0, 'lunch');
+      insert into public.diet_meal_items (meal_id, position, food_id, quantity_g) values (pg_temp.id('5' || right(v_plan_n::text, 1), p_n), 0, pg_temp.id('a1', p_n), 200);
+    end if;
+  end loop;
+  insert into public.routine_exercises (id, plan_day_id, position, exercise_id, sets, reps_min, reps_max)
+  values (pg_temp.id('61', p_n), pg_temp.id('42', p_n), 0, pg_temp.id('a2', p_n), 3, 8, 10);
+  insert into public.checkin_templates (id, professional_id, name) values (pg_temp.id('a8', p_n), p_pro, 'Cuestionario ' || p_n);
+  insert into public.checkin_questions (id, template_id, position, type, label, required, config)
+  values (pg_temp.id('a9', p_n), pg_temp.id('a8', p_n), 0, 'scale', '¿Cómo te sientes?', true, '{}');
+  insert into public.checkins (id, client_id, professional_id, template_id, due_on) values (pg_temp.id('aa', p_n), p_cli, p_pro, pg_temp.id('a8', p_n), current_date);
+  insert into public.access_logs (actor_id, subject_id, action, resource_type, via) values (p_pro, p_cli, 'view_photo', 'progress_photo', 'photo-access');
+  insert into public.push_tokens (user_id, expo_token, platform) values
+    (p_cli, 'ExponentPushToken[secreto-cli-' || p_n || ']', 'android'), (p_pro, 'ExponentPushToken[secreto-pro-' || p_n || ']', 'android');
+  insert into public.notification_preferences (user_id, kind, enabled) values (p_cli, 'plan_published', false), (p_pro, 'client_inactive', false);
+  insert into public.reminders (user_id, kind, local_time) values (p_cli, 'weight', '08:00'), (p_pro, 'weight', '08:00');
+  insert into public.notifications (user_id, kind, payload, scheduled_for) values
+    (p_cli, 'plan_published', jsonb_build_object('plan_id', pg_temp.id('31', p_n)), now()),
+    (p_pro, 'client_inactive', jsonb_build_object('client_id', p_cli), now());
+  insert into public.deletion_requests (user_id, cancelled_at) values (p_cli, now()), (p_pro, now());
+
+  perform pg_temp.act_as(p_cli::text);
+  insert into public.meal_completions (id, client_id, plan_id, meal_id, local_date, status, client_updated_at)
+  values (pg_temp.id('b2', p_n), p_cli, pg_temp.id('31', p_n), pg_temp.id('51', p_n), current_date, 'done', now());
+  insert into public.workout_logs (id, client_id, plan_id, plan_day_id, local_date, started_at, status, client_updated_at)
+  values (pg_temp.id('b3', p_n), p_cli, pg_temp.id('32', p_n), pg_temp.id('42', p_n), current_date, now(), 'in_progress', now());
+  insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exercise_id, set_index, reps, weight_kg, client_updated_at)
+  values (pg_temp.id('b4', p_n), pg_temp.id('b3', p_n), p_cli, pg_temp.id('61', p_n), 1, 10, 60, now());
+  insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at)
+  values (pg_temp.id('b5', p_n), p_cli, current_date, 'weight', 70 + p_n, now());
+  insert into public.progress_photos (id, client_id, local_date, pose, storage_path, width, height, size_bytes)
+  values (pg_temp.id('c0', p_n), p_cli, current_date, 'front', p_cli::text || '/' || pg_temp.id('c0', p_n) || '.jpg', 1200, 1600, 1000);
+  perform public.submit_checkin(pg_temp.id('aa', p_n), jsonb_build_array(jsonb_build_object('question_id', pg_temp.id('a9', p_n), 'value', 7)), now());
+  perform public.record_consent('health_data', true, '1.0');
+  perform pg_temp.act_as(p_pro::text);
+  perform public.record_consent('analytics', false, '1.0');
+  perform pg_temp.act_reset();
+end
+$f$;

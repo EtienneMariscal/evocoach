@@ -69,6 +69,30 @@ jobs:
         if: always()
         run: npx supabase stop --no-backup
 
+  account-check:
+    name: account-check
+    # El recorrido de una cuenta con Auth, Storage y las Edge Functions de verdad: la copia de sus datos y su borrado (T9.11, ADR 0094). Va aparte de
+    # `db-check` porque arranca más servicios: así corren a la vez.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # No instalar los hooks de git en CI (script `prepare`).
+      LEFTHOOK: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Supabase local, con las funciones
+        run: npx supabase start -x studio,imgproxy,logflare,vector,mailpit,realtime,supavisor,postgres-meta
+      - name: Copiar los datos de una cuenta y borrarla
+        run: npm run test:account
+      - name: Parar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
   edge-check:
     name: edge-check
     # `index.ts` de cada Edge Function (Deno) queda fuera de `tsc` y de ESLint: aquí se le pasan `deno check` y `deno lint` y, si tiene su
