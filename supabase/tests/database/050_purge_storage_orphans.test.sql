@@ -21,7 +21,8 @@ insert into public.progress_photos (id, client_id, local_date, pose, storage_pat
 values ('c0000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a'), current_date, 'front', pg_temp.photo('cli_a', 1), 1200, 1600, 300000);
 insert into public.data_exports (id, user_id, requested_at, ready_at, storage_path, expires_at)
 values ('d0000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a'), now() - interval '3 days', now() - interval '3 days',
-  pg_temp.actor('cli_a')::text || '/d0000000-0000-4000-8000-000000000001.zip', now() - interval '2 days');
+  -- Vale aún: caducada, su archivo también sobra (040, prueba 052).
+  pg_temp.actor('cli_a')::text || '/d0000000-0000-4000-8000-000000000001.zip', now() + interval '2 days');
 insert into storage.objects (bucket_id, name, created_at) values
   ('progress-photos', pg_temp.photo('cli_a', 1), now() - interval '30 days'),
   ('progress-photos', pg_temp.photo('cli_a', 2), now() - interval '24 hours'),

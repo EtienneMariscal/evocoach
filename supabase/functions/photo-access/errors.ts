@@ -1,34 +1,11 @@
-// Traducción de los fallos de la base de datos y de Storage a los códigos de `photo-access`. Sin Deno ni Supabase (la prueba Jest
-// los recorre): reciben el error tal como llega y solo miran los campos que necesitan.
-import type { AuthorizeResult, SignResult } from './handler.ts';
+// Traducción de los fallos de Storage a los códigos de `photo-access`. Sin Deno ni Supabase (la prueba Jest los recorre): recibe el error
+// tal como llega y solo mira los campos que necesita.
+import type { SignResult } from './handler.ts';
 
 function field(value: unknown, name: string): unknown {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)[name]
     : undefined;
-}
-
-/**
- * El error de `request_photo_access`. El mensaje ES el código estable de la migración 023 (`forbidden` con 42501, `rate_limited`
- * con P0001). Un 42501 con otro mensaje («permission denied for function…») es una llamada sin usuario (la clave anónima como
- * sesión); un 401 o un `PGRST301`/`PGRST303` es una sesión mal firmada o caducada. Lo demás es del servidor.
- */
-export function mapAuthorizeFailure(
-  failure: unknown,
-  httpStatus: number | null,
-): Extract<AuthorizeResult, { ok: false }>['code'] {
-  const code = field(failure, 'code');
-  const message = field(failure, 'message');
-  if (code === '42501' && message === 'forbidden') {
-    return 'forbidden';
-  }
-  if (code === 'P0001' && message === 'rate_limited') {
-    return 'rate_limited';
-  }
-  if (httpStatus === 401 || code === 'PGRST301' || code === 'PGRST303' || code === '42501') {
-    return 'auth';
-  }
-  return 'server';
 }
 
 /**

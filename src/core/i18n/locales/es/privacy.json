@@ -49,11 +49,25 @@
     "body": "Sin él no podemos guardar tu peso, tus medidas ni tus fotos, ni vincularte con un profesional. Puedes volver a darlo cuando quieras.",
     "action": "Ver mis permisos"
   },
+  "export": {
+    "title": "Llevarme mis datos",
+    "client": "Prepara una copia de todo lo que guardamos de ti: tu perfil, tus registros, tus planes, tus check-ins y tus fotos.",
+    "professional": "Prepara una copia de lo que guardamos de ti: tu perfil, tus alimentos, tus ejercicios, tus plantillas y tus cuestionarios. Los datos de tus clientes no van incluidos: cada uno puede pedir los suyos.",
+    "prepare": "Preparar mi copia",
+    "preparing_zero": "Preparando tu copia. Con muchas fotos puede tardar unos minutos: no cierres la app.",
+    "preparing_one": "Preparando tu copia: {{count}} archivo listo. No cierres la app.",
+    "preparing_other": "Preparando tu copia: {{count}} archivos listos. No cierres la app.",
+    "ready": "Tu copia está lista. Puedes descargarla hasta el {{date}} a las {{time}}.",
+    "warning": "Se descarga con el navegador del móvil. Lleva datos personales: guárdala en un sitio seguro y no la compartas.",
+    "data": "Descargar mis datos",
+    "photos": "Descargar mis fotos",
+    "photosPart": "Descargar mis fotos ({{part}} de {{total}})"
+  },
   "deletion": {
     "title": "Borrar mi cuenta",
     "card": "Se borra 14 días después de pedirlo. Hasta entonces puedes cancelarlo.",
     "open": "Ver cómo borrarla",
-    "intro": "Tu cuenta se borrará 14 días después de pedirlo. Hasta entonces puedes volver a entrar y cancelarlo, y todo quedará como estaba.",
+    "intro": "Tu cuenta se borrará 14 días después de pedirlo. Hasta entonces puedes volver a entrar y cancelarlo, y todo quedará como estaba. Si quieres conservar tus datos, descarga antes una copia desde la pantalla de privacidad.",
     "now": {
       "title": "En cuanto lo pidas",
       "client": "Tu profesional dejará de ver tus datos y tú no podrás usar la app, salvo para cancelar el borrado.",

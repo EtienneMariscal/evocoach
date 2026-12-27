@@ -8,10 +8,11 @@ import { SyncHost, useGuardedSignOut } from '@/features/sync';
 import { Button, Screen, Text } from '@/ui/primitives';
 
 import { useAccountDeletion } from '../hooks/use-account-deletion';
+import { DataExportCard } from './DataExportCard';
 
 /**
- * Lo único que ve quien ha pedido borrar su cuenta, hasta que se borre (T9.4, ADR 0084): cuándo será y cómo cancelarlo. Al cancelarlo, la app vuelve
- * sola a su zona.
+ * Lo único que ve quien ha pedido borrar su cuenta, hasta que se borre (T9.4, ADR 0084): cuándo será, cómo cancelarlo y cómo llevarse antes
+ * sus datos (ADR 0091). Al cancelarlo, la app vuelve sola a su zona.
  *
  * El cliente sigue con su sincronización en marcha (`SyncHost`): lo que registró antes de pedirlo termina de llegar, por si cancela, y al cerrar la
  * sesión se le pregunta por lo que no haya llegado y se borra del móvil, como en su zona.
@@ -70,6 +71,7 @@ export function AccountLeavingScreen() {
           onPress={() => void signOut.run()}
           fullWidth
         />
+        {state?.role ? <DataExportCard role={state.role} density="client" /> : null}
       </Screen>
     </>
   );

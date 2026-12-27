@@ -95,3 +95,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0088 | [Actualizaciones sin build, con una versión nativa propia](0088-actualizaciones-sin-build.md) | Aceptada |
 | 0089 | [Los días de la semana de un plan se eligen en el constructor](0089-dias-de-la-semana-en-el-constructor-de-planes.md) | Aceptada |
 | 0090 | [Abrir un aviso cuando Android ha cerrado la app](0090-abrir-un-aviso-cuando-android-ha-cerrado-la-app.md) | Aceptada |
+| 0091 | [Exportar los datos de la cuenta en varios archivos](0091-exportar-los-datos-de-la-cuenta.md) | Aceptada |
