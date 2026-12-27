@@ -455,6 +455,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   `private.export_my_data` con la sesión de la persona, filas enteras por nombre de tabla: **una tabla nueva de `public` se añade ahí** (la prueba 052 falla si no) y se le pone nombre en `TABLES`
   (`supabase/functions/export-my-data/files.ts`). Nada de un cliente sale en la de su profesional. La copia vale 24 h y sus archivos caducados los borra `purge-orphans`. Una función que llame una
   persona usa `supabase/functions/_shared/session.ts`.
+- Retención (T9.9, ADR 0093, migración 042, solo servidor): el job diario `retention` llama a `private.purge_expired_data(p_now)`: accesos a los 12 meses, avisos a los 90 días (y los que llevan el
+  `client_id` de alguien sin cuenta), filas de `data_exports` a los 7, check-ins `pending` a los 28 e historial de `pg_cron` a los 7. **Una tabla nueva que crezca sola se añade ahí, con su plazo.** Los
+  datos de salud no caducan: se borran con la cuenta.
 - Accesos (`src/features/access`, T9.7, ADR 0092, migración 041): **una pantalla nueva del profesional que enseñe datos de un cliente llama a `useLogClientAccess({ action, clientId })`** (`null`
   mientras no haya nada que ver). Lo hacen la ficha, «Seguimiento» y el check-in; las fotos las anota `photo-access` y el Panel no se anota. El servidor (`log_client_access`) exige vínculo activo y
   descarta lo repetido en la misma hora; un fallo nunca se enseña al profesional. El cliente lo lee en Privacidad → `/client/access-log` (`my_access_logs`, 100, con el nombre). NO es una prueba de

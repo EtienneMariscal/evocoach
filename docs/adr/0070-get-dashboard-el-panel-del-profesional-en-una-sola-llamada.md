@@ -55,7 +55,7 @@ pantalla principal» (§8.1).
 - **No anota el acceso**: abrir el panel no escribe en `access_logs` (`view_client`). Llega con el registro de accesos (T9.7), que decidirá si es una fila por
   apertura o por cliente.
 - **Una cuenta en periodo de gracia de borrado** se sigue viendo en la lista, como en la de clientes (T3.4); lo resuelve T9.4.
-- **Los check-ins sin contestar se acumulan** mientras el cliente no responda (T9.9 los limpiará): `checkins_overdue` puede crecer semana a semana. Es
+- **Los check-ins sin contestar se acumulan** mientras el cliente no responda (desde T9.9, 28 días como mucho: ADR 0093): `checkins_overdue` puede crecer semana a semana. Es
   lo que hay que ver; la pantalla puede enseñar «3 sin contestar».
 - **La adherencia llega con hasta 15 minutos de retraso** (ADR 0069) y `null` si el cliente aún no tiene plan o su fila no se ha calculado. La fecha de
   cálculo viaja en la fila para que la pantalla lo diga.
