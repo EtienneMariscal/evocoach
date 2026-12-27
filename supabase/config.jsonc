@@ -269,7 +269,9 @@
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      // evocoach: con una sesión robada no se cambia la contraseña (T10.5, ADR 0096). Quien la recupera entra con el código del correo
+      // y no necesita la anterior. En el proyecto alojado es un ajuste del panel (Authentication → Sign In / Providers → Email).
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       // evocoach: 60 s, como en producción, para que la UI de reenvío se pruebe con el mismo ritmo.
       "max_frequency": "60s",
