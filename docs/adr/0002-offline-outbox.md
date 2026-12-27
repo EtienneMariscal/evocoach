@@ -608,6 +608,7 @@ tocar el motor.
   `polite` en el resumen y en «Cargando…»).
 - «Cargando…» no distingue «la sesión aún se abre» de «la sesión no pudo abrirse» (no hay señal de fallo para leer): si la base local no
   abre, la pantalla se queda cargando y «Sincronizar ahora»/reintentar avisan con `local_storage` (el mismo aviso que el resto de la app).
+  *(T10.3, ADR 0095: ya lo distinguen la pantalla y la insignia.)*
 - Solo la zona del cliente tiene cola (el profesional no escribe por la outbox), así que solo ella lleva insignia.
 - **No probado en un móvil**: ni TalkBack ni fuente grande con la insignia en la cabecera (que además ya lleva el título de la pestaña),
   ni el aspecto de los estados reales; solo pruebas con la aplicación real, una sesión de sincronización real sobre SQL en memoria y el
@@ -680,7 +681,7 @@ cuenta. T6.10 cierra ese ciclo SIN migración, SIN dependencias y SIN módulos n
   `features/onboarding` no importan `sync`): no se pierde nada (la cola no se borra y el barrido conserva las colas con filas), pero no
   se pregunta.
 - «Cargando…» en la pantalla de pendientes sigue sin distinguir «aún abre» de «no pudo abrir» (no hay señal de fallo de apertura que
-  leer); el aviso de `useSyncSession` cubre el caso en la app.
+  leer); el aviso de `useSyncSession` cubre el caso en la app. *(T10.3, ADR 0095: resuelto.)*
 - **No probado en un móvil**: ni el borrado real de ficheros SQLCipher ni de claves de `expo-secure-store`, ni `onAuthStateChange` con un
   token real que se renueva, ni el aviso con TalkBack/fuente grande; solo pruebas con SQL real en memoria (Node), el almacén de claves
   simulado y Supabase simulado.

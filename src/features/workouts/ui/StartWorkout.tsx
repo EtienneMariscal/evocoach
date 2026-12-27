@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { toLocalDate } from '@/core/utils/local-date';
-import { useToast } from '@/features/feedback';
+import { useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Button } from '@/ui/primitives';
 
 import { useOpenSession, useStartSession } from '../hooks/use-workout-session';
@@ -28,6 +28,7 @@ export function StartWorkout({ dayId }: Props) {
   // con la fecha nueva, y la consulta de «continuar» tiene que buscarlo con esa, no con la de cuando se abrió.
   const today = toLocalDate();
   const open = useOpenSession(dayId, today);
+  useRefreshErrorToast(open);
   const { start, isPending } = useStartSession();
   const mounted = useRef(true);
 

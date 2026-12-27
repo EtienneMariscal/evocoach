@@ -7,7 +7,7 @@ import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
 import { useSessionUser } from '@/features/auth';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import {
@@ -19,7 +19,6 @@ import {
 } from '../domain/answers';
 import type { PendingCheckin } from '../domain/pending-checkin';
 import { readCheckinDraft, saveCheckinDraft } from '../hooks/checkin-draft';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { usePendingCheckin } from '../hooks/use-pending-checkin';
 import { useSubmitCheckin } from '../hooks/use-submit-checkin';
 import { checkinResolver, type CheckinFormValues } from './checkin-resolver';
@@ -158,7 +157,7 @@ export function CheckinFormScreen() {
   const answered = pending.isFetchedAfterMount && pending.isSuccess;
   const query =
     checkin !== null || answered ? pending : ({ ...pending, data: undefined } as typeof pending);
-  useRefreshFailureToast(query);
+  useRefreshErrorToast(query);
 
   let body;
   if (checkin !== null) {

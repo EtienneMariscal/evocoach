@@ -175,8 +175,13 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   intento siempre; el reintento espera a la red, que lee `startOnlineManager()` de `expo-network`, una vez en el `_layout` raíz) y
   sus escrituras `always` (fallan enseguida sin red, no se quedan colgadas). Una consulta sin datos con `isWaitingForNetwork(query)`
   se enseña como error `network` con «Reintentar», NUNCA como «cargando»: se reanuda sola al volver la red. Un fallo definitivo se
-  registra solo (`logQueryError`: código y tipo; `network` solo en consola); avisar con un toast lo decide la pantalla y solo en
-  un refresco fallido que no sea de red.
+  registra solo (`logQueryError`: código y tipo; `network` solo en consola); de un refresco fallido con datos a la vista avisa la pantalla.
+- Carga, vacío y error (T10.3, ADR 0095): una pantalla que lee algo usa SIEMPRE las piezas de `@/features/feedback`: `QueryStatus` mientras no hay
+  datos (o `ReadStatus` si no es una consulta), `useRefreshErrorToast(query)` para el refresco que falla con datos (`oncePerStreak` si se repite sola)
+  y `usePullToRefresh(query)` para el gesto de refrescar. ESLint prohíbe `ActivityIndicator` en `src/features` y `src/app`, y un
+  `refetch()` a secas: con la lectura en pausa no hace nada; «Reintentar» es `useRetryRead()` de `@/core/query`. Una ruta nueva de `src/app` tiene que entrar en
+  la tabla de `src/__tests__/screen-states.test.tsx` (o en su lista de las que no leen nada, con el motivo): si no, falla. Cola del dispositivo que no
+  se puede abrir: `useQueueReading` da `failed` y `retry` (lo enseñan `SyncBadge` y «Pendiente de sincronizar»).
 - Outbox (`src/core/offline`, T6.1, ADR 0002): `core/offline/domain` es la máquina de estados de las escrituras del cliente, TS puro (la
   regla `offline-domain-pure` de `npm run deps`: solo importa `core/errors`; el reloj y el azar entran por parámetro). Una fila es
   `pending` | `sending` | `failed` y, si llega, se BORRA (no hay «hecha»). `transition(fila, hecho, { now, random })` es pura y un hecho que

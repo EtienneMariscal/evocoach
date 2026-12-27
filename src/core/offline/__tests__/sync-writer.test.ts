@@ -8,9 +8,12 @@ import {
   enqueueSyncWrite,
   getActiveSyncSession,
   hasPendingSyncWrites,
+  hasSyncSessionOpenFailed,
   mayHavePendingSyncWrites,
+  reopenSyncSession,
   SESSION_OPEN_WAIT_MS,
   setActiveSyncSession,
+  setSyncSessionOpenFailed,
   setSyncSessionOpener,
   subscribeActiveSyncSession,
 } from '../sync-writer';
@@ -471,5 +474,85 @@ describe('getActiveSyncSession y subscribeActiveSyncSession (T6.9)', () => {
       expect(after).toHaveBeenCalledTimes(1);
       expect(records.some((record) => record.event === 'sync.active_listener_failed')).toBe(true);
     });
+  });
+});
+
+describe('la sesión que no se ha podido abrir (T10.3)', () => {
+  const stops: (() => void)[] = [];
+  const listen = () => {
+    const listener = jest.fn();
+    stops.push(subscribeActiveSyncSession(listener));
+    return listener;
+  };
+  afterEach(() => {
+    stops.splice(0).forEach((stop) => stop());
+    setSyncSessionOpenFailed(null);
+    setActiveSyncSession(null);
+  });
+
+  it('consta solo para ESA cuenta, y se avisa a quien escucha una vez por cambio', () => {
+    const listener = listen();
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(false);
+
+    setSyncSessionOpenFailed('user-1');
+    setSyncSessionOpenFailed('user-1');
+
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(true);
+    expect(hasSyncSessionOpenFailed('user-2')).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('deja de constar en cuanto se abre una sesión; cerrarla no cambia nada', () => {
+    setSyncSessionOpenFailed('user-1');
+    setActiveSyncSession(fakeSession('user-1'));
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(false);
+
+    setSyncSessionOpenFailed('user-1');
+    setActiveSyncSession(null);
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(true);
+  });
+
+  it('se olvida al retirar a quien la abría, pero no al retirar a otro anterior', () => {
+    const previous = { userId: 'user-1', open: () => Promise.resolve() };
+    const opener = { userId: 'user-1', open: () => Promise.resolve() };
+    setSyncSessionOpener(opener);
+    setSyncSessionOpenFailed('user-1');
+
+    clearSyncSessionOpener(previous);
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(true);
+    clearSyncSessionOpener(opener);
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(false);
+  });
+
+  it('`reopenSyncSession` la vuelve a abrir, y mientras tanto no consta como fallida', async () => {
+    const seen: boolean[] = [];
+    const opener = {
+      userId: 'user-1',
+      open: jest.fn(() => {
+        seen.push(hasSyncSessionOpenFailed('user-1'));
+        return Promise.resolve();
+      }),
+    };
+    setSyncSessionOpener(opener);
+    setSyncSessionOpenFailed('user-1');
+
+    await reopenSyncSession('user-1');
+
+    expect(opener.open).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([false]);
+    clearSyncSessionOpener(opener);
+  });
+
+  it('sin quien la abra, o para otra cuenta, no toca nada', async () => {
+    setSyncSessionOpenFailed('user-1');
+    await reopenSyncSession('user-1');
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(true);
+
+    const opener = { userId: 'user-2', open: jest.fn(() => Promise.resolve()) };
+    setSyncSessionOpener(opener);
+    await reopenSyncSession('user-1');
+    expect(opener.open).not.toHaveBeenCalled();
+    expect(hasSyncSessionOpenFailed('user-1')).toBe(true);
+    clearSyncSessionOpener(opener);
   });
 });

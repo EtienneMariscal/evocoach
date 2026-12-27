@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
 import { AccessLogCard } from '@/features/access';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import type { Role } from '@/features/onboarding';
 import { Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 import type { Density } from '@/ui/theme';
@@ -154,6 +154,7 @@ export function PrivacyScreen({ role }: { role: Role }) {
   const { t } = useTranslation(['privacy']);
   const density: Density = role === 'client' ? 'client' : 'pro';
   const consents = useConsents();
+  useRefreshErrorToast(consents);
   const { change, pending } = useChangeConsent();
   const { showError } = useToast();
   // Un envío a la vez: `pending` llega con el siguiente dibujo y dos pulsaciones seguidas cabrían antes.

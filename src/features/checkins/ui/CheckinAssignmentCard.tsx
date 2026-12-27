@@ -2,11 +2,10 @@ import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Text } from '@/ui/primitives';
 
 import { useCheckinAssignment, useClearCheckinAssignment } from '../hooks/use-checkin-assignment';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { useWeekdayText } from './use-weekday-text';
 
 type Props = {
@@ -26,7 +25,7 @@ export function CheckinAssignmentCard({ clientId, clientName }: Props) {
   const { showError } = useToast();
   const weekdays = useWeekdayText();
   const query = useCheckinAssignment(clientId);
-  useRefreshFailureToast(query);
+  useRefreshErrorToast(query);
   const clear = useClearCheckinAssignment(clientId);
   const assignment = query.data;
 

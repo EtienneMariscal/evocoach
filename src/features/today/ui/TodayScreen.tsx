@@ -1,14 +1,12 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ActivityIndicator } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { queryFailureCode } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
 import { localDateToDate } from '@/core/utils/local-date';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { MyProfessionalCard } from '@/features/links';
 import { TodayWorkout } from '@/features/workouts';
-import { Box, Button, Card, Screen, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
+import { Card, Screen, Text } from '@/ui/primitives';
 
 import { todayView, type TodayPlan } from '../domain/today-plan';
 import { useLocalToday } from '../hooks/use-local-today';
@@ -19,34 +17,15 @@ type PlanQuery = UseQueryResult<TodayPlan | null>;
 
 /** La dieta de hoy, o por qué no hay: cargando, error con «Reintentar», sin dieta, sin comidas, aún sin empezar o día libre. */
 function TodayPlanSection({ query, today }: { query: PlanQuery; today: string }) {
-  const { t } = useTranslation(['today', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['today']);
 
   if (query.data === undefined) {
-    const failure = queryFailureCode(query);
-    if (failure !== null) {
-      return (
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${failure}`)}
-          </Text>
-          <Button
-            variant="secondary"
-            label={t('today:retry')}
-            onPress={() => {
-              void query.refetch();
-            }}
-          />
-        </Box>
-      );
-    }
     return (
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('today:loading')}
-        </Text>
-      </Box>
+      <QueryStatus
+        query={query}
+        loadingMessage={t('today:loading')}
+        retryLabel={t('today:retry')}
+      />
     );
   }
 
@@ -88,6 +67,7 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
  */
 export function TodayScreen() {
   const plan = useTodayPlan();
+  useRefreshErrorToast(plan);
   const today = useLocalToday();
   useRefreshTodayOnFocus();
   return (

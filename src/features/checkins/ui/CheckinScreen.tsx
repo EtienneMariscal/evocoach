@@ -2,10 +2,9 @@ import { useRouter } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Button, Card, Screen, Text } from '@/ui/primitives';
 
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { usePendingCheckin, useRefreshPendingCheckinOnFocus } from '../hooks/use-pending-checkin';
 import { CheckinHistory } from './CheckinHistory';
 
@@ -21,7 +20,7 @@ export function CheckinScreen({ waiting }: { waiting: boolean }) {
   const router = useRouter();
   const query = usePendingCheckin();
   useRefreshPendingCheckinOnFocus();
-  useRefreshFailureToast(query);
+  useRefreshErrorToast(query);
   const pending = query.data;
 
   let body;

@@ -1,15 +1,13 @@
 import { FlashList } from '@shopify/flash-list';
-import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { useDebouncedValue } from '@/core/hooks/use-debounced-value';
-import { isWaitingForNetwork } from '@/core/query';
 import { formatDecimal } from '@/core/utils/format-number';
-import { useToast } from '@/features/feedback';
-import { Box, Button, Input, ListItem, Screen, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { QueryStatus, usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
+import { Input, ListItem, Screen, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import {
   FOOD_SEARCH_DEBOUNCE_MS,
@@ -90,41 +88,19 @@ type Props = {
  * mucho antes de que haga falta).
  */
 export function FoodSearchList({ top, rowAction }: Props) {
-  const { t } = useTranslation(['library', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['library']);
   const styles = useStyles();
-  const { showError } = useToast();
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text, FOOD_SEARCH_DEBOUNCE_MS);
   const search = useFoodSearch(debounced);
-  const { refetch } = search;
+  useRefreshErrorToast(search);
+  const onRefresh = usePullToRefresh(search);
   const foods = search.data;
-
-  // Un refresco que falla con la lista ya cargada deja la lista (obsoleta) y avisa, una vez por fallo.
-  const refreshError = search.isError && foods !== undefined ? search.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   // «Buscando»: se espera la respuesta para un texto nuevo (se ve la lista del anterior) o el texto aún no ha salido del retraso.
   const searching =
     foods !== undefined &&
     (search.isPlaceholderData || normalizeFoodQuery(text) !== normalizeFoodQuery(debounced));
-
-  const failure: AppErrorCode | null =
-    foods !== undefined
-      ? null
-      : search.isError
-        ? mapSupabaseError(search.error).code
-        : isWaitingForNetwork(search)
-          ? 'network'
-          : null;
 
   const header = (
     <View style={styles.header}>
@@ -151,26 +127,12 @@ export function FoodSearchList({ top, rowAction }: Props) {
   );
 
   const empty =
-    failure !== null ? (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button
-          variant="secondary"
-          label={t('library:foods.retry')}
-          onPress={() => {
-            void search.refetch();
-          }}
-        />
-      </Box>
-    ) : foods === undefined ? (
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('library:foods.loading')}
-        </Text>
-      </Box>
+    foods === undefined ? (
+      <QueryStatus
+        query={search}
+        loadingMessage={t('library:foods.loading')}
+        retryLabel={t('library:foods.retry')}
+      />
     ) : searching ? null : (
       <Text tone="secondary">
         {normalizeFoodQuery(debounced) === ''
@@ -206,9 +168,7 @@ export function FoodSearchList({ top, rowAction }: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={search.isRefetching && !search.isPlaceholderData}
-        onRefresh={() => {
-          void search.refetch();
-        }}
+        onRefresh={onRefresh}
       />
     </Screen>
   );

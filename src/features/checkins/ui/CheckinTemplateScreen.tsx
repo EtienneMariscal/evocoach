@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import {
@@ -20,7 +20,6 @@ import {
   useCheckinTemplate,
   useReorderQuestions,
 } from '../hooks/use-checkins';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 import { QuestionRow } from './QuestionRow';
 import { TemplateNameCard } from './TemplateNameCard';
 
@@ -190,7 +189,7 @@ export function CheckinTemplateScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const templateId = routeParam(params.id);
   const query = useCheckinTemplate(templateId);
-  useRefreshFailureToast(query);
+  useRefreshErrorToast(query);
   const template = query.data;
 
   let body;

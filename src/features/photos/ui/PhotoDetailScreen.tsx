@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { comparisonCandidates, type ProgressPhoto } from '../domain/photo-gallery';
@@ -87,6 +87,7 @@ export function PhotoDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
   const query = usePhotos();
+  useRefreshErrorToast(query);
   const flow = useDeletePhotoFlow(() => {
     router.back();
   });

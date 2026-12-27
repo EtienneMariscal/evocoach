@@ -1,10 +1,8 @@
-import { ActivityIndicator } from 'react-native';
-
 import { useTranslation } from '@/core/i18n';
 import type { OutboxEntry } from '@/core/offline';
 import { formatLocalDay, formatLongDate, formatTime } from '@/core/utils/format-date';
+import { ReadStatus } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text, type TextTone } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
 
 import {
   canResolve,
@@ -203,6 +201,24 @@ function Summary({ queue, actions }: { queue: QueueEntries; actions: PendingSync
   );
 }
 
+/** Los registros del dispositivo no se han podido abrir o leer: qué significa y cómo volver a intentarlo. */
+function Unavailable({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation(['sync']);
+  return (
+    <Card testID="pending-unavailable">
+      <Text variant="heading" tone="danger" accessibilityRole="alert">
+        {t('sync:screen.unavailable.title')}
+      </Text>
+      <Text accessibilityLiveRegion="polite">{t('sync:screen.unavailable.description')}</Text>
+      <Button
+        testID="pending-unavailable-retry"
+        label={t('sync:screen.unavailable.retry')}
+        onPress={onRetry}
+      />
+    </Card>
+  );
+}
+
 /**
  * «Pendiente de sincronizar» (T6.9, ADR 0002 «Actualización (T6.9)»): cómo va la sincronización (con la última vez que se leyó el
  * servidor), «Sincronizar ahora» y las escrituras que hay en el dispositivo. Las rechazadas por el servidor van primero y se pueden
@@ -210,8 +226,7 @@ function Summary({ queue, actions }: { queue: QueueEntries; actions: PendingSync
  */
 export function PendingSyncScreen() {
   const { t } = useTranslation(['sync']);
-  const theme = useTheme();
-  const queue = useQueueEntries();
+  const { value: queue, failed, retry } = useQueueEntries();
   const actions = usePendingSyncActions();
   const titles = useEntryTitles();
   const progressTexts = useProgressTexts();
@@ -219,13 +234,15 @@ export function PendingSyncScreen() {
   return (
     <Screen density="client">
       <StackHeader title={t('sync:screen.title')} />
-      {queue === null ? (
-        <Box row align="center" gap={3} testID="pending-loading">
-          <ActivityIndicator color={theme.color.brand.primary} />
-          <Text tone="secondary" accessibilityLiveRegion="polite">
-            {t('sync:screen.loading')}
-          </Text>
-        </Box>
+      {failed ? (
+        <Unavailable onRetry={retry} />
+      ) : queue === null ? (
+        <ReadStatus
+          failure={null}
+          onRetry={retry}
+          loadingMessage={t('sync:screen.loading')}
+          retryLabel={t('sync:screen.unavailable.retry')}
+        />
       ) : (
         <>
           <Summary queue={queue} actions={actions} />

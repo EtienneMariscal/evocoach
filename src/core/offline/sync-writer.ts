@@ -11,6 +11,8 @@ import { toNewEntry, type SyncWrite } from './sync-writes';
  * arranca (`SyncHost`, `features/sync`) y la retira al irse la cuenta.
  */
 let active: SyncSession | null = null;
+/** La cuenta cuya sesión no se ha podido abrir la última vez que se intentó, o `null`. */
+let openFailedFor: string | null = null;
 
 const activeListeners = new Set<() => void>();
 function notifyActiveChanged(): void {
@@ -29,6 +31,9 @@ export function setActiveSyncSession(session: SyncSession | null): void {
     return;
   }
   active = session;
+  if (session !== null) {
+    openFailedFor = null;
+  }
   notifyActiveChanged();
 }
 
@@ -53,7 +58,8 @@ export function getActiveSyncSession(userId: string): SyncSession | null {
 
 /**
  * Avisa cuando la sesión activa cambia (se abre, se cierra o la sustituye otra): quien enseña el estado de la cola no puede saber
- * por otra vía que la sesión acaba de abrirse, porque `SyncHost` la abre sin esperar a nadie. Devuelve la función que deja de avisar.
+ * por otra vía que la sesión acaba de abrirse, porque `SyncHost` la abre sin esperar a nadie. Avisa también cuando cambia que no se ha
+ * podido abrir (`hasSyncSessionOpenFailed`). Devuelve la función que deja de avisar.
  */
 export function subscribeActiveSyncSession(listener: () => void): () => void {
   activeListeners.add(listener);
@@ -79,7 +85,31 @@ export function setSyncSessionOpener(next: SyncSessionOpener | null): void {
 export function clearSyncSessionOpener(current: SyncSessionOpener): void {
   if (opener === current) {
     opener = null;
+    setSyncSessionOpenFailed(null);
   }
+}
+
+/** Dice que la sesión de esa cuenta no se ha podido abrir, o que ya no consta ningún fallo (`null`). Lo llama quien la abre. */
+export function setSyncSessionOpenFailed(userId: string | null): void {
+  if (openFailedFor === userId) {
+    return;
+  }
+  openFailedFor = userId;
+  notifyActiveChanged();
+}
+
+/** ¿Falló la última apertura de la sesión de ESA cuenta? Es lo que distingue «aún se abre» de «no se ha podido abrir». */
+export function hasSyncSessionOpenFailed(userId: string): boolean {
+  return openFailedFor === userId;
+}
+
+/** Vuelve a intentar abrir la sesión de esa cuenta porque la persona lo pide: mientras tanto deja de constar como fallida. */
+export async function reopenSyncSession(userId: string): Promise<void> {
+  if (opener === null || opener.userId !== userId) {
+    return;
+  }
+  setSyncSessionOpenFailed(null);
+  await opener.open();
 }
 
 /** Lo máximo que una escritura espera a que la sesión se abra: pasado esto falla con `local_storage` en vez de quedarse colgada. */

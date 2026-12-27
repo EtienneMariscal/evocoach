@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { toLocalDate } from '@/core/utils/local-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { MAX_REMINDERS, WEEKDAYS, type Reminder, type Weekday } from '../domain/reminder';
@@ -69,6 +69,7 @@ export function RemindersScreen() {
   const { t } = useTranslation(['reminders']);
   const router = useRouter();
   const reminders = useReminders();
+  useRefreshErrorToast(reminders);
   const [today] = useState(() => toLocalDate());
   const days = useReminderDays(today);
   const daysText = useDaysText();

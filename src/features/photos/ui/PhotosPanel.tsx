@@ -1,10 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { QueryStatus, useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Button, Card, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
@@ -39,20 +39,8 @@ export function PhotosPanel() {
   const router = useRouter();
   const styles = useStyles();
   const query = usePhotos();
-  const { showError } = useToast();
-  const { refetch } = query;
+  useRefreshErrorToast(query);
   const [pose, setPose] = useState<PoseFilterValue>('all');
-
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
 
   const all = useMemo(() => (query.data === undefined ? [] : sortPhotos(query.data)), [query.data]);
   const counts = useMemo(() => countByPose(all), [all]);

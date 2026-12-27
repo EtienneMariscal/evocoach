@@ -1,10 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useToast } from '@/features/feedback';
+import { usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
 import { Text, Screen } from '@/ui/primitives';
 
 import { DASHBOARD_LIMIT } from '../domain/dashboard';
@@ -30,21 +29,8 @@ export function DashboardScreen() {
   const router = useRouter();
   const panel = useDashboard();
   const { query, rows, summary, visible } = panel;
-  const { showError } = useToast();
-  const { refetch } = query;
-
-  // Un refresco que falla con la lista ya cargada deja la lista (obsoleta) y avisa: sin esto, soltar el «tirar para refrescar» y que
-  // nada cambie parecería que todo está al día. Cada fallo nuevo es un error nuevo, y avisa una vez.
-  const refreshError = query.isError && query.data !== undefined ? query.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
+  useRefreshErrorToast(query);
+  const onRefresh = usePullToRefresh(query);
 
   const header =
     rows === null || summary === null || rows.length === 0 ? null : (
@@ -86,9 +72,7 @@ export function DashboardScreen() {
         }
         contentContainerStyle={styles.list}
         refreshing={query.isRefetching}
-        onRefresh={() => {
-          void query.refetch();
-        }}
+        onRefresh={onRefresh}
       />
     </Screen>
   );

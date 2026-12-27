@@ -67,6 +67,33 @@ module.exports = defineConfig([
     },
   },
   {
+    // ADR 0095: «cargando» y «ha fallado» se dicen SIEMPRE con `ReadStatus`/`QueryStatus` (`@/features/feedback`), que llevan el texto,
+    // el código del error y un «Reintentar» que funciona también sin red. Un indicador suelto es una pantalla que se salta esa regla.
+    files: ['src/features/**/*.tsx', 'src/app/**/*.tsx'],
+    ignores: [
+      '**/__tests__/**',
+      // La pieza común, la pantalla de arranque (aún no hay zona) y el marco de una foto (su hueco es la imagen).
+      'src/features/feedback/ui/ReadStatus.tsx',
+      'src/features/navigation/ui/AccessAnchor.tsx',
+      'src/features/photos/ui/PhotoFrame.tsx',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['ActivityIndicator'],
+              message:
+                'La carga y el fallo de una lectura se enseñan con QueryStatus o ReadStatus de @/features/feedback (ADR 0095).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Regla 7 de CLAUDE.md: ningún estilo escribe colores, espaciados, radios ni tamaños de letra literales. Todo sale de los
     // tokens de `src/ui/theme` (plan §16), que es el único sitio donde se pueden escribir (y sus pruebas).
     files: ['src/**/*.{ts,tsx}'],
@@ -93,6 +120,13 @@ module.exports = defineConfig([
             'Property[key.name=/^(margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap|top|bottom|left|right|start|end|borderRadius|border(Top|Bottom)(Left|Right|Start|End)Radius|borderWidth|fontSize|lineHeight|letterSpacing)$/] > UnaryExpression[operator="-"] > Literal[value=type(number)]',
           message:
             'Sin espaciados, radios ni tamaños de letra literales: usa `theme.space`, `theme.radius` o `theme.typography` (src/ui/theme).',
+        },
+        {
+          // ADR 0095. Va en esta lista porque ESLint no suma dos `no-restricted-syntax`: la última sustituye a la anterior.
+          selector:
+            'CallExpression[arguments.length=0]:matches([callee.name="refetch"], [callee.property.name="refetch"])',
+          message:
+            'Un `refetch()` a secas no hace nada con la lectura en pausa: usa `useRetryRead` (@/core/query) o `usePullToRefresh` (@/features/feedback).',
         },
       ],
     },

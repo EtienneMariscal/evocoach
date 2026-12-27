@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import type { ProgressPhoto } from '../domain/photo-gallery';
@@ -51,6 +51,8 @@ export function ClientPhotoViewerScreen() {
   const clientId = routeParam(params.id);
   const photoId = routeParam(params.photoId);
   const query = useClientPhotos(clientId);
+  // Un aviso por racha: `useClientPhotos` repite la lectura sola cada pocos segundos.
+  useRefreshErrorToast(query, { oncePerStreak: true });
   const photos = query.data;
   const photo = useMemo(
     () => photos?.find((candidate) => candidate.id === photoId),

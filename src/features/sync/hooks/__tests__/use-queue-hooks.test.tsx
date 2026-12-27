@@ -54,13 +54,13 @@ afterEach(async () => {
 
 describe('useSyncStatus', () => {
   it('sin sesión de sincronización no se sabe nada: null', async () => {
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     expect(result.current).toBeNull();
   });
 
   it('con la sesión abierta y la cola vacía, está al día', async () => {
     const test = await newSession();
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await act(async () => {
       setActiveSyncSession(test.session);
     });
@@ -72,7 +72,7 @@ describe('useSyncStatus', () => {
   it('si la sesión ya estaba abierta al montarse, lo lee enseguida', async () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current?.kind).toBe('synced');
     });
@@ -82,7 +82,7 @@ describe('useSyncStatus', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(failureOf('network'));
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -104,7 +104,7 @@ describe('useSyncStatus', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(failureOf('server', { status: 500 }));
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -118,7 +118,7 @@ describe('useSyncStatus', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockImplementation(() => new Promise(() => undefined));
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -132,7 +132,7 @@ describe('useSyncStatus', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(forbidden);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -146,7 +146,7 @@ describe('useSyncStatus', () => {
     const test = await newSession('cli-1', () => Promise.resolve('expired'));
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(failureOf('auth', { status: 401 }));
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -159,7 +159,7 @@ describe('useSyncStatus', () => {
   it('al cerrarse la sesión de sincronización deja de enseñar nada', async () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current).not.toBeNull();
     });
@@ -173,7 +173,7 @@ describe('useSyncStatus', () => {
   it('no enseña la cola de otra cuenta', async () => {
     const other = await newSession('cli-2');
     setActiveSyncSession(other.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await act(async () => {
       await other.session.enqueue(other.input('x'));
     });
@@ -183,7 +183,7 @@ describe('useSyncStatus', () => {
   it('al cambiar de cuenta no se queda con lo de la anterior', async () => {
     const first = await newSession('cli-1');
     setActiveSyncSession(first.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current?.kind).toBe('synced');
     });
@@ -208,7 +208,7 @@ describe('useSyncStatus', () => {
     const old = await newSession();
     old.send.mockRejectedValue(failureOf('network'));
     setActiveSyncSession(old.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await act(async () => {
       await old.session.enqueue(old.input('a'));
     });
@@ -240,7 +240,7 @@ describe('useSyncStatus', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(failureOf('network'));
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current?.kind).toBe('synced');
     });
@@ -267,7 +267,7 @@ describe('useSyncStatus', () => {
           finishStale = resolve;
         }),
     );
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     // La primera lectura sigue en vuelo; llega otro aviso y su lectura (más reciente) acaba antes.
     await act(async () => {
@@ -287,7 +287,7 @@ describe('useSyncStatus', () => {
   it('si la cola cambia pero lo leído es lo mismo, da el mismo valor (nadie se entera)', async () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current?.kind).toBe('synced');
     });
@@ -307,7 +307,7 @@ describe('useSyncStatus', () => {
     const stopEngine = jest.fn();
     jest.spyOn(test.session.repository, 'subscribe').mockReturnValue(stopQueue);
     jest.spyOn(test.session.engine, 'subscribe').mockReturnValue(stopEngine);
-    const { unmount } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { unmount } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(test.session.repository.subscribe).toHaveBeenCalledTimes(1);
     });
@@ -354,7 +354,7 @@ describe('useCheckinWaiting', () => {
     test.send.mockRejectedValue(forbidden);
     setActiveSyncSession(test.session);
     const { result } = await renderHook(
-      () => ({ waiting: useCheckinWaiting(), queue: useQueueEntries() }),
+      () => ({ waiting: useCheckinWaiting(), queue: useQueueEntries().value }),
       { wrapper },
     );
     await act(async () => {
@@ -369,14 +369,14 @@ describe('useCheckinWaiting', () => {
 
 describe('useQueueEntries', () => {
   it('sin sesión de sincronización, null', async () => {
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
     expect(result.current).toBeNull();
   });
 
   it('con la cola vacía, sin filas y al día', async () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
     await waitFor(() => {
       expect(result.current).not.toBeNull();
     });
@@ -392,7 +392,7 @@ describe('useQueueEntries', () => {
         ? Promise.reject(forbidden)
         : Promise.reject(failureOf('server', { status: 500 })),
     );
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('first'));
@@ -414,7 +414,7 @@ describe('useQueueEntries', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(forbidden);
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
     await act(async () => {
       await test.session.enqueue(test.input('a'));
     });
@@ -437,7 +437,7 @@ describe('useQueueEntries', () => {
     test.send.mockImplementation((entry) =>
       entry.id === 'bad' ? Promise.reject(forbidden) : new Promise(() => undefined),
     );
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('bad'));
@@ -520,7 +520,7 @@ describe('useSyncStatus: cada cuenta de la cola cuenta por sí sola', () => {
   it.each(cases)('si solo cambian las %s, se entera', async (_name, phase, before, after, kind) => {
     const fake = fakeQueueSession('cli-1', phase, before);
     setActiveSyncSession(fake.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current).toEqual({
         kind,
@@ -548,7 +548,7 @@ describe('useQueueEntries: el estado cuenta con la fase del motor', () => {
     const test = await newSession();
     setActiveSyncSession(test.session);
     test.send.mockRejectedValue(failureOf('network'));
-    const { result } = await renderHook(() => useQueueEntries(), { wrapper });
+    const { result } = await renderHook(() => useQueueEntries().value, { wrapper });
 
     await act(async () => {
       await test.session.enqueue(test.input('a'));
@@ -566,7 +566,7 @@ describe('cuando otra sesión sustituye a la activa', () => {
   it('si la nueva da lo mismo que la vieja, se enseña igualmente (y sigue a la nueva)', async () => {
     const old = await newSession();
     setActiveSyncSession(old.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
     await waitFor(() => {
       expect(result.current).toEqual(synced);
     });
@@ -601,7 +601,7 @@ describe('cuando otra sesión sustituye a la activa', () => {
         }),
     );
     setActiveSyncSession(old.session);
-    const { result } = await renderHook(() => useSyncStatus(), { wrapper });
+    const { result } = await renderHook(() => useSyncStatus().status, { wrapper });
 
     await act(async () => {
       await old.session.stop();

@@ -3,7 +3,7 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { mapSupabaseError } from '@/core/errors';
-import { isWaitingForNetwork } from '@/core/query';
+import { isWaitingForNetwork, useRetryRead } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { photoAccessRepository } from '../data/photo-access-repository';
@@ -26,6 +26,7 @@ export type PhotoAccessUrl = PhotoUrl;
  */
 export function usePhotoAccessUrl(photoId: string): PhotoAccessUrl {
   const userId = useSessionUser()?.id;
+  const retry = useRetryRead();
   const [mountedAt] = useState(() => Date.now());
   const query = useQuery({
     queryKey: photoAccessKey(userId ?? '', photoId),
@@ -49,7 +50,7 @@ export function usePhotoAccessUrl(photoId: string): PhotoAccessUrl {
       status: 'failed',
       code: failed ? mapSupabaseError(query.error).code : 'network',
       retry: () => {
-        void refetch();
+        void retry(refetch);
       },
     };
   }

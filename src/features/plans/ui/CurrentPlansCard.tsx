@@ -1,41 +1,30 @@
 import { useRouter } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { queryFailureCode } from '@/core/query';
-import { Box, Button, ListItem, RowList, Text } from '@/ui/primitives';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
+import { Box, ListItem, RowList, Text } from '@/ui/primitives';
 
 import { PLAN_KINDS } from '../domain/plan';
 import { usePlans } from '../hooks/use-plans';
 
 /** La dieta y la rutina vigentes de un cliente, para el resumen de su ficha. Pulsar una la abre; si falta alguna, lo dice. */
 export function CurrentPlansCard({ clientId }: { clientId: string }) {
-  const { t } = useTranslation(['plans', 'errors']);
+  const { t } = useTranslation(['plans']);
   const router = useRouter();
   const plans = usePlans(clientId);
-  const failure = queryFailureCode(plans);
+  useRefreshErrorToast(plans);
   const kinds = { diet: t('plans:kinds.diet'), routine: t('plans:kinds.routine') };
   const missing = { diet: t('plans:current.noDiet'), routine: t('plans:current.noRoutine') };
   return (
     <Box gap={2} testID="client-current-plans">
       <Text variant="heading">{t('plans:current.title')}</Text>
-      {failure !== null ? (
-        <Box gap={3}>
-          <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t(`errors:${failure}`)}
-          </Text>
-          <Button
-            testID="current-plans-retry"
-            variant="secondary"
-            label={t('plans:panel.retry')}
-            onPress={() => {
-              void plans.refetch();
-            }}
-          />
-        </Box>
-      ) : plans.data === undefined ? (
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('plans:panel.loading')}
-        </Text>
+      {plans.data === undefined ? (
+        <QueryStatus
+          query={plans}
+          loadingMessage={t('plans:panel.loading')}
+          retryLabel={t('plans:panel.retry')}
+          retryTestID="current-plans-retry"
+        />
       ) : (
         <RowList>
           {PLAN_KINDS.map((kind) => {

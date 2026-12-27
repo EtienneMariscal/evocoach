@@ -1,8 +1,9 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { Box, Button, Input, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { QueryStatus } from '@/features/feedback';
+import { Input, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import type { ClientList } from '../hooks/use-client-list';
 
@@ -44,32 +45,14 @@ export function ClientSearchFields({ list }: { list: ClientList }) {
 
 /** Lo que se ve en lugar de las filas: el fallo con «Reintentar», la carga, y «sin clientes» (`emptyText`) o «sin coincidencias». */
 export function ClientListEmpty({ list, emptyText }: { list: ClientList; emptyText: string }) {
-  const { t } = useTranslation(['clients', 'errors']);
-  const theme = useTheme();
-  if (list.failure !== null) {
-    return (
-      <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${list.failure}`)}
-        </Text>
-        <Button
-          variant="secondary"
-          label={t('clients:retry')}
-          onPress={() => {
-            void list.clients.refetch();
-          }}
-        />
-      </Box>
-    );
-  }
+  const { t } = useTranslation(['clients']);
   if (list.sorted === null) {
     return (
-      <Box row align="center" gap={3}>
-        <ActivityIndicator color={theme.color.brand.primary} />
-        <Text tone="secondary" accessibilityLiveRegion="polite">
-          {t('clients:loading')}
-        </Text>
-      </Box>
+      <QueryStatus
+        query={list.clients}
+        loadingMessage={t('clients:loading')}
+        retryLabel={t('clients:retry')}
+      />
     );
   }
   return (

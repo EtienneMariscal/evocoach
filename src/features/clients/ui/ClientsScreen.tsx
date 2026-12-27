@@ -1,11 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
-import { useToast } from '@/features/feedback';
+import { usePullToRefresh } from '@/features/feedback';
 import { useEndLinkFlow } from '@/features/links';
 import { Button, ListItem, Screen } from '@/ui/primitives';
 
@@ -71,21 +70,7 @@ export function ClientsScreen() {
   // Desvincular (T3.5, ADR 0028): confirma, termina el vínculo y vuelve a pedir la lista (la fila desaparece al instante: el
   // profesional ya no ve a ese cliente).
   const unlink = useEndLinkFlow(useRefreshClients());
-  const { showError } = useToast();
-  const { refetch } = clients;
-
-  // Un refresco que falla con la lista ya cargada deja la lista (obsoleta) y avisa: sin esto, soltar el «tirar para refrescar»
-  // y que nada cambie parecería que todo está al día. Cada fallo nuevo es un error nuevo, y avisa una vez.
-  const refreshError = clients.isError && clients.data !== undefined ? clients.error : null;
-  useEffect(() => {
-    if (refreshError !== null) {
-      showError(refreshError, {
-        onRetry: () => {
-          void refetch();
-        },
-      });
-    }
-  }, [refreshError, showError, refetch]);
+  const onRefresh = usePullToRefresh(clients);
 
   const header = (
     <View style={styles.header}>
@@ -142,9 +127,7 @@ export function ClientsScreen() {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={clients.isRefetching}
-        onRefresh={() => {
-          void clients.refetch();
-        }}
+        onRefresh={onRefresh}
       />
     </Screen>
   );

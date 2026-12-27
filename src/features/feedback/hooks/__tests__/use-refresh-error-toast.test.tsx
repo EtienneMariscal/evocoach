@@ -18,7 +18,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 /** Una consulta cualquiera con el aviso de relectura fallida enganchado, como lo usan las secciones de la ficha. */
-function useProbe() {
+function useProbe(options?: { readonly oncePerStreak: boolean }) {
   const query = useQuery({
     queryKey: ['probe'],
     queryFn: () => {
@@ -26,14 +26,14 @@ function useProbe() {
       return server();
     },
   });
-  useRefreshErrorToast(query);
+  useRefreshErrorToast(query, options);
   return query;
 }
 
 /** Monta la consulta y espera a que tenga su primer dato. */
-async function mountWithData() {
+async function mountWithData(options?: { readonly oncePerStreak: boolean }) {
   server = () => Promise.resolve('uno');
-  const { result } = await renderHook(() => useProbe(), { wrapper });
+  const { result } = await renderHook(() => useProbe(options), { wrapper });
   await waitFor(() => {
     expect(result.current.data).toBe('uno');
   });
@@ -115,5 +115,55 @@ describe('useRefreshErrorToast', () => {
       expect(useToastStore.getState().toast).not.toBeNull();
     });
     expect(useToastStore.getState().toast?.onRetry).toBeUndefined();
+  });
+
+  describe('una consulta que se repite sola', () => {
+    /** Cierra el aviso, vuelve a leer y dice si ha salido otro. */
+    async function readAgain(result: { current: ReturnType<typeof useProbe> }): Promise<boolean> {
+      await act(async () => {
+        useToastStore.setState({ toast: null });
+        await result.current.refetch();
+        // Lo leído llega a la pantalla en el siguiente turno.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      return useToastStore.getState().toast !== null;
+    }
+
+    it('sin `oncePerStreak` avisa de cada lectura fallida', async () => {
+      const result = await mountWithData();
+      server = () => Promise.reject(new AppError('server'));
+
+      expect(await readAgain(result)).toBe(true);
+      expect(await readAgain(result)).toBe(true);
+    });
+
+    it('con `oncePerStreak` avisa una vez por racha, y otra si vuelve a fallar tras recuperarse', async () => {
+      const result = await mountWithData({ oncePerStreak: true });
+      server = () => Promise.reject(new AppError('server'));
+
+      expect(await readAgain(result)).toBe(true);
+      expect(await readAgain(result)).toBe(false);
+
+      server = () => Promise.resolve('dos');
+      expect(await readAgain(result)).toBe(false);
+      server = () => Promise.reject(new AppError('server'));
+      expect(await readAgain(result)).toBe(true);
+    });
+
+    it('y si la persona pulsa «Reintentar» y vuelve a fallar, se le dice', async () => {
+      const result = await mountWithData({ oncePerStreak: true });
+      server = () => Promise.reject(new AppError('server'));
+      expect(await readAgain(result)).toBe(true);
+      const onRetry = useToastStore.getState().toast?.onRetry;
+
+      await act(async () => {
+        useToastStore.setState({ toast: null });
+        onRetry?.();
+      });
+
+      await waitFor(() => {
+        expect(useToastStore.getState().toast).not.toBeNull();
+      });
+    });
   });
 });

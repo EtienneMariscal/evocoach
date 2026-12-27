@@ -2,10 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm, type Control, type FieldPath } from 'react-hook-form';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
-import { useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Button, Input, Screen, StackHeader, Text, type InputProps } from '@/ui/primitives';
 
 import {
@@ -19,7 +17,7 @@ import {
   type FoodFormValues,
 } from '../domain/food-form';
 import { useFood, useSaveFood } from '../hooks/use-food';
-import { EditLoading, EditStatus } from './FormParts';
+import { EditStatus } from './FormParts';
 
 type FieldProps = Omit<InputProps, 'value' | 'onChangeText' | 'error' | 'label'> & {
   control: Control<FoodFormValues>;
@@ -165,36 +163,25 @@ export function NewFoodScreen() {
 
 /** Edición de un alimento propio (T4.3): carga la ficha por el `id` de la ruta y enseña el formulario con sus valores. */
 export function EditFoodScreen() {
-  const { t } = useTranslation(['library', 'errors']);
+  const { t } = useTranslation(['library']);
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const food = useFood(id);
+  useRefreshErrorToast(food);
 
   const header = <StackHeader title={t('library:form.editTitle')} />;
 
   if (food.data === undefined) {
-    const failure: AppErrorCode | null = food.isError
-      ? mapSupabaseError(food.error).code
-      : isWaitingForNetwork(food)
-        ? 'network'
-        : null;
-    if (failure !== null) {
-      return (
-        <>
-          {header}
-          <EditStatus
-            message={t(`errors:${failure}`)}
-            onRetry={() => {
-              void food.refetch();
-            }}
-          />
-        </>
-      );
-    }
     return (
       <>
         {header}
-        <EditLoading message={t('library:form.loading')} />
+        <Screen density="pro">
+          <QueryStatus
+            query={food}
+            loadingMessage={t('library:form.loading')}
+            retryLabel={t('library:form.retry')}
+          />
+        </Screen>
       </>
     );
   }

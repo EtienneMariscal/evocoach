@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { Alert } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
-import { useToast } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast, useToast } from '@/features/feedback';
 import { Box, Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
 
 import {
   formatInvitationCode,
@@ -98,18 +95,6 @@ function usePreviousStateText() {
   };
 }
 
-function LoadFailed({ code, onRetry }: { code: AppErrorCode; onRetry: () => void }) {
-  const { t } = useTranslation(['invitations', 'errors']);
-  return (
-    <Box gap={3}>
-      <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-        {t(`errors:${code}`)}
-      </Text>
-      <Button variant="secondary" label={t('invitations:retry')} onPress={onRetry} />
-    </Box>
-  );
-}
-
 /**
  * Invitaciones del profesional (T3.1): crear una, compartir su código y ver cuáles siguen activas y qué pasó con las demás.
  * El cliente escribe el código al crear su cuenta (ADR 0016). Crear y revocar son RPC; los errores se avisan con el texto de su
@@ -117,9 +102,9 @@ function LoadFailed({ code, onRetry }: { code: AppErrorCode; onRetry: () => void
  */
 export function InvitationsScreen() {
   const { t } = useTranslation(['invitations']);
-  const theme = useTheme();
   const { showError } = useToast();
   const invitations = useInvitations();
+  useRefreshErrorToast(invitations);
   const create = useCreateInvitation();
   const revoke = useRevokeInvitation();
   const share = useShareInvitation();
@@ -159,10 +144,6 @@ export function InvitationsScreen() {
     );
   };
 
-  const retryLoad = () => {
-    void invitations.refetch();
-  };
-
   return (
     <Screen density="pro">
       <StackHeader title={t('invitations:title')} />
@@ -175,18 +156,11 @@ export function InvitationsScreen() {
       />
 
       {sections === null ? (
-        invitations.isError ? (
-          <LoadFailed code={mapSupabaseError(invitations.error).code} onRetry={retryLoad} />
-        ) : isWaitingForNetwork(invitations) ? (
-          <LoadFailed code="network" onRetry={retryLoad} />
-        ) : (
-          <Box row align="center" gap={3}>
-            <ActivityIndicator color={theme.color.brand.primary} />
-            <Text tone="secondary" accessibilityLiveRegion="polite">
-              {t('invitations:loading')}
-            </Text>
-          </Box>
-        )
+        <QueryStatus
+          query={invitations}
+          loadingMessage={t('invitations:loading')}
+          retryLabel={t('invitations:retry')}
+        />
       ) : sections.active.length === 0 && sections.previous.length === 0 ? (
         <Text tone="secondary">{t('invitations:empty')}</Text>
       ) : (

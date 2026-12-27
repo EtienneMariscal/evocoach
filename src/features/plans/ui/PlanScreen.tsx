@@ -1,12 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
-import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { isWaitingForNetwork } from '@/core/query';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
-import { useTheme } from '@/ui/theme';
 
 import { hasTargets, type DietTargets } from '../domain/diet-targets';
 import { dayTotals, mealTotals } from '../domain/nutrition';
@@ -216,49 +213,28 @@ function DayCard({
  * profesional sale como «no existe o no es tuyo», sin distinguir los casos.
  */
 export function PlanScreen() {
-  const { t } = useTranslation(['plans', 'errors']);
-  const theme = useTheme();
+  const { t } = useTranslation(['plans']);
   const kinds = { diet: t('plans:kinds.diet'), routine: t('plans:kinds.routine') };
   const statusOf = usePlanStatus();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? (params.id[0] ?? '') : params.id;
   const structure = usePlanStructure(id);
+  useRefreshErrorToast(structure);
   // El día al que se está añadiendo una comida (solo uno a la vez).
   const [addingTo, setAddingTo] = useState<string | null>(null);
 
   const header = <StackHeader title={structure.data?.plan.name ?? t('plans:builder.title')} />;
 
   if (structure.data === undefined) {
-    const failure: AppErrorCode | null = structure.isError
-      ? mapSupabaseError(structure.error).code
-      : isWaitingForNetwork(structure)
-        ? 'network'
-        : null;
     return (
       <>
         {header}
         <Status>
-          {failure !== null ? (
-            <Box gap={3}>
-              <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-                {t(`errors:${failure}`)}
-              </Text>
-              <Button
-                variant="secondary"
-                label={t('plans:builder.retry')}
-                onPress={() => {
-                  void structure.refetch();
-                }}
-              />
-            </Box>
-          ) : (
-            <Box row align="center" gap={3}>
-              <ActivityIndicator color={theme.color.brand.primary} />
-              <Text tone="secondary" accessibilityLiveRegion="polite">
-                {t('plans:builder.loading')}
-              </Text>
-            </Box>
-          )}
+          <QueryStatus
+            query={structure}
+            loadingMessage={t('plans:builder.loading')}
+            retryLabel={t('plans:builder.retry')}
+          />
         </Status>
       </>
     );

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import type { AppErrorCode } from '@/core/errors';
-import { queryFailureCode } from '@/core/query';
+import { queryFailureCode, useRetryRead } from '@/core/query';
 import {
   useLocalToday,
   useMealMarks,
@@ -67,15 +67,16 @@ export function useWeek(): { readonly state: WeekState; readonly retry: () => vo
   );
 
   // `refetch` es estable: así `retry` también lo es y la pantalla puede ponerlo en las dependencias de sus efectos.
+  const retryRead = useRetryRead();
   const { refetch: refetchDiet } = diet;
   const { refetch: refetchRoutine } = routine;
   const { refetch: refetchMarks } = marks;
   const { refetch: refetchTrained } = trained;
   const retry = useCallback(() => {
     for (const refetch of [refetchDiet, refetchRoutine, refetchMarks, refetchTrained]) {
-      void refetch();
+      void retryRead(refetch);
     }
-  }, [refetchDiet, refetchRoutine, refetchMarks, refetchTrained]);
+  }, [retryRead, refetchDiet, refetchRoutine, refetchMarks, refetchTrained]);
 
   let state: WeekState;
   if (week === undefined) {

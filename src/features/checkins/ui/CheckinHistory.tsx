@@ -4,13 +4,12 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
-import { QueryStatus } from '@/features/feedback';
+import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, ListItem, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import type { CheckinRecord } from '../domain/records';
 import { useMyCheckins, useRefreshMyCheckinsOnFocus } from '../hooks/use-checkin-records';
-import { useRefreshFailureToast } from '../hooks/use-refresh-failure-toast';
 
 const useStyles = createStyles((theme) => ({
   list: { overflow: 'hidden' },
@@ -29,7 +28,7 @@ export function CheckinHistory({ waiting }: { waiting: boolean }) {
   const styles = useStyles();
   const records = useMyCheckins();
   useRefreshMyCheckinsOnFocus();
-  useRefreshFailureToast(records);
+  useRefreshErrorToast(records);
   const items = records.data;
 
   const status = (record: CheckinRecord): string => {
