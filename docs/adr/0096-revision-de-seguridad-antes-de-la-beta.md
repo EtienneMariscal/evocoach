@@ -40,12 +40,13 @@ El permiso de las **fotos** no cambia: no haber contestado deja guardar y no dej
 
 `archive_plan` y `review_checkin` responden `not_linked`, como al publicar, y el job no crea check-ins si el profesional está en pausa. Si cancela la baja, el siguiente sale el día que toque.
 
-## Dependencias
+## Dependencias y compilación
 
 - `npm audit` daba un aviso crítico: `cross-spawn`, que solo usan herramientas de desarrollo. Se actualiza (7.1.2) y quedan 0 críticos.
 - Los altos que quedan no se alcanzan desde la app. Unos están en el lector de CSS que trae `react-native-svg` y solo se usa al abrir un SVG de fuera (la app dibuja los suyos); el arreglo que propone
   npm es volver a una versión de hace años. Los otros son de `jsdom`, que solo corre en las pruebas; su arreglo arrastraba paquetes publicados ese mismo día, y una versión con horas de vida es más riesgo
   que el aviso. Se vuelve a mirar en la siguiente subida de Expo.
+- La plantilla nativa de Expo declara siempre el permiso de «mostrar sobre otras aplicaciones», que solo usan las herramientas de desarrollo. Las compilaciones `staging` y `production` dejan de pedirlo.
 - En la web hay 5 avisos (2 altos), todos de una herramienta que solo corre al compilar.
 
 ## Revisado y sin nada que corregir
