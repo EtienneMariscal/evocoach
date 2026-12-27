@@ -100,6 +100,11 @@ select policies_are('public', 'profiles', array['profiles_select_own', 'profiles
 select policies_are('public', 'client_profiles', array['client_profiles_select_own', 'client_profiles_insert_own', 'client_profiles_update_own', 'client_profiles_select_linked'], 'políticas de client_profiles');
 select policies_are('public', 'professional_profiles', array['professional_profiles_select_own', 'professional_profiles_update_own'], 'políticas de professional_profiles (migración 030: sin lectura para el cliente vinculado)');
 
+-- Con el permiso de los datos de salud dado, para que cada caso falle por lo suyo y no por el permiso
+select pg_temp.give_health_consent(
+  '11111111-1111-4111-8111-111111111111', '66666666-6666-4666-8666-666666666666', '77777777-7777-4777-8777-777777777777'
+);
+
 -- Invitaciones: restricciones (como postgres) -----------------------------------------------------------------
 select throws_ok(
   $$ insert into public.invitations (professional_id, code) values ('11111111-1111-4111-8111-111111111111', 'abcd2345') $$,

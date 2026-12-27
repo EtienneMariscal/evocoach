@@ -72,15 +72,15 @@ create function pg_temp.photo(p_id uuid) returns void language sql as $f$
 $f$;
 grant execute on function pg_temp.weigh(uuid, numeric, date), pg_temp.photo(uuid) to public;
 
--- 1. Sin ninguna fila de consentimiento no hay nada retirado ----------------------------------------------------------------------
+-- 1. Con el permiso dado ------------------------------------------------------------------------------------------------------------------
 select pg_temp.act_as('cli_a');
-select is(pg_temp.weigh('c8000000-0000-4000-8000-000000000001', 70), 70::numeric, 'sin ninguna fila de consentimiento, cli-a registra su peso');
+select is(pg_temp.weigh('c8000000-0000-4000-8000-000000000001', 70), 70::numeric, 'con el permiso que dio al vincularse, cli-a registra su peso');
 select lives_ok($$ select pg_temp.photo('c9000000-0000-4000-8000-000000000001') $$, 'y una foto');
 select lives_ok(
   $$ select public.upsert_meal_completion('ca000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000001', pg_temp.today(), 'done', now()) $$,
   'y una comida'
 );
-select lives_ok($$ select public.record_consent('health_data', true, '0.1', null, 'onboarding') $$, 'da el permiso de los datos de salud');
+select lives_ok($$ select public.record_consent('health_data', true, '0.1', null, 'onboarding') $$, 'repetir el permiso de los datos de salud no molesta');
 select lives_ok($$ select public.record_consent('progress_photos', true, '0.1', null, 'onboarding') $$, 'y el de las fotos');
 select lives_ok($$ select public.record_consent('analytics', true, '0.1', null, 'onboarding') $$, 'y el de medir el uso');
 select is((select count(*) from public.client_links where status = 'active'), 1::bigint, 'dar permisos no toca su vínculo');
@@ -224,13 +224,13 @@ select is(public.complete_onboarding('client', 'Cli sin rol', null, 'HCNS0002') 
 select is(
   (select count(*) from pg_proc p
    where p.pronamespace = 'private'::regnamespace
-     and p.proname in ('health_consent_withdrawn', 'require_health_consent', 'require_health_consent_for_link')
+     and p.proname in ('health_consent_given', 'require_health_consent', 'require_health_consent_for_link')
      and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')
        or has_function_privilege('service_role', p.oid, 'execute') or not p.prosecdef or p.proconfig is distinct from array['search_path=""'])),
   0::bigint, 'ni la app ni anon ni service_role las ejecutan, y fijan su search_path'
 );
 select throws_ok(
-  $$ select private.health_consent_withdrawn('44444444-4444-4444-8444-444444444444') $$,
+  $$ select private.health_consent_given('44444444-4444-4444-8444-444444444444') $$,
   '42501', null, 'preguntar por el consentimiento de otra persona no está al alcance de la API'
 );
 

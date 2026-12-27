@@ -6,12 +6,14 @@
 --   select pg_temp.act_as('pro_a');  -- a partir de aquí: rol authenticated y auth.uid() = pro-a
 --   select pg_temp.act_as('anon');   -- rol anon, sin usuario (también 'service_role')
 --   select pg_temp.new_user('<uuid>'); -- usuario nuevo sin rol; después, act_as('<uuid>')
+--   select pg_temp.give_health_consent('<uuid>'); -- su permiso de los datos de salud: hace falta antes de vincularlo
 --   select pg_temp.act_reset();      -- vuelve al rol de la sesión (postgres)
 --
 -- Actores (usuarios semilla de supabase/seed.sql, que carga `supabase db reset`):
 --   pro_a 1111…, pro_b 2222…, pro_sin_vinculo 3333…, cli_a 4444…, cli_b 5555…, cli_sin_rol 6666… (@evocoach.test)
 --   `setup_actors()` les da rol y perfil. Pro-a ↔ cli-a y pro-b ↔ cli-b quedan con vínculo activo (invitaciones
---   canjeadas `aaaaaaaa-…-aaa1` y `bbbbbbbb-…-bbb1`, vínculos `cccccccc-…-ccc1` y `dddddddd-…-ddd1`).
+--   canjeadas `aaaaaaaa-…-aaa1` y `bbbbbbbb-…-bbb1`, vínculos `cccccccc-…-ccc1` y `dddddddd-…-ddd1`) y cada cliente con el permiso de los
+--   datos de salud dado (una fila en `consents`), que el vínculo exige.
 --   pro_sin_vinculo es profesional sin clientes y cli_sin_rol no ha completado el alta (rol nulo).
 --
 -- Cómo está hecho, y por qué así:
@@ -115,6 +117,9 @@ begin
     (pg_temp.actor('cli_a'), date '1990-05-01', 'female', 165.5, 'Objetivo A'),
     (pg_temp.actor('cli_b'), date '1985-03-12', 'male', 180, 'Objetivo B');
 
+  -- El permiso de los datos de salud, como lo deja el alta: sin él la base no admite el vínculo (migración 044).
+  perform pg_temp.give_health_consent(pg_temp.actor('cli_a'), pg_temp.actor('cli_b'));
+
   -- Primero se canjea la invitación y después se crea el vínculo (la clave foránea compuesta lo exige).
   insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
   values
@@ -144,6 +149,14 @@ begin
     'u' || replace(p_id::text, '-', '') || '@evocoach.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', ''
   );
 end;
+$f$;
+
+-- Da el permiso de los datos de salud, como hace el alta, a quien se vaya a vincular o a guardar peso o fotos: la base lo exige (migración 044).
+create function pg_temp.give_health_consent(variadic p_users uuid[]) returns void
+language sql
+as $f$
+  insert into public.consents (user_id, purpose, granted, policy_version, source)
+  select u, 'health_data', true, '0.1', 'onboarding' from unnest(p_users) as u;
 $f$;
 
 grant execute on function pg_temp.actor(text), pg_temp.act_as(text), pg_temp.act_reset() to public;

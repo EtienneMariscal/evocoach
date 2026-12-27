@@ -36,6 +36,7 @@ language plpgsql as $f$
 begin
   perform pg_temp.new_user(pg_temp.cid(p_n));
   update public.profiles set role = 'client', full_name = 'C' || p_n, timezone = p_tz where id = pg_temp.cid(p_n);
+  perform pg_temp.give_health_consent(pg_temp.cid(p_n));
   insert into public.client_links (professional_id, client_id, status, started_at, ended_at)
   values (
     pg_temp.actor(p_pro), pg_temp.cid(p_n), p_status::public.link_status,
