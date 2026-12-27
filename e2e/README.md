@@ -1,7 +1,7 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que recorren la app instalada en un emulador o un móvil Android (ADR 0025 y 0098). **Corren cada noche en
-GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Son los ocho recorridos del plan (§9.3):
+GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Son ocho y cubren todos los recorridos del plan (§9.3):
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
