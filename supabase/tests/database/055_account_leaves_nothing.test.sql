@@ -70,6 +70,7 @@ update public.profiles set role = 'client', full_name = 'Ana Huella' where id = 
 update public.profiles set role = 'professional', full_name = 'Pau Huella' where id = pg_temp.pau();
 insert into public.professional_profiles (user_id, specialties, business_name) values (pg_temp.pau(), array['nutrition']::public.specialty[], 'Consulta Pau Huella');
 insert into public.client_profiles (user_id, goal_text) values (pg_temp.ana(), 'El objetivo de Ana Huella');
+select pg_temp.give_health_consent(pg_temp.ana());
 insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
 values ('e2000000-0000-4000-8000-000000000001', pg_temp.pau(), 'HVEA2345', 'redeemed', pg_temp.ana(), now());
 insert into public.client_links (id, professional_id, client_id, status, invitation_id, started_at)

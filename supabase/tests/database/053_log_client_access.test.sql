@@ -26,6 +26,7 @@ alter table public.checkins enable trigger user;
 select pg_temp.new_user('e1000000-0000-4000-8000-000000000001');
 update public.profiles set role = 'client', full_name = 'Cli A2' where id = 'e1000000-0000-4000-8000-000000000001';
 insert into public.client_profiles (user_id) values ('e1000000-0000-4000-8000-000000000001');
+select pg_temp.give_health_consent('e1000000-0000-4000-8000-000000000001');
 insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)
 values ('e2000000-0000-4000-8000-000000000001', pg_temp.actor('pro_a'), 'ACCE2345', 'redeemed', 'e1000000-0000-4000-8000-000000000001', now());
 insert into public.client_links (professional_id, client_id, status, invitation_id, started_at)

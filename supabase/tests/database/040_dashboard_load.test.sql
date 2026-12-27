@@ -59,6 +59,7 @@ begin
   where p.id = pg_temp.lid(g.n);
   alter table public.profiles enable trigger profiles_validate_timezone;
 
+  perform pg_temp.give_health_consent(variadic array(select pg_temp.lid(g) from generate_series(p_from, p_to) g));
   insert into public.client_links (professional_id, client_id, status, started_at)
   select c_pro, pg_temp.lid(g), 'active', now() - make_interval(days => 30 + g % 300)
   from generate_series(p_from, p_to) g;

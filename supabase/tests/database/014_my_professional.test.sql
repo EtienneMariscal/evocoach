@@ -19,6 +19,9 @@ update public.profiles set role = 'client', full_name = 'Cliente sin vínculo' w
 update public.profiles set role = 'client', full_name = 'Cliente pendiente' where id = '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 update public.profiles set role = 'client', full_name = 'Cliente que cambió de profesional' where id = '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
 update public.profiles set role = 'client', full_name = 'Cliente de un negocio sin nombre' where id = '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4';
+select pg_temp.give_health_consent(
+  '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4'
+);
 insert into public.client_links (professional_id, client_id, status)
 values ('11111111-1111-4111-8111-111111111111', '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'pending');
 -- 7aaa…3: un vínculo ya terminado con pro-a y otro activo con pro-b

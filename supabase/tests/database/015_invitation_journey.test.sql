@@ -15,7 +15,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(46);
+select plan(47);
 
 select pg_temp.setup_actors();
 
@@ -72,11 +72,13 @@ select is((select count(*) from public.invitations), 2::bigint, 'Lucía ve sus d
 select pg_temp.act_reset();
 update public.profiles set role = 'client', full_name = 'Cliente sin vínculo' where id = '7ddddddd-dddd-4ddd-8ddd-ddddddddddd3';
 update public.profiles set role = 'client', full_name = 'Cliente pendiente' where id = '7ddddddd-dddd-4ddd-8ddd-ddddddddddd4';
+select pg_temp.give_health_consent('7ddddddd-dddd-4ddd-8ddd-ddddddddddd3', '7ddddddd-dddd-4ddd-8ddd-ddddddddddd4');
 insert into public.client_links (professional_id, client_id, status)
 values ('7ccccccc-cccc-4ccc-8ccc-ccccccccccc1', '7ddddddd-dddd-4ddd-8ddd-ddddddddddd4', 'pending');
 
 -- 2. El cliente ve quién invita y se da de alta con el código ----------------------------------------------------------------
 select pg_temp.act_as('7ddddddd-dddd-4ddd-8ddd-ddddddddddd1');
+select is((select granted from public.record_consent('health_data', true, '0.1', null, 'onboarding')), true, 'Marcos da el permiso de los datos de salud');
 select is(
   public.preview_invitation(pg_temp.code_of('inv1')),
   '{"ok": true, "professional": {"full_name": "Lucía Gómez", "business_name": null, "specialties": ["nutrition"]}}'::jsonb,

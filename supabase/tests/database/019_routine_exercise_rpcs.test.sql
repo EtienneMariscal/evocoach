@@ -54,6 +54,7 @@ values (
   'pendiente@evocoach.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', ''
 );
 update public.profiles set role = 'client', full_name = 'Cli pendiente' where id = '99999999-9999-4999-8999-999999999999';
+select pg_temp.give_health_consent('99999999-9999-4999-8999-999999999999');
 insert into public.client_links (professional_id, client_id, status) values ('11111111-1111-4111-8111-111111111111', '99999999-9999-4999-8999-999999999999', 'pending');
 insert into public.plans (id, professional_id, client_id, kind, name, status)
 values ('10000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111', '99999999-9999-4999-8999-999999999999', 'routine', 'Rutina de un vínculo pendiente', 'draft');

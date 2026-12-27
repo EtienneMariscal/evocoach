@@ -903,6 +903,7 @@ values (
   'pendiente@evocoach.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', ''
 );
 update public.profiles set role = 'client', full_name = 'Cli pendiente' where id = '99999999-9999-4999-8999-999999999999';
+select pg_temp.give_health_consent('99999999-9999-4999-8999-999999999999');
 insert into public.client_links (professional_id, client_id, status) values ('11111111-1111-4111-8111-111111111111', '99999999-9999-4999-8999-999999999999', 'pending');
 
 -- pro-a: lectura -------------------------------------------------------------------------------------------------------

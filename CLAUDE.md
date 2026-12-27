@@ -527,6 +527,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   lleva `!inner`. En la app es otra zona (`AppAccess` `leaving`, `src/app/(leaving)`; `OnboardingState.deletesAt`). El job `delete-account` llama cada hora a la función, que vacía Storage y borra el
   usuario de Auth: toda tabla nueva con datos de una persona cuelga de su perfil con `on delete cascade` (lo comprueba `049_account_deletion` por el nombre de la columna de cuenta: una columna con otro
   nombre se añade a `rows_of`). `plans.professional_id` puede ser nulo: historial de un cliente cuyo profesional se borró. Una función nueva que llame un job usa `supabase/functions/_shared/platform.ts`.
+- Seguridad en la base (T10.5, ADR 0096, migraciones 044–046): vincularse y guardar peso, medidas o fotos exige que la ÚLTIMA respuesta de `health_data` sea que sí (`private.health_consent_given`;
+  no haber contestado ya no vale). En pgTAP, `setup_actors()` se lo da a `cli_a` y `cli_b`, y un cliente nuevo necesita `pg_temp.give_health_consent(id)` antes de su vínculo. Un trigger que mire
+  algo de una persona empieza por `private.is_someone_elses(new.client_id)` y deja la fila ajena a la RLS: corre ANTES que el `WITH CHECK` y su error contaría algo de esa persona. Una RPC del
+  profesional comprueba `private.is_pro_of` y no solo el vínculo (la pausa por baja). `full_name` y `business_name` rechazan caracteres de control, invisibles y de dirección.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

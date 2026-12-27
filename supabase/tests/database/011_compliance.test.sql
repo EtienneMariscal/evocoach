@@ -143,6 +143,9 @@ select results_eq(
 );
 
 -- consents: record_consent -------------------------------------------------------------------------------------------------
+-- Aquí se cuentan las filas: se parte de cero, sin las que da el arnés para vincular a los clientes.
+select pg_temp.act_reset();
+delete from public.consents;
 create temp table cons (k text primary key, id bigint);
 grant select, insert on table pg_temp.cons to public;
 create function pg_temp.cons_id(p_k text) returns bigint language sql stable as $f$ select id from pg_temp.cons where k = p_k $f$;

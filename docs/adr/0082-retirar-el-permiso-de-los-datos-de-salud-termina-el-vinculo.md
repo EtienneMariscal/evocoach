@@ -33,7 +33,7 @@ El error es `consent_missing`, que ya estaba en el catálogo. Una invitación re
 **4. Volver a darlo no recupera el vínculo.** Deja registrar y canjear otra vez, pero hace falta otro código.
 
 **5. «Retirado» es que la última respuesta sea «no».** No tener ninguna no cuenta: el alta guarda el consentimiento antes de fijar el rol, así que un cliente sin respuesta solo existe en los
-datos de prueba.
+datos de prueba. _Cambiado por el ADR 0096 (migración 044): lo garantizaba la app y no la base; ahora hace falta que la última respuesta sea «sí»._
 
 **6. La pantalla.** «Privacidad», desde los ajustes de las dos zonas: una tarjeta por finalidad con el texto que se aceptó en el alta, lo que se dijo y cuándo, y un botón que dice lo que hace. Son
 botones y no casillas: el cambio vale al pulsarlo, sin un «Guardar» aparte. Un toque basta en los dos sentidos (retirar tiene que ser tan fácil como dar, art. 7.3), **salvo** los datos de salud, que

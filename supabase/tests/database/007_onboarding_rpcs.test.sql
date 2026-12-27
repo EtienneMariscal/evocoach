@@ -48,6 +48,8 @@ update public.profiles set role = 'client', full_name = 'Cliente de la simulaci√
 update public.profiles set role = 'client', full_name = 'Cliente 1' where id = '74444444-4444-4444-8444-444444444441';
 update public.profiles set role = 'client', full_name = 'Cliente 2' where id = '74444444-4444-4444-8444-444444444442';
 update public.profiles set role = 'client', full_name = 'Cliente pendiente' where id = '75555555-5555-4555-8555-555555555551';
+-- Todos con el permiso de los datos de salud, que la app guarda antes de terminar el alta (sin √©l: 056)
+select pg_temp.give_health_consent(variadic array(select id from auth.users where email like 'u7%@evocoach.test'));
 insert into public.client_links (professional_id, client_id, status) values ('11111111-1111-4111-8111-111111111111', '75555555-5555-4555-8555-555555555551', 'pending');
 
 insert into public.invitations (id, professional_id, code, status, created_at, expires_at)
