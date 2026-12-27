@@ -138,8 +138,7 @@ Autorrevisión (no se ha pedido el agente `security-auditor`; el CI repite las g
   enseñar un instante «Este cuestionario ya no está» mientras se cierra (la relectura que espera la escritura ya no lo trae); el
   «Reintentar» de un movimiento fallido reenvía el orden del render en que se pulsó, así que con edición concurrente acaba en `conflict`; y
   el `maxLength` de los campos cuenta unidades UTF-16 y la validación caracteres, con lo que un emoji corta antes (nunca después) del límite.
-- **Sin tope de plantillas ni de preguntas por plantilla** (T10.5, anotado en la 009): hasta entonces una plantilla puede crecer sin límite
-  y la lista trae como mucho 200 plantillas.
+- **El tope de plantillas y de preguntas por plantilla** llegó en T10.5 (200 y 300, ADR 0097). La lista trae como mucho 200 plantillas.
 - **No hay números negativos en el rango** de una pregunta numérica: `parseDecimal` no admite signo. Los valores de un check-in habitual
   (peso, perímetros, horas, litros) no son negativos.
 

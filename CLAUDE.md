@@ -238,7 +238,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   RPC de escritura pide primero un bloqueo de transacción por cliente (`private.sync_actor`): sus llamadas no se bloquean entre sí.
   `get_client_snapshot(from, to)` (JSON, ventana de 63 días como mucho) trae en UNA llamada los planes activos, las marcas y entrenos de la
   ventana (más los 5 últimos terminados por día de la rutina), 30 días de medidas y el check-in pendiente (solo con vínculo activo): lo consume el prefetch de T6.8.
-  Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (defensa en la pasarela, T10.5).
+  Lotes y respuestas, 256 KB como mucho; sin cuota de llamadas por cliente (se acepta para la beta, ADR 0097).
   Sus contratos Zod están en `shared/contracts/sync.ts` (un esquema por RPC, con las claves de los argumentos sin `p_`, y
   `clientSnapshotSchema`; su prueba valida una instantánea real guardada en `__tests__/fixtures/`).
   Escribir por la cola (T6.6a comidas, T6.6b peso y medidas y T6.6c entrenos y series, ADR 0002): `SyncWrite` (`core/offline/sync-writes.ts`) es el ÚNICO registro de
@@ -527,6 +527,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   lleva `!inner`. En la app es otra zona (`AppAccess` `leaving`, `src/app/(leaving)`; `OnboardingState.deletesAt`). El job `delete-account` llama cada hora a la función, que vacía Storage y borra el
   usuario de Auth: toda tabla nueva con datos de una persona cuelga de su perfil con `on delete cascade` (lo comprueba `049_account_deletion` por el nombre de la columna de cuenta: una columna con otro
   nombre se añade a `rows_of`). `plans.professional_id` puede ser nulo: historial de un cliente cuyo profesional se borró. Una función nueva que llame un job usa `supabase/functions/_shared/platform.ts`.
+- Topes por cuenta (T10.5, ADR 0097, migración 047): contra el abuso, no de producto. Una tabla nueva en la que la API inserte sin una clave que ya limite cuántas filas caben lleva su trigger
+  `after insert … referencing new table as inserted for each statement execute function private.enforce_row_limit(<tope>, '<columna del dueño>'[, …])`, con un índice que empiece por esa columna, y su
+  fila en `057_account_limits`. El error es `limit_reached`, que no se reintenta. Los archivos de fotos tienen su tope en una política restrictiva de Storage (`progress_photos_objects_quota`) y cada
+  cuenta conserva sus 10 `push_tokens` más recientes. En pgTAP, más de 30 fotos o 20 entrenos de un cliente se reparten por días.
 - Entorno: `getEnv()` de `@/core/config` valida con Zod las variables (`EXPO_PUBLIC_SUPABASE_URL` y
   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, más `EXPO_PUBLIC_SENTRY_DSN` opcional y solo de la región UE) y rechaza una clave secreta o
   una URL `http` fuera de desarrollo; sus errores nunca repiten el valor. En local: copia `.env.example` a `.env.local` (no se commitea) y, con el móvil por USB y Supabase local,

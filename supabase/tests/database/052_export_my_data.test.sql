@@ -256,7 +256,7 @@ select pg_temp.act_reset();
 delete from public.progress_photos where client_id = pg_temp.actor('cli_b');
 select is(pg_temp.advance('b', 0, null, false), '0 false', 'sin haber subido nada no se da por lista');
 insert into public.progress_photos (id, client_id, local_date, pose, storage_path, width, height, size_bytes)
-select id, pg_temp.actor('cli_b'), current_date, 'side', pg_temp.actor('cli_b')::text || '/' || id || '.jpg', 1, 1, 1 from (select gen_random_uuid() as id from generate_series(1, 101)) g;
+select id, pg_temp.actor('cli_b'), current_date - n, 'side', pg_temp.actor('cli_b')::text || '/' || id || '.jpg', 1, 1, 1 from (select gen_random_uuid() as id, n from generate_series(1, 101) n) g;
 select is(pg_temp.advance('b', 0, null, true), '1 false', 'cli-b tiene 101 fotos diminutas');
 select pg_temp.act_as('cli_b');
 select is((select count(*) from public.data_export_photos((select id from ids where who = 'b'))), 100::bigint, 'van de cien en cien');

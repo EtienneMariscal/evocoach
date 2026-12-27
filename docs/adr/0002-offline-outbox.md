@@ -235,10 +235,10 @@ migración 022 es el lado del servidor de ese contrato: ocho RPC que cumplen lo 
   «última vez»), `measurements` de los 30 días hasta `to` y `checkin` (el pendiente más reciente con sus preguntas vigentes, o
   `null`; solo con el vínculo activo con su profesional: si no, el cliente vería uno que `submit_checkin` rechazaría para siempre).
   Las fechas infinitas son `validation`. No pide el bloqueo del cliente: leer no compite con escribir. Lo consume el prefetch de T6.8.
-- **Límites conocidos (hasta T10.5).** Ni un lote de series ni unas respuestas pasan de 256 KB, pero no hay cuota de llamadas por
+- **Límites conocidos** (revisados en T10.5, ADR 0097: 20 entrenos por cliente y día; sin límite de llamadas, se acepta para la beta). Ni un lote de series ni unas respuestas pasan de 256 KB, pero no hay cuota de llamadas por
   cliente: quien lance muchas a la vez las serializa por su propio bloqueo y cada una ocupa una conexión de la API hasta que el
   `statement_timeout` de `authenticated` (8 s) la corta. No bloquea a otros clientes, pero gasta pool: la defensa es un límite de
-  peticiones por usuario en la pasarela. Tampoco hay tope de entrenos por cliente y día.
+  peticiones por usuario en la pasarela, que Supabase no ofrece.
 
 - **El contrato vive en `shared/contracts/sync.ts`** (ADR 0007): un esquema Zod por RPC con las claves de sus argumentos sin el
   `p_` (lo que valida el `payload` de la cola y lo que T6.6 envía) y `clientSnapshotSchema` para lo que devuelve

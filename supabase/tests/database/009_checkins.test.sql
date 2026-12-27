@@ -187,7 +187,9 @@ select results_eq(
   $$
     values
       ('checkin_answers', 'checkin_answers_prepare', true, true, true),
+      ('checkin_questions', 'checkin_questions_limit', false, true, false),
       ('checkin_questions', 'checkin_questions_protect', true, false, true),
+      ('checkin_templates', 'checkin_templates_limit', false, true, false),
       ('checkin_templates', 'checkin_templates_protect', true, false, true),
       ('checkin_templates', 'checkin_templates_release_assignments', false, false, true),
       ('checkins', 'checkins_prepare', true, true, true),

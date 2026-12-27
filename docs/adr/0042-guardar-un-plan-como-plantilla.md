@@ -46,7 +46,7 @@ plan de un cliente en una plantilla.
   la pantalla con el cliente simulado.
 - Un nombre inválido (vacío o de más de 120 caracteres) se valida en la app antes de llamar; la base de datos lo rechaza igualmente
   (`plans_name_valid`, 23514).
-- No hay tope de plantillas por profesional ni de llamadas (T10.5): cada llamada copia un árbol entero.
+- Cada llamada copia un árbol entero: desde T10.5 hay un tope de planes por profesional, en total y por hora (ADR 0097).
 - No se pide confirmación al guardar: no destruye nada y no hay aún borrado de planes (T4.17 trae publicar y archivar): una plantilla sobrante
   se queda en la Biblioteca.
 - Renombrar o borrar una plantilla desde la lista no está: se ve en T4.16/T4.17.

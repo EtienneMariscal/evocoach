@@ -64,7 +64,7 @@ cargada no hay token registrado.
 
 - **Reasignar significa que quien conozca el token de un dispositivo ajeno puede quitárselo a su dueño registrándolo con su cuenta.** El token no se enseña a nadie (la RLS solo deja leer los
   propios y nada lo devuelve a un tercero) y un aviso solo lleva identificadores, nunca datos de salud (012): quien lo robara recibiría avisos ajenos sin poder leer nada con ellos. Se acepta.
-  El tope de dispositivos por usuario y la limitación de ritmo llegan en T10.5.
+  Cada cuenta conserva los 10 dispositivos más recientes (T10.5, ADR 0097).
 - **Cerrar la sesión sin red deja el token activo** en el servidor (la revocación falla tras los 3 s); lo mismo si la sesión caduca o se cierra sin pasar por el botón de los ajustes
   (no hay quien autorice el `UPDATE`). Hasta que alguien registre ese móvil (otra cuenta, o la misma al volver a entrar), `send-push`
   (T8.7) enviaría los avisos de la cuenta anterior a un móvil que ya usa otra persona. Los avisos solo llevan identificadores, pero T8.7 debe tenerlo presente (p. ej. caducar por `last_seen_at`).

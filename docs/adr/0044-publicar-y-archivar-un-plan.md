@@ -45,7 +45,7 @@ borrador → activo/archivado y activo → archivado. Tampoco había pantalla pa
 - **El cliente aún no ve nada**: la pantalla «Hoy» es T5.1 y el envío de la notificación, T8.7; hasta entonces el aviso se queda en
   cola. Tampoco hay todavía un «plan publicado por última vez el…» (la app no lee `version` ni `published_at`).
 - **Se puede publicar varias veces seguidas**: cada «publicar los cambios» es una versión y un aviso. Lo frenan la confirmación y el
-  botón ocupado; un tope de avisos por cliente y día, o agrupar los de poco tiempo, es de T8.7/T10.5.
+  botón ocupado; no hay un tope de avisos por cliente y día: se revisó en T10.5 y se acepta (ADR 0097).
 - Archivar el plan vigente deja al cliente sin plan de ese tipo hasta que se publique otro (el aviso lo dice en el diálogo).
 - **No se ha probado en un móvil** ni contra el PostgREST de staging, y no hay E2E de esta pantalla (Maestro no se ha podido
   ejecutar aquí); sí se probaron la RPC (pgTAP, incluidas las negativas entre inquilinos), el dominio, el repositorio, los hooks y la

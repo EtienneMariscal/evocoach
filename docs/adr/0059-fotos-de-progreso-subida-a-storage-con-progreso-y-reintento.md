@@ -85,6 +85,6 @@ era subir el archivo desde el móvil con una barra de avance, poder repetirlo si
   incluso con una red mala; no se ha puesto otro tope.
 - **La cola de «fotos que no se subieron»** no existe: si la persona sale tras un fallo, la foto se pierde y se vuelve a hacer. Es lo que
   pide el plan (solo online); una cola de fotos pendientes sería T10.x si los testers lo piden.
-- **No hay tope de fotos por cliente** (T10.5) ni se enseña todavía lo guardado: la galería, el borrado y el comparador son T7.4; el visor
+- **El tope de fotos por cliente** llegó en T10.5 (ADR 0097). No se enseña todavía lo guardado: la galería, el borrado y el comparador son T7.4; el visor
   del profesional (`photo-access`), T7.3 y T7.5.
 - **La retirada del permiso** y los textos definitivos son T9.2 y T9.1. Hasta entonces el texto de la petición es provisional.

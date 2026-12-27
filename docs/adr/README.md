@@ -100,3 +100,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0093 | [Qué se borra solo y cuándo](0093-que-se-borra-solo-y-cuando.md) | Aceptada |
 | 0094 | [Que no quede nada al borrar una cuenta, comprobado](0094-que-no-quede-nada-al-borrar-una-cuenta.md) | Aceptada |
 | 0095 | [Carga, vacío y error en todas las pantallas](0095-carga-vacio-y-error-en-todas-las-pantallas.md) | Aceptada |
+| 0097 | [Topes por cuenta](0097-topes-por-cuenta.md) | Aceptada |

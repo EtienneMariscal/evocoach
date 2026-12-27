@@ -212,16 +212,19 @@ select results_eq(
       ('body_measurements', 'body_measurements_touch_activity', false, true, true),
       ('meal_completions', 'meal_completions_prepare', true, true, true),
       ('meal_completions', 'meal_completions_touch_activity', false, true, true),
+      ('progress_photos', 'progress_photos_day_limit', false, true, false),
       ('progress_photos', 'progress_photos_health_consent', true, true, false),
+      ('progress_photos', 'progress_photos_limit', false, true, false),
       ('progress_photos', 'progress_photos_photo_consent', true, true, false),
       ('progress_photos', 'progress_photos_prepare', true, true, false),
       ('progress_photos', 'progress_photos_touch_activity', false, true, false),
+      ('workout_logs', 'workout_logs_day_limit', false, true, false),
       ('workout_logs', 'workout_logs_prepare', true, true, true),
       ('workout_logs', 'workout_logs_touch_activity', false, true, true),
       ('workout_set_logs', 'workout_set_logs_prepare', true, true, true),
       ('workout_set_logs', 'workout_set_logs_touch_activity', false, true, true)
   $$,
-  'triggers del registro: lista cerrada (BEFORE de validación y AFTER de actividad)'
+  'triggers del registro: lista cerrada (BEFORE de validación, AFTER de actividad y topes por orden)'
 );
 
 -- meal_completions ---------------------------------------------------------------------------------------------------

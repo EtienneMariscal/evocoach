@@ -47,7 +47,7 @@ sentidos y los errores (`forbidden`, `not_linked`). Lo que faltaba era usarla de
   (selector y formulario) con el cliente simulado.
 - La app no sabe de qué plantilla viene un plan (`source_template_id` no se lee): no hay aún «viene de la plantilla X» ni «ya
   asignada a este cliente».
-- Cada llamada copia un árbol entero y no hay tope por profesional (T10.5).
+- Cada llamada copia un árbol entero: desde T10.5 hay un tope de planes por profesional, en total y por hora (ADR 0097).
 - El campo de fecha de `inputMode="numeric"` puede no ofrecer `/` en todos los teclados de Android: el separador `.` y `-` también
   valen, y «Hoy» evita escribirla.
 - Sin migración nueva: nada que aplicar a staging.
