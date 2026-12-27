@@ -25,6 +25,8 @@ env:
   PRO_NAME: Marta Gil
   CLIENT_NAME: Hugo Ramos
   FOOD_NAME: Arroz integral
+  # Solo el principio: con el nombre entero, el selector encontraría antes el propio buscador que la fila de la lista.
+  EXERCISE_SEARCH: domin
   EXERCISE_NAME: Dominadas
   DIET_NAME: Dieta de volumen
   ROUTINE_NAME: Rutina de empuje
@@ -142,19 +144,25 @@ env:
 - tapOn:
     id: food-name
 - inputText: ${FOOD_NAME}
+- hideKeyboard
 - tapOn:
     id: food-kcal
 - inputText: ${MEAL_KCAL}
+- hideKeyboard
 - tapOn:
     id: food-protein
 - inputText: '7'
+- hideKeyboard
 - tapOn:
     id: food-carbs
 - inputText: '77'
+- hideKeyboard
 - tapOn:
     id: food-fat
 - inputText: '3'
 - hideKeyboard
+- scrollUntilVisible:
+    element: 'Guardar alimento'
 - tapOn: 'Guardar alimento'
 - extendedWaitUntil:
     visible: ${FOOD_NAME}
@@ -182,23 +190,37 @@ env:
     visible: 'Todavía no hay días.*'
     timeout: 20000
 # Un día, una comida (desayuno) y el alimento propio con la cantidad que propone el formulario (100 g).
+- scrollUntilVisible:
+    element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin comidas todavía\.'
     timeout: 20000
+- scrollUntilVisible:
+    element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - tapOn: 'Desayuno'
+- scrollUntilVisible:
+    element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - extendedWaitUntil:
     visible: 'Sin alimentos todavía'
     timeout: 20000
+- scrollUntilVisible:
+    element: 'Añadir alimento'
 - tapOn: 'Añadir alimento'
 - tapOn: ${FOOD_NAME}
+- scrollUntilVisible:
+    element: 'Añadir a la comida'
 - tapOn: 'Añadir a la comida'
-- extendedWaitUntil:
-    visible: 'Total de la comida: ${MEAL_KCAL} kcal.*'
-    timeout: 20000
+- scrollUntilVisible:
+    element: 'Total de la comida: ${MEAL_KCAL} kcal.*'
 # Publicar pide confirmación (un `Alert` nativo cuyo botón se llama igual que el de la pantalla).
+# El botón está arriba del todo, por encima de los días.
+- scrollUntilVisible:
+    element:
+      id: publish-plan
+    direction: UP
 - tapOn:
     id: publish-plan
 - assertVisible: '¿Publicar el plan\?'
@@ -228,20 +250,31 @@ env:
 - extendedWaitUntil:
     visible: 'Todavía no hay días.*'
     timeout: 20000
+- scrollUntilVisible:
+    element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin ejercicios todavía\.'
     timeout: 20000
+- scrollUntilVisible:
+    element: 'Añadir ejercicio'
 - tapOn: 'Añadir ejercicio'
 - tapOn:
     id: exercise-search
-- inputText: ${EXERCISE_NAME}
+- inputText: ${EXERCISE_SEARCH}
 - hideKeyboard
 - tapOn: ${EXERCISE_NAME}
+- scrollUntilVisible:
+    element: 'Añadir al día'
 - tapOn: 'Añadir al día'
 - extendedWaitUntil:
     visible: '${EXERCISE_NAME}.*'
     timeout: 20000
+# El botón está arriba del todo, por encima de los días.
+- scrollUntilVisible:
+    element:
+      id: publish-plan
+    direction: UP
 - tapOn:
     id: publish-plan
 - assertVisible: '¿Publicar el plan\?'

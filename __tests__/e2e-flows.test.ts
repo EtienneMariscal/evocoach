@@ -348,6 +348,7 @@ describe('flujos de Maestro (e2e/)', () => {
   it('el flujo de crear dieta y rutina crea y publica un plan de cada tipo', () => {
     const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
     const ids = steps
+      .filter((step) => isRecord(step) && 'tapOn' in step)
       .flatMap(selectorsOf)
       .filter((selector) => selector.kind === 'id')
       .map((selector) => selector.value);
