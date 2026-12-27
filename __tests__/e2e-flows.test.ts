@@ -422,6 +422,17 @@ describe('flujos de Maestro (e2e/)', () => {
     ]);
   });
 
+  // Android recorta lo que asoma por el borde y Maestro lo da por visible entero: sin centrarlo, el toque cae en la barra del sistema.
+  it.each(flows.map((flow) => [flow.name, flow] as const))(
+    '%s: lo que busca desplazando queda centrado antes de tocarlo',
+    (_name, flow) => {
+      const scrolls = flow.steps.flatMap((step) =>
+        isRecord(step) && isRecord(step.scrollUntilVisible) ? [step.scrollUntilVisible] : [],
+      );
+      expect(scrolls.filter((scroll) => scroll.centerElement !== true)).toEqual([]);
+    },
+  );
+
   // Cada flujo da de alta a su profesional y a su cliente (el rol se fija una vez): si dos flujos repitieran usuario, el segundo
   // fallaría en la misma base sembrada y habría que reiniciarla entre uno y otro.
   it('los flujos que dan de alta usuarios usan cada uno los suyos', () => {

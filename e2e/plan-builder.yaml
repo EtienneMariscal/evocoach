@@ -62,6 +62,7 @@ env:
 - tapOn:
     id: consent-privacy_policy
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
@@ -113,6 +114,7 @@ env:
 - tapOn:
     id: consent-health_data
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
@@ -154,6 +156,7 @@ env:
 - inputText: '7'
 - hideKeyboard
 - scrollUntilVisible:
+    centerElement: true
     element: 'Guardar alimento'
 - tapOn: 'Guardar alimento'
 - extendedWaitUntil:
@@ -187,34 +190,41 @@ env:
 
 # Un día, una comida (desayuno) y el alimento propio con la cantidad que propone el formulario (100 g).
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin comidas todavía\.'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - tapOn: 'Desayuno'
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - extendedWaitUntil:
     visible: 'Sin alimentos todavía'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir alimento'
 - tapOn: 'Añadir alimento'
 - tapOn: ${FOOD_NAME}
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir a la comida'
 - tapOn: 'Añadir a la comida'
 - scrollUntilVisible:
+    centerElement: true
     element: 'Total de la comida: ${MEAL_KCAL} kcal.*'
 
 # Publicar: pide confirmación y, hecho, el plan sigue editable («Publicar los cambios») y se puede archivar.
 # El botón está arriba del todo, por encima de los días.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: publish-plan
     direction: UP
@@ -250,12 +260,14 @@ env:
     visible: 'Todavía no hay días.*'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin ejercicios todavía\.'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir ejercicio'
 - tapOn: 'Añadir ejercicio'
 - tapOn:
@@ -264,6 +276,7 @@ env:
 - hideKeyboard
 - tapOn: ${EXERCISE_NAME}
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir al día'
 - tapOn: 'Añadir al día'
 - extendedWaitUntil:
@@ -271,6 +284,7 @@ env:
     timeout: 20000
 # El botón está arriba del todo, por encima de los días.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: publish-plan
     direction: UP

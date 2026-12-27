@@ -103,6 +103,9 @@ jobs:
           echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Reservar los puertos de Supabase
+        # Están en el rango que Linux reparte a las conexiones salientes: si una coge el 54322, la base no arranca.
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Supabase local, con la semilla
         run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,realtime,supavisor,postgres-meta
       - name: La clave de la app es la de este Supabase

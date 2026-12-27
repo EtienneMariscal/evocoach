@@ -70,6 +70,7 @@ env:
 - tapOn:
     id: consent-privacy_policy
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
@@ -121,6 +122,7 @@ env:
 - tapOn:
     id: consent-health_data
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
@@ -162,6 +164,7 @@ env:
 - inputText: '3'
 - hideKeyboard
 - scrollUntilVisible:
+    centerElement: true
     element: 'Guardar alimento'
 - tapOn: 'Guardar alimento'
 - extendedWaitUntil:
@@ -191,33 +194,40 @@ env:
     timeout: 20000
 # Un día, una comida (desayuno) y el alimento propio con la cantidad que propone el formulario (100 g).
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin comidas todavía\.'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - tapOn: 'Desayuno'
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir comida'
 - tapOn: 'Añadir comida'
 - extendedWaitUntil:
     visible: 'Sin alimentos todavía'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir alimento'
 - tapOn: 'Añadir alimento'
 - tapOn: ${FOOD_NAME}
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir a la comida'
 - tapOn: 'Añadir a la comida'
 - scrollUntilVisible:
+    centerElement: true
     element: 'Total de la comida: ${MEAL_KCAL} kcal.*'
 # Publicar pide confirmación (un `Alert` nativo cuyo botón se llama igual que el de la pantalla).
 # El botón está arriba del todo, por encima de los días.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: publish-plan
     direction: UP
@@ -251,12 +261,14 @@ env:
     visible: 'Todavía no hay días.*'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir día'
 - tapOn: 'Añadir día'
 - extendedWaitUntil:
     visible: 'Sin ejercicios todavía\.'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir ejercicio'
 - tapOn: 'Añadir ejercicio'
 - tapOn:
@@ -265,6 +277,7 @@ env:
 - hideKeyboard
 - tapOn: ${EXERCISE_NAME}
 - scrollUntilVisible:
+    centerElement: true
     element: 'Añadir al día'
 - tapOn: 'Añadir al día'
 - extendedWaitUntil:
@@ -272,6 +285,7 @@ env:
     timeout: 20000
 # El botón está arriba del todo, por encima de los días.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: publish-plan
     direction: UP
@@ -315,6 +329,7 @@ env:
 # 6. Hace un entreno: abre el día de su rutina (sin días de la semana fijos, «Hoy» los lista para elegir), lo empieza, guarda la
 #    serie 1 (carga y repeticiones; el RPE es opcional) y lo termina (diálogo de confirmación) hasta ver el resumen.
 - scrollUntilVisible:
+    centerElement: true
     element:
       text: 'Día .*'
 - tapOn: 'Día .*'
@@ -341,6 +356,7 @@ env:
     visible: 'Guardada'
     timeout: 20000
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: finish-workout-button
 - tapOn:
@@ -355,12 +371,14 @@ env:
     timeout: 20000
 - assertVisible: 'Entreno terminado'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: summary-back
 - tapOn:
     id: summary-back
 # De vuelta en «Hoy» (la pantalla sigue desplazada hasta donde se dejó, y la dieta queda arriba): la comida sigue marcada.
 - scrollUntilVisible:
+    centerElement: true
     element:
       text: 'Marcar «.*» como hecha'
       checked: true
@@ -407,6 +425,7 @@ env:
 - assertNotVisible:
     id: client-weight-empty
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: client-workouts-count
 - assertVisible:

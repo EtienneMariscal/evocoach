@@ -63,6 +63,7 @@ env:
 - tapOn:
     id: checkin-q-.*-7
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: checkin-send
 - tapOn:
@@ -105,6 +106,7 @@ env:
 - inputText: ${FEEDBACK}
 - hideKeyboard
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: checkin-review-send
 - tapOn:

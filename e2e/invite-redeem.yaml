@@ -47,6 +47,7 @@ env:
 - tapOn:
     id: consent-privacy_policy
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 # Ya está en su zona (pestaña Panel).
@@ -103,6 +104,7 @@ env:
 - tapOn:
     id: consent-health_data
 - scrollUntilVisible:
+    centerElement: true
     element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 # El canje ocurre al terminar el alta: «Hoy» enseña a su profesional (T3.3).
