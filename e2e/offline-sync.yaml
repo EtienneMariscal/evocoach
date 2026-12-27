@@ -67,6 +67,8 @@ onFlowComplete:
     id: consent-terms
 - tapOn:
     id: consent-privacy_policy
+- scrollUntilVisible:
+    element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
     visible:
@@ -116,6 +118,8 @@ onFlowComplete:
     id: consent-privacy_policy
 - tapOn:
     id: consent-health_data
+- scrollUntilVisible:
+    element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 - extendedWaitUntil:
     visible: 'Tu profesional'

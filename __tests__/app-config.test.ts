@@ -3,18 +3,22 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { ConfigContext } from 'expo/config';
+import type { ExportedConfig } from 'expo/config-plugins';
 
 import createConfig, {
   BASE_APPLICATION_ID,
   DEV_ONLY_PERMISSION,
   GOOGLE_SERVICES_FILE,
+  LOCAL_HTTP_PLUGIN,
   NATIVE_PACKAGE,
   readLocalPlugins,
+  resolveE2eBuild,
   resolveGoogleServicesFile,
   resolveInviteLinkHost,
   resolveRuntimeVersion,
   resolveVariant,
 } from '../app.config';
+import withLocalHttp from '../plugins/with-local-http.cjs';
 import { isInviteLinkHost } from '../src/core/config/invite-link-host';
 
 const context = {
@@ -540,5 +544,84 @@ describe('google-services.json para el push (T8.6)', () => {
     expect(ignored).toContain('google-services*.json');
     expect(ignored).toContain('GoogleService-Info.plist');
     expect(ignored).toContain('*-firebase-adminsdk-*.json');
+  });
+});
+
+describe('la app de las pruebas E2E (T10.4, ADR 0098)', () => {
+  const withUpdates = {
+    config: { ...context.config, plugins: ['uno'], updates: { url: 'https://u.expo.dev/x' } },
+  } as ConfigContext;
+
+  afterEach(() => {
+    delete process.env.E2E_BUILD;
+    delete process.env.EAS_BUILD;
+  });
+
+  it.each([undefined, ''])(
+    'sin E2E_BUILD (%j) no cambia nada: ni `http` ni actualizaciones',
+    (raw) => {
+      if (raw !== undefined) {
+        process.env.E2E_BUILD = raw;
+      }
+      const config = createConfig(withUpdates);
+
+      expect(config.plugins).not.toContain(LOCAL_HTTP_PLUGIN);
+      expect(config.updates).toEqual({ url: 'https://u.expo.dev/x' });
+    },
+  );
+
+  it('con E2E_BUILD permite `http` y apaga las actualizaciones, sin tocar lo demás', () => {
+    const normal = createConfig(withUpdates);
+    process.env.E2E_BUILD = '1';
+    const config = createConfig(withUpdates);
+
+    expect(config).toEqual({
+      ...normal,
+      plugins: [...(normal.plugins ?? []), LOCAL_HTTP_PLUGIN],
+      updates: { url: 'https://u.expo.dev/x', enabled: false },
+    });
+  });
+
+  it.each([
+    ['staging', false],
+    ['production', false],
+    ['development', true],
+  ] as const)(
+    'no vale para %s (en EAS: %s): ninguna app que se instale la lleva',
+    (variant, onEas) => {
+      expect(() => resolveE2eBuild('1', variant, onEas)).toThrow(/E2E_BUILD/);
+      process.env.E2E_BUILD = '1';
+      process.env.APP_VARIANT = variant;
+      if (onEas) {
+        process.env.EAS_BUILD = 'true';
+      }
+      expect(() => createConfig(withUpdates)).toThrow(/E2E_BUILD/);
+    },
+  );
+
+  it('un valor que no es 1 falla en vez de ignorarse', () => {
+    expect(() => resolveE2eBuild('true', 'development', false)).toThrow(/E2E_BUILD "true"/);
+  });
+
+  it('el plugin solo añade el permiso de `http` a la aplicación del manifiesto', async () => {
+    const application = { $: { 'android:name': '.MainApplication' } };
+    const config: ExportedConfig = withLocalHttp({ name: 'evocoach', slug: 'evocoach' });
+    const mod = config.mods?.android?.manifest as unknown as (props: unknown) => Promise<{
+      modResults: unknown;
+    }>;
+    const { modResults } = await mod({
+      ...config,
+      modRequest: { nextMod: (next: unknown) => next },
+      modResults: { manifest: { $: {}, application: [application] } },
+    });
+
+    expect(modResults).toEqual({
+      manifest: {
+        $: {},
+        application: [
+          { $: { 'android:name': '.MainApplication', 'android:usesCleartextTraffic': 'true' } },
+        ],
+      },
+    });
   });
 });

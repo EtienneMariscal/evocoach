@@ -46,6 +46,8 @@ env:
     id: consent-terms
 - tapOn:
     id: consent-privacy_policy
+- scrollUntilVisible:
+    element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 # Ya está en su zona (pestaña Panel).
 - extendedWaitUntil:
@@ -100,6 +102,8 @@ env:
     id: consent-privacy_policy
 - tapOn:
     id: consent-health_data
+- scrollUntilVisible:
+    element: 'Completar el alta'
 - tapOn: 'Completar el alta'
 # El canje ocurre al terminar el alta: «Hoy» enseña a su profesional (T3.3).
 - extendedWaitUntil:

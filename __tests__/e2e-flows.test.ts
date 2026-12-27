@@ -2,15 +2,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { parseAllDocuments } from 'yaml';
+import { parse, parseAllDocuments } from 'yaml';
 
 import { BASE_APPLICATION_ID } from '../app.config';
+import { parseEnv } from '../src/core/config/env';
 import { hasTestId } from '../src/testing/test-id-source';
 
 /**
- * Los flujos de Maestro (`e2e/`, ADR 0025) no se ejecutan en CI todavía: hacen falta un móvil o un emulador. Esta prueba
- * vigila lo que SÍ se puede comprobar sin ellos y que es lo que se rompe en silencio: que los textos, los `testID` y las
- * credenciales de los flujos sigan existiendo en el código, en los textos de i18n y en la semilla.
+ * Los flujos de Maestro (`e2e/`, ADR 0025) corren cada noche en un emulador (`.github/workflows/e2e.yml`, ADR 0098). Esta prueba avisa antes, en
+ * cada PR y sin emulador, de lo que los rompe en silencio: que los textos, los `testID` y las credenciales de los flujos sigan existiendo en
+ * el código, en los textos de i18n y en la semilla.
  */
 
 const ROOT = path.resolve(__dirname, '..');
@@ -451,6 +452,42 @@ describe('flujos de Maestro (e2e/)', () => {
     expect(
       entryFlows.filter((flow) => tagsOf(flow).includes('offline')).map((flow) => flow.name),
     ).toEqual(['offline-sync.yaml']);
+  });
+
+  describe('el workflow que los lanza (.github/workflows/e2e.yml)', () => {
+    const source = fs.readFileSync(path.join(ROOT, '.github/workflows/e2e.yml'), 'utf8');
+    const workflow = parse(source) as {
+      on: Record<string, unknown>;
+      jobs: { flow: { strategy: { matrix: { flow: string[] } } } };
+    };
+
+    it('lanza todos los flujos de entrada: uno nuevo no se queda fuera', () => {
+      expect([...workflow.jobs.flow.strategy.matrix.flow].sort()).toEqual(
+        entryFlows.map((flow) => flow.name.replace('.yaml', '')).sort(),
+      );
+    });
+
+    it('corre cada noche, a mano y en los PR que tocan los flujos, y no lleva ningún secreto', () => {
+      expect(Object.keys(workflow.on).sort()).toEqual([
+        'pull_request',
+        'schedule',
+        'workflow_dispatch',
+      ]);
+      expect(source).not.toMatch(/secrets\./);
+    });
+
+    it('compila la app con un entorno válido que apunta a la máquina del emulador', () => {
+      const lines = fs.readFileSync(path.join(E2E_DIR, 'app.env'), 'utf8').split('\n');
+      const env = parseEnv(
+        Object.fromEntries(
+          lines.flatMap((line) => {
+            const match = /^([A-Z_]+)=(\S+)/.exec(line);
+            return match === null ? [] : [[match[1], match[2]]];
+          }),
+        ) as Record<string, string>,
+      );
+      expect(env.EXPO_PUBLIC_SUPABASE_URL).toBe('http://10.0.2.2:54321');
+    });
   });
 
   describe('el flujo sin conexión (offline-sync.yaml)', () => {
