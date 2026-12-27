@@ -9,7 +9,7 @@ import { useSetPhotoConsent } from '@/features/photos';
 import { consentsRepository } from '../data/consents-repository';
 import { withConsent, type ConsentRecord, type RevocablePurpose } from '../domain/consent-status';
 
-const privacyKeys = userQueryKeys('privacy');
+export const privacyKeys = userQueryKeys('privacy');
 
 const consentsKey = (userId: string) => privacyKeys.scoped(userId, 'consents');
 

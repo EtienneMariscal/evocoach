@@ -31,7 +31,7 @@ ninguno, con un tope de 1000 por llamada. No admite parámetros: qué borrar lo 
 - Si alguien deja una foto a medio guardar más de 24 horas y pulsa «Reintentar» en el mismo instante en que corre el job, podría quedar una fila sin archivo. Se asume.
 - No mira lo contrario (filas sin archivo): la app dice que no ha podido cargar esa foto y deja borrarla.
 - Solo ve lo que Storage tiene registrado en `storage.objects`. Un archivo que esté en el almacén sin registro no sale.
-- Las exportaciones caducadas tienen fila y no son huérfanas: su plazo es de T9.9.
+- Los archivos de una exportación caducada también se borran aquí, aunque su fila siga (migración 040, ADR 0091). La fila la quitará T9.9.
 
 ## Alternativas consideradas
 

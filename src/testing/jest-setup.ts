@@ -106,6 +106,14 @@ jest.mock('@/features/privacy/data/consents-repository', () => ({
     record: () => Promise.reject(new Error('consents repository: not available in tests')),
   },
 }));
+/** La copia de los datos (T9.6), que la pantalla de privacidad y la de la cuenta en pausa miran al abrirse. Por defecto no hay ninguna lista. */
+jest.mock('@/features/privacy/data/data-export-repository', () => ({
+  dataExportRepository: {
+    ready: () => Promise.resolve(null),
+    prepare: () => Promise.reject(new Error('data export repository: not available in tests')),
+    downloadUrl: () => Promise.reject(new Error('data export repository: not available in tests')),
+  },
+}));
 jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
   dashboardRepository: {
     read: () => Promise.resolve([]),

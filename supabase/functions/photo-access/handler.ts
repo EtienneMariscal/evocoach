@@ -7,6 +7,7 @@ import {
   photoAccessResponseSchema,
   type PhotoAccessErrorCode,
 } from '../../../shared/contracts/photo-access.ts';
+import { bearerToken } from '../_shared/session.ts';
 
 /** Lo que decide la base de datos (`request_photo_access`): la ruta de la foto, o por qué no. */
 export type AuthorizeResult =
@@ -67,15 +68,6 @@ function reply(body: unknown, status: number): Response {
 
 function fail(code: PhotoAccessErrorCode, status: number = STATUS[code]): Response {
   return reply(photoAccessErrorSchema.parse({ error: { code, message: MESSAGE[code] } }), status);
-}
-
-/** El token de `Authorization: Bearer <token>`, o `null` si falta o no tiene esa forma. */
-export function bearerToken(header: string | null): string | null {
-  if (header === null) {
-    return null;
-  }
-  const match = /^Bearer (\S+)$/i.exec(header.trim());
-  return match?.[1] ?? null;
 }
 
 export function createPhotoAccessHandler(

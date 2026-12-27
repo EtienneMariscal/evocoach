@@ -450,6 +450,11 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Archivos sin fila (T9.5, ADR 0085, migración 038; función `purge-orphans` NO desplegada, guía `docs/runbooks/purge-orphans.md`): un job diario borra de Storage los archivos sin fila en la
   tabla de su bucket (`progress_photos`, `data_exports`) subidos hace más de 24 horas. Un bucket nuevo se añade a mano a `private.orphan_storage_objects` (lo recuerda la prueba 050). Una
   función que llame un job usa `supabase/functions/_shared/platform.ts`.
+- Exportar los datos (T9.6, ADR 0091, migración 040; función `export-my-data` NO desplegada, guía `docs/runbooks/export-my-data.md`): `DataExportCard` (`features/privacy`) en Privacidad y en la
+  cuenta en pausa. La función prepara UN `.zip` por llamada (primero los datos, luego las fotos de 25 MiB en 25 MiB) y `useDataExport` la llama hasta que `expiresAt` tiene fecha. Qué sale lo decide
+  `private.export_my_data` con la sesión de la persona, filas enteras por nombre de tabla: **una tabla nueva de `public` se añade ahí** (la prueba 052 falla si no) y se le pone nombre en `TABLES`
+  (`supabase/functions/export-my-data/files.ts`). Nada de un cliente sale en la de su profesional. La copia vale 24 h y sus archivos caducados los borra `purge-orphans`. Una función que llame una
+  persona usa `supabase/functions/_shared/session.ts`.
 - Fotos de progreso V (T7.5, ADR 0062, sin migración, dependencias ni módulos nativos): el visor del profesional. Entrada: `ClientPhotosCard` (en `features/clients`, solo
   navega: no lee nada) en la pestaña «Seguimiento»; pantallas de pila `professional/client/[id]/photos` (la LISTA, de días y posturas, SIN imágenes: `useClientPhotos`
   = `photosRepository.list(clientId)` bajo RLS, así que sin permiso del cliente llega vacía y se dice sin distinguirla de «sin fotos») y

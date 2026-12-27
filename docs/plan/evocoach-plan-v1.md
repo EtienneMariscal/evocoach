@@ -343,7 +343,7 @@ Las vistas se crean con `security_invoker = true` para que respeten RLS.
 
 ### 4.5 Storage
 - Bucket **`progress-photos`** privado: máx. 3 MB, solo `image/jpeg`, ruta `{client_id}/{photo_id}.jpg`. Políticas `INSERT/SELECT/DELETE` solo para el dueño (`(storage.foldername(name))[1] = (select auth.uid())::text`). **El profesional no tiene política de lectura**: accede únicamente mediante la Edge Function `photo-access`, que verifica vínculo + consentimiento, registra el acceso y devuelve una URL firmada de 60 s.
-- Bucket **`exports`** privado: solo `service_role` escribe; descarga por URL firmada de 24 h.
+- Bucket **`exports`** privado: solo `service_role` escribe; descarga por URL firmada de 5 minutos que da `export-my-data` mientras la copia vale, 24 h (ADR 0091; el plan decía una URL de 24 h).
 - **Archivos sin fila (migración 038 y función `purge-orphans`, T9.5, ADR 0085):** un job diario borra los que no tienen fila en `progress_photos` o `data_exports` y llevan más de 24 horas subidos.
 
 ### 4.6 Migraciones versionadas
@@ -462,6 +462,8 @@ Los *upserts* de registro son `SECURITY INVOKER` (RLS aplica) y usan `ON CONFLIC
 | `delete-account` | `pg_cron` (cuando vence `execute_after`) | Borra Storage → filas → usuario de Auth; (en M12: revoca token de Apple) | `service_role` solo en la función |
 | `export-my-data` | App | Genera JSON+CSV+fotos (zip) en bucket `exports`, crea `data_exports`, notifica; URL firmada 24 h | JWT; una exportación activa por usuario |
 
+**`export-my-data`, implementada en T9.6 (ADR 0091) con lo que se aparta del plan:** son varios `.zip` (los datos y, aparte, las fotos de 25 MiB en 25 MiB), uno por llamada; la copia vale 24 h pero cada descarga se firma por 5 minutos; y no avisa al terminar, porque se prepara con la app abierta.
+
 Los *jobs* programados (check-ins, inactividad, retención, recálculo de adherencia) son funciones SQL con `pg_cron`; solo se usa Edge Function cuando hay efecto externo (push). `scripts/import-catalog` es un script, no una Edge Function.
 
 ### 6.3 Convenciones
@@ -518,7 +520,7 @@ Nota: para nutricionistas/dietistas (profesión sanitaria) podría invocarse tam
 | Vínculo terminado | El profesional pierde el acceso; datos del cliente permanecen en su cuenta |
 | `access_logs` | 12 meses |
 | `notifications` entregadas | 90 días |
-| `data_exports` | URL 24 h; fila y objeto se purgan a los 7 días |
+| `data_exports` | La copia vale 24 h; sus archivos los borra el barrido diario al caducar (ADR 0091) y la fila se purga a los 7 días |
 | Outbox `failed` | 30 días en el dispositivo |
 | Copias de seguridad del proveedor | Hasta su caducidad (se declara en la política) |
 

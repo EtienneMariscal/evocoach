@@ -253,14 +253,14 @@ isOneToOne: false
                   ]
                 },"data_exports": {
                   Row: {
-                    "expires_at": string | null,"id": string,"ready_at": string | null,"requested_at": string,"storage_path": string | null,"user_id": string
+                    "expires_at": string | null,"files": number,"id": string,"last_photo_id": string | null,"ready_at": string | null,"requested_at": string,"storage_path": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "expires_at"?: string | null,"id"?: string,"ready_at"?: string | null,"requested_at"?: string,"storage_path"?: string | null,"user_id": string
+                    "expires_at"?: string | null,"files"?: number,"id"?: string,"last_photo_id"?: string | null,"ready_at"?: string | null,"requested_at"?: string,"storage_path"?: string | null,"user_id": string
                   }
                   Update: {
-                    "expires_at"?: string | null,"id"?: string,"ready_at"?: string | null,"requested_at"?: string,"storage_path"?: string | null,"user_id"?: string
+                    "expires_at"?: string | null,"files"?: number,"id"?: string,"last_photo_id"?: string | null,"ready_at"?: string | null,"requested_at"?: string,"storage_path"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -720,6 +720,11 @@ isOneToOne: false
               "bucket_id": string,"name": string
             }[]
                            },
+"advance_data_export":
+{ Args: { "p_export_id": string,"p_files": number,"p_last_photo_id": string,"p_uploaded": boolean }; Returns: {
+              "expires_at": string,"files": number
+            }[]
+                           },
 "archive_plan":
 { Args: { "p_plan_id": string }; Returns: {
               "carbs_target_g": number | null,
@@ -794,6 +799,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"data_export_photos":
+{ Args: { "p_export_id": string }; Returns: {
+              "local_date": string,"photo_id": string,"pose": Database["public"]['Enums']["photo_pose"],"storage_path": string,"stored": boolean
+            }[]
+                           },
 "delete_meal_completion":
 { Args: { "p_client_updated_at": string,"p_local_date": string,"p_meal_id": string }; Returns: undefined
                            },
@@ -833,6 +843,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"export_my_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_client_snapshot":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
@@ -925,6 +938,11 @@ isOneToOne: false
                            },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"request_data_export":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "expires_at": string,"files": number,"id": string,"user_id": string
+            }[]
                            },
 "request_photo_access":
 { Args: { "p_photo_id": string }; Returns: string

@@ -1,4 +1,4 @@
-import { platformSecretKey, sameSecret } from '../platform';
+import { platformPublishableKey, platformSecretKey, sameSecret } from '../platform';
 
 describe('sameSecret', () => {
   it.each([
@@ -37,5 +37,26 @@ describe('platformSecretKey', () => {
   it('sin ninguna de las dos, la de siempre; y sin nada, nada', () => {
     expect(from({ SUPABASE_SERVICE_ROLE_KEY: 'antigua' })).toBe('antigua');
     expect(from({})).toBeUndefined();
+  });
+});
+
+describe('platformPublishableKey', () => {
+  const from = (values: Record<string, string>) => platformPublishableKey((name) => values[name]);
+
+  it('mira sus propias variables, en el mismo orden, y nunca una secreta', () => {
+    const secrets = {
+      SUPABASE_SECRET_KEYS: '{"default":"secreta"}',
+      SUPABASE_SECRET_KEY: 'secreta',
+    };
+    const all = {
+      ...secrets,
+      SUPABASE_PUBLISHABLE_KEYS: '{"default":"por nombre"}',
+      SUPABASE_PUBLISHABLE_KEY: 'suelta',
+      SUPABASE_ANON_KEY: 'antigua',
+    };
+    expect(from(all)).toBe('por nombre');
+    expect(from({ ...all, SUPABASE_PUBLISHABLE_KEYS: '{}' })).toBe('suelta');
+    expect(from({ ...secrets, SUPABASE_ANON_KEY: 'antigua' })).toBe('antigua');
+    expect(from(secrets)).toBeUndefined();
   });
 });

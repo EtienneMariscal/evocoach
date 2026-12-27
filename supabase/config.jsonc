@@ -485,6 +485,10 @@
     "photo-access": {
       "verify_jwt": true,
     },
+    // `export-my-data` (T9.6, ADR 0091): como `photo-access`, la llama una persona con su sesión.
+    "export-my-data": {
+      "verify_jwt": true,
+    },
     // `purge-orphans` (T9.5, ADR 0085): la llama un job, como a `send-push` (justo debajo), con `PURGE_ORPHANS_SECRET` en
     // `x-purge-orphans-secret`.
     "purge-orphans": {

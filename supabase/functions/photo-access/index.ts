@@ -8,7 +8,8 @@
 // (`supabase/config.jsonc`): la plataforma rechaza antes de llegar aquí lo que no lleve una sesión de usuario.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-import { mapAuthorizeFailure, mapSignFailure } from './errors.ts';
+import { mapAuthorizeFailure } from '../_shared/session.ts';
+import { mapSignFailure } from './errors.ts';
 import { createPhotoAccessHandler, type PhotoAccessDeps } from './handler.ts';
 
 const BUCKET = 'progress-photos';
