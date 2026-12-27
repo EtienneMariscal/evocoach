@@ -854,6 +854,14 @@ isOneToOne: false
               "adherence_7d": number,"adherence_computed_at": string,"checkins_overdue": number,"checkins_to_review": number,"client_id": string,"days_inactive": number,"flags": (string)[],"full_name": string,"last_activity_at": string,"last_checkin_at": string,"link_started_at": string
             }[]
                            },
+"log_client_access":
+{ Args: { "p_action": Database["public"]['Enums']["access_action"],"p_client_id": string,"p_resource_id"?: string }; Returns: undefined
+                           },
+"my_access_logs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "action": Database["public"]['Enums']["access_action"],"actor_name": string,"at": string,"id": number
+            }[]
+                           },
 "my_professional":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

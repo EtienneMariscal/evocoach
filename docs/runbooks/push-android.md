@@ -84,14 +84,14 @@ Necesita permiso expreso: toca el proyecto alojado.
 2. Despliega la función (`verify_jwt` sale de `supabase/config.jsonc`, desactivado a propósito):
 
    ```powershell
-   npx supabase functions deploy send-push --project-ref <ref>
+   npx supabase functions deploy send-push --remote=<ref>
    ```
 
 3. Genera un secreto y dáselo a la función. No lo pegues en el chat ni lo commitees:
 
    ```powershell
    $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-   npx supabase secrets set "SEND_PUSH_SECRET=$secret" --project-ref <ref>
+   npx supabase secrets set "SEND_PUSH_SECRET=$secret" --remote=<ref>
    ```
 
 4. En el editor SQL del proyecto, guarda en Vault la URL del proyecto y el MISMO secreto (sin ellos el job no llama a nada):

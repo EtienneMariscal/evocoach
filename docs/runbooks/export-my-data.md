@@ -8,7 +8,7 @@ La app deja pedir una copia de los datos de la cuenta (ADR 0091). Hasta completa
 2. Despliega la función (`verify_jwt` sale de `supabase/config.jsonc`, activado). No necesita ningún secreto propio:
 
    ```powershell
-   npx supabase functions deploy export-my-data --project-ref <ref>
+   npx supabase functions deploy export-my-data --remote=<ref>
    ```
 
 3. Comprueba que `purge-orphans` está en marcha (`docs/runbooks/purge-orphans.md`): es quien borra los archivos caducados.

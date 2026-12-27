@@ -1,8 +1,8 @@
 import { Children, Fragment, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Box } from '@/ui/primitives';
-import { createStyles } from '@/ui/theme';
+import { createStyles } from '../theme';
+import { Box } from './Box';
 
 const useStyles = createStyles((theme) => ({
   list: { overflow: 'hidden' },

@@ -448,7 +448,8 @@ Reglas: Supabase CLI (`supabase migration new`), **solo hacia delante**, una res
 | `review_checkin` | Profesional | `checkin_id`, `feedback` | check-in | `forbidden` |
 | `get_client_snapshot` | Cliente | `from`, `to` | JSON: plan activo + ejercicios + 30 días de registros + check-in pendiente | — |
 | `get_dashboard` | Profesional | `days` | filas: cliente, `last_activity_at`, `adherence_7d`, estado de check-in, banderas | — |
-| `log_client_access` | Profesional | `client_id`, `action`, `resource?` | — | `forbidden` |
+| `log_client_access` | Profesional | `client_id`, `action`, `resource?` | — (lo repetido en una hora no se anota otra vez; ADR 0092) | `forbidden`, `validation` |
+| `my_access_logs` | Cliente | — | los 100 accesos más recientes a sus datos, con el nombre de quien accedió (T9.7) | — |
 | `record_consent` | Autenticado | `purpose`, `granted`, `policy_version`, `text_hash?`, `source?` | la fila de `consents` vigente (repetir lo vigente no crea otra) | `forbidden`, `rate_limited` (30 por hora); `terms` y `privacy_policy` no se retiran. Retirar `health_data` termina además el vínculo del cliente (migración 035, ADR 0082) |
 | `request_account_deletion` / `cancel_account_deletion` | Autenticado | — | `execute_after` | — |
 

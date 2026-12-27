@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
+import { AccessLogCard } from '@/features/access';
 import { QueryStatus, useToast } from '@/features/feedback';
 import type { Role } from '@/features/onboarding';
 import { Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
@@ -220,6 +221,7 @@ export function PrivacyScreen({ role }: { role: Role }) {
             <AcceptedCard accepted={overview.accepted} density={density} />
           </>
         )}
+        {role === 'client' ? <AccessLogCard /> : null}
         <DataExportCard role={role} density={density} />
         <DeleteAccountCard role={role} density={density} />
       </Screen>

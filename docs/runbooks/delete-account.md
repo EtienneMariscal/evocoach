@@ -9,14 +9,14 @@ expreso: toca el proyecto alojado.
 2. Despliega la función (`verify_jwt` sale de `supabase/config.jsonc`, desactivado a propósito):
 
    ```powershell
-   npx supabase functions deploy delete-account --project-ref <ref>
+   npx supabase functions deploy delete-account --remote=<ref>
    ```
 
 3. Genera un secreto y dáselo a la función. No lo pegues en el chat ni lo commitees, y no uses el de `send-push`:
 
    ```powershell
    $secret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-   npx supabase secrets set "DELETE_ACCOUNT_SECRET=$secret" --project-ref <ref>
+   npx supabase secrets set "DELETE_ACCOUNT_SECRET=$secret" --remote=<ref>
    ```
 
 4. En el editor SQL del proyecto, guarda el MISMO secreto en Vault. `project_url` es común con `send-push`: créalo solo si aún no está.

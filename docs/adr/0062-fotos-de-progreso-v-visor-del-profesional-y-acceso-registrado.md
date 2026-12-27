@@ -82,7 +82,7 @@ cliente, que no pasa por la función (ADR 0061). Esta tarea es la otra mitad: lo
   interno, ADR 0060) y que cada apertura deja UNA fila en `access_logs`.
 - **Retirar el permiso entre la lista y la apertura.** La función responde `forbidden` y la pantalla enseña el texto de ese código, con
   «Reintentar» (que también será denegado). Probado con la función sustituida; sin ver con una retirada real (T9.2, T9.3).
-- **El cliente aún no ve quién abrió sus fotos** (T9.7): hasta entonces el registro existe pero no se enseña.
+- El cliente ve quién abrió sus fotos desde T9.7 (ADR 0092).
 - **`FLAG_SECURE`** (T9.12): hoy el profesional puede hacer una captura de pantalla de la foto.
 - **Accesibilidad en móvil** (TalkBack, fuente grande): los nombres, roles y estados están en las pruebas; falta pasarlo por el lector real.
 

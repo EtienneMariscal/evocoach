@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from '@/core/i18n';
 import { formatLocalDay, formatLongDate } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
+import { useLogClientAccess } from '@/features/access';
 import { QueryStatus, useToast } from '@/features/feedback';
 import { Box, Button, Card, Input, Screen, StackHeader, Text } from '@/ui/primitives';
 
@@ -135,7 +136,7 @@ function ReviewDetail({ checkin }: DetailProps) {
 /**
  * Un check-in enviado por un cliente (T7.10, ADR 0067): sus respuestas y el comentario del profesional. Se abre desde la bandeja y
  * desde la pestaña «Check-ins» de la ficha. Un check-in que ya no se ve (el cliente dejó de serlo, no es suyo, aún está pendiente)
- * da «ya no está disponible» sin distinguir los casos.
+ * da «ya no está disponible» sin distinguir los casos. Abrirlo queda anotado a la vista del cliente (T9.7).
  */
 export function ReviewCheckinScreen() {
   const { t } = useTranslation(['checkins']);
@@ -143,6 +144,9 @@ export function ReviewCheckinScreen() {
   const record = useCheckinRecord(routeParam(params.id));
   useRefreshFailureToast(record);
   const checkin = record.data;
+  useLogClientAccess(
+    checkin ? { action: 'view_checkin', clientId: checkin.clientId, checkinId: checkin.id } : null,
+  );
 
   let body;
   if (checkin === undefined) {

@@ -5,12 +5,11 @@ import { mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
 import { isWaitingForNetwork } from '@/core/query';
 import { formatLongDate } from '@/core/utils/format-date';
-import { Box, Button, ListItem, Text } from '@/ui/primitives';
+import { Box, Button, ListItem, RowList, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 import { sortPlans, type PlanKind, type PlanSummary } from '../domain/plan';
 import { usePlans } from '../hooks/use-plans';
-import { RowList } from './RowList';
 import { usePlanStatus } from './use-plan-status';
 
 type RowProps = {

@@ -106,6 +106,10 @@ jest.mock('@/features/privacy/data/consents-repository', () => ({
     record: () => Promise.reject(new Error('consents repository: not available in tests')),
   },
 }));
+/** El registro de accesos (T9.7): el profesional anota al abrir la ficha, el seguimiento y un check-in. Por defecto no hay ninguno y anotar no hace nada. */
+jest.mock('@/features/access/data/access-repository', () => ({
+  accessRepository: { list: () => Promise.resolve([]), log: () => Promise.resolve() },
+}));
 /** La copia de los datos (T9.6), que la pantalla de privacidad y la de la cuenta en pausa miran al abrirse. Por defecto no hay ninguna lista. */
 jest.mock('@/features/privacy/data/data-export-repository', () => ({
   dataExportRepository: {
