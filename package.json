@@ -20,6 +20,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:account": "node scripts/check-account-lifecycle.mjs",
     "e2e": "maestro test e2e --exclude-tags=offline",
     "e2e:offline": "maestro test e2e --include-tags=offline",
     "prepare": "lefthook install || echo lefthook install omitido",

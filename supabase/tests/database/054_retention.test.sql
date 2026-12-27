@@ -1,4 +1,4 @@
--- Migración 042 (T9.9, ADR 0093): qué borra el job de retención, cuándo, y qué no toca.
+-- Migraciones 042 y 043 (T9.9 y T9.11, ADR 0093): qué borra el job de retención, cuándo, y qué no toca.
 --
 -- Actores y fixture común: support/harness.psql (T1.14). Vínculos activos pro-a ↔ cli-a y pro-b ↔ cli-b. Todo se deshace al final.
 -- Cada fila lleva en su id lo que se espera de ella: `d…` se borra y `a…` se queda. Las que se quedan por poco están justo en el límite.
@@ -6,13 +6,14 @@ begin;
 
 \ir support/harness.psql
 
-select plan(24);
+select plan(26);
 
 select pg_temp.setup_actors();
 delete from public.access_logs;
 delete from public.notifications;
 delete from public.checkins;
 delete from cron.job_run_details;
+delete from auth.audit_log_entries;
 create function pg_temp.at_now() returns timestamptz language sql immutable as $f$ select timestamptz '2027-03-31 10:00:00+00' $f$;
 -- Los ids que quedan en una tabla, por su primer y su último carácter.
 create function pg_temp.left_in(p_table text) returns text language plpgsql as $f$
@@ -84,6 +85,17 @@ update public.checkins set status = 'submitted', submitted_at = now(), client_up
 where id in ('a3000000-0000-4000-8000-000000000002', 'a3000000-0000-4000-8000-000000000003');
 update public.checkins set status = 'reviewed', reviewed_at = now() where id = 'a3000000-0000-4000-8000-000000000003';
 
+-- El registro de Auth: lo que hizo una persona, lo que le hizo el servidor, y lo de alguien que ya no tiene cuenta.
+create function pg_temp.auth_log(p_id text, p_actor text, p_person text, p_at timestamptz) returns void language sql as $f$
+  insert into auth.audit_log_entries (id, payload, created_at, ip_address)
+  values (p_id::uuid, json_build_object('action', 'login', 'actor_id', p_actor, 'traits', json_build_object('user_id', p_person)), p_at, '')
+$f$;
+select pg_temp.auth_log('d5000000-0000-4000-8000-000000000001', 'ee000000-0000-4000-8000-000000000001', null, '2027-03-31 09:00:00+00');
+select pg_temp.auth_log('d5000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'ee000000-0000-4000-8000-000000000001', '2027-03-31 09:00:00+00');
+select pg_temp.auth_log('d5000000-0000-4000-8000-000000000003', pg_temp.actor('cli_a')::text, null, '2026-12-31 09:59:59+00');
+select pg_temp.auth_log('a5000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a')::text, null, '2026-12-31 10:00:00+00');
+select pg_temp.auth_log('a5000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', pg_temp.actor('cli_b')::text, '2027-03-31 09:00:00+00');
+
 -- El historial de pg_cron: la 101 no llegó a empezar y no tiene hora; la 104, tampoco, pero es reciente.
 insert into cron.job_run_details (jobid, runid, username, command, status, start_time, end_time) values
   (1, 100, current_user, 'x', 'succeeded', '2027-03-20 00:00:00+00', '2027-03-20 00:00:01+00'), (1, 101, current_user, 'x', 'failed', null, null),
@@ -97,7 +109,7 @@ create temp table untouched as
 select (select count(*) from public.consents) as consents, (select count(*) from public.client_links) as links, (select count(*) from public.profiles) as profiles;
 
 -- 3. Una pasada ------------------------------------------------------------------------------------------------------------------------------------------
-select is(private.purge_expired_data(pg_temp.at_now()), 11, 'dice cuántas filas ha borrado, sin contar el historial de pg_cron');
+select is(private.purge_expired_data(pg_temp.at_now()), 14, 'dice cuántas filas ha borrado, sin contar el historial de pg_cron');
 select results_eq(
   $$ select at from public.access_logs order by at $$, $$ values (timestamptz '2026-03-31 10:00:00+00'), ('2027-03-31 09:00:00+00') $$,
   'los accesos duran 12 meses, tengan actor o no'
@@ -106,6 +118,7 @@ select is(pg_temp.left_in('public.notifications'), 'a1 a2 a3', 'los avisos, 90 d
 select is((select string_agg(left(ticket_id::text, 2), ' ') from private.push_deliveries), 'ad', 'con cada aviso se van sus entregas');
 select is(pg_temp.left_in('public.data_exports'), 'a1 a2', 'las copias, 7 días desde que se pidieron, terminadas o no');
 select is(pg_temp.left_in('public.checkins'), 'a1 a2 a3', 'un check-in sin contestar, 28 días; uno enviado o revisado, siempre');
+select is(pg_temp.left_in('auth.audit_log_entries'), 'a1 a2', 'el registro de Auth, 90 días; el de alguien sin cuenta, nada');
 select results_eq(
   $$ select runid from cron.job_run_details order by runid $$, $$ values (103::bigint), (104) $$, 'el historial de pg_cron, 7 días, también de lo que no llegó a empezar'
 );
@@ -119,8 +132,9 @@ select is(private.purge_expired_data(pg_temp.at_now()), 0, 'otra pasada no encue
 -- 4. Al borrar una cuenta, los avisos que hablan de ella -------------------------------------------------------------------------------------------
 delete from auth.users where id = pg_temp.actor('cli_a');
 select is(pg_temp.left_in('public.notifications'), 'a2', 'los suyos se van con ella, pero queda el de su profesional');
-select is(private.purge_expired_data(pg_temp.at_now()), 1, 'que cae en la siguiente pasada');
+select is(private.purge_expired_data(pg_temp.at_now()), 2, 'que cae en la siguiente pasada');
 select is(pg_temp.left_in('public.notifications'), '-', 'y no queda ninguno');
+select is(pg_temp.left_in('auth.audit_log_entries'), 'a2', 'ni sus entradas en el registro de Auth; las de los demás siguen');
 
 -- 5. Sin historial, y el archivo de una copia borrada ----------------------------------------------------------------------------------------------
 delete from cron.job_run_details;

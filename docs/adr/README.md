@@ -98,3 +98,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0091 | [Exportar los datos de la cuenta en varios archivos](0091-exportar-los-datos-de-la-cuenta.md) | Aceptada |
 | 0092 | [El cliente ve quién ha abierto sus datos](0092-el-cliente-ve-quien-ha-abierto-sus-datos.md) | Aceptada |
 | 0093 | [Qué se borra solo y cuándo](0093-que-se-borra-solo-y-cuando.md) | Aceptada |
+| 0094 | [Que no quede nada al borrar una cuenta, comprobado](0094-que-no-quede-nada-al-borrar-una-cuenta.md) | Aceptada |

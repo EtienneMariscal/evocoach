@@ -20,6 +20,7 @@ Un job diario, `retention` (04:23 UTC), borra lo que ha pasado su plazo:
 | Avisos que hablan de un cliente que ya no tiene cuenta | Hasta la siguiente pasada         | RGPD, art. 17          |
 | Filas de las copias de los datos                      | 7 días desde que se pidieron      | Plan                   |
 | Check-ins sin contestar                               | 28 días desde el día en que tocaban | Esta tarea             |
+| Registro de Auth en la base (migración 043, ADR 0094) | 90 días; sin cuenta, la siguiente pasada | Como los avisos |
 | Historial de `pg_cron`                                | 7 días                            | Documentación de Supabase |
 
 **Los check-ins sin contestar caducan a los 28 días.** Tras contestar el último, la app enseña el anterior, y así hasta vaciarlos: a quien lleva tres meses sin contestar le pediría doce. Están vacíos,

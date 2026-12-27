@@ -38,6 +38,8 @@ where user_id = '<id de la cuenta de prueba>' and cancelled_at is null;
 
 El job corre en el minuto 17 de cada hora. Después, la cuenta no debe existir en Auth ni tener archivos en Storage.
 
+En local, `npm run test:account` hace el recorrido entero (alta, fotos, copia de los datos y borrado) con las funciones de verdad. También corre en el CI (`account-check`, ADR 0094).
+
 ## 3. Vigilar
 
 ```sql
