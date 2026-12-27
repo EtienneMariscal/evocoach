@@ -2,6 +2,8 @@
 
 - **Estado**: Aceptada
 - **Fecha**: 2026-12-03
+- **Actualización (T10.4, 2026-12-27)**: los flujos ya se ejecutan, cada noche y en un emulador (ADR 0098). Lo que este documento da por «sin ejecutar» o
+  «lo más probable que haya que ajustar» es de antes; lo que hubo que ajustar está allí.
 - **Tarea relacionada**: T2.13 (plan §9.1 y §9.3). **El flujo NO se ha ejecutado en un móvil**: la tarea queda abierta hasta
   que `maestro test e2e/smoke-login.yaml` salga en verde (ver Consecuencias).
 

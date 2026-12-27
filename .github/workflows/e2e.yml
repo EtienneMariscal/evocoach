@@ -60,7 +60,7 @@ jobs:
           retention-days: 3
 
   flow:
-    name: e2e-${{ matrix.flow }}
+    name: e2e-${{ matrix.flow }}-${{ matrix.pass }}
     needs: app
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -78,6 +78,8 @@ jobs:
           - checkin-review
           - offline-sync
           - leave-account
+        # TEMPORAL: repetir para ver si es estable.
+        pass: [1, 2, 3, 4, 5]
     env:
       MAESTRO_VERSION: 2.14.0
       MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
@@ -141,7 +143,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-${{ matrix.flow }}
+          name: e2e-${{ matrix.flow }}-${{ matrix.pass }}
           path: dist/e2e/report
           retention-days: 7
           if-no-files-found: ignore

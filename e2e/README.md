@@ -1,19 +1,23 @@
 # Pruebas E2E con Maestro
 
 Flujos de [Maestro](https://docs.maestro.dev) que recorren la app instalada en un emulador o un móvil Android (ADR 0025 y 0098). **Corren cada noche en
-GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Hoy hay seis:
+GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Son los ocho recorridos del plan (§9.3):
 
 | Fichero                          | Qué hace                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `smoke-login.yaml`               | Arranque limpio → «Inicia sesión» → entra `cli-sin-rol` → llega al primer paso del alta.       |
+| `sign-up.yaml`                   | Alguien sin cuenta se registra con su correo → escribe el código que recibe (lo lee del buzón local) → se da de alta como profesional → cierra la sesión y vuelve a entrar. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `invite-redeem.yaml`             | `pro-a` se da de alta y crea una invitación → `cli-a` se da de alta con su código y ve «Tu profesional» → `pro-a` lo ve en Clientes. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `plan-builder.yaml`              | `pro-b` se da de alta y vincula a `cli-b` (como arriba) → crea un alimento propio → crea una dieta (día, comida, alimento) y una rutina (día, ejercicio del catálogo) para ese cliente → publica las dos (diálogo de confirmación) y ve «Plan publicado». **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `client-records.yaml`            | `pro-c` se da de alta, vincula a `cli-c` y le publica una dieta y una rutina (como arriba) → `cli-c` marca su comida en «Hoy», hace un entreno (guarda la serie 1 y lo termina) y registra su peso → `pro-c` abre la ficha, pestaña «Seguimiento», y ve ese peso y un entreno terminado. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `offline-sync.yaml`              | `pro-d` se da de alta y vincula a `cli-d` → `cli-d` pone el modo avión, guarda su peso y lo corrige (dos escrituras de la misma clave en la cola), mira «Pendiente de sincronizar», cierra la app a lo bruto y la abre otra vez sin borrar sus datos → quita el modo avión y ve «Sincronizado» sin tocar nada → `pro-d` abre «Seguimiento» y ve el peso corregido. **Necesita `npx supabase db reset` antes de cada ejecución y la app hablando con Supabase por la RED (ver «Flujo sin conexión»).** En un móvil lo lanza `npm run e2e:offline`. |
 | `checkin-review.yaml`            | `cli-e` abre «Check-in», responde la escala con un 7 y lo envía → `pro-e` abre Clientes → «Check-ins por revisar», entra en el de `Dario Pons`, escribe un comentario y lo marca como revisado → `cli-e` lo ve en su historial como «Revisado, con comentario de tu profesional» y lee el comentario. **Necesita `npx supabase db reset` antes de cada ejecución.** No da de alta a nadie: su par llega ya con el alta hecha desde la semilla. |
+| `leave-account.yaml`             | `pro-sin-vinculo` se da de alta → prepara la copia de sus datos → pide borrar la cuenta → la app solo le deja cancelarlo, también tras volver a entrar → lo cancela y recupera su zona. **Necesita `npx supabase db reset` antes de cada ejecución.** |
 | `subflows/open-dev-client.yaml`  | Solo con un cliente de desarrollo: abre el paquete de Metro desde su lanzador.                 |
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
+| `scripts/read-email-code.js`     | Lee en Mailpit el código del último correo. Lo ejecuta Maestro en el PC, no en el móvil.      |
+| `ci/`, `app.env`                 | Lo que usa el CI para compilar la app de pruebas y lanzar un flujo.                            |
 
 `npm test` comprueba, sin emulador, que los textos, los `testID` y las credenciales de los flujos siguen existiendo en el código,
 en `src/core/i18n/locales/es` y en `supabase/seed.sql` (`__tests__/e2e-flows.test.ts`). Eso NO sustituye a ejecutarlos.
@@ -62,8 +66,8 @@ Con el móvil por USB (depuración activada y desbloqueado; en HyperOS hace falt
    - **Build sin lanzador** (como la del CI, que es solo para emuladores x86_64): el flujo se salta el lanzador.
 4. Con la base recién sembrada (`npx supabase db reset`: borra y vuelve a crear la base LOCAL; el rol de un usuario se fija una sola
    vez: `invite-redeem.yaml` da de alta a `pro-a` y a `cli-a`, `plan-builder.yaml` a `pro-b` y a `cli-b` y `client-records.yaml`
-   a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, y `checkin-review.yaml` gasta el check-in por responder de `cli-e`, así que una sola
-   base sembrada vale para los cinco, pero ninguno se puede repetir sin reiniciarla), lanza:
+   a `pro-c` y a `cli-c` y `offline-sync.yaml` a `pro-d` y a `cli-d`, `leave-account.yaml` a `pro-sin-vinculo`, `sign-up.yaml` crea su cuenta y `checkin-review.yaml` gasta el check-in por responder de `cli-e`,
+   así que una sola base sembrada vale para todos, pero ninguno se puede repetir sin reiniciarla), lanza:
    `npm run e2e` (todos los flujos de `e2e/`, sin los subflujos y sin el de sin conexión, que lleva la etiqueta `offline`) o uno solo:
    `maestro test e2e/invite-redeem.yaml`. Con varios
    dispositivos conectados: `maestro --device=<id> test e2e` (los ids, con `maestro list-devices` o `adb devices`).
@@ -146,8 +150,8 @@ Los flujos prueban el camino principal. Lo demás lo cubren Jest y pgTAP, que es
 - **Invitar y canjear**: canjear desde «Introducir mi código» y desvincular (`015_invitation_journey`).
 - **Crear dieta y rutina**: «Guardar como plantilla» y «Asignar a un cliente» (`023_plan_builder_journey`).
 - **Registros del cliente**: las medidas por tipo y «Ver más entrenos» (`client-tracking.test.tsx`), y quién puede leerlos (`081_rls_matrix_logs`).
-- **Avisos, fotos, exportar y borrar la cuenta**: necesitan Firebase, la cámara o las Edge Functions. El borrado y la exportación tienen su propio recorrido
-  (`npm run test:account`).
+- **Exportar y borrar la cuenta**: descargar la copia y el borrado de verdad, que llega a los 14 días (`npm run test:account`).
+- **Avisos y fotos**: necesitan Firebase y la cámara.
 
 Tampoco se han lanzado en un **móvil de verdad**: solo en el emulador (Android 13).
 
