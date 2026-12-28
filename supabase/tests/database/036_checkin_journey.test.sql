@@ -36,12 +36,13 @@ language sql as $f$
 $f$;
 grant execute on function pg_temp.pass(timestamptz) to public;
 
--- Los ids de los check-ins que va creando el job, guardados como postgres para poder pedirlos cuando la RLS ya los oculta
+-- Los ids de los check-ins que va creando el job para cli-a, guardados como postgres para poder pedirlos cuando la RLS ya los oculta. Solo los suyos: la
+-- semilla trae uno de otro cliente que vence HOY, y si hoy es uno de los lunes de esta prueba se guardaría ese en su lugar.
 create temporary table ids (due_on date primary key, id uuid not null);
 grant select on ids to public;
 create function pg_temp.keep_ids() returns void
 language sql as $f$
-  insert into ids select due_on, id from public.checkins on conflict do nothing
+  insert into ids select due_on, id from public.checkins where client_id = pg_temp.actor('cli_a') on conflict do nothing
 $f$;
 grant execute on function pg_temp.keep_ids() to public;
 create function pg_temp.cid(p_due date) returns uuid
