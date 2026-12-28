@@ -39,17 +39,21 @@ Lo más frecuente: un error borró o cambió algo de una persona, y el resto est
 ```powershell
 npx supabase start
 npx supabase db reset --no-seed
-docker cp "$copia\datos.sql" supabase_db_evocoach:/tmp/datos.sql
+$sql = [IO.File]::ReadAllText("$copia\datos.sql")
+[IO.File]::WriteAllText("$copia\cargar.sql", [regex]::Replace($sql, '(?m)^COPY [^\n]+ FROM stdin;\r?\n\\\.\r?\n', ''))
+docker cp "$copia\cargar.sql" supabase_db_evocoach:/tmp/datos.sql
 docker exec supabase_db_evocoach psql -U postgres -q -1 -v ON_ERROR_STOP=1 -c "select cron.alter_job(jobid, active := false) from cron.job" -c "set session_replication_role = replica" -c "truncate public.exercises cascade" -c "delete from storage.buckets" -f /tmp/datos.sql
 docker exec supabase_db_evocoach rm /tmp/datos.sql
 ```
 
 - La base local tiene que estar en las mismas migraciones que la copia. Si la copia es anterior, sitúa el repositorio en el commit de entonces.
+- `cargar.sql` es la copia sin las tablas vacías. Hace falta porque Auth de Supabase va por delante de la versión local: trae columnas que aquí no existen, y una tabla vacía basta para que falle. Si algún día falla una con
+  datos (`column … does not exist`), actualiza el CLI (`supabase` en `package.json`).
 - Vacía antes los ejercicios y los buckets porque ya los ponen las migraciones, y chocarían con los de la copia.
 - Va en una sola transacción: si algo falla, no queda nada a medias.
 - Los jobs se quedan parados, para que no cambien nada mientras miras.
 
-Saca las filas que faltan y revísalas antes de escribirlas en el proyecto. Al terminar, `npx supabase db reset` deja la base local como estaba.
+Saca las filas que faltan y revísalas antes de escribirlas en el proyecto. Al terminar, **borra los datos de tu ordenador**: la carpeta de la copia y la base local (`npx supabase db reset`).
 
 **Con una copia de Supabase** (plan Pro): **Database → Backups → Restore to a New Project**. Crea otro proyecto, que se paga aparte. Sus tareas programadas **arrancan solas** y llaman a las funciones del proyecto original, porque
 copia también Vault. Lo primero, en el proyecto nuevo:
@@ -87,7 +91,7 @@ Solo si está dañada de verdad. Apunta la hora exacta de la copia que vas a usa
 
    Para el borrado, pon otro `DELETE_ACCOUNT_SECRET` ([`rotar-claves.md`](rotar-claves.md) §6).
 
-**Si se ha perdido el proyecto entero**: crea otro en la misma región, aplica las migraciones (`db push`) y carga `datos.sql` con la orden de §3 y la cadena de conexión del proyecto nuevo. Después falta todo lo que no es base de
+**Si se ha perdido el proyecto entero**: crea otro en la misma región, aplica las migraciones (`db push`) y carga la copia con las órdenes de §3 y la cadena de conexión del proyecto nuevo. Después falta todo lo que no es base de
 datos: funciones, secretos, Vault, ajustes de Auth (SMTP, plantillas, contraseñas) y las variables de EAS. La dirección cambia, así que hay que actualizar la app. Al borrar un proyecto, Supabase borra también sus copias.
 
 ## 5. Lo que vuelve y no debe
@@ -137,5 +141,5 @@ Una copia que no se ha restaurado nunca no es una copia. Repítelo una vez al a�
 | Fecha | Qué | Resultado |
 | --- | --- | --- |
 | 2026-12-28 | En local: copia, base vaciada y restauración con las órdenes de §2 y §3 | 39 tablas y 208 filas idénticas. La copia tarda 6 s y la restauración, 33 s. En la base restaurada pasan las 4727 pruebas de permisos y se puede iniciar sesión. Se comprobaron las tres primeras filas de §5 |
-| — | Copia de staging, restaurada en local | Pendiente de permiso |
+| 2026-12-28 | Copia de staging, restaurada en local | 39 tablas y 178 filas idénticas. La copia tarda 24 s y la restauración, 42 s. Coinciden también permisos, políticas, funciones y tareas. Las dos cuentas entran y ven solo lo suyo. Al primer intento falló por una columna nueva de Auth: de ahí sale `cargar.sql` (§3) |
 | — | Copia de Supabase, desde el panel (§4) | No se puede ensayar hasta tener el plan Pro |
