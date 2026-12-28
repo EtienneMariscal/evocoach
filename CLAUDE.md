@@ -464,6 +464,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Retención (T9.9, ADR 0093, migraciones 042 y 043, solo servidor): el job diario `retention` llama a `private.purge_expired_data(p_now)`: accesos a los 12 meses, avisos a los 90 días (y los que llevan el
   `client_id` de alguien sin cuenta), filas de `data_exports` a los 7, check-ins `pending` a los 28, registro de Auth a los 90 (y el de quien ya no tiene cuenta) e historial de `pg_cron` a los 7. **Una tabla nueva que crezca sola se añade ahí, con su plazo.** Los
   datos de salud no caducan: se borran con la cuenta.
+- Métricas y salud de los jobs (T10.6, ADR 0100, migración 048, solo servidor; guía `docs/runbooks/metricas.md`): `private.beta_goals()`, `private.weekly_metrics(semanas)` y `private.job_health()`, a mano en el
+  editor SQL y solo con recuentos. Un nulo es «aún no se puede saber». **Un job nuevo escribe su latido en `private.job_runs` con el nombre del job y guiones bajos** (lo exige la 058). Una tabla nueva donde
+  registre algo el cliente se añade a `records`, en `weekly_metrics`. Una prueba con fechas fija `p_now` en el PASADO: la base recorta a «ahora» las horas que manda el cliente.
 - Nada tras el borrado (T9.11, ADR 0094): `055_account_leaves_nothing` compara la base ENTERA antes y después de dos cuentas con datos en todas las tablas. **Una tabla nueva con datos de alguien se siembra en
   `supabase/tests/database/support/pair_data.psql`** (la usan 052 y 055; si falta, fallan). `npm run test:account` hace el recorrido con Auth, Storage y las funciones de verdad (exige `npx supabase start`;
   solo local; en el CI, el job `account-check`).
