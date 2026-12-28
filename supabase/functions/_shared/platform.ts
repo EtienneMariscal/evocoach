@@ -13,22 +13,29 @@ export function sameSecret(given: string, expected: string): boolean {
 
 type Env = (name: string) => string | undefined;
 
-/** La clave `default` de una variable que es un JSON con las claves por nombre. */
-function defaultKey(raw: string | undefined): string | undefined {
-  if (raw !== undefined) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null) {
-        const value = (parsed as Record<string, unknown>)['default'];
-        if (typeof value === 'string' && value !== '') {
-          return value;
-        }
-      }
-    } catch {
-      // No era JSON: se prueba con la clave única.
-    }
+/**
+ * La clave de una variable que es un JSON con las claves por nombre: la `default` o, si no hay ninguna con ese nombre, la única que haya (cambiar una
+ * filtrada deja solo la nueva, con otro nombre). Con varias y ninguna `default` no se adivina.
+ */
+function namedKey(raw: string | undefined): string | undefined {
+  if (raw === undefined) {
+    return undefined;
   }
-  return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined; // No era JSON: se prueba con la clave única.
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return undefined;
+  }
+  const keys = new Map(
+    Object.entries(parsed).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+    ),
+  );
+  return keys.get('default') ?? (keys.size === 1 ? [...keys.values()][0] : undefined);
 }
 
 /**
@@ -37,7 +44,7 @@ function defaultKey(raw: string | undefined): string | undefined {
  */
 export function platformSecretKey(env: Env): string | undefined {
   return (
-    defaultKey(env('SUPABASE_SECRET_KEYS')) ??
+    namedKey(env('SUPABASE_SECRET_KEYS')) ??
     env('SUPABASE_SECRET_KEY') ??
     env('SUPABASE_SERVICE_ROLE_KEY')
   );
@@ -46,7 +53,7 @@ export function platformSecretKey(env: Env): string | undefined {
 /** La clave pública de la plataforma, igual: con ella y la sesión de una persona se llama a la base como esa persona. */
 export function platformPublishableKey(env: Env): string | undefined {
   return (
-    defaultKey(env('SUPABASE_PUBLISHABLE_KEYS')) ??
+    namedKey(env('SUPABASE_PUBLISHABLE_KEYS')) ??
     env('SUPABASE_PUBLISHABLE_KEY') ??
     env('SUPABASE_ANON_KEY')
   );

@@ -52,7 +52,8 @@ ADR 0007 dejó `deno test` «para T1.17» y no llegó) y Deno no está instalado
    claves salen de `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` (JSON por nombre, la `default`) o, en el CLI local, de
    `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`. `supabase-js` queda fijado en la misma versión que la app (`2.120.0`) en el
    `deno.json` de la función. No se usa el SDK `@supabase/server` (la documentación lo recomienda para funciones nuevas): es una dependencia
-   que no se ha evaluado y esta función solo necesita dos clientes.
+   que no se ha evaluado y esta función solo necesita dos clientes. **Nota (2026-12-28):** las lee con `_shared/platform.ts`, como las otras cuatro
+   funciones: sin ninguna `default` vale la única que haya y, al final, las antiguas (`anon` y `service_role`), que esta función no usaba.
 5. **La lógica no toca Deno y la ejecuta Jest.** `handler.ts` (flujo y respuestas, con sus dependencias inyectadas) y `errors.ts` (traducción de
    los fallos de PostgREST y Storage) no importan nada de Deno ni de Supabase; `index.ts` solo los conecta con `supabase-js` y
    `Deno.serve`. Las pruebas viven en `supabase/functions/photo-access/__tests__/` y corren en `npm test`, es decir, en el CI. Para eso:

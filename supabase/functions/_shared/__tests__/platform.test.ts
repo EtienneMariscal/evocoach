@@ -23,13 +23,38 @@ describe('platformSecretKey', () => {
     ).toBe('sí');
   });
 
+  // Lo que queda tras cambiar una clave filtrada: la nueva se llama de otra forma y la `default` se ha borrado.
+  it.each([
+    '{"nueva":"sí"}',
+    '{"nueva":"sí","vacía":""}',
+    '{"default":"","nueva":"sí"}',
+    '{"default":null,"nueva":"sí"}',
+  ])('sin «default», con %s usa la única que hay, aunque haya una suelta', (raw) => {
+    expect(
+      from({
+        SUPABASE_SECRET_KEYS: raw,
+        SUPABASE_SECRET_KEY: 'no',
+        SUPABASE_SERVICE_ROLE_KEY: 'no',
+      }),
+    ).toBe('sí');
+  });
+
+  it('con varias y ninguna «default» no adivina: la suelta, la de siempre o ninguna', () => {
+    const several = { SUPABASE_SECRET_KEYS: '{"una":"no","otra":"tampoco"}' };
+    expect(from({ ...several, SUPABASE_SECRET_KEY: 'suelta' })).toBe('suelta');
+    expect(from({ ...several, SUPABASE_SERVICE_ROLE_KEY: 'antigua' })).toBe('antigua');
+    expect(from(several)).toBeUndefined();
+  });
+
   it.each([
     'esto no es JSON',
     'null',
-    '{"otra":"no"}',
+    '{}',
     '{"default":""}',
     '{"default":7}',
+    '{"otra":7}',
     '"texto"',
+    '["texto"]',
   ])('con %s usa la suelta', (raw) => {
     expect(from({ SUPABASE_SECRET_KEYS: raw, SUPABASE_SECRET_KEY: 'suelta' })).toBe('suelta');
   });
@@ -55,6 +80,7 @@ describe('platformPublishableKey', () => {
       SUPABASE_ANON_KEY: 'antigua',
     };
     expect(from(all)).toBe('por nombre');
+    expect(from({ ...all, SUPABASE_PUBLISHABLE_KEYS: '{"nueva":"única"}' })).toBe('única');
     expect(from({ ...all, SUPABASE_PUBLISHABLE_KEYS: '{}' })).toBe('suelta');
     expect(from({ ...secrets, SUPABASE_ANON_KEY: 'antigua' })).toBe('antigua');
     expect(from(secrets)).toBeUndefined();

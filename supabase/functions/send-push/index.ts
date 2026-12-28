@@ -8,6 +8,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { platformSecretKey } from '../_shared/platform.ts';
 import { fetchReceipts, sendMessages, type ExpoConfig } from './expo.ts';
 import { createSendPushHandler, type SendPushDeps } from './handler.ts';
 
@@ -20,30 +21,11 @@ function env(name: string): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
-/** `SUPABASE_SECRET_KEYS` es un JSON con las claves por nombre (`default`); el CLI local da una sola, en `SUPABASE_SECRET_KEY`. */
-function secretKey(): string | undefined {
-  const raw = env('SUPABASE_SECRET_KEYS');
-  if (raw !== undefined) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null) {
-        const value = (parsed as Record<string, unknown>)['default'];
-        if (typeof value === 'string' && value !== '') {
-          return value;
-        }
-      }
-    } catch {
-      // No era JSON: se prueba con la clave única.
-    }
-  }
-  return env('SUPABASE_SECRET_KEY') ?? env('SUPABASE_SERVICE_ROLE_KEY');
-}
-
 let admin: SupabaseClient | null = null;
 
 async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
   const url = env('SUPABASE_URL');
-  const key = secretKey();
+  const key = platformSecretKey(env);
   if (url === undefined || key === undefined) {
     throw new Error('missing configuration');
   }
