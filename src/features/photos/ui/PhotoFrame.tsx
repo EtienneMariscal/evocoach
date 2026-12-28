@@ -100,6 +100,8 @@ export function PhotoFrame({
           <Button
             testID="photo-image-retry"
             variant="secondary"
+            // En el comparador, cada foto tiene media pantalla.
+            oneLine
             label={t('photos:image.retry')}
             accessibilityLabel={t('photos:image.retryFor', { photo: text.describe(photo) })}
             onPress={retry}

@@ -52,9 +52,9 @@ Las entradas `a11y-<parte>-<tamaño>` del mismo workflow abren todas las rutas d
 Lo que el emulador no dice es cómo suena. Una vez por hito, unos diez minutos: Ajustes → Accesibilidad → TalkBack (se apaga manteniendo pulsados los dos botones de
 volumen). Se avanza deslizando a la derecha y se pulsa con dos toques.
 
-1. **Iniciar sesión**: cada campo dice su nombre, y un error se oye sin buscarlo.
+1. **Iniciar sesión**: cada campo dice su nombre y, si ya tiene algo escrito, también eso. Un error se oye sin buscarlo.
 2. **Hoy**: marcar una comida dice «casilla» y si está marcada, y lo dice otra vez al cambiarla.
-3. **Entreno**: guardar una serie. Cada campo dice de qué serie y ejercicio es, y «Guardada» se oye.
+3. **Entreno**: guardar una serie. Cada campo dice de qué serie y ejercicio es, y «Guardada» se oye sin buscarlo.
 4. **Clientes** (profesional): cada cliente se lee de una vez, y «Desvincular» dice a quién.
 5. **Un aviso de fallo** (en modo avión, tirar hacia abajo en Clientes): se oye solo y se llega a «Reintentar».
 6. **Volver**: el botón de la cabecera y el del móvil llevan a la pantalla anterior, y el foco no se pierde.

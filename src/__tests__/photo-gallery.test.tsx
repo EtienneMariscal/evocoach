@@ -686,6 +686,8 @@ describe('el comparador (T7.4)', () => {
 
     expect(await before().findByText(errorsTexts.network)).toBeOnTheScreen();
     failing = false;
+    // En media pantalla no cabe con la letra grande: se queda en una línea en vez de partirse.
+    expect(before().getByText('Reintentar').props.numberOfLines).toBe(1);
     // Puede haber dos a la vez: cada uno dice de qué foto es.
     await fireEvent.press(
       before().getByRole('button', { name: 'Reintentar: Foto de frente del 1 de octubre de 2026' }),

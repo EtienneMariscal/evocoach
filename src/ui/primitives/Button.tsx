@@ -20,8 +20,8 @@ export type ButtonProps = {
   loading?: boolean;
   /** Ocupa todo el ancho disponible. */
   fullWidth?: boolean;
-  /** Va en una barra que no se desplaza (una cabecera, un selector): la letra crece menos y el texto se queda en una línea. */
-  inBar?: boolean;
+  /** Para un hueco que no puede crecer (una cabecera, un selector fijo, una foto): el texto se queda en una línea y la letra crece menos. */
+  oneLine?: boolean;
   /** Qué ocurre al pulsarlo, si no se deduce del nombre. */
   accessibilityHint?: string;
   /** Solo si el nombre para el lector de pantalla tiene que ser distinto del texto visible. */
@@ -87,7 +87,7 @@ export function Button({
   disabled = false,
   loading = false,
   fullWidth = false,
-  inBar = false,
+  oneLine = false,
   accessibilityHint,
   accessibilityLabel,
   testID,
@@ -130,7 +130,7 @@ export function Button({
           variant="button"
           tone={disabled ? 'secondary' : LABEL_TONE[variant]}
           align="center"
-          {...(inBar
+          {...(oneLine
             ? {
                 numberOfLines: 1,
                 maxFontSizeMultiplier: theme.maxFixedScale.bar,

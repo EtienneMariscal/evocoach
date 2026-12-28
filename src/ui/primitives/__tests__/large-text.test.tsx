@@ -207,7 +207,7 @@ describe('el botón', () => {
   });
 
   it('en una cabecera, de alto fijo, se queda en una línea y crece menos', async () => {
-    await renderThemed(<Button inBar label="Guardar los cambios" onPress={() => undefined} />);
+    await renderThemed(<Button oneLine label="Guardar los cambios" onPress={() => undefined} />);
     expect(label().props).toMatchObject({
       numberOfLines: 1,
       maxFontSizeMultiplier: theme.maxFixedScale.bar,

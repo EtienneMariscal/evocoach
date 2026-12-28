@@ -702,7 +702,7 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
 - Letra grande (ADR 0099): dos cosas en la misma fila = `<Box row wrap>` con cada una en `<Column min="text" | "field">`, que salta de línea en vez de partir las
   palabras (nunca `<Box flex={1}>` junto a un botón); `ListItem` ya lo hace. El tope de cada rol es `theme.maxFontScale` y lo pone `Text`; en una barra de alto fijo,
-  `theme.maxFixedScale.bar` (`<Button inBar>`, `useBarTitleStyle`). Campos o botones que se repiten en una pantalla llevan `accessibilityLabel` que diga de cuál son,
+  `theme.maxFixedScale.bar` (`<Button oneLine>`, `useBarTitleStyle`). Campos o botones que se repiten en una pantalla llevan `accessibilityLabel` que diga de cuál son,
   empezando por el texto visible. ESLint prohíbe `Pressable`, `Text`, `TextInput`… de `react-native` en `features` y `app`.
 - Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.
 - Logotipo e iconos (ADR 0086): la única fuente es `assets/brand/evocoach-mark.svg`; `npm run icons` (antes, `npm --prefix web ci`) dibuja los PNG de

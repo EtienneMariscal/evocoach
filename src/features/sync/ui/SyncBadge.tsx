@@ -42,7 +42,7 @@ export function SyncBadge() {
   return (
     <Button
       testID="sync-badge"
-      inBar
+      oneLine
       variant={status === null ? 'danger' : VARIANTS[status.kind]}
       label={t('sync:badge.label', {
         mark: status === null ? UNAVAILABLE_MARK : STATUS_MARKS[status.kind],

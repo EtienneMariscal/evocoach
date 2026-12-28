@@ -34,7 +34,7 @@ derecha baja a la línea siguiente. `ListItem` ya lo hace solo. **`Column` no ll
 (`singleFlexChild` en `CalculateLayout.cpp`) y la fila no salta nunca. Con Jest no se ve: lo enseñó el emulador.
 
 **4. En las barras que no se desplazan la letra crece hasta 1,3×** (`theme.maxFixedScale.bar`): cabecera, pestañas, insignia de sincronización y selector de «Progreso», que se comía media
-pantalla. Un título largo de cabecera crece solo hasta donde cabe entero. No se pierde nada: el nombre de cada pestaña está también, más grande, en su cabecera, y el lector de pantalla lee el texto entero.
+pantalla (`<Button oneLine>`). Un título largo de cabecera crece solo hasta donde cabe entero. No se pierde nada: el nombre de cada pestaña está también, más grande, en su cabecera, y el lector de pantalla lee el texto entero.
 
 **5. Las casillas y las opciones crecen con la letra, y su marca con ellas** (hasta 1,5×).
 
@@ -60,6 +60,7 @@ pantalla. Un título largo de cabecera crece solo hasta donde cabe entero. No se
 
 ## Consecuencias y límites
 
+- La pasada nocturna y la de los PR que tocan `e2e/` duran ahora entre 25 y 35 minutos (la parte más larga, el profesional con la letra grande, son 22).
 - **TalkBack no se ha probado con el oído.** El recorrido comprueba qué recibe, no cómo suena ni en qué orden se navega. Queda una prueba corta en un móvil: «Prueba con TalkBack» en `e2e/README.md`.
 - Es un emulador con Android 13. No se ha probado en un móvil ni en iOS.
 - **Un nombre largo puesto por la persona** (el de un plan o un cliente) puede acabar en «…» en la cabecera; el completo está en la pantalla de la que se viene. En 320 dp les pasa también a los dos títulos

@@ -7,7 +7,7 @@ on:
     - cron: '23 2 * * *'
   workflow_dispatch:
   pull_request:
-    # Solo si cambian los propios flujos o cómo se compila la app de prueba: una pasada son entre 11 y 25 minutos.
+    # Solo si cambian los propios flujos o cómo se compila la app de prueba: una pasada son entre 25 y 35 minutos.
     paths:
       - 'e2e/**'
       - '.github/workflows/e2e.yml'
