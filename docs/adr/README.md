@@ -106,3 +106,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0099 | [Accesibilidad: letra al máximo, nombres y tamaños](0099-accesibilidad.md) | Aceptada |
 | 0100 | [Métricas de producto con recuentos, en la base](0100-metricas-de-producto.md) | Aceptada |
 | 0101 | [Un job parado avisa solo](0101-un-job-parado-avisa-solo.md) | Aceptada |
+| 0102 | [Copia de seguridad de las fotos](0102-copia-de-seguridad-de-las-fotos.md) | Propuesta |
