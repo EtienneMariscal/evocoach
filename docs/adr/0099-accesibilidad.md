@@ -26,13 +26,15 @@ TalkBack. Cada pantalla se mira de dos formas: como viene de fábrica y con la l
 Una prueba exige que toda ruta esté en `e2e/a11y/routes.ts`. Corre cada noche con los flujos E2E (ADR 0098) y deja las capturas en su artefacto.
 
 **2. La letra crece hasta el doble, y la que ya es grande, menos** (`theme.maxFontScale`). Al 200 %, un título de 28 pasaba a 56 y las palabras no cabían. Desde Android 14 el propio sistema lo hace así; con estos topes ocurre
-igual en los anteriores. Lo que se lee (párrafos, etiquetas, botones) llega siempre al doble, que es lo que pide WCAG 1.4.4.
+igual en los anteriores. Lo que se lee (párrafos, etiquetas, botones) llega siempre al doble, que es lo que pide WCAG 1.4.4. El interlineado lleva el mismo tope: React Native en Android no
+se lo pone y los renglones de un título quedaban muy separados. Desde 1,5×, una palabra que aun así no cabe se parte con guion y por sílabas.
 
 **3. Las filas saltan de línea en vez de estrecharse** (`Column`). Cada hueco de una fila dice cuánto necesita para leerse, y esa medida crece con la letra. Con la letra normal nada cambia; con la grande, el control de la
-derecha baja a la línea siguiente. `ListItem` ya lo hace solo.
+derecha baja a la línea siguiente. `ListItem` ya lo hace solo. **`Column` no lleva `flexShrink` a propósito**: si es el único hueco de la fila que crece y encoge, Yoga ignora el ancho pedido
+(`singleFlexChild` en `CalculateLayout.cpp`) y la fila no salta nunca. Con Jest no se ve: lo enseñó el emulador.
 
-**4. En las barras de alto fijo la letra crece hasta 1,3×** (`theme.maxFixedScale.bar`): cabecera, pestañas e insignia de sincronización. Su alto no lo decide la app, y cinco pestañas no caben más grandes en 320 dp. No se
-pierde nada: el nombre de cada pestaña está también, más grande, en su cabecera, y el lector de pantalla lee el texto entero.
+**4. En las barras que no se desplazan la letra crece hasta 1,3×** (`theme.maxFixedScale.bar`): cabecera, pestañas, insignia de sincronización y selector de «Progreso», que se comía media
+pantalla. Un título largo de cabecera crece solo hasta donde cabe entero. No se pierde nada: el nombre de cada pestaña está también, más grande, en su cabecera, y el lector de pantalla lee el texto entero.
 
 **5. Las casillas y las opciones crecen con la letra, y su marca con ellas** (hasta 1,5×).
 
@@ -60,10 +62,11 @@ pierde nada: el nombre de cada pestaña está también, más grande, en su cabec
 
 - **TalkBack no se ha probado con el oído.** El recorrido comprueba qué recibe, no cómo suena ni en qué orden se navega. Queda una prueba corta en un móvil: «Prueba con TalkBack» en `e2e/README.md`.
 - Es un emulador con Android 13. No se ha probado en un móvil ni en iOS.
-- **Un nombre largo puesto por la persona** (el de un plan o un cliente) puede acabar en «…» en la cabecera. El nombre completo está en la pantalla de la que se viene.
+- **Un nombre largo puesto por la persona** (el de un plan o un cliente) puede acabar en «…» en la cabecera; el completo está en la pantalla de la que se viene. En 320 dp les pasa también a los dos títulos
+  más largos de la app, «Quién ha visto mis datos» y «Pendiente de sincronizar», incluso con la letra normal.
 - Las pantallas con fotos no se dejan capturar (ADR 0087): se revisa su árbol, sin imagen.
 - El recorrido no entra en los diálogos del sistema ni en los estados que no salen con sus datos (los errores, por ejemplo): esos usan las mismas primitivas.
-- Lo que se dibuja mal sin partir palabras ni salirse no lo detecta: para eso están las capturas.
+- **No lo detecta todo.** Que una palabra se parta en una fila que aún tiene algo de sitio, o que algo quede feo, solo se ve en las capturas: conviene mirarlas cuando se toque una primitiva.
 
 ## Alternativas consideradas
 

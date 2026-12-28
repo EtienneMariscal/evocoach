@@ -118,7 +118,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
       <Box row wrap align="center" justify="space-between" gap={2}>
         <Text variant="bodyStrong">{t('workouts:session.set.title', { number: setIndex })}</Text>
         {/* El hueco está siempre: así, al guardar, el lector de pantalla dice «Guardada» sin ir a buscarlo. */}
-        <Box>
+        <Box accessibilityLiveRegion="polite">
           {saved === undefined ? null : (
             <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
               {t('workouts:session.set.saved')}
