@@ -35,6 +35,16 @@ describe('classifyFailure: por tipo de error', () => {
   });
 });
 
+describe('la API cerrada a mano en un incidente (docs/runbooks/incidente.md)', () => {
+  // Lo que contesta PostgREST con la función de la guía: si la app no lo tomara por pasajero, los móviles darían lo pendiente por rechazado.
+  it('se reintenta: lo registrado espera en el móvil', () => {
+    const closed = { code: 'PT503', message: 'server', details: null, hint: null };
+    const error = mapSupabaseError(closed);
+    expect(error.code).toBe('server');
+    expect(classifyFailure(error)).toBe('retry');
+  });
+});
+
 describe('classifyFailure: el código de la base de datos manda sobre el tipo', () => {
   it('23505 (clave única) es éxito: la fila ya estaba', () => {
     expect(classifyFailure(failureOf('conflict', { code: '23505', status: 409 }))).toBe(

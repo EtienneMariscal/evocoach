@@ -34,4 +34,4 @@ Además se corrige `job_health()`: un job que falla desde el primer día no lleg
 - Cualquiera que saque el DSN de la app, donde es público, podría mandar señales falsas. Lo peor que consigue es un correo de más o retrasar uno.
 - Mientras algo siga mal no hay más correos: Sentry avisa al empezar, no cada hora. Tras 14 días lo recuerda, y tras 28 silencia el vigilante.
 - Supabase pausa los proyectos gratuitos sin uso. Si pasa con staging, llegará el correo.
-- **No está probado contra Sentry**: el formato sale de su documentación y del código de su servidor (`relay`). Se comprueba al activarlo, con los pasos de `docs/runbooks/metricas.md`.
+- **Activo en staging desde el 28 de diciembre de 2026** y probado contra Sentry: aceptó las señales y el correo de prueba llegó. En producción hay que activarlo (`docs/runbooks/metricas.md` §5).
