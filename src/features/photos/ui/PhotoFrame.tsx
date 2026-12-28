@@ -6,7 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { usePreventScreenCapture } from '@/core/media/screen-capture';
 import { Button, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { createStyles, useFontScale, useTheme } from '@/ui/theme';
 
 import type { ProgressPhoto } from '../domain/photo-gallery';
 import type { PhotoUrl } from '../hooks/use-photo-url';
@@ -22,6 +22,9 @@ const useStyles = createStyles((theme) => ({
     gap: theme.space[2],
   },
 }));
+
+/** Desde este tamaño de letra, el aviso de un fallo no cabe en el hueco de la foto (menos aún en media pantalla) y es el hueco el que crece. */
+const NOTICE_OUTGROWS_FRAME_FROM = 1.5;
 
 export type PhotoFrameProps = {
   readonly photo: ProgressPhoto;
@@ -62,6 +65,7 @@ export function PhotoFrame({
   const { t } = useTranslation(['photos', 'errors']);
   const theme = useTheme();
   const styles = useStyles();
+  const fontScale = useFontScale();
   const text = usePhotoText();
   usePreventScreenCapture(useIsFocused());
   // La URL cuya descarga falló: con otra distinta (la que se pide al reintentar) se vuelve a intentar.
@@ -92,7 +96,14 @@ export function PhotoFrame({
       result.status === 'failed' ? t(`errors:${result.code}`) : t('photos:image.failed');
     const retry = result.status === 'failed' ? result.retry : onRefresh;
     return (
-      <View testID={testID} style={[styles.frame, styles.placeholder, frame]}>
+      <View
+        testID={testID}
+        style={[
+          styles.frame,
+          styles.placeholder,
+          fontScale >= NOTICE_OUTGROWS_FRAME_FROM ? undefined : frame,
+        ]}
+      >
         <Text variant="caption" tone="danger" accessibilityRole="alert">
           {message}
         </Text>
