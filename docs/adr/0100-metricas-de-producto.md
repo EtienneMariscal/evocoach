@@ -32,9 +32,8 @@ registra algo uno de sus clientes: con un plan de tres meses en marcha puede no 
 
 ## Lo que queda de T10.6
 
-- **La alerta de Sentry** se crea en su panel, con la cuenta del usuario. Los pasos están en la guía.
-- **Que un job parado avise solo.** `job_health()` hay que mirarla, y no sirve si se para la base entera. Sentry incluye en todos los planes un vigilante de tareas programadas que avisa por correo cuando deja de recibir
-  una señal: bastaría uno, con un job que la mande solo si todos los demás están bien. Necesita un permiso expreso, porque la base llamaría a un servicio externo.
+- **La alerta de Sentry**: creada por el usuario el 28 de diciembre de 2026, con el correo de prueba recibido.
+- **Que un job parado avise solo**: ADR 0101.
 - **PostHog.** Pide una cuenta, una dependencia nueva y otro encargado del tratamiento, y estos objetivos ya salen de la base. El propio plan lo pone entre lo recortable. Se propone dejarlo para después de la beta.
 
 ## Consecuencias y límites
