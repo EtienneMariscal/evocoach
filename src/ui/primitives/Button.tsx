@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { createStyles, useTheme } from '../theme';
 import { Text, type TextTone } from './Text';
@@ -20,6 +20,8 @@ export type ButtonProps = {
   loading?: boolean;
   /** Ocupa todo el ancho disponible. */
   fullWidth?: boolean;
+  /** Va en una cabecera, de alto fijo: la letra crece menos y el texto se queda en una línea, acortado si no cabe. */
+  inBar?: boolean;
   /** Qué ocurre al pulsarlo, si no se deduce del nombre. */
   accessibilityHint?: string;
   /** Solo si el nombre para el lector de pantalla tiene que ser distinto del texto visible. */
@@ -41,6 +43,8 @@ const useStyles = createStyles((theme) => ({
     gap: theme.space[2],
   },
   fullWidth: { alignSelf: 'stretch' },
+  // Con un texto largo (o la letra grande) cede el texto, que salta de línea, y no se sale lo que lleva al lado.
+  label: { flexShrink: 1 },
   primary: { backgroundColor: theme.color.brand.primary, borderColor: theme.color.brand.primary },
   secondary: { backgroundColor: 'transparent', borderColor: theme.color.border.subtle },
   ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
@@ -83,6 +87,7 @@ export function Button({
   disabled = false,
   loading = false,
   fullWidth = false,
+  inBar = false,
   accessibilityHint,
   accessibilityLabel,
   testID,
@@ -120,9 +125,18 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator testID="button-spinner" color={spinnerColor} /> : null}
-      <Text variant="button" tone={disabled ? 'secondary' : LABEL_TONE[variant]}>
-        {label}
-      </Text>
+      <View style={styles.label}>
+        <Text
+          variant="button"
+          tone={disabled ? 'secondary' : LABEL_TONE[variant]}
+          align="center"
+          {...(inBar
+            ? { numberOfLines: 1, maxFontSizeMultiplier: theme.maxFixedScale.bar }
+            : undefined)}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }

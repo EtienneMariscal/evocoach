@@ -97,6 +97,7 @@ export function PhotoFrame({
             testID="photo-image-retry"
             variant="secondary"
             label={t('photos:image.retry')}
+            accessibilityLabel={t('photos:image.retryFor', { photo: text.describe(photo) })}
             onPress={retry}
           />
         ) : null}

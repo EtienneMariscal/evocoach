@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Box, Text } from '@/ui/primitives';
+import { Box, Column, Text } from '@/ui/primitives';
 
 import type { PlanDay } from '../domain/plan-structure';
 import type { PlanKind } from '../domain/plan';
@@ -29,12 +29,12 @@ export function DayHeader({ planId, kind, day, title, days, editable }: Props) {
   const [panel, setPanel] = useState<PanelMode>('closed');
   return (
     <>
-      <Box row align="center" gap={2}>
-        <Box flex={1}>
+      <Box row wrap align="center" gap={2}>
+        <Column min="text">
           <Text variant="heading" accessibilityRole="header">
             {title}
           </Text>
-        </Box>
+        </Column>
         {editable ? (
           <OptionsToggle
             testID={`day-options-${day.id}`}

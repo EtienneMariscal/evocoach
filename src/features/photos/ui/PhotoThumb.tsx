@@ -6,6 +6,7 @@ import { Card, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import type { ProgressPhoto } from '../domain/photo-gallery';
+import { usePhotoUrl } from '../hooks/use-photo-url';
 import { PhotoImage } from './PhotoImage';
 import { usePhotoText } from './use-photo-text';
 
@@ -25,14 +26,21 @@ export function PhotoThumb({
   photo: ProgressPhoto;
   onOpen: (photo: ProgressPhoto) => void;
 }) {
-  const { t } = useTranslation(['photos']);
+  const { t } = useTranslation(['photos', 'errors']);
   const styles = useStyles();
   const text = usePhotoText();
+  const url = usePhotoUrl(photo);
+  const name = text.describe(photo);
   return (
     <View style={styles.cell}>
       <Card
         testID={`photo-thumb-${photo.id}`}
-        accessibilityLabel={text.describe(photo)}
+        // La tarjeta se lee entera como un botón: sin esto, el fallo que se ve en el hueco de la foto no se oiría.
+        accessibilityLabel={
+          url.status === 'failed'
+            ? t('photos:image.failedLabel', { photo: name, reason: t(`errors:${url.code}`) })
+            : name
+        }
         accessibilityHint={t('photos:gallery.item.hint')}
         onPress={() => {
           onOpen(photo);

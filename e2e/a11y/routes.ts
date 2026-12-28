@@ -13,6 +13,8 @@ export type Visit = {
   steps?: Step[];
   /** Distingue dos visitas a la misma ruta. */
   as?: string;
+  /** Controles con una explicación a la vista que va en su pista: TalkBack la lee, pero el volcado de Android no la trae. */
+  hinted?: string[];
 };
 
 export type Zone = { name: string; email: string | null; visits: Visit[] };
@@ -136,24 +138,8 @@ export const JOBS: Record<string, Zone[]> = {
         { route: '+not-found', open: 'professional/no-existe' },
       ],
     },
-    {
-      name: 'leaving',
-      email: 'pro-c@evocoach.test',
-      visits: [{ route: '(leaving)/account-deletion', open: '' }],
-    },
   ],
   client: [
-    {
-      name: 'signed-out',
-      email: null,
-      visits: [
-        { route: '(auth)/login', open: 'login' },
-        { route: '(auth)/register', open: 'register' },
-        { route: '(auth)/forgot-password', open: 'forgot-password' },
-        { route: '(auth)/verify-code', open: 'verify-code?email=cli-a@evocoach.test' },
-        { route: '(auth)/reset-password', open: 'reset-password?email=cli-a@evocoach.test' },
-      ],
-    },
     {
       name: 'client',
       email: 'cli-e@evocoach.test',
@@ -204,24 +190,38 @@ export const JOBS: Record<string, Zone[]> = {
         },
       ],
     },
+  ],
+  account: [
+    {
+      name: 'signed-out',
+      email: null,
+      visits: [
+        { route: '(auth)/login', open: 'login' },
+        { route: '(auth)/register', open: 'register' },
+        { route: '(auth)/forgot-password', open: 'forgot-password' },
+        { route: '(auth)/verify-code', open: 'verify-code?email=cli-a@evocoach.test' },
+        { route: '(auth)/reset-password', open: 'reset-password?email=cli-a@evocoach.test' },
+      ],
+    },
     {
       name: 'onboarding',
       email: 'cli-sin-rol@evocoach.test',
       visits: [
-        { route: '(onboarding)/role', open: 'role' },
+        { route: '(onboarding)/role', open: 'role', hinted: ['Soy profesional', 'Soy cliente'] },
         {
           route: '(onboarding)/professional-profile',
           open: 'role',
           steps: [{ tap: 'Soy profesional' }],
         },
-        { route: '(onboarding)/client-profile', open: 'role', steps: [{ tap: 'Soy cliente' }] },
+        { route: '(onboarding)/invite-code', open: 'role', steps: [{ tap: 'Soy cliente' }] },
         {
-          route: '(onboarding)/invite-code',
+          route: '(onboarding)/client-profile',
           open: 'role',
           steps: [
             { tap: 'Soy cliente' },
-            { type: 'Marta Ruiz', into: 'onboarding-full-name' },
-            { tap: 'Continuar' },
+            { type: 'JKMN6789', into: 'onboarding-invite-code' },
+            { tap: 'Comprobar código' },
+            { tap: 'Sí, continuar' },
           ],
         },
         {
@@ -235,6 +235,11 @@ export const JOBS: Record<string, Zone[]> = {
           ],
         },
       ],
+    },
+    {
+      name: 'leaving',
+      email: 'pro-c@evocoach.test',
+      visits: [{ route: '(leaving)/account-deletion', open: '' }],
     },
   ],
 };

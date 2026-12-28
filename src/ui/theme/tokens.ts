@@ -167,6 +167,26 @@ export const typography: Record<TypographyRole, TypographyStyle> = {
 };
 
 /**
+ * Cuánto crece cada texto, como mucho, con el tamaño de letra del sistema. El que ya es grande crece menos, en la misma medida que desde Android 14 (28 sp al
+ * 200 % son 37, no 56): si no, una palabra de un título no cabe en la pantalla. En un Android anterior lo hacemos nosotros (ADR 0099).
+ */
+export const maxFontScale: Record<TypographyRole, number> = {
+  display: 1.1,
+  numberLarge: 1.2,
+  title: 1.35,
+  heading: 1.7,
+  body: 2,
+  bodyStrong: 2,
+  secondary: 2,
+  label: 2,
+  button: 2,
+  caption: 2,
+};
+
+/** Lo mismo, donde el alto o el ancho es fijo: la letra de las cabeceras y las pestañas (`bar`) y las casillas y opciones (`control`). */
+export const maxFixedScale = { bar: 1.3, control: 1.5 } as const;
+
+/**
  * Cifras tabulares (macros, pesos, series): las columnas no «bailan». Los datos van en Space Grotesk semibold (diseño:
  * «Número Space Grotesk + unidad Inter secundaria»); `Text` cambia la familia solo si el rol no es ya de Space Grotesk.
  */
@@ -221,6 +241,8 @@ export const size = {
   iconStroke: 1.75,
   /** Ancho máximo del contenido en pantallas anchas (tablets y plegables). */
   maxContentWidth: 640,
+  /** Lo que necesita para leerse, con la letra normal, cada hueco de una fila (`Column`): un campo con un número o un texto. */
+  column: { field: 80, text: 128 },
 } as const;
 
 export const opacity = {

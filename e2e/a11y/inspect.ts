@@ -24,12 +24,20 @@ export type ProblemKind =
   /** Dos controles a la vista con el mismo nombre: con el lector de pantalla no se distinguen. */
   | 'repeated-name'
   /** Un texto que llega al borde de la pantalla: se sale. */
-  | 'cut-off';
+  | 'cut-off'
+  /** Un texto con más renglones que palabras: no le queda sitio y se parte por cualquier letra. */
+  | 'squeezed';
 
 export type Problem = { kind: ProblemKind; what: string; detail: string };
 
 /** Lo mínimo que mide un control (`theme.size.touchTarget.min`), en dp. */
 export const MIN_TARGET_DP = 48;
+
+/** Lo más alto que es un renglón de la app, en dp: el de `display` con la letra al máximo. */
+const MAX_LINE_DP = 62;
+
+/** La pista de una casilla o una opción (su explicación) la lee TalkBack, pero el volcado de Android no la trae: ahí no se puede juzgar. */
+const WITH_HINT = ['CheckBox', 'RadioButton'];
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -117,11 +125,13 @@ export function inspect(root: UiNode, density: number): Problem[] {
 
   const visit = (node: UiNode, clip: Rect): void => {
     const { bounds } = node;
+    // Android da un hueco vacío a lo que está fuera de la pantalla.
+    const seen = width(bounds) > 0 && height(bounds) > 0;
     const label = nameOf(node);
     const what = node.id === '' ? `${node.type} «${label}»` : `${node.id} «${label}»`;
     // Lo que asoma por el borde de una lista está a medias: se mira entero cuando se desplaza hasta él.
     const whole = bounds.top > clip.top && bounds.bottom < clip.bottom;
-    if (node.clickable && whole) {
+    if (node.clickable && seen && whole) {
       if (label === '') {
         problems.push({ kind: 'no-name', what, detail: node.type });
       } else {
@@ -133,7 +143,7 @@ export function inspect(root: UiNode, density: number): Problem[] {
         const detail = `${dpWide.toFixed(0)} × ${dpHigh.toFixed(0)} dp`;
         problems.push({ kind: 'small-target', what, detail });
       }
-      if (node.description !== '' && node.type !== 'EditText') {
+      if (node.description !== '' && !['EditText', ...WITH_HINT].includes(node.type)) {
         const heard = new Set(words(node.description));
         const unread = textsIn(node).filter((text) => words(text).some((word) => !heard.has(word)));
         if (unread.length > 0) {
@@ -141,15 +151,22 @@ export function inspect(root: UiNode, density: number): Problem[] {
         }
       }
     }
-    if (node.text !== '' && (bounds.right >= screen.right || bounds.left <= screen.left)) {
+    if (node.text !== '' && seen && (bounds.right >= screen.right || bounds.left <= screen.left)) {
       problems.push({ kind: 'cut-off', what, detail: node.text });
+    }
+    if (
+      node.type === 'TextView' &&
+      height(bounds) / density > MAX_LINE_DP * Math.max(1, words(node.text).length)
+    ) {
+      problems.push({ kind: 'squeezed', what, detail: node.text });
     }
     for (const child of node.children) {
       visit(child, node.scrollable ? bounds : clip);
     }
   };
   for (const child of root.children) {
-    visit(child, { ...child.bounds, top: -1, bottom: Infinity });
+    // Por abajo, `uiautomator` corta la pantalla antes de la barra del sistema: lo que llega ahí tampoco se ve entero.
+    visit(child, { ...child.bounds, top: -1 });
   }
   for (const [name, times] of names) {
     if (times > 1) {

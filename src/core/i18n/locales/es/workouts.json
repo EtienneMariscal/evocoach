@@ -70,7 +70,8 @@
       "saveFor": "Guardar serie {{number}} de {{name}}",
       "updateFor": "Actualizar serie {{number}} de {{name}}",
       "removeFor": "Borrar serie {{number}} de {{name}}",
-      "addFor": "Añadir una serie a {{name}}"
+      "addFor": "Añadir una serie a {{name}}",
+      "fieldFor": "{{field}}, serie {{number}} de {{name}}"
     },
     "rest": {
       "running": "Descanso",

@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { createStyles, type TypographyRole } from '../theme';
+import { createStyles, useTheme, type TypographyRole } from '../theme';
 
 /**
  * Color del texto, por significado: `primary` y `secondary` para el contenido; `brand` y los estados para texto de color sobre
@@ -81,28 +81,27 @@ const DISPLAY_FACE_VARIANTS: readonly TypographyRole[] = [
 ];
 
 /**
- * El tamaño de letra escala con el ajuste del sistema (`allowFontScaling`); el tope de 2× evita que el diseño se rompa con
- * el tamaño máximo de Android sin dejar de ser enorme. Un texto nunca tiene una altura fija: crece con la fuente.
+ * El tamaño de letra escala con el ajuste del sistema (`allowFontScaling`) hasta el tope de su rol (`theme.maxFontScale`): el doble, o menos si ya es grande.
+ * Un texto nunca tiene una altura fija: crece con la fuente.
  */
-const MAX_FONT_SIZE_MULTIPLIER = 2;
-
 export function Text({
   variant = 'body',
   tone = 'primary',
   numeric = false,
   align,
   accessibilityRole,
-  maxFontSizeMultiplier = MAX_FONT_SIZE_MULTIPLIER,
+  maxFontSizeMultiplier,
   ...rest
 }: TextProps) {
   const roles = useRoleStyles();
   const tones = useToneStyles();
   const styles = useStyles();
+  const theme = useTheme();
   return (
     <RNText
       {...rest}
       allowFontScaling
-      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? theme.maxFontScale[variant]}
       accessibilityRole={
         accessibilityRole ?? (HEADING_VARIANTS.includes(variant) ? 'header' : undefined)
       }

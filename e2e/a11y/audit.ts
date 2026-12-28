@@ -2,7 +2,7 @@
 // Revisión de accesibilidad en un emulador (T10.1, ADR 0099): abre cada pantalla de la app por su enlace, la recorre entera y mira lo mismo que lee TalkBack
 // (`inspect.ts`). Deja en `dist/e2e/report` una captura de cada tramo y la lista de problemas, y falla si hay alguno.
 //
-//   node e2e/a11y/audit.ts <professional|client> <normal|large>
+//   node e2e/a11y/audit.ts <professional|client|account> <normal|large>
 //
 // `large` es la letra al 200 % en una pantalla de 320 dp de ancho: lo más grande que deja Android. La lanza el CI (`.github/workflows/e2e.yml`) contra el Supabase
 // recién sembrado de esa máquina; en un móvil no, porque borra los datos de la app y cambia sus ajustes.
@@ -26,7 +26,7 @@ const [job = '', sizeName = ''] = process.argv.slice(2);
 const zones = JOBS[job];
 const size = sizeName === 'normal' || sizeName === 'large' ? SIZES[sizeName] : undefined;
 if (zones === undefined || size === undefined) {
-  throw new Error('Uso: node e2e/a11y/audit.ts <professional|client> <normal|large>');
+  throw new Error('Uso: node e2e/a11y/audit.ts <professional|client|account> <normal|large>');
 }
 
 const adb = (...args: string[]): Buffer =>
@@ -80,8 +80,8 @@ const scrollerOf = (root: UiNode): UiNode | undefined =>
     .filter((node) => node.scrollable && node.type !== 'HorizontalScrollView')
     .sort((a, b) => b.bounds.bottom - b.bounds.top - (a.bounds.bottom - a.bounds.top))[0];
 
-/** Baja media pantalla, despacio para que no siga sola. `false` si no hay nada que desplazar. */
-async function scrollDown(root: UiNode): Promise<boolean> {
+/** Arrastra de una altura a otra de lo que se desplaza (0 arriba, 1 abajo). `false` si no hay nada que desplazar. */
+async function drag(root: UiNode, from: number, to: number, ms: number): Promise<boolean> {
   const scroller = scrollerOf(root);
   if (scroller === undefined) {
     return false;
@@ -89,10 +89,12 @@ async function scrollDown(root: UiNode): Promise<boolean> {
   const { left, top, right, bottom } = scroller.bounds;
   const x = Math.round((left + right) / 2);
   const at = (part: number) => Math.round(top + (bottom - top) * part);
-  shell(`input swipe ${x} ${at(0.8)} ${x} ${at(0.3)} 700`);
+  shell(`input swipe ${x} ${at(from)} ${x} ${at(to)} ${ms}`);
   await wait(300);
   return true;
 }
+/** Baja más de media pantalla, despacio para que no siga sola. */
+const scrollDown = (root: UiNode): Promise<boolean> => drag(root, 0.85, 0.2, 700);
 
 async function find(target: string): Promise<UiNode> {
   const label = new RegExp(`^(?:${target})$`, 'u');
@@ -164,8 +166,15 @@ async function look(zone: string, visit: Visit): Promise<void> {
     .join('/');
   const file = screen.replaceAll(/[^\w-]+/g, '_');
   open(visit.open ?? visit.route);
-  await settled();
-  for (const step of visit.steps ?? []) {
+  const steps = visit.steps ?? [];
+  if (steps.length > 0) {
+    // Una pestaña se queda donde la dejó la visita anterior, y lo que hay que tocar está arriba.
+    const root = await settled();
+    for (let flings = 0; flings < 3; flings += 1) {
+      await drag(root, 0.2, 0.9, 80);
+    }
+  }
+  for (const step of steps) {
     await perform(step);
   }
   let before = '';
@@ -176,9 +185,17 @@ async function look(zone: string, visit: Visit): Promise<void> {
       break;
     }
     before = now;
-    writeFileSync(join(REPORT, `${file}-${part}.png`), adb('exec-out', 'screencap', '-p'));
+    const picture = adb('exec-out', 'screencap', '-p');
+    // Las pantallas con fotos no se dejan capturar (ADR 0087): se revisa su árbol y no hay imagen.
+    if (picture.length > 0) {
+      writeFileSync(join(REPORT, `${file}-${part}.png`), picture);
+    }
     writeFileSync(join(REPORT, `${file}-${part}.json`), now);
     for (const problem of inspect(root, density)) {
+      const hinted = (visit.hinted ?? []).some((name) => problem.what.includes(`«${name}»`));
+      if (problem.kind === 'unread-text' && hinted) {
+        continue;
+      }
       // El mismo problema se ve en varios tramos de la misma pantalla: cuenta una vez.
       findings.set(`${screen} ${problem.kind} ${problem.what}`, { screen, ...problem });
     }
