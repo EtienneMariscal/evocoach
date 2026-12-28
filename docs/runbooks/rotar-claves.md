@@ -26,20 +26,23 @@ No son secretas, porque van dentro de la app: la clave `sb_publishable_…`, el 
 
 ## 2. Clave secreta de Supabase
 
-**Las funciones la buscan por su nombre, `default`.** El procedimiento general de Supabase (crear otra con otro nombre y borrar la primera) las dejaría sin clave: `photo-access` fallaría siempre y las otras cuatro solo
-seguirían si las claves antiguas están activas.
+Las funciones usan la que se llama `default` y, si no hay ninguna con ese nombre, la única que haya. **Con varias y ninguna `default` no eligen**: prueban con `service_role` (§3) y, si está desactivada, fallan.
 
-1. En **Settings → API Keys**, borra la clave secreta `default`. Desde ese momento la filtrada no vale, y las funciones fallan.
-2. Crea otra con el **mismo nombre**, `default`.
-3. Comprueba una función que la use: abre una foto como profesional, o mira que el aviso siguiente sale. Si sigue fallando, vuelve a desplegar las cinco: `npx supabase functions deploy --remote=<ref>`.
+> **Vale solo para funciones desplegadas desde un `main` que ya tenga este texto.** Las anteriores solo buscan `default`, y sin ella `photo-access` falla siempre. A 28 de diciembre de 2026, las de staging son anteriores: antes de
+> cambiar la clave, despliega las cinco con `npx supabase functions deploy --remote=<ref>`. Cuando estén al día, borra este aviso.
 
-Mientras tanto no se pierde nada: los avisos y los borrados esperan en la base, y el job los repite.
+1. En **Settings → API Keys**, crea otra clave secreta con otro nombre. Las funciones siguen con `default`, sin corte. Si la que hay ahora ya no se llama `default`, ponle ese nombre a la nueva: así pasan a usarla y nunca hay dos
+   sin ninguna `default`.
+2. Borra la antigua. Desde ese momento la filtrada no vale, y no se puede deshacer.
+3. Comprueba una función que la use: abre una foto como profesional, o mira que el aviso siguiente sale. Si falla, vuelve a desplegar las cinco. Hazlo con las claves antiguas desactivadas (§3): activas, pueden tapar un fallo.
 
-> Sin probar: la documentación de Supabase no dice si deja reutilizar el nombre ni cuánto tardan las funciones en ver la clave nueva. Ensáyalo en staging antes de necesitarlo.
+Si alguien la está usando ya, haz el paso 2 antes que el 1. Las funciones fallan hasta que creas la nueva, pero no se pierde nada: los avisos y los borrados esperan en la base, y el job los repite.
+
+> Sin probar: la documentación de Supabase no dice cuánto tardan las funciones en ver la clave nueva ni si deja reutilizar el nombre de una borrada. Ensáyalo en staging antes de necesitarlo.
 
 ## 3. Claves antiguas (`anon` y `service_role`)
 
-Lo mejor es no tenerlas: son dos llaves más que se pueden filtrar y nada las usa. En **Settings → API Keys**, desactívalas. Es reversible. Después comprueba que la app entra, lee y abre una foto.
+Lo mejor es no tenerlas: son dos llaves más que se pueden filtrar, y las funciones solo recurren a ellas si no encuentran la nueva (§2). En **Settings → API Keys**, desactívalas. Es reversible. Después comprueba que la app entra, lee y abre una foto.
 
 Si se filtró `service_role`, desactivarlas no basta: revoca también el secreto antiguo de firma en **Settings → JWT Keys**. Y no las vuelvas a activar, porque reviviría la filtrada.
 

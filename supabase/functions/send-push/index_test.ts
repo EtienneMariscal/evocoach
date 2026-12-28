@@ -240,6 +240,19 @@ Deno.test('la clave de la base va solo a la base, y el token de Expo solo a Expo
   }
 });
 
+Deno.test('tras cambiar la clave de la base por otra con otro nombre, usa la nueva', async () => {
+  const run = await callOnce({
+    SEND_PUSH_SECRET: SECRET,
+    SUPABASE_SECRET_KEYS: JSON.stringify({ nueva: DB_KEY }),
+    // La antigua sigue puesta aunque esté desactivada: no puede ganar a la nueva.
+    SUPABASE_SERVICE_ROLE_KEY: 'tampoco-esta',
+  });
+
+  assert.equal(run.status, 200);
+  assert.equal(run.calls[0]?.path, CLAIM);
+  assert.equal(run.calls[0]?.headers.get('apikey'), DB_KEY);
+});
+
 Deno.test(
   'si la base falla responde 500 y no deja nada de su mensaje en los registros',
   async () => {

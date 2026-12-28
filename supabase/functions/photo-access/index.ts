@@ -8,6 +8,7 @@
 // (`supabase/config.jsonc`): la plataforma rechaza antes de llegar aquí lo que no lleve una sesión de usuario.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { platformPublishableKey, platformSecretKey } from '../_shared/platform.ts';
 import { mapAuthorizeFailure } from '../_shared/session.ts';
 import { mapSignFailure } from './errors.ts';
 import { createPhotoAccessHandler, type PhotoAccessDeps } from './handler.ts';
@@ -23,28 +24,6 @@ function env(name: string): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
-/**
- * La clave de la plataforma: `SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_SECRET_KEYS` son JSON con las claves por nombre (la de
- * siempre es `default`); el CLI local da una sola, en `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`.
- */
-function namedKey(jsonName: string, singleName: string): string | undefined {
-  const raw = env(jsonName);
-  if (raw !== undefined) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null) {
-        const value = (parsed as Record<string, unknown>)['default'];
-        if (typeof value === 'string' && value !== '') {
-          return value;
-        }
-      }
-    } catch {
-      // No era JSON: se prueba con la clave única.
-    }
-  }
-  return env(singleName);
-}
-
 interface Config {
   url: string;
   publishableKey: string;
@@ -53,8 +32,8 @@ interface Config {
 
 function readConfig(): Config | null {
   const url = env('SUPABASE_URL');
-  const publishableKey = namedKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_PUBLISHABLE_KEY');
-  const secretKey = namedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SECRET_KEY');
+  const publishableKey = platformPublishableKey(env);
+  const secretKey = platformSecretKey(env);
   return url === undefined || publishableKey === undefined || secretKey === undefined
     ? null
     : { url, publishableKey, secretKey };
