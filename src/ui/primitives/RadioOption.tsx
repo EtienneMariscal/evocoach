@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { createStyles } from '../theme';
+import { useControlBox } from './control-box';
 import { Text } from './Text';
 
 export type RadioOptionProps = {
@@ -27,8 +28,6 @@ const useStyles = createStyles((theme) => ({
     paddingVertical: theme.space[2],
   },
   circle: {
-    width: theme.size.icon.md,
-    height: theme.size.icon.md,
     borderRadius: theme.radius.full,
     borderWidth: theme.borderWidth.strong,
     borderColor: theme.color.border.default,
@@ -39,8 +38,6 @@ const useStyles = createStyles((theme) => ({
   circleSelected: { borderColor: theme.color.brand.primary },
   circleFocused: { borderColor: theme.color.border.focus },
   dot: {
-    width: theme.size.icon.sm,
-    height: theme.size.icon.sm,
     borderRadius: theme.radius.full,
     backgroundColor: theme.color.brand.primary,
   },
@@ -64,6 +61,7 @@ export function RadioOption({
   testID,
 }: RadioOptionProps) {
   const styles = useStyles();
+  const control = useControlBox();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -89,12 +87,16 @@ export function RadioOption({
         testID={testID === undefined ? undefined : `${testID}-circle`}
         style={[
           styles.circle,
+          control.box,
           selected ? styles.circleSelected : undefined,
           focused ? styles.circleFocused : undefined,
         ]}
       >
         {selected ? (
-          <View testID={testID === undefined ? undefined : `${testID}-dot`} style={styles.dot} />
+          <View
+            testID={testID === undefined ? undefined : `${testID}-dot`}
+            style={[styles.dot, control.dot]}
+          />
         ) : null}
       </View>
       <View style={styles.text}>

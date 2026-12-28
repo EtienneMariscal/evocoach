@@ -83,7 +83,9 @@
     "loading": "Cargando la foto…",
     "failed": "No se ha podido cargar la foto.",
     "retry": "Reintentar",
-    "label": "Foto {{pose}} del {{date}}"
+    "retryFor": "Reintentar: {{photo}}",
+    "label": "Foto {{pose}} del {{date}}",
+    "failedLabel": "{{photo}}. {{reason}}"
   },
   "detail": {
     "title": "Foto de progreso",

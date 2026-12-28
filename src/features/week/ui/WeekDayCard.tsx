@@ -1,6 +1,6 @@
 import { useTranslation } from '@/core/i18n';
 import { formatLocalWeekday } from '@/core/utils/format-date';
-import { Box, Card, Text } from '@/ui/primitives';
+import { Box, Card, Column, Text } from '@/ui/primitives';
 
 import type { WeekDayMeals, WeekDayView } from '../domain/week';
 import { StatusMark } from './StatusMark';
@@ -90,10 +90,10 @@ export function WeekDayCard({ day, hasDiet }: Props) {
   const { t } = useTranslation(['week']);
   return (
     <Card testID={`week-day-${day.date}`}>
-      <Box row align="center" justify="space-between" gap={3}>
-        <Box flex={1}>
+      <Box row wrap align="center" justify="space-between" gap={3}>
+        <Column min="text">
           <Text variant="heading">{formatLocalWeekday(day.date)}</Text>
-        </Box>
+        </Column>
         {day.when === 'today' ? (
           <Text variant="label" tone="brand" testID={`week-day-${day.date}-today`}>
             {t('week:day.today')}

@@ -6,7 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { usePreventScreenCapture } from '@/core/media/screen-capture';
 import { Button, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { createStyles, useFontScale, useTheme } from '@/ui/theme';
 
 import type { ProgressPhoto } from '../domain/photo-gallery';
 import type { PhotoUrl } from '../hooks/use-photo-url';
@@ -23,6 +23,9 @@ const useStyles = createStyles((theme) => ({
   },
 }));
 
+/** Desde este tamaño de letra, el aviso de un fallo no cabe en el hueco de la foto (menos aún en media pantalla) y es el hueco el que crece. */
+const NOTICE_OUTGROWS_FRAME_FROM = 1.5;
+
 export type PhotoFrameProps = {
   readonly photo: ProgressPhoto;
   /** En qué punto está la URL de la foto: quien la pide (el cliente a Storage, el profesional a `photo-access`) la decide. */
@@ -35,6 +38,8 @@ export type PhotoFrameProps = {
   readonly aspectRatio?: number;
   /** Con fallo, si se ofrece «Reintentar» aquí. No dentro de una tarjeta pulsable: un botón no va dentro de otro botón. */
   readonly canRetry?: boolean;
+  /** La imagen de esa URL no se ha podido descargar. */
+  readonly onImageError?: (url: string) => void;
   readonly testID?: string;
 };
 
@@ -54,11 +59,13 @@ export function PhotoFrame({
   fit,
   aspectRatio,
   canRetry = false,
+  onImageError,
   testID,
 }: PhotoFrameProps) {
   const { t } = useTranslation(['photos', 'errors']);
   const theme = useTheme();
   const styles = useStyles();
+  const fontScale = useFontScale();
   const text = usePhotoText();
   usePreventScreenCapture(useIsFocused());
   // La URL cuya descarga falló: con otra distinta (la que se pide al reintentar) se vuelve a intentar.
@@ -77,6 +84,7 @@ export function PhotoFrame({
         accessibilityLabel={text.describe(photo)}
         onError={() => {
           setFailedUrl(result.url);
+          onImageError?.(result.url);
         }}
         style={[styles.frame, frame]}
       />
@@ -88,7 +96,14 @@ export function PhotoFrame({
       result.status === 'failed' ? t(`errors:${result.code}`) : t('photos:image.failed');
     const retry = result.status === 'failed' ? result.retry : onRefresh;
     return (
-      <View testID={testID} style={[styles.frame, styles.placeholder, frame]}>
+      <View
+        testID={testID}
+        style={[
+          styles.frame,
+          styles.placeholder,
+          fontScale >= NOTICE_OUTGROWS_FRAME_FROM ? undefined : frame,
+        ]}
+      >
         <Text variant="caption" tone="danger" accessibilityRole="alert">
           {message}
         </Text>
@@ -96,7 +111,10 @@ export function PhotoFrame({
           <Button
             testID="photo-image-retry"
             variant="secondary"
+            // En el comparador, cada foto tiene media pantalla.
+            oneLine
             label={t('photos:image.retry')}
+            accessibilityLabel={t('photos:image.retryFor', { photo: text.describe(photo) })}
             onPress={retry}
           />
         ) : null}

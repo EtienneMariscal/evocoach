@@ -1,13 +1,13 @@
 name: E2E
 
-# Los flujos de Maestro (`e2e/`) en un emulador, contra un Supabase local recién sembrado (T10.4, ADR 0098). No usa EAS ni ningún secreto.
+# Los flujos de Maestro (`e2e/`) y la revisión de accesibilidad (`e2e/a11y/`) en un emulador, contra un Supabase local recién sembrado (T10.4 y T10.1, ADR 0098 y 0099). No usa EAS ni ningún secreto.
 on:
   schedule:
     # Cada noche (UTC). No a una hora en punto: es cuando más se retrasan los trabajos programados de GitHub.
     - cron: '23 2 * * *'
   workflow_dispatch:
   pull_request:
-    # Solo si cambian los propios flujos o cómo se compila la app de prueba: una pasada son entre 11 y 25 minutos.
+    # Solo si cambian los propios flujos o cómo se compila la app de prueba: una pasada son entre 25 y 35 minutos.
     paths:
       - 'e2e/**'
       - '.github/workflows/e2e.yml'
@@ -60,12 +60,13 @@ jobs:
     name: e2e-${{ matrix.flow }}
     needs: app
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       # Que falle un flujo no para los demás: se ve de una vez todo lo que está roto.
       fail-fast: false
       matrix:
-        # Todos los de `e2e/` (lo comprueba `__tests__/e2e-flows.test.ts`). Cada uno, con su base y su emulador.
+        # Todos los de `e2e/` y la revisión de accesibilidad de cada parte de la app, con la letra normal y con la más grande (lo comprueban `__tests__/e2e-flows.test.ts`
+        # y `a11y-audit.test.ts`). Cada uno, con su base y su emulador.
         flow:
           - smoke-login
           - sign-up
@@ -75,6 +76,12 @@ jobs:
           - checkin-review
           - offline-sync
           - leave-account
+          - a11y-professional-normal
+          - a11y-professional-large
+          - a11y-client-normal
+          - a11y-client-large
+          - a11y-account-normal
+          - a11y-account-large
     env:
       MAESTRO_VERSION: 2.14.0
       MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500

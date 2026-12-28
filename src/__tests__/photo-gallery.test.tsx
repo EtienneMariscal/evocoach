@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet } from 'react-native';
 
 import '@/core/i18n';
 // Se carga aquí `react-native-svg` (lo usa la gráfica de peso, que es la sección de «Progreso» al abrirla): con la caché de Jest fría
@@ -335,9 +335,31 @@ describe('la galería de «Progreso» → «Fotos» (T7.4)', () => {
     expect(within(broken).getByText(errorsTexts.server)).toBeOnTheScreen();
     // Un botón no va dentro de la tarjeta, que ya es un botón: se reintenta desde la foto abierta.
     expect(within(screen.getByTestId('photo-thumb-p-2')).queryByText('Reintentar')).toBeNull();
+    // Y se oye, no solo se ve: la tarjeta entera es un botón con su propio nombre.
+    expect(screen.getByTestId('photo-thumb-p-2')).toHaveAccessibleName(
+      new RegExp(`^Foto de .*\\. ${errorsTexts.server}$`),
+    );
     expect(uriOf(await screen.findByTestId('photo-image-p-3'))).toBe(
       signedUrlFor(`${CLIENT}/p-3.jpg`),
     );
+  });
+
+  it.each([
+    [1, 3 / 4],
+    // Al 200 % el aviso no cabe en ese hueco y saldría recortado.
+    [2, undefined],
+  ])('con la letra a %s×, el hueco de una foto que falla mide %s', async (fontScale, ratio) => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, fontScale } });
+    try {
+      photos.signedUrl.mockRejectedValue(new AppError('server'));
+      await openGallery();
+      await within(await screen.findByTestId('photo-thumb-p-2')).findByText(errorsTexts.server);
+      const frame = StyleSheet.flatten(screen.getByTestId('photo-image-p-2').props.style);
+      expect(frame.aspectRatio).toBe(ratio);
+    } finally {
+      Dimensions.set({ window });
+    }
   });
 
   it('una miniatura cuya imagen no se descarga lo dice, sin botón dentro de la tarjeta', async () => {
@@ -349,6 +371,10 @@ describe('la galería de «Progreso» → «Fotos» (T7.4)', () => {
     const thumb = within(screen.getByTestId('photo-thumb-p-2'));
     expect(await thumb.findByText('No se ha podido cargar la foto.')).toBeOnTheScreen();
     expect(thumb.queryByText('Reintentar')).toBeNull();
+    expect(screen.getByTestId('photo-thumb-p-2')).toHaveAccessibleName(
+      /^Foto de .*\. No se ha podido cargar la foto\.$/,
+    );
+    expect(screen.getByTestId('photo-thumb-p-3')).not.toHaveAccessibleName(/No se ha podido/);
     // Las demás siguen pintadas.
     expect(uriOf(screen.getByTestId('photo-image-p-3'))).toBe(signedUrlFor(`${CLIENT}/p-3.jpg`));
   });
@@ -678,7 +704,12 @@ describe('el comparador (T7.4)', () => {
 
     expect(await before().findByText(errorsTexts.network)).toBeOnTheScreen();
     failing = false;
-    await fireEvent.press(before().getByRole('button', { name: 'Reintentar' }));
+    // En media pantalla no cabe con la letra grande: se queda en una línea en vez de partirse.
+    expect(before().getByText('Reintentar').props.numberOfLines).toBe(1);
+    // Puede haber dos a la vez: cada uno dice de qué foto es.
+    await fireEvent.press(
+      before().getByRole('button', { name: 'Reintentar: Foto de frente del 1 de octubre de 2026' }),
+    );
 
     await waitFor(() => {
       expect(uriOf(screen.getByTestId('photo-before-image'))).toBe(

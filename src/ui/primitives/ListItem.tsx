@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { createStyles } from '../theme';
+import { createStyles, useFontScale, useTheme } from '../theme';
+import { Column } from './Column';
 import { Text } from './Text';
 
 export type ListItemProps = {
@@ -29,21 +30,26 @@ const useStyles = createStyles((theme) => ({
   row: {
     minHeight: theme.size.touchTarget.min,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: theme.space[3],
     paddingVertical: theme.space[3],
     paddingHorizontal: theme.space[4],
     backgroundColor: theme.color.bg.surface,
   },
-  text: { flex: 1, gap: theme.space[1] },
-  // Fila con un control aparte: el área pulsable ocupa lo que sobra y el control va a su lado, sin solaparse.
+  text: { gap: theme.space[1] },
+  // Fila con un control aparte: el área pulsable ocupa lo que sobra y el control va a su lado, sin solaparse, o debajo si con la letra grande no cabe.
   split: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     backgroundColor: theme.color.bg.surface,
     paddingRight: theme.space[4],
   },
-  main: { flex: 1 },
+  // Sin `flexShrink`, como `Column` y por lo mismo.
+  main: { flexGrow: 1, maxWidth: '100%' },
+  action: { paddingVertical: theme.space[1], maxWidth: '100%' },
   // Diseño: una fila pulsada pasa al tono sutil, sin cambiar de opacidad.
   pressed: { backgroundColor: theme.color.bg.subtle },
   disabled: { opacity: theme.opacity.disabled },
@@ -63,17 +69,21 @@ export function ListItem({
   testID,
 }: ListItemProps) {
   const styles = useStyles();
+  const theme = useTheme();
+  const fontScale = useFontScale();
   const content = (
     <>
       {leading}
-      <View style={styles.text}>
-        <Text variant="bodyStrong">{title}</Text>
-        {subtitle !== undefined ? (
-          <Text variant="secondary" tone="secondary">
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
+      <Column min="text">
+        <View style={styles.text}>
+          <Text variant="bodyStrong">{title}</Text>
+          {subtitle !== undefined ? (
+            <Text variant="secondary" tone="secondary">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      </Column>
       {trailing}
     </>
   );
@@ -99,7 +109,9 @@ export function ListItem({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        action === undefined ? undefined : styles.main,
+        action === undefined
+          ? undefined
+          : [styles.main, { flexBasis: theme.size.column.text * fontScale + 2 * theme.space[4] }],
         pressed ? styles.pressed : undefined,
         disabled ? styles.disabled : undefined,
       ]}
@@ -113,7 +125,7 @@ export function ListItem({
   return (
     <View testID={testID} style={styles.split}>
       {button}
-      {action}
+      <View style={styles.action}>{action}</View>
     </View>
   );
 }

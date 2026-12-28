@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, type Control } from 'react-hook-form';
 
 import { useTranslation } from '@/core/i18n';
-import { Box, Button, Input } from '@/ui/primitives';
+import { Box, Button, Column, Input } from '@/ui/primitives';
 
 import { EXERCISE_NOTES_MAX_LENGTH } from '../domain/plan-structure';
 import {
@@ -113,8 +113,8 @@ export function ExerciseDetailsForm({
         label={t('plans:builder.routine.fields.sets')}
         inputMode="numeric"
       />
-      <Box row gap={3}>
-        <Box flex={1}>
+      <Box row wrap gap={3}>
+        <Column min="field">
           <RoutineField
             control={control}
             name="repsMin"
@@ -122,8 +122,8 @@ export function ExerciseDetailsForm({
             label={t('plans:builder.routine.fields.repsMin')}
             inputMode="numeric"
           />
-        </Box>
-        <Box flex={1}>
+        </Column>
+        <Column min="field">
           <RoutineField
             control={control}
             name="repsMax"
@@ -131,7 +131,7 @@ export function ExerciseDetailsForm({
             label={t('plans:builder.routine.fields.repsMax')}
             inputMode="numeric"
           />
-        </Box>
+        </Column>
       </Box>
       <RoutineField
         control={control}

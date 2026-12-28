@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
-import { Box, Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
+import { Box, Button, Card, Column, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import { hasTargets, type DietTargets } from '../domain/diet-targets';
 import { dayTotals, mealTotals } from '../domain/nutrition';
@@ -62,10 +62,10 @@ function MealRow({ planId, dayId, meal, mealIds, editable }: MealRowProps) {
   const title = useMealTitle()(meal);
   return (
     <Box testID={`meal-${meal.id}`} gap={2}>
-      <Box row align="center" gap={2}>
-        <Box flex={1}>
+      <Box row wrap align="center" gap={2}>
+        <Column min="text">
           <Text variant="bodyStrong">{title}</Text>
-        </Box>
+        </Column>
         {editable ? (
           <OptionsToggle
             testID={`meal-options-${meal.id}`}

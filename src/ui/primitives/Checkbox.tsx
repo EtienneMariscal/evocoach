@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { createStyles } from '../theme';
+import { createStyles, useTheme } from '../theme';
+import { useControlBox } from './control-box';
 import { Text } from './Text';
 
 export type CheckboxProps = {
@@ -28,8 +29,6 @@ const useStyles = createStyles((theme) => ({
     paddingVertical: theme.space[2],
   },
   box: {
-    width: theme.size.icon.md,
-    height: theme.size.icon.md,
     borderRadius: theme.radius.sm,
     borderWidth: theme.borderWidth.strong,
     borderColor: theme.color.border.default,
@@ -61,6 +60,8 @@ export function Checkbox({
   testID,
 }: CheckboxProps) {
   const styles = useStyles();
+  const theme = useTheme();
+  const control = useControlBox();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -88,12 +89,17 @@ export function Checkbox({
         testID={testID === undefined ? undefined : `${testID}-box`}
         style={[
           styles.box,
+          control.box,
           checked ? styles.boxChecked : undefined,
           focused ? styles.boxFocused : undefined,
         ]}
       >
         {checked ? (
-          <Text variant="bodyStrong" tone="onBrand">
+          <Text
+            variant="bodyStrong"
+            tone="onBrand"
+            maxFontSizeMultiplier={theme.maxFixedScale.control}
+          >
             {CHECK_MARK}
           </Text>
         ) : null}

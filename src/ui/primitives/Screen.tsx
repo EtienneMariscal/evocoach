@@ -27,6 +27,8 @@ export type ScreenProps = {
 const useStyles = createStyles((theme) => ({
   safe: { flex: 1, backgroundColor: theme.color.bg.canvas },
   scrollContent: { flexGrow: 1 },
+  // Sin scroll, el contenido mide lo que queda libre: si creciera con lo que lleva dentro, el final de su lista quedaría bajo la barra del sistema.
+  fixed: { flex: 1 },
   content: {
     flexGrow: 1,
     width: '100%',
@@ -54,7 +56,11 @@ export function Screen({
   const chrome = useScreenChrome();
   const safeEdges = edges ?? edgesUnderChrome(chrome);
   const padding = density === 'pro' ? styles.paddedPro : styles.paddedClient;
-  const body = <View style={[styles.content, padded ? padding : undefined]}>{children}</View>;
+  const body = (
+    <View style={[styles.content, scroll ? undefined : styles.fixed, padded ? padding : undefined]}>
+      {children}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={safeEdges} testID={testID}>

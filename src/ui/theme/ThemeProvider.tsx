@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Appearance, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Appearance, useColorScheme, useWindowDimensions } from 'react-native';
 
 import { themes, type ColorScheme, type Theme } from './themes';
 
@@ -23,6 +23,8 @@ type ThemeContextValue = {
   setPreference: (preference: ThemePreference) => void;
   /** El usuario pidió «reducir movimiento» en los ajustes del sistema: hay que anular las animaciones. */
   reduceMotion: boolean;
+  /** El tamaño de letra elegido en los ajustes del sistema (1 es el normal). */
+  fontScale: number;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -66,6 +68,8 @@ export function ThemeProvider({
   const [preference, setPreferenceState] = useState<ThemePreference>(initialPreference);
   const systemScheme = useColorScheme();
   const reduceMotion = useReduceMotionSetting();
+  // Se lee una vez aquí, y no en cada texto: son cientos en una lista.
+  const { fontScale } = useWindowDimensions();
 
   useEffect(() => {
     applyNativeScheme(initialPreference);
@@ -86,8 +90,8 @@ export function ThemeProvider({
     preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme: themes[scheme], scheme, preference, setPreference, reduceMotion }),
-    [scheme, preference, setPreference, reduceMotion],
+    () => ({ theme: themes[scheme], scheme, preference, setPreference, reduceMotion, fontScale }),
+    [scheme, preference, setPreference, reduceMotion, fontScale],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -113,6 +117,11 @@ export function useThemePreference(): Pick<
 > {
   const { preference, scheme, setPreference } = useThemeContext();
   return { preference, scheme, setPreference };
+}
+
+/** El tamaño de letra que la persona ha elegido en su móvil: 1 es el normal y 2 el máximo de Android. */
+export function useFontScale(): number {
+  return useThemeContext().fontScale;
 }
 
 /** `true` si hay que anular las animaciones (ajuste «reducir movimiento» del sistema). */

@@ -4,6 +4,25 @@ const prettierConfig = require('eslint-config-prettier/flat');
 const i18next = require('eslint-plugin-i18next');
 const globals = require('globals');
 
+/**
+ * ADR 0099: lo que se toca y lo que se lee sale de `@/ui/primitives`, que ya trae el nombre, el rol, los 48 dp y cuánto crece la letra. La revisión de
+ * accesibilidad del emulador lo mira pantalla a pantalla; esto lo dice antes, al escribirlo.
+ */
+const USE_PRIMITIVES = {
+  name: 'react-native',
+  importNames: [
+    'Button',
+    'Pressable',
+    'Switch',
+    'Text',
+    'TextInput',
+    'TouchableHighlight',
+    'TouchableOpacity',
+    'TouchableWithoutFeedback',
+  ],
+  message: 'Usa las primitivas de @/ui/primitives, que ya son accesibles (ADR 0099).',
+};
+
 module.exports = defineConfig([
   globalIgnores([
     'dist/*',
@@ -67,6 +86,11 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/features/**/*.tsx', 'src/app/**/*.tsx'],
+    ignores: ['**/__tests__/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [USE_PRIMITIVES] }] },
+  },
+  {
     // ADR 0095: «cargando» y «ha fallado» se dicen SIEMPRE con `ReadStatus`/`QueryStatus` (`@/features/feedback`), que llevan el texto,
     // el código del error y un «Reintentar» que funciona también sin red. Un indicador suelto es una pantalla que se salta esa regla.
     files: ['src/features/**/*.tsx', 'src/app/**/*.tsx'],
@@ -82,6 +106,8 @@ module.exports = defineConfig([
         'error',
         {
           paths: [
+            // Esta regla sustituye a la de arriba en vez de sumarse: se repite lo que prohíbe.
+            USE_PRIMITIVES,
             {
               name: 'react-native',
               importNames: ['ActivityIndicator'],

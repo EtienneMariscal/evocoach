@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { QueryStatus } from '@/features/feedback';
-import { Box, Button, Card, Text } from '@/ui/primitives';
+import { Box, Button, Card, Column, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import {
@@ -20,6 +20,8 @@ export const useDashboardStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
   header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
   separator: { height: theme.density.pro.cardGap },
+  // El texto de una bandera salta de línea antes que salirse de la tarjeta.
+  flag: { flexShrink: 1 },
 }));
 
 export function DashboardSeparator() {
@@ -40,6 +42,7 @@ export function Metric({ label, value, caption, testID }: MetricProps) {
   return (
     <Box
       row
+      wrap
       justify="space-between"
       align="center"
       gap={3}
@@ -51,14 +54,14 @@ export function Metric({ label, value, caption, testID }: MetricProps) {
       }
       testID={testID}
     >
-      <Box flex={1}>
+      <Column min="text">
         <Text>{label}</Text>
         {caption === undefined ? null : (
           <Text variant="caption" tone="secondary">
             {caption}
           </Text>
         )}
-      </Box>
+      </Column>
       <Text variant="heading" accessibilityRole="text" numeric>
         {value}
       </Text>
@@ -190,17 +193,20 @@ type FlagBadgeProps = { flag: DashboardFlag; text: string };
 
 /** El signo se oculta al lector de pantalla: el texto de al lado ya dice lo mismo con palabras. */
 export function FlagBadge({ flag, text }: FlagBadgeProps) {
+  const styles = useDashboardStyles();
   const mark = FLAG_MARKS[flag];
   return (
-    <Box row align="center" gap={1} testID={`dashboard-flag-${flag}`}>
+    <Box row align="center" gap={1} style={styles.flag} testID={`dashboard-flag-${flag}`}>
       <Box importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Text variant="bodyStrong" tone={mark.tone}>
           {mark.glyph}
         </Text>
       </Box>
-      <Text variant="secondary" tone={mark.tone}>
-        {text}
-      </Text>
+      <Box style={styles.flag}>
+        <Text variant="secondary" tone={mark.tone}>
+          {text}
+        </Text>
+      </Box>
     </Box>
   );
 }
@@ -245,13 +251,15 @@ export function RiskRow({ row, onOpen }: RiskRowProps) {
         onOpen(row);
       }}
     >
-      <Box row justify="space-between" align="flex-start" gap={3}>
-        <Box flex={1} gap={1}>
-          <Text variant="bodyStrong">{name}</Text>
-          <Text variant="secondary" tone="secondary">
-            {activity}
-          </Text>
-        </Box>
+      <Box row wrap justify="space-between" align="flex-start" gap={3}>
+        <Column min="text">
+          <Box gap={1}>
+            <Text variant="bodyStrong">{name}</Text>
+            <Text variant="secondary" tone="secondary">
+              {activity}
+            </Text>
+          </Box>
+        </Column>
         <Box align="flex-end">
           <Text variant="bodyStrong" numeric testID={`dashboard-adherence-${row.clientId}`}>
             {adherence}

@@ -2,30 +2,51 @@ import { Tabs } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { useTheme } from '@/ui/theme';
+import { Box, Text } from '@/ui/primitives';
+import { useBarTitleStyle, useTheme } from '@/ui/theme';
+
+type TabLabelProps = { focused: boolean; children: string };
 
 /**
- * Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga.
- * Sin comprobar en un Android real (cinco pestañas con la fuente al máximo, objetivo de 48 dp, TalkBack): CLAUDE.md pide
- * hacerlo una vez por hito.
+ * El nombre de una pestaña. La barra tiene el alto fijo y hasta cinco nombres en el ancho del móvil: la letra crece hasta donde caben enteros (T10.1, ADR 0099).
+ * Cada pantalla repite el suyo, más grande, en la cabecera.
  */
+function TabLabel({ focused, children }: TabLabelProps) {
+  const theme = useTheme();
+  return (
+    <Box flex={1} justify="center">
+      <Text
+        variant="label"
+        tone={focused ? 'brand' : 'secondary'}
+        align="center"
+        maxFontSizeMultiplier={theme.maxFixedScale.bar}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga. */
 function useTabsScreenOptions() {
   const theme = useTheme();
+  const titleStyle = useBarTitleStyle();
 
   return {
     headerStyle: { backgroundColor: theme.color.bg.surface },
     headerTintColor: theme.color.text.primary,
-    headerTitleStyle: { ...theme.typography.heading, color: theme.color.text.primary },
+    headerTitleStyle: { ...titleStyle, color: theme.color.text.primary },
     sceneStyle: { backgroundColor: theme.color.bg.canvas },
     tabBarStyle: {
       backgroundColor: theme.color.bg.surface,
       borderTopColor: theme.color.border.subtle,
     },
-    tabBarActiveTintColor: theme.color.brand.primary,
-    tabBarInactiveTintColor: theme.color.text.secondary,
-    tabBarLabelStyle: theme.typography.label,
-    // Sin esto la barra pinta un glifo de «icono que falta» en cada pestaña.
+    tabBarLabel: (props: TabLabelProps) => <TabLabel {...props} />,
+    // Sin esto la barra pinta un glifo de «icono que falta» en cada pestaña; y aun vacío, su hueco empujaría el nombre hacia abajo.
     tabBarIcon: () => null,
+    tabBarIconStyle: { display: 'none' as const },
   };
 }
 

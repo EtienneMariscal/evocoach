@@ -1,7 +1,9 @@
 export { createStyles } from './create-styles';
+export { systemScalesLargeLess, useBarTitleStyle, useCappedLineHeight } from './font-scale';
 export { FONT_SOURCES, useAppFonts } from './fonts';
 export {
   ThemeProvider,
+  useFontScale,
   useReduceMotion,
   useTheme,
   useThemePreference,
@@ -26,6 +28,8 @@ export {
   elevation,
   focusRing,
   fontFace,
+  maxFixedScale,
+  maxFontScale,
   numeric,
   opacity,
   radius,

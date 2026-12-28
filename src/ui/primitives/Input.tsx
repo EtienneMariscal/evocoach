@@ -27,6 +27,8 @@ export type InputProps = Pick<
    * para el lector de pantalla.
    */
   label: string;
+  /** Solo si el nombre para el lector de pantalla tiene que decir más que la etiqueta (de qué serie es la carga). Empieza por ella. */
+  accessibilityLabel?: string;
   /** Texto de ayuda bajo el campo. */
   helper?: string;
   /** Mensaje de error: si lo hay, el campo se marca en rojo Y el mensaje se anuncia (no se confía solo en el color). */
@@ -60,6 +62,7 @@ const useStyles = createStyles((theme) => ({
  */
 export function Input({
   label,
+  accessibilityLabel,
   helper,
   error,
   disabled = false,
@@ -82,12 +85,12 @@ export function Input({
         {...rest}
         multiline={multiline}
         editable={!disabled}
-        accessibilityLabel={label}
-        accessibilityLabelledBy={labelId}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabelledBy={accessibilityLabel === undefined ? labelId : undefined}
         accessibilityHint={hint}
         accessibilityState={{ disabled }}
         allowFontScaling
-        maxFontSizeMultiplier={2}
+        maxFontSizeMultiplier={theme.maxFontScale.body}
         placeholderTextColor={theme.color.text.secondary}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

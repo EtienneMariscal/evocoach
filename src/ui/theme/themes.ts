@@ -5,6 +5,9 @@ import {
   easing,
   elevation,
   focusRing,
+  hyphenateFromScale,
+  maxFixedScale,
+  maxFontScale,
   numeric,
   opacity,
   radius,
@@ -145,6 +148,9 @@ export type Theme = {
   density: typeof density;
   borderWidth: typeof borderWidth;
   typography: typeof typography;
+  maxFontScale: typeof maxFontScale;
+  maxFixedScale: typeof maxFixedScale;
+  hyphenateFromScale: number;
   numeric: typeof numeric;
   elevation: typeof elevation;
   duration: typeof duration;
@@ -161,6 +167,9 @@ const shared = {
   density,
   borderWidth,
   typography,
+  maxFontScale,
+  maxFixedScale,
+  hyphenateFromScale,
   numeric,
   elevation,
   duration,

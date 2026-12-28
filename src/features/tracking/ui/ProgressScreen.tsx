@@ -50,6 +50,8 @@ function ProgressSwitcher({
           <Button
             key={item}
             testID={`progress-section-${item}`}
+            // El selector no se desplaza: con la letra grande se comería media pantalla.
+            oneLine
             variant={selected ? 'primary' : 'secondary'}
             label={label}
             accessibilityLabel={

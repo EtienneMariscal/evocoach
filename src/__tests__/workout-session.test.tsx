@@ -492,6 +492,23 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByTestId('set-reps-e2-1').props.placeholder).toBe('10');
   });
 
+  it('cada campo dice en voz alta de qué serie y de qué ejercicio es: a la vista se llaman igual', async () => {
+    await openSession();
+
+    for (const [field, label] of [
+      ['weight', 'Carga (kg)'],
+      ['reps', 'Repeticiones'],
+      ['rpe', 'RPE'],
+    ]) {
+      expect(screen.getByTestId(`set-${field}-e1-2`)).toHaveAccessibleName(
+        `${label}, serie 2 de Press banca`,
+      );
+      expect(screen.getByTestId(`set-${field}-e2-1`)).toHaveAccessibleName(
+        `${label}, serie 1 de Fondos`,
+      );
+    }
+  });
+
   it('las series ya registradas salen guardadas, con sus valores, al abrir la sesión', async () => {
     setUpServer({ log: OPEN_LOG, sets: [set({ weightKg: 72.5, rpe: 7.5 })] });
 
@@ -500,6 +517,10 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByTestId('set-weight-e1-1').props.value).toBe('72,5');
     expect(screen.getByTestId('set-reps-e1-1').props.value).toBe('8');
     expect(screen.getByTestId('set-rpe-e1-1').props.value).toBe('7,5');
+    // Al guardarla, el lector de pantalla lo dice sin ir a buscarlo.
+    expect(screen.getByTestId('set-saved-e1-1').parent?.props.accessibilityLiveRegion).toBe(
+      'polite',
+    );
     expect(screen.getByTestId('set-saved-e1-1')).toHaveTextContent('Guardada');
     expect(
       screen.getByRole('button', { name: 'Actualizar serie 1 de Press banca' }),

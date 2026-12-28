@@ -127,6 +127,8 @@ describe('la insignia de sincronización (T6.9)', () => {
     const badge = await screen.findByTestId('sync-badge');
     expect(within(badge).getByText('✓ Sincronizado')).toBeOnTheScreen();
     expect(badge).toHaveAccessibleName('Sincronización: Sincronizado');
+    // La cabecera tiene el alto fijo: con la letra grande se acorta en una línea y no se sale (T10.1).
+    expect(within(badge).getByText('✓ Sincronizado').props.numberOfLines).toBe(1);
     expect(badge.props.accessibilityHint).toBe(
       'Abre la lista de registros pendientes de sincronizar',
     );

@@ -6,7 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from '@/core/i18n';
 import { uuidv7 } from '@/core/utils/uuid';
 import { useToast } from '@/features/feedback';
-import { Box, Button, Input, Text } from '@/ui/primitives';
+import { Box, Button, Column, Input, Text } from '@/ui/primitives';
 
 import { formatReps, type WorkoutExercise } from '../domain/routine';
 import type { SetLog } from '../domain/session';
@@ -109,18 +109,25 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
   const errorText = (code: unknown) =>
     isSetFormErrorCode(code) ? t(`workouts:session.validation.${code}`) : undefined;
 
+  // Cada serie de cada ejercicio tiene estos tres campos: sin decir de cuál son, con el lector de pantalla se oirían todos iguales.
+  const fieldName = (field: string) =>
+    t('workouts:session.set.fieldFor', { field, number: setIndex, name: exercise.name });
+
   return (
     <Box gap={2} testID={`set-row-${exercise.id}-${setIndex}`}>
       <Box row wrap align="center" justify="space-between" gap={2}>
         <Text variant="bodyStrong">{t('workouts:session.set.title', { number: setIndex })}</Text>
-        {saved === undefined ? null : (
-          <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
-            {t('workouts:session.set.saved')}
-          </Text>
-        )}
+        {/* El hueco está siempre: así, al guardar, el lector de pantalla dice «Guardada» sin ir a buscarlo. */}
+        <Box accessibilityLiveRegion="polite">
+          {saved === undefined ? null : (
+            <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
+              {t('workouts:session.set.saved')}
+            </Text>
+          )}
+        </Box>
       </Box>
-      <Box row gap={2}>
-        <Box flex={1}>
+      <Box row wrap gap={2}>
+        <Column min="field">
           <Controller
             control={control}
             name="weight"
@@ -128,6 +135,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               <Input
                 testID={`set-weight-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.weight')}
+                accessibilityLabel={fieldName(t('workouts:session.set.weight'))}
                 value={field.value}
                 onChangeText={field.onChange}
                 inputMode="decimal"
@@ -138,8 +146,8 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               />
             )}
           />
-        </Box>
-        <Box flex={1}>
+        </Column>
+        <Column min="field">
           <Controller
             control={control}
             name="reps"
@@ -147,6 +155,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               <Input
                 testID={`set-reps-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.reps')}
+                accessibilityLabel={fieldName(t('workouts:session.set.reps'))}
                 placeholder={formatReps(exercise.repsMin, exercise.repsMax)}
                 value={field.value}
                 onChangeText={field.onChange}
@@ -158,8 +167,8 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               />
             )}
           />
-        </Box>
-        <Box flex={1}>
+        </Column>
+        <Column min="field">
           <Controller
             control={control}
             name="rpe"
@@ -167,6 +176,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               <Input
                 testID={`set-rpe-${exercise.id}-${setIndex}`}
                 label={t('workouts:session.set.rpe')}
+                accessibilityLabel={fieldName(t('workouts:session.set.rpe'))}
                 value={field.value}
                 onChangeText={field.onChange}
                 inputMode="decimal"
@@ -177,7 +187,7 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
               />
             )}
           />
-        </Box>
+        </Column>
       </Box>
       <Box row wrap gap={2}>
         <Button

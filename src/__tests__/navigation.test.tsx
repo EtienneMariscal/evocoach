@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { testRouter } from 'expo-router/testing-library';
 
@@ -297,6 +297,21 @@ describe('navegación por rol', () => {
         await fireEvent.press(await screen.findByRole('button', { name: new RegExp(tab) }));
         await waitFor(() => {
           expect(screen).toHavePathname(url);
+        });
+      }
+    });
+
+    it('los nombres de las pestañas crecen con la letra solo hasta donde caben en la barra', async () => {
+      setUp('client');
+      await renderApp('/client');
+
+      for (const tab of ['today', 'plan', 'progress', 'check-in', 'settings']) {
+        const button = within(await screen.findByTestId(`tab-${tab}`));
+        const [name] = button.getAllByText(/./);
+        expect(name?.props).toMatchObject({
+          maxFontSizeMultiplier: 1.3,
+          numberOfLines: 1,
+          adjustsFontSizeToFit: true,
         });
       }
     });

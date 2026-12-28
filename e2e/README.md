@@ -17,6 +17,7 @@ GitHub** (ver «En el CI»); lanzarlos en un móvil es opcional. Son ocho y cubr
 | `subflows/sign-in.yaml`          | Inicia sesión con `EMAIL` y `PASSWORD` (los pasa quien lo llama con `env:`).                    |
 | `subflows/sign-out.yaml`         | Cierra la sesión desde la pestaña Ajustes (la de los dos roles).                               |
 | `scripts/read-email-code.js`     | Lee en Mailpit el código del último correo. Lo ejecuta Maestro en el PC, no en el móvil.      |
+| `a11y/`                          | No es de Maestro: la revisión de accesibilidad de todas las pantallas (más abajo).            |
 | `ci/`, `app.env`                 | Lo que usa el CI para compilar la app de pruebas y lanzar un flujo.                            |
 
 `npm test` comprueba, sin emulador, que los textos, los `testID` y las credenciales de los flujos siguen existiendo en el código,
@@ -35,6 +36,28 @@ Para saber por qué ha fallado uno, descarga su artefacto (`e2e-<flujo>`, se gua
 paso que falló (`maestro/`), y el registro del emulador.
 
 La clave de `app.env` es la pública que el CLI de Supabase da a cualquier proyecto local. Si al subir la versión del CLI cambia, el CI lo dice.
+
+## La revisión de accesibilidad (`a11y/`, T10.1)
+
+Las entradas `a11y-<parte>-<tamaño>` del mismo workflow abren todas las rutas de la app con adb, las recorren enteras y leen el árbol que Android da a TalkBack
+(ADR 0099). `normal` es como viene de fábrica y `large`, la letra al 200 % en una pantalla de 320 dp. Fallan con cualquier problema y dejan en su artefacto
+`a11y.md` (la lista) y una captura de cada parte de cada pantalla, salvo las de fotos, que no se dejan capturar.
+
+- `routes.ts`: qué se visita y con qué cuenta. Una ruta nueva se añade aquí (lo exige `__tests__/a11y-audit.test.ts`).
+- `world.sql`: los datos de más que necesitan las pantallas, con nombres largos a propósito.
+- `inspect.ts`: qué se da por malo. `audit.ts`: el recorrido.
+
+### Prueba con TalkBack, en un móvil
+
+Lo que el emulador no dice es cómo suena. Una vez por hito, unos diez minutos: Ajustes → Accesibilidad → TalkBack (se apaga manteniendo pulsados los dos botones de
+volumen). Se avanza deslizando a la derecha y se pulsa con dos toques.
+
+1. **Iniciar sesión**: cada campo dice su nombre y, si ya tiene algo escrito, también eso. Un error se oye sin buscarlo.
+2. **Hoy**: marcar una comida dice «casilla» y si está marcada, y lo dice otra vez al cambiarla.
+3. **Entreno**: guardar una serie. Cada campo dice de qué serie y ejercicio es, y «Guardada» se oye sin buscarlo.
+4. **Clientes** (profesional): cada cliente se lee de una vez, y «Desvincular» dice a quién.
+5. **Un aviso de fallo** (en modo avión, tirar hacia abajo en Clientes): se oye solo y se llega a «Reintentar».
+6. **Volver**: el botón de la cabecera y el del móvil llevan a la pantalla anterior, y el foco no se pierde.
 
 ## Instalar Maestro (Windows 11, una vez)
 
