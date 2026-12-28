@@ -2,15 +2,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { parseAllDocuments } from 'yaml';
+import { parse, parseAllDocuments } from 'yaml';
 
 import { BASE_APPLICATION_ID } from '../app.config';
+import { parseEnv } from '../src/core/config/env';
 import { hasTestId } from '../src/testing/test-id-source';
 
 /**
- * Los flujos de Maestro (`e2e/`, ADR 0025) no se ejecutan en CI todavía: hacen falta un móvil o un emulador. Esta prueba
- * vigila lo que SÍ se puede comprobar sin ellos y que es lo que se rompe en silencio: que los textos, los `testID` y las
- * credenciales de los flujos sigan existiendo en el código, en los textos de i18n y en la semilla.
+ * Los flujos de Maestro (`e2e/`, ADR 0025) corren cada noche en un emulador (`.github/workflows/e2e.yml`, ADR 0098). Esta prueba avisa antes, en
+ * cada PR y sin emulador, de lo que los rompe en silencio: que los textos, los `testID` y las credenciales de los flujos sigan existiendo en
+ * el código, en los textos de i18n y en la semilla.
  */
 
 const ROOT = path.resolve(__dirname, '..');
@@ -100,12 +101,12 @@ function selectorsOf(step: unknown): Selector[] {
   });
 }
 
-/** Rutas de los flujos que un paso llama (`runFlow: fichero.yaml` o `runFlow: { file: … }`). */
+/** Rutas de los flujos y guiones que un paso llama (`runFlow: fichero.yaml`, `runFlow: { file: … }` o lo mismo con `runScript`). */
 function calledFilesOf(step: unknown): string[] {
-  if (!isRecord(step) || !('runFlow' in step)) {
+  if (!isRecord(step) || !('runFlow' in step || 'runScript' in step)) {
     return [];
   }
-  const argument = step.runFlow;
+  const argument = step.runFlow ?? step.runScript;
   if (typeof argument === 'string') {
     return [argument];
   }
@@ -197,14 +198,17 @@ function matchesSomeText(selector: string, texts: readonly string[]): boolean {
 }
 
 describe('flujos de Maestro (e2e/)', () => {
-  it('incluye el flujo de humo del acceso, el de invitar y canjear, el de crear dieta y rutina, el de registros del cliente, el de sin conexión y el del check-in', () => {
-    const names = entryFlows.map((flow) => flow.name);
-    expect(names).toContain('smoke-login.yaml');
-    expect(names).toContain('invite-redeem.yaml');
-    expect(names).toContain('plan-builder.yaml');
-    expect(names).toContain('client-records.yaml');
-    expect(names).toContain('offline-sync.yaml');
-    expect(names).toContain('checkin-review.yaml');
+  it('están los ocho recorridos del plan (§9.3)', () => {
+    expect(entryFlows.map((flow) => flow.name).sort()).toEqual([
+      'checkin-review.yaml',
+      'client-records.yaml',
+      'invite-redeem.yaml',
+      'leave-account.yaml',
+      'offline-sync.yaml',
+      'plan-builder.yaml',
+      'sign-up.yaml',
+      'smoke-login.yaml',
+    ]);
   });
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
@@ -215,7 +219,7 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it.each(flows.map((flow) => [flow.name, flow] as const))(
-    '%s: los flujos a los que llama existen',
+    '%s: los flujos y guiones a los que llama existen',
     (_name, flow) => {
       const called = flow.steps.flatMap(calledFilesOf);
       for (const relative of called) {
@@ -256,18 +260,8 @@ describe('flujos de Maestro (e2e/)', () => {
   );
 
   it('los flujos de evocoach buscan textos e ids (la extracción de selectores no queda vacía)', () => {
-    for (const name of [
-      'smoke-login.yaml',
-      'invite-redeem.yaml',
-      'plan-builder.yaml',
-      'client-records.yaml',
-      'offline-sync.yaml',
-      'checkin-review.yaml',
-    ]) {
-      const flow = entryFlows.find((candidate) => candidate.name === name);
-      const kinds = new Set(
-        (flow?.steps ?? []).flatMap(selectorsOf).map((selector) => selector.kind),
-      );
+    for (const flow of entryFlows) {
+      const kinds = new Set(flow.steps.flatMap(selectorsOf).map((selector) => selector.kind));
       expect([...kinds].sort()).toEqual(['id', 'text']);
     }
   });
@@ -286,26 +280,38 @@ describe('flujos de Maestro (e2e/)', () => {
     ).toEqual([{ kind: 'id', value: 'no-existe' }]);
   });
 
-  it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
-    '%s: el usuario y la contraseña de su cabecera son los de la semilla local',
-    (_name, flow) => {
-      const env = flow.header.env;
-      if (!isRecord(env)) {
-        throw new Error(`${flow.name} no declara \`env\` en su cabecera.`);
-      }
-      const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
-      const emails = Object.entries(env).filter(([key]) => key.endsWith('_EMAIL'));
-      const passwords = Object.entries(env).filter(([key]) => key.endsWith('PASSWORD'));
-      expect(emails.length).toBeGreaterThan(0);
-      expect(passwords.length).toBeGreaterThan(0);
-      for (const [, email] of emails) {
-        expect(seed).toContain(`'${String(email)}'`);
-      }
-      for (const [, password] of passwords) {
-        expect(seed).toContain(`crypt('${String(password)}'`);
-      }
-    },
-  );
+  it('el flujo que crea una cuenta usa un correo que no está en la semilla, y lee el código de ese mismo correo', () => {
+    const signUp = entryFlows.find((flow) => flow.name === 'sign-up.yaml');
+    const email = isRecord(signUp?.header.env) ? signUp.header.env.NEW_EMAIL : undefined;
+    expect(email).toMatch(/@evocoach\.test$/);
+    expect(fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8')).not.toContain(email);
+    const script = signUp?.steps.find((step) => isRecord(step) && 'runScript' in step);
+    expect(script).toEqual({
+      runScript: { file: 'scripts/read-email-code.js', env: { EMAIL: '${NEW_EMAIL}' } },
+    });
+  });
+
+  it.each(
+    entryFlows
+      .filter((flow) => flow.name !== 'sign-up.yaml')
+      .map((flow) => [flow.name, flow] as const),
+  )('%s: el usuario y la contraseña de su cabecera son los de la semilla local', (_name, flow) => {
+    const env = flow.header.env;
+    if (!isRecord(env)) {
+      throw new Error(`${flow.name} no declara \`env\` en su cabecera.`);
+    }
+    const seed = fs.readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8');
+    const emails = Object.entries(env).filter(([key]) => key.endsWith('_EMAIL'));
+    const passwords = Object.entries(env).filter(([key]) => key.endsWith('PASSWORD'));
+    expect(emails.length).toBeGreaterThan(0);
+    expect(passwords.length).toBeGreaterThan(0);
+    for (const [, email] of emails) {
+      expect(seed).toContain(`'${String(email)}'`);
+    }
+    for (const [, password] of passwords) {
+      expect(seed).toContain(`crypt('${String(password)}'`);
+    }
+  });
 
   // Una variable mal escrita en un `env:` o una que falta no da error al leer el YAML: Maestro teclea el texto `${EMAIL}` tal cual.
   it.each(entryFlows.map((flow) => [flow.name, flow] as const))(
@@ -347,6 +353,7 @@ describe('flujos de Maestro (e2e/)', () => {
   it('el flujo de crear dieta y rutina crea y publica un plan de cada tipo', () => {
     const steps = entryFlows.find((flow) => flow.name === 'plan-builder.yaml')?.steps ?? [];
     const ids = steps
+      .filter((step) => isRecord(step) && 'tapOn' in step)
       .flatMap(selectorsOf)
       .filter((selector) => selector.kind === 'id')
       .map((selector) => selector.value);
@@ -420,6 +427,17 @@ describe('flujos de Maestro (e2e/)', () => {
     ]);
   });
 
+  // Android recorta lo que asoma por el borde y Maestro lo da por visible entero: sin centrarlo, el toque cae en la barra del sistema.
+  it.each(flows.map((flow) => [flow.name, flow] as const))(
+    '%s: lo que busca desplazando queda centrado antes de tocarlo',
+    (_name, flow) => {
+      const scrolls = flow.steps.flatMap((step) =>
+        isRecord(step) && isRecord(step.scrollUntilVisible) ? [step.scrollUntilVisible] : [],
+      );
+      expect(scrolls.filter((scroll) => scroll.centerElement !== true)).toEqual([]);
+    },
+  );
+
   // Cada flujo da de alta a su profesional y a su cliente (el rol se fija una vez): si dos flujos repitieran usuario, el segundo
   // fallaría en la misma base sembrada y habría que reiniciarla entre uno y otro.
   it('los flujos que dan de alta usuarios usan cada uno los suyos', () => {
@@ -451,6 +469,42 @@ describe('flujos de Maestro (e2e/)', () => {
     expect(
       entryFlows.filter((flow) => tagsOf(flow).includes('offline')).map((flow) => flow.name),
     ).toEqual(['offline-sync.yaml']);
+  });
+
+  describe('el workflow que los lanza (.github/workflows/e2e.yml)', () => {
+    const source = fs.readFileSync(path.join(ROOT, '.github/workflows/e2e.yml'), 'utf8');
+    const workflow = parse(source) as {
+      on: Record<string, unknown>;
+      jobs: { flow: { strategy: { matrix: { flow: string[] } } } };
+    };
+
+    it('lanza todos los flujos de entrada: uno nuevo no se queda fuera', () => {
+      expect([...workflow.jobs.flow.strategy.matrix.flow].sort()).toEqual(
+        entryFlows.map((flow) => flow.name.replace('.yaml', '')).sort(),
+      );
+    });
+
+    it('corre cada noche, a mano y en los PR que tocan los flujos, y no lleva ningún secreto', () => {
+      expect(Object.keys(workflow.on).sort()).toEqual([
+        'pull_request',
+        'schedule',
+        'workflow_dispatch',
+      ]);
+      expect(source).not.toMatch(/secrets\./);
+    });
+
+    it('compila la app con un entorno válido que apunta a la máquina del emulador', () => {
+      const lines = fs.readFileSync(path.join(E2E_DIR, 'app.env'), 'utf8').split('\n');
+      const env = parseEnv(
+        Object.fromEntries(
+          lines.flatMap((line) => {
+            const match = /^([A-Z_]+)=(\S+)/.exec(line);
+            return match === null ? [] : [[match[1], match[2]]];
+          }),
+        ) as Record<string, string>,
+      );
+      expect(env.EXPO_PUBLIC_SUPABASE_URL).toBe('http://10.0.2.2:54321');
+    });
   });
 
   describe('el flujo sin conexión (offline-sync.yaml)', () => {

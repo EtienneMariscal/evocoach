@@ -28,17 +28,14 @@ Documentos de referencia (léelos antes de tareas grandes):
   necesitan `--remote` y confirmación: no los lances sin permiso expreso.
   `npm run db:types` regenera `src/core/supabase/database.types.ts` desde la base local (con `supabase start` en marcha):
   tras cada migración, y commitéalo; el job `db-check` del CI falla si no está al día.
-- E2E con Maestro (ADR 0025): `npm run e2e` lanza todos los flujos de `e2e/` (humo del acceso, invitar y canjear, crear dieta y
-  rutina, registros del cliente: comida, entreno y peso, que el profesional ve en su ficha, y el check-in: el cliente responde, el
-  profesional revisa con comentario y el cliente lo lee) en el móvil/emulador conectado, SIN el
-  de sin conexión (T6.12, etiqueta `offline`): ese es `npm run e2e:offline` y exige que la app hable con Supabase por la red Wi-Fi
-  (`EXPO_PUBLIC_SUPABASE_URL=http://<IP del PC>:54321`) y no por `adb reverse`, que el modo avión no corta (`e2e/README.md`, «Flujo sin conexión»).
-  Los flujos de alta dan de alta a usuarios sin rol de la semilla (cada uno, un par propio: `pro-a`/`cli-a`, `pro-b`/`cli-b`,
-  `pro-c`/`cli-c`, `pro-d`/`cli-d`): `npx supabase db reset` antes de cada ejecución. El del check-in (T7.11, ADR 0068) no da de alta a
-  nadie: su par `pro-e`/`cli-e` llega de la semilla con el alta hecha, el vínculo y un check-in por responder (sin asignar, para que el job de
-  pg_cron no cree otro), y también gasta la semilla. Maestro es una herramienta de la máquina (no está en `package.json`; instalación y requisitos en `e2e/README.md`).
-  Los flujos buscan campos por `testID` y textos de i18n, y `npm test` (`__tests__/e2e-flows.test.ts`) comprueba que siguen
-  existiendo; ejecutarlos NO está verificado aún en un móvil.
+- E2E con Maestro (ADR 0025 y 0098): los ocho recorridos del plan (`e2e/*.yaml`: acceso, crear cuenta, invitar y canjear, dieta y rutina, registros del
+  cliente, sin conexión, check-in, y copia y borrado de la cuenta) corren cada noche en GitHub (`.github/workflows/e2e.yml`: compila una app de pruebas SIN EAS
+  y lanza cada flujo en su emulador, con su base recién sembrada) y en los PR que tocan `e2e/` o cómo se compila la app. A mano: `gh workflow run E2E --ref
+  main` (o la rama). Si falla uno, su artefacto `e2e-<flujo>` lleva la captura y el árbol de la pantalla. **Un cambio de pantalla puede romperlos sin que el
+  CI del PR lo vea**: si tocas una por la que pasan, lánzalos a mano en tu rama. `npm test` (`__tests__/e2e-flows.test.ts`) solo comprueba que sus textos y
+  `testID` siguen existiendo. Al escribir uno: `scrollUntilVisible` con `centerElement: true` antes de tocar lo que pueda quedar fuera de la pantalla y
+  `hideKeyboard` tras cada campo (`e2e/README.md`). `E2E_BUILD=1` (permite `http`, sin actualizaciones) solo vale para esa app: `app.config.ts` lo
+  rechaza en EAS y en las demás variantes. En un móvil, opcional: `npm run e2e` y, por Wi-Fi, `npm run e2e:offline`.
 - Web (landing, `web/`, ADR 0019): `npm --prefix web ci` · `npm --prefix web run dev` (http://localhost:4321) ·
   `npm --prefix web run check` (formato + `astro check` + build, lo mismo que el CI `web-check`). No entra en `npm run check`.
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,

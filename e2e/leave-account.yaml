@@ -1,0 +1,125 @@
+# Llevarse los datos y borrar la cuenta (T10.4, plan §9.3 flujo 8): un profesional prepara la copia de sus datos, pide el borrado, comprueba que solo
+# puede cancelarlo (también al volver a entrar) y lo cancela.
+# Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
+#
+# Necesita Supabase local CON las Edge Functions (`npx supabase start` las arranca por defecto): la copia la prepara `export-my-data`.
+# EMPIEZA SIEMPRE DE UNA BASE RECIÉN SEMBRADA (`npx supabase db reset`): da de alta a `pro-sin-vinculo`, y el rol se fija una sola vez.
+#
+# Lo que NO recorre: descargar la copia (abre el navegador) ni el borrado de verdad, que llega a los 14 días. De las dos cosas se ocupa
+# `npm run test:account` (ADR 0094).
+appId: es.evocoach.dev
+env:
+  PRO_EMAIL: pro-sin-vinculo@evocoach.test
+  E2E_PASSWORD: evocoach-local-2026
+  PRO_NAME: Ines Mora
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: 'Development servers.*'
+    file: subflows/open-dev-client.yaml
+- extendedWaitUntil:
+    visible: 'Inicia sesión'
+    timeout: 60000
+
+# 1. Se da de alta.
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: '¿Cómo vas a usar evocoach\?'
+    timeout: 20000
+- tapOn: 'Soy profesional'
+- tapOn:
+    id: onboarding-full-name
+- inputText: ${PRO_NAME}
+- hideKeyboard
+- tapOn: 'Nutrición'
+- tapOn: 'Continuar'
+- tapOn:
+    id: consent-terms
+- tapOn:
+    id: consent-privacy_policy
+- scrollUntilVisible:
+    centerElement: true
+    element: 'Completar el alta'
+- tapOn: 'Completar el alta'
+- extendedWaitUntil:
+    visible:
+      id: tab-panel
+    timeout: 30000
+
+# 2. Prepara la copia de sus datos desde Ajustes → Privacidad.
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    centerElement: true
+    element:
+      id: privacy-open
+- tapOn:
+    id: privacy-open
+- extendedWaitUntil:
+    visible: 'Aquí decides qué permisos das.*'
+    timeout: 20000
+- scrollUntilVisible:
+    centerElement: true
+    element:
+      id: data-export-prepare
+- tapOn:
+    id: data-export-prepare
+- extendedWaitUntil:
+    visible: 'Tu copia está lista\..*'
+    timeout: 60000
+
+# 3. Pide el borrado: hay que marcar que se entiende y confirmarlo en un diálogo.
+- scrollUntilVisible:
+    centerElement: true
+    element:
+      id: delete-account-open
+- tapOn:
+    id: delete-account-open
+- scrollUntilVisible:
+    centerElement: true
+    element:
+      id: delete-account-understood
+- tapOn:
+    id: delete-account-understood
+- scrollUntilVisible:
+    centerElement: true
+    element:
+      id: delete-account-request
+- tapOn:
+    id: delete-account-request
+- extendedWaitUntil:
+    visible: '¿Borrar tu cuenta\?'
+    timeout: 10000
+- tapOn: 'Borrar mi cuenta'
+
+# 4. Desde ese momento la app solo deja cancelarlo, también después de cerrar la sesión y volver a entrar.
+- extendedWaitUntil:
+    visible: 'Tu cuenta se borrará el .*'
+    timeout: 30000
+- assertNotVisible:
+    id: tab-panel
+- tapOn:
+    id: account-leaving-sign-out
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${PRO_EMAIL}
+      PASSWORD: ${E2E_PASSWORD}
+- extendedWaitUntil:
+    visible: 'Tu cuenta se borrará el .*'
+    timeout: 30000
+
+# 5. Lo cancela y todo queda como estaba.
+- tapOn:
+    id: account-leaving-cancel
+- extendedWaitUntil:
+    visible:
+      id: tab-panel
+    timeout: 30000
+- assertNotVisible: 'Tu cuenta se borrará el .*'

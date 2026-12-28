@@ -5,6 +5,11 @@ appId: es.evocoach.dev
 ---
 - tapOn:
     id: tab-settings
+# Es lo último de Ajustes, varias pantallas más abajo.
+- scrollUntilVisible:
+    centerElement: true
+    element: 'Cerrar sesión'
+    timeout: 60000
 - tapOn: 'Cerrar sesión'
 - extendedWaitUntil:
     visible: 'Inicia sesión'
