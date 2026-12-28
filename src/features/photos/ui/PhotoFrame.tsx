@@ -35,6 +35,8 @@ export type PhotoFrameProps = {
   readonly aspectRatio?: number;
   /** Con fallo, si se ofrece «Reintentar» aquí. No dentro de una tarjeta pulsable: un botón no va dentro de otro botón. */
   readonly canRetry?: boolean;
+  /** La imagen de esa URL no se ha podido descargar. */
+  readonly onImageError?: (url: string) => void;
   readonly testID?: string;
 };
 
@@ -54,6 +56,7 @@ export function PhotoFrame({
   fit,
   aspectRatio,
   canRetry = false,
+  onImageError,
   testID,
 }: PhotoFrameProps) {
   const { t } = useTranslation(['photos', 'errors']);
@@ -77,6 +80,7 @@ export function PhotoFrame({
         accessibilityLabel={text.describe(photo)}
         onError={() => {
           setFailedUrl(result.url);
+          onImageError?.(result.url);
         }}
         style={[styles.frame, frame]}
       />

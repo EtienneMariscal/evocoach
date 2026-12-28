@@ -492,6 +492,23 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByTestId('set-reps-e2-1').props.placeholder).toBe('10');
   });
 
+  it('cada campo dice en voz alta de qué serie y de qué ejercicio es: a la vista se llaman igual', async () => {
+    await openSession();
+
+    for (const [field, label] of [
+      ['weight', 'Carga (kg)'],
+      ['reps', 'Repeticiones'],
+      ['rpe', 'RPE'],
+    ]) {
+      expect(screen.getByTestId(`set-${field}-e1-2`)).toHaveAccessibleName(
+        `${label}, serie 2 de Press banca`,
+      );
+      expect(screen.getByTestId(`set-${field}-e2-1`)).toHaveAccessibleName(
+        `${label}, serie 1 de Fondos`,
+      );
+    }
+  });
+
   it('las series ya registradas salen guardadas, con sus valores, al abrir la sesión', async () => {
     setUpServer({ log: OPEN_LOG, sets: [set({ weightKg: 72.5, rpe: 7.5 })] });
 

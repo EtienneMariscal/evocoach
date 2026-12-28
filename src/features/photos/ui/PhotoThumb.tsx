@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
@@ -30,16 +31,21 @@ export function PhotoThumb({
   const styles = useStyles();
   const text = usePhotoText();
   const url = usePhotoUrl(photo);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const name = text.describe(photo);
+  // La tarjeta se lee entera como un botón: sin esto, el fallo que se ve en el hueco de la foto no se oiría.
+  const reason =
+    url.status === 'failed'
+      ? t(`errors:${url.code}`)
+      : url.status === 'ready' && url.url === failedUrl
+        ? t('photos:image.failed')
+        : null;
   return (
     <View style={styles.cell}>
       <Card
         testID={`photo-thumb-${photo.id}`}
-        // La tarjeta se lee entera como un botón: sin esto, el fallo que se ve en el hueco de la foto no se oiría.
         accessibilityLabel={
-          url.status === 'failed'
-            ? t('photos:image.failedLabel', { photo: name, reason: t(`errors:${url.code}`) })
-            : name
+          reason === null ? name : t('photos:image.failedLabel', { photo: name, reason })
         }
         accessibilityHint={t('photos:gallery.item.hint')}
         onPress={() => {
@@ -51,6 +57,7 @@ export function PhotoThumb({
           photo={photo}
           fit="cover"
           aspectRatio={THUMB_ASPECT_RATIO}
+          onImageError={setFailedUrl}
         />
         <Text variant="label">{formatLocalDay(photo.localDate)}</Text>
         <Text variant="caption" tone="secondary">

@@ -335,6 +335,10 @@ describe('la galería de «Progreso» → «Fotos» (T7.4)', () => {
     expect(within(broken).getByText(errorsTexts.server)).toBeOnTheScreen();
     // Un botón no va dentro de la tarjeta, que ya es un botón: se reintenta desde la foto abierta.
     expect(within(screen.getByTestId('photo-thumb-p-2')).queryByText('Reintentar')).toBeNull();
+    // Y se oye, no solo se ve: la tarjeta entera es un botón con su propio nombre.
+    expect(screen.getByTestId('photo-thumb-p-2')).toHaveAccessibleName(
+      new RegExp(`^Foto de .*\\. ${errorsTexts.server}$`),
+    );
     expect(uriOf(await screen.findByTestId('photo-image-p-3'))).toBe(
       signedUrlFor(`${CLIENT}/p-3.jpg`),
     );
@@ -349,6 +353,10 @@ describe('la galería de «Progreso» → «Fotos» (T7.4)', () => {
     const thumb = within(screen.getByTestId('photo-thumb-p-2'));
     expect(await thumb.findByText('No se ha podido cargar la foto.')).toBeOnTheScreen();
     expect(thumb.queryByText('Reintentar')).toBeNull();
+    expect(screen.getByTestId('photo-thumb-p-2')).toHaveAccessibleName(
+      /^Foto de .*\. No se ha podido cargar la foto\.$/,
+    );
+    expect(screen.getByTestId('photo-thumb-p-3')).not.toHaveAccessibleName(/No se ha podido/);
     // Las demás siguen pintadas.
     expect(uriOf(screen.getByTestId('photo-image-p-3'))).toBe(signedUrlFor(`${CLIENT}/p-3.jpg`));
   });
@@ -678,7 +686,10 @@ describe('el comparador (T7.4)', () => {
 
     expect(await before().findByText(errorsTexts.network)).toBeOnTheScreen();
     failing = false;
-    await fireEvent.press(before().getByRole('button', { name: 'Reintentar' }));
+    // Puede haber dos a la vez: cada uno dice de qué foto es.
+    await fireEvent.press(
+      before().getByRole('button', { name: 'Reintentar: Foto de frente del 1 de octubre de 2026' }),
+    );
 
     await waitFor(() => {
       expect(uriOf(screen.getByTestId('photo-before-image'))).toBe(

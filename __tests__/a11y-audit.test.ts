@@ -142,6 +142,32 @@ describe('la revisión de accesibilidad (e2e/a11y)', () => {
       expect(kinds(label('Muy largo', '[0,110][300,140]'))).toEqual(['cut-off']);
     });
 
+    it('una palabra partida en varios renglones, porque no le queda sitio', () => {
+      expect(kinds(label('Comida', '[30,110][60,240]'))).toEqual(['squeezed']);
+      // Un texto largo puede ocupar muchos renglones: uno por palabra es lo más que se admite.
+      expect(kinds(label('Total de la comida', '[30,110][60,240]'))).toEqual([]);
+      expect(kinds(label('Comida', '[30,110][200,172]'))).toEqual([]);
+      expect(kinds(label('✓', '[30,110][60,140]'))).toEqual([]);
+    });
+
+    it('el texto de una casilla o una opción que va en su pista no cuenta: el volcado no la trae', () => {
+      for (const type of ['CheckBox', 'RadioButton']) {
+        expect(
+          kinds(button({ class: `android.widget.${type}` }, label('Guardar'), label('Por qué'))),
+        ).toEqual([]);
+      }
+    });
+
+    it('lo que Android deja fuera de la pantalla, con un hueco vacío, no se mira', () => {
+      expect(kinds(button({ 'content-desc': '', bounds: '[0,0][0,0]' }))).toEqual([]);
+      expect(kinds(label('Lejos', '[400,800][400,800]'))).toEqual([]);
+    });
+
+    it('lo que llega al final de la pantalla está a medias; lo que empieza arriba del todo, no', () => {
+      expect(kinds(button({ 'content-desc': '', bounds: '[20,770][380,800]' }))).toEqual([]);
+      expect(kinds(button({ 'content-desc': '', bounds: '[20,0][380,50]' }))).toEqual(['no-name']);
+    });
+
     it('lo que asoma a medias por el borde de una lista se mira cuando se ve entero', () => {
       const list = (inner: string): string =>
         node({ class: 'ScrollView', scrollable: 'true', bounds: '[0,80][400,700]' }, inner);
