@@ -177,6 +177,7 @@ async function look(zone: string, visit: Visit): Promise<void> {
     }
     before = now;
     writeFileSync(join(REPORT, `${file}-${part}.png`), adb('exec-out', 'screencap', '-p'));
+    writeFileSync(join(REPORT, `${file}-${part}.json`), now);
     for (const problem of inspect(root, density)) {
       // El mismo problema se ve en varios tramos de la misma pantalla: cuenta una vez.
       findings.set(`${screen} ${problem.kind} ${problem.what}`, { screen, ...problem });

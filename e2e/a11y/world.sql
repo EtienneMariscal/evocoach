@@ -1,6 +1,10 @@
 -- Lo que enseñan las pantallas en la revisión de accesibilidad (T10.1): el profesional `pro-e` y su cliente `cli-e` de la semilla, con datos en todo y con
 -- nombres largos, que son los que rompen una pantalla con la letra grande. `audit.ts` lo ejecuta detrás de `harness.psql` y `pair_data.psql`, en una sola
 -- transacción y solo contra la base local del CI.
+-- El check-in por responder de la semilla pasa a ser el de ayer: solo cabe uno por día y `seed_pair` trae el de hoy.
+with seeded as (delete from public.checkins where id = 'e3000000-0000-4000-8000-000000000001' returning *)
+insert into public.checkins (id, client_id, professional_id, template_id, due_on)
+select id, client_id, professional_id, template_id, due_on - 1 from seeded;
 select pg_temp.seed_pair(1, '14141414-1414-4414-8414-141414141414', '41414141-4141-4141-8141-414141414141');
 
 update public.profiles set full_name = 'María del Carmen Fernández-Villaverde' where id = '41414141-4141-4141-8141-414141414141';
