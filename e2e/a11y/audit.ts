@@ -19,7 +19,7 @@ const SCHEME = 'evocoach-development';
 const PASSWORD = 'evocoach-local-2026';
 const REPORT = join('dist', 'e2e', 'report');
 const SIZES = { normal: { font: '1.0', dpWide: 411 }, large: { font: '2.0', dpWide: 320 } };
-/** Tramos de una pantalla: más es que algo la hace crecer sin fin. */
+/** Tramos de una pantalla: si no se acaba con estos, falla, porque el resto quedaría sin mirar. */
 const MAX_PARTS = 20;
 
 const [job = '', sizeName = ''] = process.argv.slice(2);
@@ -136,6 +136,8 @@ const open = (link: string): string =>
 /** Borra la app y entra con esa cuenta, a tamaño normal: lo que se revisa viene después. */
 async function enter(email: string | null): Promise<void> {
   shell(`pm clear ${APP}`);
+  // En español, como un móvil de aquí: el emulador viene en inglés y partiría las palabras con las reglas de ese idioma.
+  shell(`cmd locale set-app-locales ${APP} --user 0 --locales es-ES`);
   if (email === null) {
     return;
   }
@@ -178,11 +180,14 @@ async function look(zone: string, visit: Visit): Promise<void> {
     await perform(step);
   }
   let before = '';
-  for (let part = 1; part <= MAX_PARTS; part += 1) {
+  for (let part = 1; part <= (visit.parts ?? MAX_PARTS + 1); part += 1) {
     const root = await settled();
     const now = JSON.stringify(root);
     if (now === before) {
       break;
+    }
+    if (part > MAX_PARTS) {
+      throw new Error(`No se acaba en ${MAX_PARTS} tramos`);
     }
     before = now;
     const picture = adb('exec-out', 'screencap', '-p');

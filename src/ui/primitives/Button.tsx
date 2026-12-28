@@ -20,7 +20,7 @@ export type ButtonProps = {
   loading?: boolean;
   /** Ocupa todo el ancho disponible. */
   fullWidth?: boolean;
-  /** Va en una cabecera, de alto fijo: la letra crece menos y el texto se queda en una línea, acortado si no cabe. */
+  /** Va en una barra que no se desplaza (una cabecera, un selector): la letra crece menos y el texto se queda en una línea. */
   inBar?: boolean;
   /** Qué ocurre al pulsarlo, si no se deduce del nombre. */
   accessibilityHint?: string;
@@ -131,7 +131,13 @@ export function Button({
           tone={disabled ? 'secondary' : LABEL_TONE[variant]}
           align="center"
           {...(inBar
-            ? { numberOfLines: 1, maxFontSizeMultiplier: theme.maxFixedScale.bar }
+            ? {
+                numberOfLines: 1,
+                maxFontSizeMultiplier: theme.maxFixedScale.bar,
+                // Si aun así no cabe, encoge hasta su tamaño normal antes de acortarse.
+                adjustsFontSizeToFit: true,
+                minimumFontScale: 1 / theme.maxFixedScale.bar,
+              }
             : undefined)}
         >
           {label}

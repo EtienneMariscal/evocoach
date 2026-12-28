@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parse } from 'yaml';
+
 import { inspect, MIN_TARGET_DP, nameOf, parseDump, type UiNode } from '../e2e/a11y/inspect';
 import { JOBS, NOT_VISITED } from '../e2e/a11y/routes';
 import { size } from '../src/ui/theme/tokens';
@@ -148,6 +150,8 @@ describe('la revisión de accesibilidad (e2e/a11y)', () => {
       expect(kinds(label('Total de la comida', '[30,110][60,240]'))).toEqual([]);
       expect(kinds(label('Comida', '[30,110][200,172]'))).toEqual([]);
       expect(kinds(label('✓', '[30,110][60,140]'))).toEqual([]);
+      // En dp: en una pantalla de tres píxeles por dp, ese alto es un solo renglón.
+      expect(inspect(parseDump(dump(label('Comida', '[30,110][60,240]'))), 3)).toEqual([]);
     });
 
     it('el texto de una casilla o una opción que va en su pista no cuenta: el volcado no la trae', () => {
@@ -181,6 +185,19 @@ describe('la revisión de accesibilidad (e2e/a11y)', () => {
 
   it('pide el mismo tamaño que el sistema de diseño', () => {
     expect(MIN_TARGET_DP).toBe(size.touchTarget.min);
+  });
+
+  it('el workflow lanza cada parte de la app con los dos tamaños', () => {
+    const { jobs } = parse(
+      fs.readFileSync(path.join(ROOT, '.github/workflows/e2e.yml'), 'utf8'),
+    ) as { jobs: { flow: { strategy: { matrix: { flow: string[] } } } } };
+    expect(
+      jobs.flow.strategy.matrix.flow.filter((name) => name.startsWith('a11y-')).sort(),
+    ).toEqual(
+      Object.keys(JOBS)
+        .flatMap((job) => [`a11y-${job}-normal`, `a11y-${job}-large`])
+        .sort(),
+    );
   });
 
   it('pasa por todas las pantallas: una ruta nueva se añade a `routes.ts`', () => {

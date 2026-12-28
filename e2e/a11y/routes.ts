@@ -13,6 +13,8 @@ export type Visit = {
   steps?: Step[];
   /** Distingue dos visitas a la misma ruta. */
   as?: string;
+  /** Una lista larga de filas iguales: basta con mirar estos tramos. */
+  parts?: number;
   /** Controles con una explicación a la vista que va en su pista: TalkBack la lee, pero el volcado de Android no la trae. */
   hinted?: string[];
 };
@@ -51,6 +53,7 @@ export const JOBS: Record<string, Zone[]> = {
           open: 'professional/library',
           as: 'exercises',
           steps: [{ tap: 'library-section-exercises' }],
+          parts: 6,
         },
         {
           route: 'professional/(tabs)/library',
@@ -127,6 +130,7 @@ export const JOBS: Record<string, Zone[]> = {
         {
           route: 'professional/plan/[id]/add-exercise',
           open: `professional/plan/${ROUTINE}/add-exercise?day=${ROUTINE_DAY}`,
+          parts: 6,
         },
         { route: 'professional/plan/[id]/assign', open: `professional/plan/${TEMPLATE}/assign` },
         { route: 'professional/food/new' },
@@ -146,7 +150,7 @@ export const JOBS: Record<string, Zone[]> = {
       visits: [
         { route: 'client/(tabs)/index', open: 'client' },
         { route: 'client/(tabs)/plan', open: 'client/plan' },
-        { route: 'client/(tabs)/progress', open: 'client/progress' },
+        { route: 'client/(tabs)/progress', open: 'client/progress', parts: 10 },
         {
           route: 'client/(tabs)/progress',
           open: 'client/progress',

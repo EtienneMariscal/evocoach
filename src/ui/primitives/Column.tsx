@@ -20,7 +20,12 @@ export function Column({ min, children, testID }: ColumnProps) {
   return (
     <View
       testID={testID}
-      style={{ flexGrow: 1, flexShrink: 1, flexBasis: theme.size.column[min] * fontScale }}
+      // Sin `flexShrink`: si es el único hueco de la fila que crece y encoge, Yoga da por cero lo que necesita y la fila no salta nunca de línea.
+      style={{
+        flexGrow: 1,
+        flexBasis: theme.size.column[min] * fontScale,
+        maxWidth: '100%',
+      }}
     >
       {children}
     </View>

@@ -1,6 +1,12 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { createStyles, useTheme, type TypographyRole } from '../theme';
+import {
+  createStyles,
+  useCappedLineHeight,
+  useFontScale,
+  useTheme,
+  type TypographyRole,
+} from '../theme';
 
 /**
  * Color del texto, por significado: `primary` y `secondary` para el contenido; `brand` y los estados para texto de color sobre
@@ -97,16 +103,21 @@ export function Text({
   const tones = useToneStyles();
   const styles = useStyles();
   const theme = useTheme();
+  const fontScale = useFontScale();
+  const maxScale = maxFontSizeMultiplier ?? theme.maxFontScale[variant];
+  const lineHeight = useCappedLineHeight(variant, maxScale);
   return (
     <RNText
       {...rest}
       allowFontScaling
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? theme.maxFontScale[variant]}
+      maxFontSizeMultiplier={maxScale}
+      android_hyphenationFrequency={fontScale >= theme.hyphenateFromScale ? 'normal' : 'none'}
       accessibilityRole={
         accessibilityRole ?? (HEADING_VARIANTS.includes(variant) ? 'header' : undefined)
       }
       style={[
         roles[variant],
+        { lineHeight },
         tones[tone],
         numeric
           ? DISPLAY_FACE_VARIANTS.includes(variant)

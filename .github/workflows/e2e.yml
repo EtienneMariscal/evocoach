@@ -1,6 +1,6 @@
 name: E2E
 
-# Los flujos de Maestro (`e2e/`) en un emulador, contra un Supabase local recién sembrado (T10.4, ADR 0098). No usa EAS ni ningún secreto.
+# Los flujos de Maestro (`e2e/`) y la revisión de accesibilidad (`e2e/a11y/`) en un emulador, contra un Supabase local recién sembrado (T10.4 y T10.1, ADR 0098 y 0099). No usa EAS ni ningún secreto.
 on:
   schedule:
     # Cada noche (UTC). No a una hora en punto: es cuando más se retrasan los trabajos programados de GitHub.
@@ -60,14 +60,22 @@ jobs:
     name: e2e-${{ matrix.flow }}
     needs: app
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       # Que falle un flujo no para los demás: se ve de una vez todo lo que está roto.
       fail-fast: false
       matrix:
-        # Todos los de `e2e/` (lo comprueba `__tests__/e2e-flows.test.ts`). Cada uno, con su base y su emulador.
+        # Todos los de `e2e/` y la revisión de accesibilidad de cada parte de la app, con la letra normal y con la más grande (lo comprueban `__tests__/e2e-flows.test.ts`
+        # y `a11y-audit.test.ts`). Cada uno, con su base y su emulador.
         flow:
-          # TEMPORAL: solo la revisión de accesibilidad, mientras se pone a punto.
+          - smoke-login
+          - sign-up
+          - invite-redeem
+          - plan-builder
+          - client-records
+          - checkin-review
+          - offline-sync
+          - leave-account
           - a11y-professional-normal
           - a11y-professional-large
           - a11y-client-normal

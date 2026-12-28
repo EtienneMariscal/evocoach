@@ -3,13 +3,15 @@ import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { Box, Text } from '@/ui/primitives';
-import { useBarTextStyle, useTheme } from '@/ui/theme';
+import { useBarTitleStyle, useTheme } from '@/ui/theme';
+
+type TabLabelProps = { focused: boolean; children: string };
 
 /**
  * El nombre de una pestaña. La barra tiene el alto fijo y hasta cinco nombres en el ancho del móvil: la letra crece hasta donde caben enteros (T10.1, ADR 0099).
  * Cada pantalla repite el suyo, más grande, en la cabecera.
  */
-function TabLabel({ focused, children }: { focused: boolean; children: string }) {
+function TabLabel({ focused, children }: TabLabelProps) {
   const theme = useTheme();
   return (
     <Box flex={1} justify="center">
@@ -30,7 +32,7 @@ function TabLabel({ focused, children }: { focused: boolean; children: string })
 /** Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga. */
 function useTabsScreenOptions() {
   const theme = useTheme();
-  const titleStyle = useBarTextStyle('heading');
+  const titleStyle = useBarTitleStyle();
 
   return {
     headerStyle: { backgroundColor: theme.color.bg.surface },
@@ -41,7 +43,7 @@ function useTabsScreenOptions() {
       backgroundColor: theme.color.bg.surface,
       borderTopColor: theme.color.border.subtle,
     },
-    tabBarLabel: TabLabel,
+    tabBarLabel: (props: TabLabelProps) => <TabLabel {...props} />,
     // Sin esto la barra pinta un glifo de «icono que falta» en cada pestaña; y aun vacío, su hueco empujaría el nombre hacia abajo.
     tabBarIcon: () => null,
     tabBarIconStyle: { display: 'none' as const },

@@ -117,11 +117,14 @@ export function SetRow({ logId, exercise, setIndex, saved, onNewSetSaved }: Prop
     <Box gap={2} testID={`set-row-${exercise.id}-${setIndex}`}>
       <Box row wrap align="center" justify="space-between" gap={2}>
         <Text variant="bodyStrong">{t('workouts:session.set.title', { number: setIndex })}</Text>
-        {saved === undefined ? null : (
-          <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
-            {t('workouts:session.set.saved')}
-          </Text>
-        )}
+        {/* El hueco está siempre: así, al guardar, el lector de pantalla dice «Guardada» sin ir a buscarlo. */}
+        <Box>
+          {saved === undefined ? null : (
+            <Text variant="label" tone="secondary" testID={`set-saved-${exercise.id}-${setIndex}`}>
+              {t('workouts:session.set.saved')}
+            </Text>
+          )}
+        </Box>
       </Box>
       <Box row wrap gap={2}>
         <Column min="field">

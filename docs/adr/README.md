@@ -103,3 +103,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0096 | [Revisión de seguridad antes de la beta](0096-revision-de-seguridad-antes-de-la-beta.md) | Aceptada |
 | 0097 | [Topes por cuenta](0097-topes-por-cuenta.md) | Aceptada |
 | 0098 | [Los flujos E2E, cada noche en el CI](0098-los-flujos-e2e-en-el-ci.md) | Aceptada |
+| 0099 | [Accesibilidad: letra al máximo, nombres y tamaños](0099-accesibilidad.md) | Aceptada |

@@ -173,7 +173,7 @@ export const typography: Record<TypographyRole, TypographyStyle> = {
 export const maxFontScale: Record<TypographyRole, number> = {
   display: 1.1,
   numberLarge: 1.2,
-  title: 1.35,
+  title: 1.3,
   heading: 1.7,
   body: 2,
   bodyStrong: 2,
@@ -185,6 +185,9 @@ export const maxFontScale: Record<TypographyRole, number> = {
 
 /** Lo mismo, donde el alto o el ancho es fijo: la letra de las cabeceras y las pestañas (`bar`) y las casillas y opciones (`control`). */
 export const maxFixedScale = { bar: 1.3, control: 1.5 } as const;
+
+/** Desde qué tamaño de letra una palabra que no cabe se parte con guion y por sílabas, en vez de por cualquier letra. */
+export const hyphenateFromScale = 1.5;
 
 /**
  * Cifras tabulares (macros, pesos, series): las columnas no «bailan». Los datos van en Space Grotesk semibold (diseño:

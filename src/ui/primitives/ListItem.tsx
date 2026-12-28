@@ -47,8 +47,9 @@ const useStyles = createStyles((theme) => ({
     backgroundColor: theme.color.bg.surface,
     paddingRight: theme.space[4],
   },
-  main: { flexGrow: 1, flexShrink: 1 },
-  action: { paddingVertical: theme.space[1] },
+  // Sin `flexShrink`, como `Column` y por lo mismo.
+  main: { flexGrow: 1, maxWidth: '100%' },
+  action: { paddingVertical: theme.space[1], maxWidth: '100%' },
   // Diseño: una fila pulsada pasa al tono sutil, sin cambiar de opacidad.
   pressed: { backgroundColor: theme.color.bg.subtle },
   disabled: { opacity: theme.opacity.disabled },

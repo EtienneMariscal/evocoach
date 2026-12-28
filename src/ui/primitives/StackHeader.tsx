@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { useBarTextStyle, useTheme } from '../theme';
+import { useBarTitleStyle, useTheme } from '../theme';
 
 /**
  * La cabecera de una pantalla que está FUERA de las pestañas (alta, edición, ficha): título con los tokens del tema. Se pinta
@@ -8,7 +8,7 @@ import { useBarTextStyle, useTheme } from '../theme';
  */
 export function StackHeader({ title }: { title: string }) {
   const theme = useTheme();
-  const titleStyle = useBarTextStyle('heading');
+  const titleStyle = useBarTitleStyle(title);
   return (
     <Stack.Screen
       options={{

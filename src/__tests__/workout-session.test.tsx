@@ -517,6 +517,10 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByTestId('set-weight-e1-1').props.value).toBe('72,5');
     expect(screen.getByTestId('set-reps-e1-1').props.value).toBe('8');
     expect(screen.getByTestId('set-rpe-e1-1').props.value).toBe('7,5');
+    // Al guardarla, el lector de pantalla lo dice sin ir a buscarlo.
+    expect(screen.getByTestId('set-saved-e1-1').parent?.props.accessibilityLiveRegion).toBe(
+      'polite',
+    );
     expect(screen.getByTestId('set-saved-e1-1')).toHaveTextContent('Guardada');
     expect(
       screen.getByRole('button', { name: 'Actualizar serie 1 de Press banca' }),

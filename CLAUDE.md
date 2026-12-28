@@ -36,6 +36,9 @@ Documentos de referencia (léelos antes de tareas grandes):
   `testID` siguen existiendo. Al escribir uno: `scrollUntilVisible` con `centerElement: true` antes de tocar lo que pueda quedar fuera de la pantalla y
   `hideKeyboard` tras cada campo (`e2e/README.md`). `E2E_BUILD=1` (permite `http`, sin actualizaciones) solo vale para esa app: `app.config.ts` lo
   rechaza en EAS y en las demás variantes. En un móvil, opcional: `npm run e2e` y, por Wi-Fi, `npm run e2e:offline`.
+- Revisión de accesibilidad (ADR 0099): el mismo workflow recorre TODAS las rutas con la letra normal y al 200 % en 320 dp (`e2e/a11y/`, entradas `a11y-*`) y falla
+  con un control sin nombre o de menos de 48 dp, un texto que no se oye, dos nombres iguales, o un texto cortado o partido. Una ruta nueva se añade a
+  `e2e/a11y/routes.ts` (lo exige `__tests__/a11y-audit.test.ts`), con sus datos en `world.sql` si hacen falta.
 - Web (landing, `web/`, ADR 0019): `npm --prefix web ci` · `npm --prefix web run dev` (http://localhost:4321) ·
   `npm --prefix web run check` (formato + `astro check` + build, lo mismo que el CI `web-check`). No entra en `npm run check`.
 - EAS: `npx eas-cli build -p android --profile development|preview`. Las variantes (`development`, `staging`,
@@ -687,7 +690,7 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro, como `#RRGGBB` o `rgba(...)`) y en
   `CONTRAST_REQUIREMENTS` (`contrast.ts`; un fondo translúcido dice sobre qué superficie con `over`) o, con su motivo, en
   `CONTRAST_EXEMPT`: la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
-- Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen`, `ListItem`, `Checkbox` y `RadioOption` (una opción de
+- Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen`, `ListItem`, `Column`, `Checkbox` y `RadioOption` (una opción de
   un grupo de las que solo se elige una; el grupo es un `Box` con `accessibilityRole="radiogroup"`). Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,
   `accessibilityLabel` (lo comprueba el tipo). Para verlas: ruta `/dev/gallery` (solo con `__DEV__`).
@@ -696,6 +699,10 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   dejaba 90 px de más arriba y una franja de 130 px abajo). Lee dos contextos internos de `expo-router/build/react-navigation` (`screen-edges.ts`); si un
   SDK nuevo los mueve, falla `src/__tests__/screen-safe-area.test.tsx`.
 - El estado nunca va solo por color (adherencia, errores): icono y texto además. Objetivo táctil: `theme.size.touchTarget.min`.
+- Letra grande (ADR 0099): dos cosas en la misma fila = `<Box row wrap>` con cada una en `<Column min="text" | "field">`, que salta de línea en vez de partir las
+  palabras (nunca `<Box flex={1}>` junto a un botón); `ListItem` ya lo hace. El tope de cada rol es `theme.maxFontScale` y lo pone `Text`; en una barra de alto fijo,
+  `theme.maxFixedScale.bar` (`<Button inBar>`, `useBarTextStyle`). Campos o botones que se repiten en una pantalla llevan `accessibilityLabel` que diga de cuál son,
+  empezando por el texto visible. ESLint prohíbe `Pressable`, `Text`, `TextInput`… de `react-native` en `features` y `app`.
 - Animaciones: usa `theme.duration` y respeta `useReduceMotion()`.
 - Logotipo e iconos (ADR 0086): la única fuente es `assets/brand/evocoach-mark.svg`; `npm run icons` (antes, `npm --prefix web ci`) dibuja los PNG de
   `assets/images/`, que no se editan a mano. Solo cambian con una build nueva. `app.json` repite colores del tema: lo vigila `__tests__/brand-icons.test.ts`.

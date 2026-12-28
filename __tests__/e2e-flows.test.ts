@@ -479,9 +479,11 @@ describe('flujos de Maestro (e2e/)', () => {
     };
 
     it('lanza todos los flujos de entrada: uno nuevo no se queda fuera', () => {
-      expect([...workflow.jobs.flow.strategy.matrix.flow].sort()).toEqual(
-        entryFlows.map((flow) => flow.name.replace('.yaml', '')).sort(),
+      // Las `a11y-*` son la revisión de accesibilidad: las comprueba `a11y-audit.test.ts`.
+      const flows = workflow.jobs.flow.strategy.matrix.flow.filter(
+        (name) => !name.startsWith('a11y-'),
       );
+      expect(flows.sort()).toEqual(entryFlows.map((flow) => flow.name.replace('.yaml', '')).sort());
     });
 
     it('corre cada noche, a mano y en los PR que tocan los flujos, y no lleva ningún secreto', () => {
