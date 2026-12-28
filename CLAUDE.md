@@ -467,6 +467,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Métricas y salud de los jobs (T10.6, ADR 0100, migración 048, solo servidor; guía `docs/runbooks/metricas.md`): `private.beta_goals()`, `private.weekly_metrics(semanas)` y `private.job_health()`, a mano en el
   editor SQL y solo con recuentos. Un nulo es «aún no se puede saber». **Un job nuevo escribe su latido en `private.job_runs` con el nombre del job y guiones bajos** (lo exige la 058). Una tabla nueva donde
   registre algo el cliente se añade a `records`, en `weekly_metrics`. Una prueba con fechas fija `p_now` en el PASADO: la base recorta a «ahora» las horas que manda el cliente.
+- Aviso de jobs parados (T10.6, ADR 0101, migración 049; SIN activar: faltan `sentry_dsn` y `sentry_environment` en Vault, guía §5 de `docs/runbooks/metricas.md`): el job `heartbeat` manda cada hora a Sentry
+  «bien» o «mal» según `job_health()`. Un job nuevo queda vigilado sin hacer nada. No ve si falla una Edge Function.
 - Nada tras el borrado (T9.11, ADR 0094): `055_account_leaves_nothing` compara la base ENTERA antes y después de dos cuentas con datos en todas las tablas. **Una tabla nueva con datos de alguien se siembra en
   `supabase/tests/database/support/pair_data.psql`** (la usan 052 y 055; si falta, fallan). `npm run test:account` hace el recorrido con Auth, Storage y las funciones de verdad (exige `npx supabase start`;
   solo local; en el CI, el job `account-check`).

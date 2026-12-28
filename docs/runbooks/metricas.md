@@ -39,7 +39,7 @@ select * from private.job_health();
 | `ok` | Nada |
 | `never` | Nada si se acaba de crear y es de los diarios. Si no, como `late` |
 | `late` | No corre o falla entero. Mira por qué con la consulta de abajo |
-| `failing` | Corrió, pero algo no salió. Mira los registros de su Edge Function, si llama a una |
+| `failing` | Corrió, pero algo no salió. Mira los registros de su Edge Function, si llama a una. En `heartbeat`, falta activarlo (apartado 5) |
 | `off` | Alguien lo ha desactivado |
 
 ```sql
@@ -49,15 +49,53 @@ where j.jobname = '<el job>'
 order by d.runid desc limit 10;
 ```
 
-## 4. La alerta de Sentry (se crea una vez)
+## 4. La alerta de errores de Sentry
 
-Hace falta tu cuenta. Los nombres son los de la documentación de Sentry a 28 de diciembre de 2026; no se ha probado en la cuenta del proyecto.
+Creada el 28 de diciembre de 2026, con el correo de prueba recibido. Avisa de todo lo que entra en el proyecto `evocoach-app`: un error nuevo, uno que empeora y uno que vuelve. Para verla o cambiarla: **Monitors → Alerts**.
+El botón **Send Test Notification** de la edición comprueba que el correo sigue llegando.
 
-1. Entra en la organización `evocoach` y ve a **Monitors → Alerts → Create Alert**.
-2. **Source**: «Alert on all issues in selected projects», y elige `evocoach-app`.
-3. **Environment**: déjalo en «All Environments».
-4. **When**: añade «A new issue is created», «An issue escalates» y «A resolved issue regresses».
-5. **If**: nada. Sin filtros avisa de todo, que es lo que interesa con pocos usuarios.
-6. **Then**: «Notify on preferred channel» → **Member** → tú.
-7. Pulsa **Send Test Notification** y comprueba que llega el correo. **Eso es lo que da T10.6 por comprobada.**
-8. Ponle nombre y guárdala.
+## 5. El aviso de jobs parados
+
+Cada hora, el job `heartbeat` le dice a Sentry si los demás van bien (ADR 0101). Llega un correo si algo va mal o si la señal deja de llegar.
+
+### Activarlo (una vez por proyecto)
+
+Necesita permiso expreso: la base empieza a llamar a un servicio externo. En Sentry no hay que crear nada.
+
+1. Aplica la migración 049.
+2. Copia el DSN en Sentry: **Settings → Projects → evocoach-app → Client Keys (DSN)**. Es el mismo que lleva la app.
+3. En el editor SQL, guárdalo en Vault junto con el nombre del entorno (`staging` o `production`):
+
+   ```sql
+   select vault.create_secret('<el DSN>', 'sentry_dsn');
+   select vault.create_secret('staging', 'sentry_environment');
+   ```
+
+4. Manda la primera señal, espera unos segundos y mira la respuesta. Tiene que haber un `202`:
+
+   ```sql
+   select private.run_heartbeat_job();
+   ```
+
+   ```sql
+   select status_code, error_msg, created from net._http_response order by id desc limit 5;
+   ```
+
+5. Comprueba que en Sentry ha aparecido el vigilante `evocoach-jobs`, con el entorno en verde.
+6. Prueba el correo: manda dos señales malas seguidas y, cuando llegue, una buena para cerrarlo.
+
+   ```sql
+   select private.send_heartbeat(false);
+   ```
+
+   ```sql
+   select private.send_heartbeat(true);
+   ```
+
+### Cuando llega el correo
+
+Ejecuta `select * from private.job_health();` y sigue la tabla del apartado 3. Si la consulta no responde, el problema es la base: mira si Supabase ha pausado el proyecto.
+
+### Apagarlo
+
+Borra los dos secretos (`delete from vault.secrets where name in ('sentry_dsn', 'sentry_environment');`) y quita el entorno en Sentry. Si no, avisará de que la señal ha dejado de llegar.
