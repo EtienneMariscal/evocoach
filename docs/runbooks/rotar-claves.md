@@ -28,13 +28,10 @@ No son secretas, porque van dentro de la app: la clave `sb_publishable_…`, el 
 
 Las funciones usan la que se llama `default` y, si no hay ninguna con ese nombre, la única que haya. **Con varias y ninguna `default` no eligen**: prueban con `service_role` (§3) y, si está desactivada, fallan.
 
-> **Vale solo para funciones desplegadas desde un `main` que ya tenga este texto.** Las anteriores solo buscan `default`, y sin ella `photo-access` falla siempre. A 28 de diciembre de 2026, las de staging son anteriores: antes de
-> cambiar la clave, despliega las cinco con `npx supabase functions deploy --remote=<ref>`. Cuando estén al día, borra este aviso.
-
 1. En **Settings → API Keys**, crea otra clave secreta con otro nombre. Las funciones siguen con `default`, sin corte. Si la que hay ahora ya no se llama `default`, ponle ese nombre a la nueva: así pasan a usarla y nunca hay dos
    sin ninguna `default`.
 2. Borra la antigua. Desde ese momento la filtrada no vale, y no se puede deshacer.
-3. Comprueba una función que la use: abre una foto como profesional, o mira que el aviso siguiente sale. Si falla, vuelve a desplegar las cinco. Hazlo con las claves antiguas desactivadas (§3): activas, pueden tapar un fallo.
+3. Comprueba una función que la use: abre una foto como profesional, o mira que el aviso siguiente sale. Si falla, vuelve a desplegar las cinco con `npx supabase functions deploy --remote=<ref>`. Hazlo con las claves antiguas desactivadas (§3): activas, pueden tapar un fallo.
 
 Si alguien la está usando ya, haz el paso 2 antes que el 1. Las funciones fallan hasta que creas la nueva, pero no se pierde nada: los avisos y los borrados esperan en la base, y el job los repite.
 
