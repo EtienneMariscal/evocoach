@@ -1,7 +1,7 @@
 {
   "title": "Recordatorios",
   "channel": "Recordatorios",
-  "description": "Suenan en este móvil aunque no tengas conexión. La hora es aproximada: el sistema puede retrasarlos unos minutos.",
+  "description": "Suenan en este móvil aunque no tengas conexión. La hora es aproximada: el sistema puede retrasarlos hasta una hora.",
   "loading": "Cargando tus recordatorios…",
   "retry": "Reintentar",
   "empty": "Aún no tienes recordatorios.",
@@ -15,6 +15,7 @@
   "permission": {
     "off": "Este móvil no tiene permiso para mostrar avisos: tus recordatorios no sonarán."
   },
+  "autostart": "Tu móvil puede impedir que suenen con la app cerrada. Para que suenen, abre los ajustes de evocoach y activa «Inicio automático».",
   "kinds": {
     "meal": "Comida",
     "workout": "Entreno",

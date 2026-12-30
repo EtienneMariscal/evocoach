@@ -38,7 +38,7 @@ sonarle a la siguiente persona. Durante la carga no se quitan.
 **6. Textos genéricos.** Se ven con el móvil bloqueado: «Recordatorio de comida · Abre evocoach para ver lo que te toca hoy.», sin el plan, el peso ni el nombre del profesional.
 
 **7. Canal propio (`reminders`) y sin alarmas exactas.** El canal permite silenciarlos desde los ajustes del móvil sin perder los avisos del profesional. El permiso de alarmas exactas exige una
-declaración en Google Play y aquí unos minutos de diferencia no importan.
+declaración en Google Play y aquí unos minutos de diferencia no importan. _Corregido: el margen es de hasta una hora (ADR 0103)._
 
 **8. Máximo de 10 recordatorios.** Es un límite de la app, no de la base. Diez a siete días distintos no llegan a los 64 avisos programados que admite iOS (dato que conozco pero que no he
 encontrado en la documentación de Expo; se comprueba en M12).

@@ -1,5 +1,5 @@
 // El texto de cada aviso (T8.7, ADR 0076). Se compone aquí, al enviar, a partir del TIPO: nada de lo que hay en la fila viaja al
-// proveedor salvo el id del aviso. Ningún dato de salud, ningún nombre: el aviso se lee en la pantalla bloqueada de cualquiera y pasa
+// proveedor salvo el id del aviso y su tipo, que el propio título ya dice (ADR 0103). Ningún dato de salud, ningún nombre: el aviso se lee en la pantalla bloqueada de cualquiera y pasa
 // por Expo y por Google (ADR 0010, regla 4 de CLAUDE.md). Solo hay español (como la app); otro idioma cae en él.
 
 export interface PushText {
@@ -37,7 +37,7 @@ export interface ExpoMessage {
   body: string;
   channelId: string;
   ttl: number;
-  data: { notificationId: string };
+  data: { notificationId: string; type: string };
 }
 
 export function toExpoMessage(row: {
@@ -52,6 +52,6 @@ export function toExpoMessage(row: {
     body,
     channelId: CHANNEL_ID,
     ttl: TTL_SECONDS,
-    data: { notificationId: row.notificationId },
+    data: { notificationId: row.notificationId, type: row.kind },
   };
 }

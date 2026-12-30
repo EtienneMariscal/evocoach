@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /**
  * A qué pantalla lleva pulsar un aviso (T8.11, ADR 0080). TypeScript puro. Hay dos clases:
- *   - el aviso del SERVIDOR trae solo su id (lo que pasa por Expo no dice qué es, ADR 0076): la app lee la fila y de su tipo y de sus
- *     identificadores sale la pantalla;
+ *   - el aviso del SERVIDOR trae su id y su tipo (ADR 0103), nunca a quién se refiere: si el tipo basta para saber la pantalla se abre
+ *     al momento, y si no (el check-in, la ficha de un cliente) la app lee la fila y la saca de sus identificadores;
  *   - el RECORDATORIO de este móvil (T8.10) trae qué recuerda: abre su pantalla sin leer nada, también sin conexión.
  */
 
@@ -16,7 +16,8 @@ type RemindedKind = (typeof REMINDERS)[number];
 
 /** Qué se ha pulsado. */
 export type NotificationLink =
-  | { readonly kind: 'notice'; readonly id: string }
+  /** `type` es `null` en los que mandó una versión anterior del servidor. */
+  | { readonly kind: 'notice'; readonly id: string; readonly type: string | null }
   | { readonly kind: 'reminder'; readonly reminder: RemindedKind };
 
 export type Destination =
@@ -45,8 +46,12 @@ const id = z.guid();
 
 const linkData = z.union([
   z
-    .object({ notificationId: id })
-    .transform((data): NotificationLink => ({ kind: 'notice', id: data.notificationId })),
+    .object({ notificationId: id, type: z.string().nullable().catch(null) })
+    .transform((data): NotificationLink => ({
+      kind: 'notice',
+      id: data.notificationId,
+      type: data.type,
+    })),
   z
     .object({ reminder: z.enum(REMINDERS) })
     .transform((data): NotificationLink => ({ kind: 'reminder', reminder: data.reminder })),
@@ -74,6 +79,11 @@ export function reminderDestination(reminder: RemindedKind): Destination {
 export interface Notice {
   readonly kind: string;
   readonly payload: Readonly<Record<string, unknown>>;
+}
+
+/** La pantalla de un aviso del que solo se sabe el tipo, o `null` si para abrirla hay que leer antes su fila. */
+export function knownDestination(type: string | null): Destination | null {
+  return type === null ? null : noticeDestination({ kind: type, payload: {} });
 }
 
 /**

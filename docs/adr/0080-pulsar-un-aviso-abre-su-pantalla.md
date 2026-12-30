@@ -66,6 +66,7 @@ solo lo dice tras leerlo después de abrirse; antes, enseña la carga o el fallo
   vuelve a leer solo.
 - **Sin comprobar:** si Android mata el proceso y la app se reabre desde «recientes», el sistema puede volver a entregar la misma pulsación y abrir otra vez su pantalla. Se mira en la prueba manual
   (T8.12); si ocurre, bastaría con recordar el id del último aviso atendido.
+- **Cambiado después (ADR 0103):** el aviso trae también su tipo; el de un plan y el de un código canjeado se abren sin leer la fila.
 - **Corregido después (ADR 0090):** si Android había cerrado la app, pulsar un aviso abría la pantalla inicial.
 - Un tipo de aviso nuevo se añade a `noticeDestination`; uno de recordatorio, a la lista de `notification-link.ts` (una prueba recorre `REMINDER_KINDS` y falla si falta).
 
