@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
+import { mayBlockAutostart } from '@/core/notifications/autostart';
 import {
   getPushPermission,
   openNotificationSettings,
@@ -33,6 +34,7 @@ jest.mock('@/core/notifications/push-device', () => ({
   getPushDevice: () => Promise.reject(new Error('sin token')),
   openNotificationSettings: jest.fn(),
 }));
+jest.mock('@/core/notifications/autostart', () => ({ mayBlockAutostart: jest.fn() }));
 jest.mock('@/core/notifications/reminder-device', () => ({
   replaceDeviceReminders: jest.fn(),
   clearDeviceReminders: jest.fn(),
@@ -63,6 +65,7 @@ jest.mock('@/features/workouts/data/routine-repository', () => ({
 
 const permission = jest.mocked(getPushPermission);
 const request = jest.mocked(requestPushPermission);
+const blocksAutostart = jest.mocked(mayBlockAutostart);
 const openSystemSettings = jest.mocked(openNotificationSettings);
 const replace = jest.mocked(replaceDeviceReminders);
 const clear = jest.mocked(clearDeviceReminders);
@@ -164,6 +167,7 @@ beforeEach(async () => {
   }) as never);
   permission.mockReset().mockResolvedValue('granted');
   request.mockReset().mockResolvedValue('granted');
+  blocksAutostart.mockReset().mockReturnValue(false);
   openSystemSettings.mockReset().mockResolvedValue(undefined);
   replace.mockReset().mockResolvedValue(undefined);
   clear.mockReset().mockResolvedValue(undefined);
@@ -468,6 +472,29 @@ describe('la pantalla de recordatorios (T8.10)', () => {
     await waitFor(() => {
       expect(useToastStore.getState().toast).not.toBeNull();
     });
+  });
+
+  it('en un móvil que no arranca apps cerradas dice cómo activarlo y abre los ajustes', async () => {
+    blocksAutostart.mockReturnValue(true);
+    await openApp(LIST);
+
+    expect(await screen.findByTestId('reminders-autostart')).toHaveTextContent(/Inicio automático/);
+    await fireEvent.press(screen.getByTestId('reminders-autostart-action'));
+    expect(openSystemSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('en los demás no lo dice', async () => {
+    await openApp(LIST);
+    await screen.findByTestId('reminders-empty');
+    expect(screen.queryByTestId('reminders-autostart')).toBeNull();
+  });
+
+  it('sin permiso, primero el permiso', async () => {
+    blocksAutostart.mockReturnValue(true);
+    permission.mockResolvedValue('denied');
+    await openApp(LIST);
+    await screen.findByTestId('reminders-permission');
+    expect(screen.queryByTestId('reminders-autostart')).toBeNull();
   });
 });
 

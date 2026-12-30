@@ -337,6 +337,62 @@ describe('pulsar un aviso del servidor (T8.11)', () => {
     expect(tabCopies('client')).toBe(1);
   });
 
+  it('si el tipo basta, abre Plan al momento: sin leer el aviso, y por tanto sin esperar a la red', async () => {
+    notices.read.mockReturnValue(new Promise(() => undefined));
+    await openApp('client', '/client/progress');
+
+    await tap({ notificationId: NOTICE, type: 'plan_published' });
+
+    expect(screen).toHavePathname('/client/plan');
+    expect(notices.read).not.toHaveBeenCalled();
+    expect(tabCopies('client')).toBe(1);
+  });
+
+  it('y si Plan ya era la que se veía, vuelve a leer el plan', async () => {
+    await openApp('client', '/client/plan');
+    await settle();
+    const before = diet.activeDiet.mock.calls.length;
+
+    await tap({ notificationId: NOTICE, type: 'plan_published' });
+
+    await waitFor(() => {
+      expect(diet.activeDiet.mock.calls.length).toBe(before + 1);
+    });
+  });
+
+  it('si ABRIÓ la app, llega a Plan sin leer el aviso', async () => {
+    mockDevice.tap = { data: { notificationId: NOTICE, type: 'plan_published' } };
+    signIn('client');
+
+    await renderApp('/');
+
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/plan');
+    });
+    expect(notices.read).not.toHaveBeenCalled();
+  });
+
+  it('un tipo de la otra zona no mueve a la persona', async () => {
+    await openApp('client', '/client/progress');
+
+    await tap({ notificationId: NOTICE, type: 'invitation_redeemed' });
+    await settle();
+
+    expect(screen).toHavePathname('/client/progress');
+  });
+
+  it('el tipo de un check-in no basta: lee la fila para abrir el suyo', async () => {
+    notices.read.mockResolvedValue(CHECKIN_DUE);
+    await openApp('client');
+
+    await tap({ notificationId: NOTICE, type: 'checkin_due' });
+
+    await waitFor(() => {
+      expect(screen).toHavePathname(`/client/checkin/${CHECKIN}`);
+    });
+    expect(notices.read).toHaveBeenCalledWith('u-1', NOTICE);
+  });
+
   it('si la pestaña Plan ya era la que se veía, vuelve a leer el plan', async () => {
     notices.read.mockResolvedValue(PLAN_PUBLISHED);
     await openApp('client', '/client/plan');

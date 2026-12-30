@@ -156,7 +156,7 @@ Apunta el resultado en la última columna. El envío corre cada minuto: espera h
 
 | # | Qué hacer | Qué tiene que pasar | Resultado |
 |---|---|---|---|
-| 17 | Añadir uno de «Peso» para dentro de 5 min, poner el modo avión y cerrar la app | Suena, con unos minutos de margen | |
+| 17 | En un Xiaomi, encender antes «Inicio automático» en los ajustes de evocoach (ADR 0103). Añadir uno de «Peso» para dentro de 5 min, poner el modo avión y cerrar la app | Suena, con unos minutos de margen (de un día para otro, hasta una hora) | |
 | 18 | Pulsarlo, aún sin conexión | Abre «Registrar peso» | |
 | 19 | Reiniciar el móvil antes de otro recordatorio, sin abrir la app | Suena | |
 | 20 | Cerrar sesión con un recordatorio pendiente | No suena | |

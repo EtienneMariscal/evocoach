@@ -38,7 +38,7 @@ proyectos (`PUSH_TOO_MANY_EXPERIENCE_IDS`), y cualquiera puede registrar un toke
 Deno, probada en Jest; `index.ts` solo conecta.
 
 **6. Lo que viaja a Expo**: el token, un título y un texto FIJOS por tipo de aviso (sin nombres ni datos de salud; solo español), el canal `default` de la app, `ttl` de un día y
-`data: { notificationId }`. La app leerá el aviso por su id bajo RLS (T8.11). El tipo y el payload de la fila no salen (ADR 0010).
+`data: { notificationId }`. La app leerá el aviso por su id bajo RLS (T8.11). El tipo y el payload de la fila no salen (ADR 0010). _Cambiado: desde el ADR 0103 viaja también el tipo._
 
 **7. Disparo: `pg_cron` cada minuto → `pg_net`**, con `project_url` y `send_push_secret` en Vault. Sin esos dos secretos el job no llama a nada (local, CI, un proyecto sin
 configurar), y con ellos solo llama si hay avisos que enviar o cancelar, o recibos que pedir. La 001 ya anotó que `pg_net` concede `EXECUTE` sobre `net.http_*` a `anon` y

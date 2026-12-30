@@ -213,8 +213,8 @@ Deno.test('una pasada entera: reclama, envía, anota y mira los recibos', async 
   assert.deepEqual(
     sent.map(({ to, data }) => ({ to, data })),
     [
-      { to: 'ExponentPushToken[uno]', data: { notificationId: NOTICE_1 } },
-      { to: 'ExponentPushToken[dos]', data: { notificationId: NOTICE_2 } },
+      { to: 'ExponentPushToken[uno]', data: { notificationId: NOTICE_1, type: 'checkin_due' } },
+      { to: 'ExponentPushToken[dos]', data: { notificationId: NOTICE_2, type: 'client_inactive' } },
     ],
   );
   assert.deepEqual(bodyOf(run, GET_RECEIPTS), { ids: [OLD_TICKET] });

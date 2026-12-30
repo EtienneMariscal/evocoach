@@ -1,4 +1,5 @@
 import {
+  knownDestination,
   noticeDestination,
   parseNotificationData,
   reminderDestination,
@@ -7,8 +8,19 @@ import {
 const ID = '3f1c1a52-6d0e-4a57-9a55-0c5a2f1b7e01';
 
 describe('parseNotificationData', () => {
-  it('un aviso del servidor es su id', () => {
-    expect(parseNotificationData({ notificationId: ID })).toEqual({ kind: 'notice', id: ID });
+  it('un aviso del servidor es su id y su tipo', () => {
+    expect(parseNotificationData({ notificationId: ID, type: 'plan_published' })).toEqual({
+      kind: 'notice',
+      id: ID,
+      type: 'plan_published',
+    });
+  });
+
+  it.each([
+    ['sin tipo (de una versión anterior del servidor)', { notificationId: ID }],
+    ['con un tipo que no es un texto', { notificationId: ID, type: 7 }],
+  ])('uno %s sigue siendo un aviso', (_name, data) => {
+    expect(parseNotificationData(data)).toEqual({ kind: 'notice', id: ID, type: null });
   });
 
   it.each(['meal', 'workout', 'weight', 'checkin'])('un recordatorio (%s) es su tipo', (kind) => {
@@ -37,6 +49,19 @@ describe('reminderDestination', () => {
     ['checkin', { zone: 'client', tab: '/client/check-in' }],
   ] as const)('%s', (kind, destination) => {
     expect(reminderDestination(kind)).toEqual(destination);
+  });
+});
+
+describe('knownDestination', () => {
+  it.each([
+    ['plan_published', { zone: 'client', tab: '/client/plan' }],
+    ['invitation_redeemed', { zone: 'professional', tab: '/professional/clients' }],
+    ['checkin_due', null],
+    ['client_inactive', null],
+    ['chat_message', null],
+    [null, null],
+  ])('%s', (type, destination) => {
+    expect(knownDestination(type)).toEqual(destination);
   });
 });
 

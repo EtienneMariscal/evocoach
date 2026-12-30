@@ -63,12 +63,12 @@ describe('el mensaje que se envía', () => {
       body: 'Abre evocoach para contestarlo.',
       channelId: 'default',
       ttl: 86_400,
-      data: { notificationId: 'n-1' },
+      data: { notificationId: 'n-1', type: 'checkin_due' },
     });
   });
 
-  it('de la fila solo viaja el id del aviso (ni tipo, ni persona, ni datos)', () => {
-    expect(Object.keys(message.data)).toEqual(['notificationId']);
+  it('de la fila solo viajan el id y el tipo del aviso (ni persona, ni datos)', () => {
+    expect(Object.keys(message.data)).toEqual(['notificationId', 'type']);
   });
 
   it('el canal es el que crea la app: si no, Android no enseña el aviso', () => {

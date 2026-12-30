@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { mayBlockAutostart } from '@/core/notifications';
 import { toLocalDate } from '@/core/utils/local-date';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Box, Button, Card, ListItem, Screen, StackHeader, Text } from '@/ui/primitives';
@@ -11,12 +12,31 @@ import { soundingDays, type ReminderDays } from '../domain/schedule';
 import { useReminderPermission } from '../hooks/use-reminder-permission';
 import { useReminderDays, useReminders } from '../hooks/use-reminders';
 
+/** En los móviles que no arrancan una app cerrada, el permiso no basta para que suenen: se dice dónde se cambia (ADR 0103). */
+function AutostartNotice({ onOpenSettings }: { readonly onOpenSettings: () => void }) {
+  const { t } = useTranslation(['reminders', 'notifications']);
+  return (
+    <Card testID="reminders-autostart">
+      <Text>{t('reminders:autostart')}</Text>
+      <Button
+        testID="reminders-autostart-action"
+        variant="secondary"
+        label={t('notifications:settings.open')}
+        onPress={onOpenSettings}
+      />
+    </Card>
+  );
+}
+
 /** Sin el permiso del sistema no suena ninguno: se dice aquí y se puede activar en el momento. */
 function PermissionNotice() {
   const { t } = useTranslation(['reminders', 'notifications']);
   const { permission, enable, openSettings } = useReminderPermission();
-  if (permission === null || permission === 'granted') {
+  if (permission === null) {
     return null;
+  }
+  if (permission === 'granted') {
+    return mayBlockAutostart() ? <AutostartNotice onOpenSettings={openSettings} /> : null;
   }
   const blocked = permission === 'blocked';
   return (
