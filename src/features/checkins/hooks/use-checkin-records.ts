@@ -45,17 +45,22 @@ export function useMyCheckins() {
  * lectura que ya está en curso.
  */
 export function useRefreshMyCheckinsOnFocus() {
+  useRefreshClientCheckinsOnFocus(useSessionUser()?.id);
+}
+
+/** Lo mismo con los de un cliente, para la ficha que ve su profesional (ADR 0108). */
+export function useRefreshClientCheckinsOnFocus(clientId: string | undefined) {
   const userId = useSessionUser()?.id;
   const queryClient = useQueryClient();
   useFocusEffect(
     useCallback(() => {
-      if (userId !== undefined) {
+      if (userId !== undefined && clientId !== undefined) {
         void queryClient.invalidateQueries(
-          { queryKey: clientCheckinsKey(userId, userId) },
+          { queryKey: clientCheckinsKey(userId, clientId) },
           { cancelRefetch: false },
         );
       }
-    }, [userId, queryClient]),
+    }, [userId, clientId, queryClient]),
   );
 }
 

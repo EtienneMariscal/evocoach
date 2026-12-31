@@ -126,7 +126,11 @@
       "loading": "Cargando las medidas…",
       "empty": "Aún no ha registrado esta medida.",
       "range": "Entre {{min}} y {{max}}",
-      "chart": "Gráfica de {{name}} del {{from}} al {{to}}: de {{first}} a {{last}}, con un mínimo de {{min}} y un máximo de {{max}}."
+      "chart": "Gráfica de {{name}} del {{from}} al {{to}}: de {{first}} a {{last}}, con un mínimo de {{min}} y un máximo de {{max}}.",
+      "sinceLast": "Cambio desde la anterior",
+      "up": "+{{value}}",
+      "down": "−{{value}}",
+      "same": "Igual"
     }
   }
 }

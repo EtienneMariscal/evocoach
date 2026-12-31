@@ -4,7 +4,7 @@ import { useTranslation } from '@/core/i18n';
 import { Button, Card, Text } from '@/ui/primitives';
 
 /**
- * La entrada a las fotos de progreso del cliente, en su pestaña «Seguimiento» (T7.5, ADR 0062). Solo lleva a la lista: no lee ninguna
+ * La entrada a las fotos de progreso del cliente, en su pestaña «Progreso» (T7.5, ADR 0062). Solo lleva a la lista: no lee ninguna
  * foto ni pide ningún archivo hasta que el profesional abre una, y avisa de que cada foto que se abre queda registrada. Las pantallas
  * son de `features/photos` (esta feature no las importa: la ruta es lo que las une).
  */

@@ -4,8 +4,10 @@ import { formatDecimal } from '@/core/utils/format-number';
 import {
   MEASUREMENT_DECIMALS,
   MEASUREMENT_UNITS,
+  type MeasurementSummary,
   type MeasurementType,
 } from '../domain/measurements';
+import { formatDay } from './format-day';
 
 /**
  * Los textos de las medidas (T5.7): el nombre de cada tipo y cómo se escribe un valor en su unidad. Cada clave se escribe entera
@@ -44,5 +46,20 @@ export function useMeasurementText() {
           value: formatDecimal(amount, MEASUREMENT_DECIMALS),
         });
 
-  return { names, unit, value, delta };
+  /** Lo que cambió la última medida desde la anterior, en una frase sin juicio (R11), o `null` si solo hay una. */
+  const change = (type: MeasurementType, summary: MeasurementSummary): string | null => {
+    if (summary.previous === null || summary.change === null) {
+      return null;
+    }
+    const date = formatDay(summary.previous.localDate);
+    if (summary.change === 0) {
+      return t('tracking:measurements.change.same', { date });
+    }
+    const amount = delta(type, Math.abs(summary.change));
+    return summary.change > 0
+      ? t('tracking:measurements.change.up', { value: amount, date })
+      : t('tracking:measurements.change.down', { value: amount, date });
+  };
+
+  return { names, unit, value, delta, change };
 }

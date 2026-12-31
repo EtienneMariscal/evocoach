@@ -37,6 +37,10 @@ export const clientTrackingKey = (proId: string, clientId: string) =>
 export const clientWeightKey = (proId: string, clientId: string) =>
   trackingKeys.scoped(proId, 'client', clientId, 'weight');
 
+/** Las últimas medidas de un cliente, de todos los tipos, leídas por su profesional (ADR 0108). */
+export const clientRecentMeasurementsKey = (proId: string, clientId: string) =>
+  trackingKeys.scoped(proId, 'client', clientId, 'recent-measurements');
+
 /** El historial de UN tipo de medida de un cliente, leído por su profesional (T5.10). */
 export const clientMeasurementHistoryKey = (
   proId: string,

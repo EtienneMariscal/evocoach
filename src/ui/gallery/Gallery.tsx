@@ -12,6 +12,8 @@ import {
   ListItem,
   RadioOption,
   Screen,
+  Segment,
+  SegmentedControl,
   Text,
   type TextTone,
 } from '../primitives';
@@ -180,6 +182,19 @@ export function Gallery() {
           ))}
         </Box>
         <RadioOption label="Desactivada" selected={false} disabled onSelect={() => undefined} />
+      </Section>
+
+      <Section title="Secciones de una pantalla">
+        <SegmentedControl accessibilityLabel="Secciones de ejemplo">
+          {PREFERENCES.map((option) => (
+            <Segment
+              key={option}
+              label={option}
+              selected={option === preference}
+              onPress={() => setPreference(option)}
+            />
+          ))}
+        </SegmentedControl>
       </Section>
 
       <Section title="Tarjetas">

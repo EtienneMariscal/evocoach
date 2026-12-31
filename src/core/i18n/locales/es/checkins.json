@@ -315,6 +315,12 @@
         "reviewed": "Revisado el {{reviewed}}",
         "reviewedWithFeedback": "Revisado el {{reviewed}}, con tu comentario",
         "openHint": "Abre las respuestas"
+      },
+      "last": {
+        "title": "Último check-in",
+        "loading": "Cargando su último check-in…",
+        "quote": "«{{text}}»",
+        "open": "Ver las respuestas"
       }
     },
     "detail": {

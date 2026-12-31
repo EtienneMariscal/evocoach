@@ -21,3 +21,21 @@ export function useWeightChangeText(): (summary: WeightSummary) => string | null
       : t('tracking:weight.change.down', { value, date });
   };
 }
+
+/** Lo mismo, dicho a su profesional: «Ha bajado…», no «Has bajado…». */
+export function useClientWeightChangeText(): (summary: WeightSummary) => string | null {
+  const { t } = useTranslation(['tracking']);
+  return ({ previous, changeKg }) => {
+    if (previous === null || changeKg === null) {
+      return null;
+    }
+    const date = formatDay(previous.localDate);
+    if (changeKg === 0) {
+      return t('tracking:clientView.weight.change.same', { date });
+    }
+    const value = formatDecimal(Math.abs(changeKg), 2);
+    return changeKg > 0
+      ? t('tracking:clientView.weight.change.up', { value, date })
+      : t('tracking:clientView.weight.change.down', { value, date });
+  };
+}

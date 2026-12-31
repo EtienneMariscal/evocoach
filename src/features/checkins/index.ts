@@ -9,5 +9,6 @@ export { CheckinFormScreen } from './ui/CheckinFormScreen';
 export { seedPendingCheckin } from './hooks/use-pending-checkin';
 export { CheckinInboxScreen } from './ui/CheckinInboxScreen';
 export { ReviewCheckinScreen } from './ui/ReviewCheckinScreen';
+export { ClientLastCheckinCard } from './ui/ClientLastCheckinCard';
 export { ClientCheckinsPanel } from './ui/ClientCheckinsPanel';
 export { SentCheckinScreen } from './ui/SentCheckinScreen';

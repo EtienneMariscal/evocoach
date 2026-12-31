@@ -53,16 +53,23 @@ jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
   bodyMeasurementsRepository: {
     weightHistory: () => Promise.resolve([]),
     measurementHistory: () => Promise.resolve([]),
+    recentMeasurements: () => Promise.resolve([]),
   },
 }));
 jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
-  workoutSessionsRepository: { history: () => Promise.resolve([]) },
+  workoutSessionsRepository: {
+    history: () => Promise.resolve([]),
+    completedDays: () => Promise.resolve([]),
+  },
 }));
 jest.mock('@/features/links/data/links-repository', () => ({
   linksRepository: { myProfessional: jest.fn(), redeem: jest.fn(), endLink: jest.fn() },
 }));
 jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
+}));
+jest.mock('@/features/today/data/meal-completions-repository', () => ({
+  mealCompletionsRepository: { forPeriod: () => Promise.resolve([]) },
 }));
 jest.mock('@/features/workouts/data/routine-repository', () => ({
   routineRepository: { activeRoutine: jest.fn() },
@@ -244,21 +251,22 @@ describe('el cliente ve quién ha abierto sus datos (T9.7)', () => {
 });
 
 describe('se anota lo que abre el profesional', () => {
-  it('la ficha, una vez abierta, y el seguimiento al entrar en él', async () => {
+  it('la ficha y el seguimiento al abrirla (el resumen ya lo enseña), y otra vez al entrar en «Progreso»', async () => {
     await openRoute('/professional/client/cli-1');
     await screen.findByTestId('client-panel-summary');
     await settle();
-    expect(logged()).toEqual(['view_client cli-1']);
+    const opened = ['view_client cli-1', 'view_measurements cli-1'];
+    expect(logged()).toEqual(opened);
 
     await fireEvent.press(screen.getByTestId('client-tab-plans'));
     await fireEvent.press(screen.getByTestId('client-tab-checkins'));
     await settle();
-    expect(logged()).toEqual(['view_client cli-1']);
+    expect(logged()).toEqual(opened);
 
     await fireEvent.press(screen.getByTestId('client-tab-tracking'));
     await screen.findByTestId('client-panel-tracking');
     await settle();
-    expect(logged()).toEqual(['view_client cli-1', 'view_measurements cli-1']);
+    expect(logged()).toEqual([...opened, 'view_measurements cli-1']);
   });
 
   it('un check-in, con cuál es; y de nuevo al volver a él', async () => {
@@ -307,8 +315,11 @@ describe('se anota lo que abre el profesional', () => {
     await screen.findByTestId('client-panel-summary');
     await settle();
 
-    expect(access.log).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls).toEqual([['access.log_failed', error]]);
+    expect(access.log).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls).toEqual([
+      ['access.log_failed', error],
+      ['access.log_failed', error],
+    ]);
     expect(useToastStore.getState().toast).toBeNull();
     expect(screen.getByTestId('client-panel-summary')).toBeOnTheScreen();
   });
@@ -319,11 +330,13 @@ describe('se anota lo que abre el profesional', () => {
     await openRoute('/professional/client/cli-1');
     await screen.findByTestId('client-panel-summary');
     await settle();
-    expect(access.log).toHaveBeenCalledTimes(1);
+    expect(logged()).toHaveLength(2);
+    const failed = logged()[0];
 
     await act(() => jest.advanceTimersByTimeAsync(2000));
 
-    expect(access.log).toHaveBeenCalledTimes(2);
+    expect(logged()).toHaveLength(3);
+    expect(logged()[2]).toBe(failed);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -336,7 +349,7 @@ describe('se anota lo que abre el profesional', () => {
       await jest.advanceTimersByTimeAsync(50);
     });
 
-    expect(logged()).toEqual(['view_client cli-1']);
+    expect(logged().sort()).toEqual(['view_client cli-1', 'view_measurements cli-1']);
   });
 
   it('si mientras esperaba entró otra cuenta, no se manda a su nombre', async () => {

@@ -6,7 +6,12 @@ import { useSessionUser } from '@/features/auth';
 
 import { bodyMeasurementsRepository } from '../data/body-measurements-repository';
 import type { MeasurementType } from '../domain/measurements';
-import { clientMeasurementHistoryKey, clientTrackingKey, clientWeightKey } from './tracking-keys';
+import {
+  clientMeasurementHistoryKey,
+  clientRecentMeasurementsKey,
+  clientTrackingKey,
+  clientWeightKey,
+} from './tracking-keys';
 
 /**
  * El historial de peso de un CLIENTE, leído por su profesional (T5.10, ADR 0057), del día más reciente al más antiguo. Es la misma
@@ -19,6 +24,18 @@ export function useClientWeightHistory(clientId: string) {
     queryKey: clientWeightKey(proId ?? '', clientId),
     queryFn:
       proId === undefined ? skipToken : () => bodyMeasurementsRepository.weightHistory(clientId),
+  });
+}
+
+/** Las últimas medidas de un cliente, de todos los tipos, leídas por su profesional (ADR 0108). Sin sesión no hay consulta. */
+export function useClientRecentMeasurements(clientId: string) {
+  const proId = useSessionUser()?.id;
+  return useQuery({
+    queryKey: clientRecentMeasurementsKey(proId ?? '', clientId),
+    queryFn:
+      proId === undefined
+        ? skipToken
+        : () => bodyMeasurementsRepository.recentMeasurements(clientId),
   });
 }
 

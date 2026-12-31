@@ -130,13 +130,13 @@ describe('ficha del cliente (T4.6)', () => {
     expect(await screen.findByText('Cliente sin nombre')).toBeOnTheScreen();
   });
 
-  it('las cuatro pestañas están, y la activa lo dice con texto (no solo con color)', async () => {
+  it('las cuatro pestañas están, y la activa lo dice como estado (no solo con color)', async () => {
     await openClient();
     await screen.findByTestId('client-panel-summary');
 
-    expect(screen.getByRole('button', { name: 'Resumen, pestaña seleccionada' })).toBeOnTheScreen();
-    for (const name of ['Planes', 'Seguimiento', 'Check-ins']) {
-      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Resumen' })).toBeSelected();
+    for (const name of ['Planes', 'Progreso', 'Check-ins']) {
+      expect(screen.getByRole('tab', { name })).not.toBeSelected();
     }
   });
 
@@ -148,14 +148,13 @@ describe('ficha del cliente (T4.6)', () => {
     expect(await screen.findByTestId('plans-panel')).toBeOnTheScreen();
     expect(plans.list).toHaveBeenCalledWith('cli-1');
     expect(screen.queryByTestId('client-panel-summary')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Planes, pestaña seleccionada' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Planes' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Resumen' })).not.toBeSelected();
 
     await fireEvent.press(screen.getByTestId('client-tab-tracking'));
     expect(await screen.findByTestId('client-panel-tracking')).toBeOnTheScreen();
     expect(screen.queryByTestId('plans-panel')).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Seguimiento, pestaña seleccionada' }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Progreso' })).toBeSelected();
 
     await fireEvent.press(screen.getByTestId('client-tab-checkins'));
     expect(await screen.findByTestId('checkin-assignment-card')).toBeOnTheScreen();

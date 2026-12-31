@@ -11,6 +11,13 @@ export { ProgressBar, ProgressRing } from './Progress';
 export { RadioOption, type RadioOptionProps } from './RadioOption';
 export { RowList } from './RowList';
 export { Screen, type ScreenProps } from './Screen';
+export { ScreenFooter } from './ScreenFooter';
+export {
+  Segment,
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentProps,
+} from './SegmentedControl';
 export { StackHeader } from './StackHeader';
 export { TabButton, type TabButtonProps } from './TabButton';
 export { Text, type TextProps, type TextTone } from './Text';

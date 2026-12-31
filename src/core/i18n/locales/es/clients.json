@@ -29,9 +29,9 @@
     "tabs": {
       "summary": "Resumen",
       "plans": "Planes",
-      "tracking": "Seguimiento",
+      "tracking": "Progreso",
       "checkins": "Check-ins",
-      "selected": "{{name}}, pestaña seleccionada"
+      "label": "Secciones de la ficha"
     },
     "photos": {
       "title": "Fotos de progreso",
