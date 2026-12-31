@@ -1,0 +1,91 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+
+import { createStyles, useTheme } from '../theme';
+
+type ProgressProps = {
+  /** La parte hecha, de 0 a 1 (fuera de ahí se recorta). */
+  ratio: number;
+  testID?: string;
+};
+
+const useStyles = createStyles((theme) => ({
+  ring: { width: theme.size.progress.ring, height: theme.size.progress.ring },
+  center: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    // Lo que se escribe en el centro no pisa el trazo.
+    padding: theme.size.progress.ringStroke + theme.space[1],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  track: {
+    height: theme.size.progress.bar,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.color.progress.track,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', borderRadius: theme.radius.full },
+}));
+
+const clamp = (ratio: number) => Math.min(1, Math.max(0, ratio));
+
+/** «En curso» es neutro y completo, el acento (`theme.color.progress`). */
+function useFillColor(ratio: number): string {
+  const { color } = useTheme();
+  return ratio >= 1 ? color.brand.accent : color.progress.fill;
+}
+
+/**
+ * Un anillo de progreso con un dato en el centro (ADR 0105). El dibujo es decorativo: lo que dice va en texto, y quien lo usa le pone
+ * nombre a todo el conjunto.
+ */
+export function ProgressRing({ ratio, testID, children }: ProgressProps & { children: ReactNode }) {
+  const theme = useTheme();
+  const styles = useStyles();
+  const { ring, ringStroke } = theme.size.progress;
+  const done = clamp(ratio);
+  const color = useFillColor(done);
+  const radius = (ring - ringStroke) / 2;
+  const length = 2 * Math.PI * radius;
+  const circle = { cx: ring / 2, cy: ring / 2, r: radius, strokeWidth: ringStroke, fill: 'none' };
+  return (
+    <View style={styles.ring}>
+      <Svg width={ring} height={ring}>
+        <Circle {...circle} stroke={theme.color.progress.track} />
+        {done > 0 ? (
+          <Circle
+            {...circle}
+            testID={testID}
+            stroke={color}
+            strokeLinecap="round"
+            strokeDasharray={[length, length]}
+            strokeDashoffset={length * (1 - done)}
+            // Empieza arriba, no a la derecha.
+            transform={`rotate(-90 ${ring / 2} ${ring / 2})`}
+          />
+        ) : null}
+      </Svg>
+      <View style={styles.center}>{children}</View>
+    </View>
+  );
+}
+
+/** Una barra de progreso fina (ADR 0105). Decorativa, como el anillo: la cifra va en texto. */
+export function ProgressBar({ ratio, testID }: ProgressProps) {
+  const styles = useStyles();
+  const done = clamp(ratio);
+  const color = useFillColor(done);
+  return (
+    <View style={styles.track}>
+      <View
+        testID={testID}
+        style={[styles.fill, { width: `${done * 100}%`, backgroundColor: color }]}
+      />
+    </View>
+  );
+}

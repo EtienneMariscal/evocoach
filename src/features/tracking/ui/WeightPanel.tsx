@@ -12,6 +12,7 @@ import { createStyles } from '@/ui/theme';
 import { sortWeightEntries, summarizeWeight, type WeightEntry } from '../domain/weight';
 import { useRefreshWeightOnFocus, useWeightHistory } from '../hooks/use-weight';
 import { formatDay } from './format-day';
+import { useWeightChangeText } from './use-weight-change-text';
 import { WeightChart } from './WeightChart';
 
 const useStyles = createStyles((theme) => ({
@@ -30,7 +31,8 @@ function Separator() {
 function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
   const { t } = useTranslation(['tracking']);
   const summary = useMemo(() => summarizeWeight(entries), [entries]);
-  const { latest, previous, changeKg } = summary;
+  const changeText = useWeightChangeText();
+  const { latest } = summary;
 
   if (latest === null) {
     return (
@@ -40,16 +42,7 @@ function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
       </Card>
     );
   }
-  const since = previous === null ? '' : formatDay(previous.localDate);
-  const amount = changeKg === null ? '' : formatDecimal(Math.abs(changeKg), 2);
-  let change: string | null = null;
-  if (changeKg === 0) {
-    change = t('tracking:weight.change.same', { date: since });
-  } else if (changeKg !== null && changeKg > 0) {
-    change = t('tracking:weight.change.up', { value: amount, date: since });
-  } else if (changeKg !== null) {
-    change = t('tracking:weight.change.down', { value: amount, date: since });
-  }
+  const change = changeText(summary);
   return (
     <>
       <Card testID="weight-latest">

@@ -494,12 +494,13 @@ describe('la pestaña Plan (T5.9)', () => {
     it('sin red lo dice como «sin conexión», nunca como «cargando»', async () => {
       useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
       onboarding.readState.mockResolvedValue({ completed: true, role: 'client' });
+      // Desde el principio: «Hoy» ya lee la semana (ADR 0105) y, si pudiera, «Plan» la tendría.
+      sessions.completedDays.mockRejectedValue(new AppError('network'));
       await renderApp('/client');
       await waitFor(() => {
         expect(screen).toHavePathname('/client');
       });
       onlineManager.setOnline(false);
-      sessions.completedDays.mockRejectedValue(new AppError('network'));
 
       await testRouter.navigate('/client/plan');
 

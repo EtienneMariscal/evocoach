@@ -312,13 +312,17 @@ env:
       EMAIL: ${CLIENT_EMAIL}
       PASSWORD: ${E2E_PASSWORD}
 - extendedWaitUntil:
-    visible: ${DIET_NAME}
-    timeout: 30000
-- extendedWaitUntil:
     visible:
+      id: day-summary
+    timeout: 30000
+- scrollUntilVisible:
+    centerElement: true
+    element: ${DIET_NAME}
+- scrollUntilVisible:
+    centerElement: true
+    element:
       text: 'Marcar «.*» como hecha'
       enabled: true
-    timeout: 20000
 - tapOn: 'Marcar «.*» como hecha'
 - extendedWaitUntil:
     visible:
@@ -376,7 +380,7 @@ env:
       id: summary-back
 - tapOn:
     id: summary-back
-# De vuelta en «Hoy» (la pantalla sigue desplazada hasta donde se dejó, y la dieta queda arriba): la comida sigue marcada.
+# De vuelta en «Hoy» (la pantalla sigue desplazada hasta donde se dejó, y la comida queda arriba): la comida sigue marcada.
 - scrollUntilVisible:
     centerElement: true
     element:

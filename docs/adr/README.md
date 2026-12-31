@@ -109,3 +109,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0102 | [Copia de seguridad de las fotos](0102-copia-de-seguridad-de-las-fotos.md) | Propuesta |
 | 0103 | [El aviso dice su tipo, y Xiaomi necesita «Inicio automático»](0103-el-aviso-dice-su-tipo.md) | Aceptada |
 | 0104 | [Base visual: iconos, tarjetas con sombra, botones en píldora y barra flotante](0104-base-visual-iconos-tarjetas-y-barra.md) | Aceptada |
+| 0105 | [El resumen de «Hoy»: anillo del día, semana y peso](0105-resumen-de-hoy.md) | Aceptada |

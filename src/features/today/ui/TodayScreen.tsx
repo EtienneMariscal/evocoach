@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { Fragment, type ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
@@ -11,6 +12,7 @@ import { Card, Icon, Screen, Text } from '@/ui/primitives';
 import { todayView, type TodayPlan } from '../domain/today-plan';
 import { useLocalToday } from '../hooks/use-local-today';
 import { useRefreshTodayOnFocus, useTodayPlan } from '../hooks/use-today-plan';
+import { DaySummaryCard } from './DaySummaryCard';
 import { TodayMeals } from './TodayMeals';
 
 type PlanQuery = UseQueryResult<TodayPlan | null>;
@@ -55,7 +57,7 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
     case 'rest':
       return <Text tone="secondary">{t('today:rest', { name: view.plan.name })}</Text>;
     case 'day':
-      return <TodayMeals plan={view.plan} day={view.day} number={view.number} today={today} />;
+      return null;
   }
 }
 
@@ -65,17 +67,43 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
  * que su profesional publicó: un borrador no llega a la pantalla (la RLS no se lo deja leer) y la consulta pide solo el plan
  * activo, no el histórico. Cada vez que la pestaña recupera el foco se vuelve a leer la dieta y lo marcado. Debajo va el entreno
  * de hoy (`TodayWorkout` de `features/workouts`, T5.3, ADR 0049).
+ *
+ * Con comidas que hacer hoy, arriba va el resumen (ADR 0105): lo que lleva del día y `summary`, las tarjetas de otras features que une la
+ * ruta (semana y peso); la de su profesional baja al final, porque ya lo conoce. Sin ellas, lo primero es con quién trabaja, o
+ * cómo vincularse.
  */
-export function TodayScreen() {
+export function TodayScreen({ summary }: { summary: ReactNode }) {
   const plan = useTodayPlan();
   useRefreshErrorToast(plan);
   const today = useLocalToday();
   useRefreshTodayOnFocus();
+  const view = plan.data === undefined ? null : todayView(plan.data, today);
+  const professional = <MyProfessionalCard key="professional" />;
+  const workout = <TodayWorkout key="workout" today={today} />;
+  const cards = <Fragment key="summary">{summary}</Fragment>;
+  // Con clave: al llegar la dieta cambian de orden sin volver a montarse, que lo releería todo.
   return (
     <Screen density="client">
-      <MyProfessionalCard />
-      <TodayPlanSection query={plan} today={today} />
-      <TodayWorkout today={today} />
+      {view?.kind === 'day'
+        ? [
+            <DaySummaryCard key="day" day={view.day} today={today} />,
+            cards,
+            <TodayMeals
+              key="meals"
+              plan={view.plan}
+              day={view.day}
+              number={view.number}
+              today={today}
+            />,
+            workout,
+            professional,
+          ]
+        : [
+            professional,
+            <TodayPlanSection key="status" query={plan} today={today} />,
+            workout,
+            cards,
+          ]}
     </Screen>
   );
 }

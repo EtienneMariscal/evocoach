@@ -333,7 +333,8 @@ describe('«Progreso» · el peso (T5.6)', () => {
 
   describe('si no se puede leer', () => {
     it('dice el fallo con el texto de su código y «Reintentar» lo vuelve a pedir', async () => {
-      repo.weightHistory.mockRejectedValueOnce(new AppError('forbidden'));
+      // Falla también la lectura de «Hoy», que enseña el último peso (ADR 0105): si no, «Progreso» ya lo tendría.
+      repo.weightHistory.mockRejectedValue(new AppError('forbidden'));
 
       await openProgress();
 
@@ -342,17 +343,18 @@ describe('«Progreso» · el peso (T5.6)', () => {
       expect(screen.queryByTestId('weight-empty')).toBeNull();
       // Sin historial leído el fallo se ve en la propia pantalla: no hace falta, ni se repite, un aviso.
       expect(screen.queryByTestId('toast')).toBeNull();
-      server = [entry('2026-12-08', 72.4)];
+      const reads = repo.weightHistory.mock.calls.length;
+      repo.weightHistory.mockResolvedValue([entry('2026-12-08', 72.4)]);
       await fireEvent.press(screen.getByRole('button', { name: texts.retry }));
 
       expect(await screen.findByTestId('weight-latest')).toBeOnTheScreen();
-      expect(repo.weightHistory).toHaveBeenCalledTimes(2);
+      expect(repo.weightHistory).toHaveBeenCalledTimes(reads + 1);
     });
 
     it('sin red lo dice como «sin conexión», nunca como «cargando»', async () => {
+      repo.weightHistory.mockRejectedValue(new AppError('network'));
       await openClient();
       onlineManager.setOnline(false);
-      repo.weightHistory.mockRejectedValue(new AppError('network'));
 
       await testRouter.navigate('/client/progress');
 

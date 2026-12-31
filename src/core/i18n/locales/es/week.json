@@ -31,5 +31,26 @@
     "workoutDone": "Entreno hecho",
     "workoutPending": "Entreno por hacer",
     "workoutMissed": "Entreno sin hacer"
+  },
+  "summary": {
+    "workouts_one": "{{done}} de {{count}} entreno",
+    "workouts_other": "{{done}} de {{count}} entrenos",
+    "day": "{{day}}: {{detail}}",
+    "rest": "Descanso",
+    "nothing": "Sin nada planificado",
+    "meals_one": "{{done}} de {{count}} comida",
+    "meals_other": "{{done}} de {{count}} comidas",
+    "mealsPlanned_one": "{{count}} comida",
+    "mealsPlanned_other": "{{count}} comidas",
+    "mealsLegend": "Comidas hechas",
+    "letters": {
+      "monday": "L",
+      "tuesday": "M",
+      "wednesday": "X",
+      "thursday": "J",
+      "friday": "V",
+      "saturday": "S",
+      "sunday": "D"
+    }
   }
 }
