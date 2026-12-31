@@ -88,10 +88,16 @@ export function ProgressRing({
 }
 
 /** Una barra de progreso fina (ADR 0105). Decorativa, como el anillo: la cifra va en texto. */
-export function ProgressBar({ ratio, testID }: ProgressProps) {
+export function ProgressBar({
+  ratio,
+  accent = ratio >= 1,
+  testID,
+}: ProgressProps & {
+  /** Con el color de acento en vez del neutro. Por defecto, solo si está completa. */ accent?: boolean;
+}) {
   const styles = useStyles();
   const done = clamp(ratio);
-  const color = useFillColor(done >= 1);
+  const color = useFillColor(accent);
   return (
     <View style={styles.track}>
       <View

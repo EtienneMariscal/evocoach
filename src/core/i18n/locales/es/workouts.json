@@ -71,14 +71,35 @@
       "updateFor": "Actualizar serie {{number}} de {{name}}",
       "removeFor": "Borrar serie {{number}} de {{name}}",
       "addFor": "Añadir una serie a {{name}}",
-      "fieldFor": "{{field}}, serie {{number}} de {{name}}"
+      "fieldFor": "{{field}}, serie {{number}} de {{name}}",
+      "savedFor": "Serie {{number}} de {{name}} guardada. Borrarla",
+      "columns": {
+        "set": "N.º",
+        "previous": "Anterior",
+        "weight": "kg",
+        "reps": "Reps",
+        "rpe": "RPE",
+        "done": "Hecha"
+      },
+      "previous": {
+        "none": "—",
+        "loaded": "{{weight}} × {{reps}}",
+        "bodyweight_one": "{{count}} rep",
+        "bodyweight_other": "{{count}} reps",
+        "line": "Anterior: {{set}}",
+        "useFor": "Anterior: {{set}}. Usarla en la serie {{number}} de {{name}}"
+      }
     },
     "rest": {
       "running": "Descanso",
       "finished": "Descanso terminado",
       "spoken": "Quedan {{time}}",
-      "extend": "Sumar {{seconds}} s",
-      "skip": "Saltar descanso"
+      "extend": "+{{seconds}} s",
+      "extendFor": "Sumar {{seconds}} s",
+      "reduce": "−{{seconds}} s",
+      "reduceFor": "Restar {{seconds}} s",
+      "skip": "Saltar",
+      "skipFor": "Saltar descanso"
     },
     "validation": {
       "weightInvalid": "Escribe la carga en kilos, por ejemplo 72,5.",
@@ -96,7 +117,7 @@
     "bodyweight_other": "{{count}} repeticiones"
   },
   "lastTime": {
-    "line": "Última vez ({{date}}): {{sets}}"
+    "line": "Última vez: {{date}}"
   },
   "finish": {
     "action": "Terminar entreno",

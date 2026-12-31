@@ -3,9 +3,6 @@ import { formatDecimal } from '@/core/utils/format-number';
 
 import type { SetLog } from '../domain/session';
 
-/** El separador entre series de una misma línea (el mismo punto medio que usan los demás resúmenes de la app). */
-const SET_SEPARATOR = ' · ';
-
 /** Lo que se enseña de una serie: la carga y las repeticiones. */
 type SetDetail = Pick<SetLog, 'reps' | 'weightKg'>;
 
@@ -19,9 +16,4 @@ export function useSetText(): (set: SetDetail) => string {
     set.weightKg === null
       ? t('workouts:setText.bodyweight', { count: set.reps })
       : t('workouts:setText.loaded', { weight: formatDecimal(set.weightKg), reps: set.reps });
-}
-
-/** Varias series en una sola línea, separadas por un punto medio. */
-export function joinSets(texts: readonly string[]): string {
-  return texts.join(SET_SEPARATOR);
 }

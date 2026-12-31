@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { parseDecimal } from '@/core/utils/parse-decimal';
 
-import type { SetLog } from './session';
-
 /** Los límites de la base (`workout_set_logs_*_range`): repeticiones 0–500, carga 0–1000 kg con dos decimales, RPE 1–10 con uno. */
 export const SET_REPS_MAX = 500;
 export const SET_WEIGHT_MAX_KG = 1000;
@@ -97,7 +95,7 @@ export function toSetInput(values: SetFormValues): SetInput | null {
 const numberToText = (value: number) => String(value).replace('.', ',');
 
 /** Lo que enseñan los campos para una serie ya registrada (o vacío si aún no lo está). */
-export function setToValues(set: SetLog | undefined): SetFormValues {
+export function setToValues(set: SetInput | undefined): SetFormValues {
   if (set === undefined) {
     return { weight: '', reps: '', rpe: '' };
   }
@@ -106,4 +104,9 @@ export function setToValues(set: SetLog | undefined): SetFormValues {
     reps: String(set.reps),
     rpe: set.rpe === null ? '' : numberToText(set.rpe),
   };
+}
+
+/** Si no hay nada escrito en ninguno de los campos. */
+export function isBlank(values: SetFormValues): boolean {
+  return [values.weight, values.reps, values.rpe].every((text) => text.trim() === '');
 }

@@ -814,24 +814,30 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
   ]);
   const OLDER = past('old-1', '2026-12-02', [pastSet('e1', 1, 8, 57.5)]);
 
-  it('enseña la fecha y las series de la vez anterior, por número de serie', async () => {
+  /** Lo de la última vez de esa serie, o `null` si aquella vez no se hizo. */
+  const previous = (exerciseId: string, setIndex: number) =>
+    screen.queryByTestId(`set-previous-${exerciseId}-${setIndex}`);
+
+  it('enseña el día y, en cada serie, lo que se hizo en ESA serie', async () => {
     setUpServer({ log: OPEN_LOG, history: [LAST, OLDER] });
 
     await continueSession();
 
     expect(await screen.findByTestId('last-time-e1')).toHaveTextContent(
-      'Última vez (7 de diciembre de 2026): 60 kg × 8 · 60 kg × 7',
+      'Última vez: 7 de diciembre de 2026',
     );
+    expect(previous('e1', 1)).toHaveTextContent('Anterior: 60 kg × 8');
+    expect(previous('e1', 2)).toHaveTextContent('Anterior: 60 kg × 7');
+    expect(previous('e1', 3)).toBeNull();
   });
 
   it('las cargas con decimales llevan coma', async () => {
     setUpServer({ log: OPEN_LOG, history: [OLDER] });
 
     await continueSession();
+    await screen.findByTestId('last-time-e1');
 
-    expect(await screen.findByTestId('last-time-e1')).toHaveTextContent(
-      'Última vez (2 de diciembre de 2026): 57,5 kg × 8',
-    );
+    expect(previous('e1', 1)).toHaveTextContent('Anterior: 57,5 kg × 8');
     expect(screen.queryByTestId('last-time-e2')).toBeNull();
   });
 
@@ -839,10 +845,9 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     setUpServer({ log: OPEN_LOG, history: [LAST] });
 
     await continueSession();
+    await screen.findByTestId('last-time-e2');
 
-    expect(await screen.findByTestId('last-time-e2')).toHaveTextContent(
-      'Última vez (7 de diciembre de 2026): 12 repeticiones',
-    );
+    expect(previous('e2', 1)).toHaveTextContent('Anterior: 12 repeticiones');
   });
 
   it('cada ejercicio mira el último entreno en que se hizo ÉL', async () => {
@@ -852,10 +857,11 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     await continueSession();
 
     expect(await screen.findByTestId('last-time-e2')).toHaveTextContent(
-      'Última vez (8 de diciembre de 2026): 10 repeticiones',
+      'Última vez: 8 de diciembre de 2026',
     );
+    expect(previous('e2', 1)).toHaveTextContent('Anterior: 10 repeticiones');
     expect(screen.getByTestId('last-time-e1')).toHaveTextContent(
-      'Última vez (7 de diciembre de 2026): 60 kg × 8 · 60 kg × 7',
+      'Última vez: 7 de diciembre de 2026',
     );
   });
 

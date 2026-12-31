@@ -357,7 +357,8 @@ env:
 - tapOn:
     id: set-save-.*-1
 - extendedWaitUntil:
-    visible: 'Guardada'
+    visible:
+      id: set-saved-.*-1
     timeout: 20000
 - scrollUntilVisible:
     centerElement: true

@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { useRefreshErrorToast } from '@/features/feedback';
 import { Box, Screen, StackHeader, Text } from '@/ui/primitives';
+import { createStyles } from '@/ui/theme';
 
 import { findWorkoutDay } from '../domain/routine';
 import { useActiveRoutine } from '../hooks/use-active-routine';
@@ -17,10 +18,14 @@ import { RoutineStatus } from './RoutineStatus';
 import { SessionExercises } from './SessionExercises';
 import { WorkoutSummaryView } from './WorkoutSummaryView';
 
+const useStyles = createStyles((theme) => ({
+  content: { padding: theme.density.client.margin },
+}));
+
 /**
  * El entreno en curso (T5.4, ADR 0052): ruta `client/workout/session/[logId]` con el id del ENTRENO (`workout_logs.id`). Enseña
  * los ejercicios del día de la rutina a que corresponde, cada uno con una fila por serie (carga, repeticiones y RPE, que se
- * guardan una a una), la última vez que se hizo cada uno y el descanso entre series arriba, fijo, mientras se baja por la lista; al
+ * guardan una a una), la última vez que se hizo cada uno y el descanso entre series fijo abajo (ADR 0109), mientras se baja por la lista; al
  * final, «Terminar entreno» y «Descartar entreno» (T5.5, ADR 0054). Lee el entreno con sus series y la rutina vigente (la misma
  * consulta que «Hoy»). Un entreno que ya no está en curso (se acaba de terminar, o se abre uno terminado) enseña su resumen, de
  * solo lectura, en lugar de las filas de series. Si el entreno o su día ya no existen (otro dispositivo, otra versión de la
@@ -28,6 +33,7 @@ import { WorkoutSummaryView } from './WorkoutSummaryView';
  */
 export function WorkoutSessionScreen() {
   const { t } = useTranslation(['workouts']);
+  const styles = useStyles();
   const params = useLocalSearchParams<{ logId: string }>();
   const logId = Array.isArray(params.logId) ? (params.logId[0] ?? '') : params.logId;
   const session = useWorkoutSession(logId);
@@ -71,18 +77,17 @@ export function WorkoutSessionScreen() {
     );
   }
   return (
-    <Screen scroll={false} testID="workout-session">
+    <Screen scroll={false} padded={false} testID="workout-session">
       <StackHeader title={title} />
-      <Text variant="label" tone="secondary">
-        {t('workouts:session.title')}
-      </Text>
-      <RestTimerBar timer={timer} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         testID="workout-session-scroll"
       >
-        <Box gap={4}>
+        <Box gap={6} style={styles.content}>
+          <Text variant="label" tone="secondary">
+            {t('workouts:session.title')}
+          </Text>
           <SessionExercises
             logId={session.data.id}
             day={found.day}
@@ -92,6 +97,7 @@ export function WorkoutSessionScreen() {
           <FinishWorkout session={session.data} />
         </Box>
       </ScrollView>
+      <RestTimerBar timer={timer} />
     </Screen>
   );
 }

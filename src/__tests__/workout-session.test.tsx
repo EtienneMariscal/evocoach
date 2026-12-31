@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { testRouter } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, Dimensions } from 'react-native';
 
 import '@/core/i18n';
 import { hasPendingSyncWrites } from '@/core/offline';
@@ -21,9 +21,10 @@ import { todayRepository } from '@/features/today/data/today-repository';
 import { routineRepository } from '@/features/workouts/data/routine-repository';
 import { workoutSessionsRepository } from '@/features/workouts/data/workout-sessions-repository';
 import type { WorkoutDay, WorkoutExercise, WorkoutPlan } from '@/features/workouts/domain/routine';
+import type { PastWorkout } from '@/features/workouts/domain/last-time';
 import { withSet, type SetLog, type WorkoutSession } from '@/features/workouts/domain/session';
 import { renderApp } from '@/testing/render-app';
-import { mockNativeSettings } from '@/ui/test-utils';
+import { flat, mockNativeSettings, themeFor } from '@/ui/test-utils';
 
 // De la cola solo se usa saber si queda algo por enviar (las escrituras de estas pruebas van a un «servidor» falso).
 jest.mock('@/core/offline', () => ({
@@ -1091,5 +1092,233 @@ describe('con escrituras sin enviar (T6.6c)', () => {
     await testRouter.back('/client/workout/d1');
     expect(await screen.findByRole('button', { name: 'Continuar entreno' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Empezar entreno' })).toBeNull();
+  });
+});
+
+describe('la tabla de series (ADR 0109)', () => {
+  const initial = Dimensions.get('window');
+  const withWindow = (width: number, fontScale: number) => {
+    Dimensions.set({ window: { ...initial, width, fontScale } });
+  };
+  const HISTORY: readonly PastWorkout[] = [
+    {
+      id: 'old',
+      localDate: '2026-12-02',
+      sets: [
+        { routineExerciseId: 'e1', setIndex: 1, reps: 8, weightKg: 57.5 },
+        { routineExerciseId: 'e2', setIndex: 1, reps: 12, weightKg: null },
+      ],
+    },
+  ];
+  const values = (exerciseId: string, setIndex: number) =>
+    ['weight', 'reps', 'rpe'].map(
+      (field) => screen.getByTestId(`set-${field}-${exerciseId}-${setIndex}`).props.value,
+    );
+
+  beforeEach(() => {
+    withWindow(360, 1);
+  });
+  afterEach(() => {
+    Dimensions.set({ window: initial });
+  });
+
+  it.each([
+    [360, 1.15, true],
+    [360, 1.3, false],
+    [359, 1, false],
+  ])('con %s dp y la letra a %s×, ¿tabla?: %s', async (width, fontScale, table) => {
+    withWindow(width, fontScale);
+    await openSession();
+
+    // En la ficha los botones llevan texto; en la tabla, el visto.
+    expect(within(saveButton('e1', 1)).queryByText('Guardar serie 1') === null).toBe(table);
+  });
+
+  it('las columnas se nombran una vez por ejercicio, y no para el lector de pantalla', async () => {
+    await openSession();
+
+    for (const title of ['N.º', 'Anterior', 'kg', 'Reps', 'RPE', 'Hecha']) {
+      expect(screen.queryByText(title)).toBeNull();
+      expect(screen.getAllByText(title, { includeHiddenElements: true })).toHaveLength(2);
+    }
+    expect(screen.getByTestId('set-weight-e1-2')).toHaveAccessibleName(
+      'Carga (kg), serie 2 de Press banca',
+    );
+    expect(screen.getByTestId('set-reps-e1-2').props.placeholder).toBe('6–8');
+  });
+
+  it('la casilla guarda la serie, empieza el descanso y su nombre pasa a decir que está guardada', async () => {
+    await openSession();
+    await fill('e1', 1, { weight: '72.5', reps: '8' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar serie 1 de Press banca' }));
+
+    const done = await screen.findByRole('button', {
+      name: 'Serie 1 de Press banca guardada. Borrarla',
+    });
+    expect(done.props.accessibilityLiveRegion).toBe('polite');
+    expect(flat(done.props.style).backgroundColor).toBe(themeFor('light').color.brand.primary);
+    expect(sessions.saveSet.mock.calls[0]?.[0]).toMatchObject({ reps: 8, weightKg: 72.5 });
+    expect(values('e1', 1)).toEqual(['72,5', '8', '']);
+    expect(screen.getByTestId('rest-timer')).toBeOnTheScreen();
+    expect(screen.queryByTestId('set-saved-e1-2')).toBeNull();
+  });
+
+  it('pulsar una guardada pregunta si borrarla, y solo entonces la borra', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    setUpServer({ log: OPEN_LOG, sets: [set({ weightKg: 72.5 })] });
+    await continueSession();
+
+    await fireEvent.press(saveButton('e1', 1));
+
+    expect(alert.mock.calls[0]?.[0]).toBe('¿Borrar la serie 1 de Press banca?');
+    expect(sessions.saveSet).not.toHaveBeenCalled();
+    expect(sessions.removeSet).not.toHaveBeenCalled();
+    await act(async () => {
+      alert.mock.calls[0]?.[2]?.[1]?.onPress?.();
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('set-saved-e1-1')).toBeNull();
+    });
+    expect(values('e1', 1)).toEqual(['', '', '']);
+  });
+
+  it('al corregirla deja de estar marcada y la casilla guarda los cambios, sin otro descanso', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    setUpServer({ log: OPEN_LOG, sets: [set({ id: 's-1', reps: 8 })] });
+    await continueSession();
+
+    await fill('e1', 1, { reps: '9' });
+    expect(screen.queryByTestId('set-saved-e1-1')).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Actualizar serie 1 de Press banca' }),
+    );
+
+    expect(await screen.findByTestId('set-saved-e1-1')).toBeOnTheScreen();
+    expect(sessions.saveSet.mock.calls[0]?.[0]).toMatchObject({ id: 's-1', reps: 9 });
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+  });
+
+  it('guardar lo mismo escrito de otra forma la deja marcada', async () => {
+    setUpServer({ log: OPEN_LOG, sets: [set({ weightKg: 72.5 })] });
+    await continueSession();
+
+    await fill('e1', 1, { weight: '72.50' });
+    await fireEvent.press(saveButton('e1', 1));
+
+    expect(await screen.findByTestId('set-saved-e1-1')).toBeOnTheScreen();
+    expect(values('e1', 1)[0]).toBe('72,5');
+  });
+
+  it('dejar en blanco una guardada y pulsar la casilla también pregunta si borrarla', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    setUpServer({ log: OPEN_LOG, sets: [set({ weightKg: 72.5, rpe: 8 })] });
+    await continueSession();
+
+    await fill('e1', 1, { weight: '', reps: '', rpe: '' });
+    await fireEvent.press(saveButton('e1', 1));
+
+    expect(alert.mock.calls[0]?.[0]).toBe('¿Borrar la serie 1 de Press banca?');
+    expect(screen.queryByText('Escribe las repeticiones que has hecho.')).toBeNull();
+  });
+
+  it('los errores salen bajo la fila, y una en blanco sin guardar pide las repeticiones', async () => {
+    await openSession();
+    await fireEvent.press(saveButton('e1', 2));
+    expect(await screen.findByText('Escribe las repeticiones que has hecho.')).toBeOnTheScreen();
+
+    await fill('e1', 1, { weight: '2000', reps: '8,5', rpe: '11' });
+    await fireEvent.press(saveButton('e1', 1));
+
+    const row = within(screen.getByTestId('set-row-e1-1'));
+    expect(await row.findByText('La carga va de 0 a 1.000 kg.')).toBeOnTheScreen();
+    expect(row.getByText('Escribe un número entero de repeticiones.')).toBeOnTheScreen();
+    expect(row.getByText('El RPE va de 1 a 10.')).toBeOnTheScreen();
+    expect(row.getAllByRole('alert')).toHaveLength(3);
+    expect(sessions.saveSet).not.toHaveBeenCalled();
+  });
+
+  it('mientras guarda, la casilla espera', async () => {
+    const release = holdNextSave();
+    await openSession();
+    await fill('e1', 1, { reps: '8' });
+    await fireEvent.press(saveButton('e1', 1));
+
+    await waitFor(() => {
+      expect(saveButton('e1', 1)).toBeDisabled();
+    });
+    expect(saveButton('e1', 1)).toBeBusy();
+    await act(async () => {
+      release();
+    });
+    expect(await screen.findByTestId('set-saved-e1-1')).toBeOnTheScreen();
+  });
+
+  it('«Anterior» enseña esa serie de la última vez, y pulsarla la escribe sin guardarla', async () => {
+    sessions.recentCompleted.mockResolvedValue([...HISTORY]);
+    await openSession();
+    await fill('e1', 1, { rpe: '9' });
+
+    const bench = await screen.findByRole('button', {
+      name: 'Anterior: 57,5 kg × 8. Usarla en la serie 1 de Press banca',
+    });
+    expect(bench).toHaveTextContent('57,5 × 8');
+    expect(values('e1', 1)).toEqual(['', '', '9']);
+    await fireEvent.press(bench);
+    expect(values('e1', 1)).toEqual(['57,5', '8', '9']);
+
+    const dips = screen.getByTestId('set-previous-e2-1');
+    expect(dips).toHaveTextContent('12 reps');
+    await fireEvent.press(dips);
+    expect(values('e2', 1)).toEqual(['', '12', '']);
+    expect(sessions.saveSet).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('set-previous-e1-2')).toBeNull();
+  });
+
+  it('con la serie ya guardada, «Anterior» solo informa', async () => {
+    sessions.recentCompleted.mockResolvedValue([...HISTORY]);
+    setUpServer({ log: OPEN_LOG, sets: [set()] });
+    await continueSession();
+
+    expect(await screen.findByTestId('set-previous-e1-1')).toBeDisabled();
+  });
+});
+
+describe('el descanso, fijo abajo (ADR 0109)', () => {
+  const barWidth = () => flat(screen.getByTestId('rest-timer-bar').props.style).width;
+
+  it('va después de la lista, resta y suma 15 s, y la barra dice cuánto queda', async () => {
+    await openSession();
+    await fill('e1', 1, { reps: '8' });
+    await fireEvent.press(saveButton('e1', 1));
+    await screen.findByTestId('rest-timer');
+
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('"rest-timer"')).toBeGreaterThan(tree.indexOf('"finish-workout"'));
+    expect(barWidth()).toBe('100%');
+
+    for (const _press of [1, 2, 3, 4]) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Restar 15 s' }));
+    }
+    expect(screen.getByTestId('rest-timer-clock')).toHaveTextContent('1:00');
+    expect(barWidth()).toBe('50%');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sumar 15 s' }));
+    expect(screen.getByTestId('rest-timer-clock')).toHaveTextContent('1:15');
+  });
+
+  it('terminado, no se puede restar más', async () => {
+    await openSession();
+    await fill('e1', 1, { reps: '8' });
+    await fireEvent.press(saveButton('e1', 1));
+    await screen.findByTestId('rest-timer');
+    expect(screen.getByTestId('rest-timer-reduce')).toBeEnabled();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(120_000);
+    });
+
+    expect(screen.getByTestId('rest-timer-reduce')).toBeDisabled();
+    expect(barWidth()).toBe('0%');
   });
 });

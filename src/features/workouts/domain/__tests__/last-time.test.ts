@@ -1,4 +1,4 @@
-import { lastTimeFor, type PastSet, type PastWorkout } from '../last-time';
+import { lastTimeFor, type PastSet, type PastWorkout, previousSet } from '../last-time';
 
 const pastSet = (
   routineExerciseId: string,
@@ -99,5 +99,15 @@ describe('lastTimeFor', () => {
 
     expect(history.map((item) => item.id)).toEqual(['viejo', 'nuevo']);
     expect(history[0]?.sets.map((item) => item.setIndex)).toEqual([2, 1]);
+  });
+});
+
+describe('previousSet', () => {
+  it('da la serie con ese número, no la que ocupa ese lugar en la lista', () => {
+    const second = { routineExerciseId: 'e1', setIndex: 2, reps: 8, weightKg: 60 };
+    const lastTime = { localDate: '2026-12-07', sets: [second] };
+    expect(previousSet(lastTime, 2)).toBe(second);
+    expect(previousSet(lastTime, 1)).toBeNull();
+    expect(previousSet(null, 1)).toBeNull();
   });
 });
