@@ -57,7 +57,7 @@ export function CheckinHistory({ waiting }: { waiting: boolean }) {
     );
   } else {
     content = (
-      <Box bordered radius="lg" background="surface" style={styles.list}>
+      <Box radius="xl" elevation={1} background="surface" style={styles.list}>
         {items.map((record, index) => (
           <Fragment key={record.id}>
             {index === 0 ? null : <View style={styles.separator} />}

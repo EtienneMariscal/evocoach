@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Icon,
   Input,
   ListItem,
   RadioOption,
@@ -21,6 +22,7 @@ import {
   type ThemePreference,
   type TypographyRole,
 } from '../theme';
+import { ICON_PATHS, type IconName } from '../primitives/icon-paths';
 
 const ROLES: TypographyRole[] = [
   'display',
@@ -117,7 +119,16 @@ export function Gallery() {
         <Button label="Eliminar" variant="danger" onPress={press} />
         <Button label="Desactivado" disabled onPress={press} />
         <Button label="Guardando" loading onPress={press} />
+        <Button label="Con icono" icon="play" onPress={press} />
         <Button label="Ancho completo" fullWidth onPress={press} />
+      </Section>
+
+      <Section title="Iconos">
+        <Box row wrap gap={4}>
+          {(Object.keys(ICON_PATHS) as IconName[]).map((name) => (
+            <Icon key={name} name={name} tone="primary" />
+          ))}
+        </Box>
       </Section>
 
       <Section title="Campos">
@@ -196,6 +207,7 @@ export function Gallery() {
           <ListItem title="Fila pulsable" subtitle="Con subtítulo" onPress={press} />
           <ListItem title="Fila desactivada" disabled onPress={press} />
         </View>
+        <ListItem card title="Fila suelta" subtitle="Una tarjeta propia" onPress={press} />
       </Section>
 
       <Section title="Colores semánticos">

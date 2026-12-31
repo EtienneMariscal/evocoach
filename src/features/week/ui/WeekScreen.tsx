@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { ReadStatus, useToast } from '@/features/feedback';
-import { Box, Card, Screen, Text } from '@/ui/primitives';
+import { Box, Card, Icon, Screen, Text } from '@/ui/primitives';
 
 import { useWeek } from '../hooks/use-week';
 import { AdherenceCard } from './AdherenceCard';
@@ -58,6 +58,7 @@ export function WeekScreen() {
     return (
       <Screen density="client" testID="week-screen">
         <Card testID="week-none">
+          <Icon name="calendar" size="lg" />
           <Text variant="heading">{t('week:none.title')}</Text>
           <Text tone="secondary">{t('week:none.description')}</Text>
         </Card>

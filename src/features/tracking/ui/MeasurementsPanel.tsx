@@ -23,7 +23,7 @@ import { MeasurementTypeSelector } from './MeasurementTypeSelector';
 const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.client.margin },
   header: { gap: theme.density.client.cardGap, paddingBottom: theme.density.client.cardGap },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+  separator: { height: theme.space[2] },
 }));
 
 function Separator() {
@@ -136,6 +136,7 @@ export function MeasurementsPanel() {
       keyExtractor={(entry) => entry.id}
       renderItem={({ item }) => (
         <ListItem
+          card
           testID={`measurement-row-${item.localDate}`}
           title={formatDay(item.localDate)}
           trailing={<Text numeric>{text.value(item.type, item.value)}</Text>}

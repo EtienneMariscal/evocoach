@@ -34,6 +34,7 @@ function Row({ client, unlinking, blocked, onOpen, onUnlink }: RowProps) {
   const name = client.fullName ?? t('clients:unnamed');
   return (
     <ListItem
+      card
       title={name}
       subtitle={t('clients:since', { date: formatLongDate(client.startedAt) })}
       accessibilityHint={t('clients:openHint')}
@@ -75,6 +76,7 @@ export function ClientsScreen() {
   const header = (
     <View style={styles.header}>
       <Button
+        icon="userplus"
         label={t('clients:invite')}
         onPress={() => {
           router.push('/professional/invitations');
@@ -84,6 +86,7 @@ export function ClientsScreen() {
       <Button
         testID="clients-open-checkins"
         variant="secondary"
+        icon="checkin"
         label={t('clients:checkinsInbox.open')}
         accessibilityHint={t('clients:checkinsInbox.hint')}
         onPress={() => {

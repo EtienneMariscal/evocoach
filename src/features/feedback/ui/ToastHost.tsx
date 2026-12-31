@@ -17,7 +17,7 @@ const useStyles = createStyles((theme) => ({
     maxWidth: theme.size.maxContentWidth,
     alignSelf: 'center',
     marginTop: theme.space[2],
-    // Sin sombra (diseño), un aviso que flota sobre tarjetas blancas necesita un borde que se vea, no la línea fina.
+    // Con una sombra tan suave, un aviso que flota sobre tarjetas blancas necesita un borde que se vea, no la línea fina.
     borderColor: theme.color.border.default,
     borderLeftWidth: theme.borderWidth.strong,
     borderLeftColor: theme.color.feedback.danger,

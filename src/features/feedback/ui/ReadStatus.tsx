@@ -2,7 +2,7 @@ import { ActivityIndicator } from 'react-native';
 
 import type { AppErrorCode } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { Box, Button, Text } from '@/ui/primitives';
+import { Box, Button, Icon, Text } from '@/ui/primitives';
 import { useTheme } from '@/ui/theme';
 
 export type ReadStatusTexts = {
@@ -29,10 +29,21 @@ export function ReadStatus({ failure, onRetry, loadingMessage, retryLabel, retry
   if (failure !== null) {
     return (
       <Box gap={3}>
-        <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {t(`errors:${failure}`)}
-        </Text>
-        <Button testID={retryTestID} variant="secondary" label={retryLabel} onPress={onRetry} />
+        <Box row gap={2}>
+          <Icon name={failure === 'network' ? 'wifioff' : 'alert'} tone="danger" />
+          <Box flex={1}>
+            <Text tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {t(`errors:${failure}`)}
+            </Text>
+          </Box>
+        </Box>
+        <Button
+          testID={retryTestID}
+          variant="secondary"
+          icon="refresh"
+          label={retryLabel}
+          onPress={onRetry}
+        />
       </Box>
     );
   }

@@ -6,7 +6,7 @@ import { localDateToDate } from '@/core/utils/local-date';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { MyProfessionalCard } from '@/features/links';
 import { TodayWorkout } from '@/features/workouts';
-import { Card, Screen, Text } from '@/ui/primitives';
+import { Card, Icon, Screen, Text } from '@/ui/primitives';
 
 import { todayView, type TodayPlan } from '../domain/today-plan';
 import { useLocalToday } from '../hooks/use-local-today';
@@ -34,6 +34,7 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
     case 'none':
       return (
         <Card>
+          <Icon name="calendar" size="lg" />
           <Text variant="heading">{t('today:none.title')}</Text>
           <Text tone="secondary">{t('today:none.description')}</Text>
         </Card>

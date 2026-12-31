@@ -24,7 +24,8 @@ export const space = {
 export type SpaceToken = keyof typeof space;
 
 /**
- * Radios del diseño: `sm` chip (8), `md` botón y campo (12), `lg` tarjeta (16), `xl` hoja inferior (24, solo arriba).
+ * Radios del diseño: `sm` chip (8), `md` campo y foto (12), `lg` recuadro dentro de una tarjeta (16), `xl` tarjeta, fila suelta
+ * y hoja inferior (24), `full` botón y barra de pestañas (ADR 0104).
  */
 export const radius = {
   none: 0,
@@ -198,30 +199,9 @@ export const numeric: Required<Pick<TextStyle, 'fontFamily' | 'fontVariant'>> = 
   fontVariant: ['tabular-nums'],
 };
 
+/** Nivel de profundidad: 0 plano, 1 tarjeta, 2 y 3 lo que flota (la barra de pestañas, un aviso). Los valores, que cambian con el tema, están en `themes.ts`. */
 export type ElevationToken = 0 | 1 | 2 | 3;
-type ElevationStyle = Pick<
-  ViewStyle,
-  'elevation' | 'shadowColor' | 'shadowOffset' | 'shadowOpacity' | 'shadowRadius'
->;
-
-/**
- * El diseño NO usa sombras: «en oscuro la elevación es tono de superficie; en claro, tarjeta blanca con borde de 1 px sobre
- * fondo gris». El nivel se expresa con `color.bg` (`surface`, `raised`) y `color.border.subtle`. Los cuatro niveles se
- * conservan, planos, para no cambiar el API; si algún día el diseño las pide, se rellenan aquí.
- */
-const FLAT_ELEVATION: ElevationStyle = {
-  elevation: 0,
-  shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 0 },
-  shadowOpacity: 0,
-  shadowRadius: 0,
-};
-export const elevation: Record<ElevationToken, ElevationStyle> = {
-  0: FLAT_ELEVATION,
-  1: FLAT_ELEVATION,
-  2: FLAT_ELEVATION,
-  3: FLAT_ELEVATION,
-};
+export type ElevationStyle = Pick<ViewStyle, 'boxShadow'>;
 
 /**
  * Duración (ms) de las animaciones. `press` es la del botón pulsado y `fill` la de anillos y barras de progreso (400–600 en
@@ -242,6 +222,8 @@ export const size = {
   icon: { sm: 16, md: 24, lg: 32 },
   /** Grosor del trazo de los iconos (línea fina, terminaciones redondeadas). */
   iconStroke: 1.75,
+  /** Alto mínimo de la barra de pestañas flotante. */
+  tabBar: 64,
   /** Ancho máximo del contenido en pantallas anchas (tablets y plegables). */
   maxContentWidth: 640,
   /** Lo que necesita para leerse, con la letra normal, cada hueco de una fila (`Column`): un campo con un número o un texto. */

@@ -307,6 +307,7 @@ export function DashboardEmpty({ panel, onInvite }: EmptyProps) {
         <Text tone="secondary">{t('dashboard:empty.text')}</Text>
         <Button
           testID="dashboard-invite"
+          icon="userplus"
           label={t('dashboard:empty.invite')}
           accessibilityHint={t('dashboard:empty.inviteHint')}
           onPress={onInvite}

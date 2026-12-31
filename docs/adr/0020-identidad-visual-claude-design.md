@@ -41,7 +41,7 @@ Lo que se sabe del diseño (leído el 2026-12-02) y choca con lo que había:
    - **Densidad**: un grupo `density` (`client`, `pro`) en lugar de ampliar la escala de espaciado: el 20 solo aparece ahí
      y así no se desplaza el significado de `space[5]`…`space[8]`, que las pantallas ya usan. `Screen` y `Card` la reciben
      con la prop `density` (por defecto `client`); las pestañas del profesional usan `pro`.
-3. **Sin sombras.** `elevation` conserva sus cuatro niveles (para no cambiar el API) pero todos son planos; el nivel se
+3. **Sin sombras.** _(Sustituido por el ADR 0104.)_ `elevation` conserva sus cuatro niveles (para no cambiar el API) pero todos son planos; el nivel se
    expresa con `bg.surface`/`bg.raised` y `border.subtle`.
 4. **Fuentes en tiempo de ejecución**, con `expo-font` y los paquetes `@expo-google-fonts/inter` y
    `@expo-google-fonts/space-grotesk` (OFL 1.1), importando **cada peso por su ruta** (cinco ficheros, ≈ 0,6 MB; el índice del

@@ -21,12 +21,11 @@ export type CardProps = CardBase &
   );
 
 const useStyles = createStyles((theme) => ({
-  // Sin sombra (diseño): la tarjeta se separa del fondo por tono de superficie y una línea fina.
+  // Diseño (ADR 0104): la tarjeta se separa del fondo por su tono y una sombra suave (en oscuro, un filo claro), sin borde.
   card: {
     backgroundColor: theme.color.bg.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: theme.borderWidth.default,
-    borderColor: theme.color.border.subtle,
+    borderRadius: theme.radius.xl,
+    ...theme.elevation[1],
   },
   client: {
     paddingHorizontal: theme.density.client.cardPaddingX,

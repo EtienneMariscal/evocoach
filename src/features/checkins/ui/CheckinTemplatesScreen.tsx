@@ -57,7 +57,7 @@ export function CheckinTemplatesScreen({ switcher }: Props) {
         <Text tone="secondary" accessibilityLiveRegion="polite">
           {t('checkins:templates.count', { count: sorted.length })}
         </Text>
-        <Box bordered radius="lg" background="surface" style={styles.list}>
+        <Box radius="xl" elevation={1} background="surface" style={styles.list}>
           {sorted.map((template, index) => (
             <Fragment key={template.id}>
               {index === 0 ? null : <View style={styles.separator} />}

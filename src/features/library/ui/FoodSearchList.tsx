@@ -21,7 +21,7 @@ const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
   header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
   footer: { paddingTop: theme.density.pro.cardGap, gap: theme.space[2] },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+  separator: { height: theme.space[2] },
 }));
 
 function Separator() {
@@ -49,6 +49,7 @@ function Row({ food, action }: { food: Food; action: FoodRowAction | undefined }
   });
   return (
     <ListItem
+      card
       testID={`food-${food.id}`}
       title={title}
       subtitle={subtitle}

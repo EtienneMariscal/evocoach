@@ -47,6 +47,7 @@ export function StartWorkout({ dayId }: Props) {
     return (
       <Button
         testID="continue-workout"
+        icon="play"
         label={t('workouts:session.continue')}
         accessibilityHint={t('workouts:session.continueHint')}
         onPress={() => {
@@ -76,6 +77,7 @@ export function StartWorkout({ dayId }: Props) {
   return (
     <Button
       testID="start-workout"
+      icon="play"
       label={t('workouts:session.start')}
       accessibilityHint={t('workouts:session.startHint')}
       onPress={() => void begin()}

@@ -27,7 +27,7 @@ const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.client.margin },
   header: { gap: theme.density.client.cardGap, paddingBottom: theme.density.client.cardGap },
   status: { padding: theme.density.client.margin },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+  separator: { height: theme.space[2] },
 }));
 
 function Separator() {
@@ -74,6 +74,7 @@ function HistoryRow({ entry, plan }: RowProps) {
 
   return (
     <ListItem
+      card
       testID={`workout-history-row-${entry.id}`}
       title={title}
       subtitle={subtitle}

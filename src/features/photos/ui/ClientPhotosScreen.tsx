@@ -26,7 +26,7 @@ const useStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
   header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
   status: { paddingVertical: theme.density.pro.cardGap },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+  separator: { height: theme.space[2] },
 }));
 
 function Separator() {
@@ -110,6 +110,7 @@ export function ClientPhotosScreen() {
           keyExtractor={(photo) => photo.id}
           renderItem={({ item }) => (
             <ListItem
+              card
               testID={`client-photo-row-${item.id}`}
               title={formatLocalDay(item.localDate)}
               subtitle={text.pose(item.pose)}

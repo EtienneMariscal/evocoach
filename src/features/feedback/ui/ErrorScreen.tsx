@@ -1,6 +1,6 @@
 import { toAppError } from '@/core/errors';
 import { useTranslation } from '@/core/i18n';
-import { Button, Screen, Text } from '@/ui/primitives';
+import { Button, Icon, Screen, Text } from '@/ui/primitives';
 
 type ErrorScreenProps = {
   /** Lo que falló: se enseña el texto de su código, NUNCA su mensaje (puede repetir datos de la persona). */
@@ -19,13 +19,14 @@ export function ErrorScreen({ error, onRetry }: ErrorScreenProps) {
 
   return (
     <Screen>
+      <Icon name="alert" size="lg" tone="danger" />
       <Text variant="title" accessibilityRole="header">
         {t('feedback:error.title')}
       </Text>
       <Text tone="secondary" accessibilityRole="alert" accessibilityLiveRegion="polite">
         {t(userMessageKey)}
       </Text>
-      <Button label={t('feedback:error.retry')} onPress={onRetry} fullWidth />
+      <Button icon="refresh" label={t('feedback:error.retry')} onPress={onRetry} fullWidth />
     </Screen>
   );
 }

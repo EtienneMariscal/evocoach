@@ -301,19 +301,22 @@ describe('navegación por rol', () => {
       }
     });
 
-    it('los nombres de las pestañas crecen con la letra solo hasta donde caben en la barra', async () => {
+    it('la barra dice cuál es la pestaña activa y solo escribe el nombre de esa', async () => {
       setUp('client');
       await renderApp('/client');
 
-      for (const tab of ['today', 'plan', 'progress', 'check-in', 'settings']) {
-        const button = within(await screen.findByTestId(`tab-${tab}`));
-        const [name] = button.getAllByText(/./);
-        expect(name?.props).toMatchObject({
-          maxFontSizeMultiplier: 1.3,
-          numberOfLines: 1,
-          adjustsFontSizeToFit: true,
-        });
-      }
+      const today = await screen.findByTestId('tab-today');
+      const plan = screen.getByTestId('tab-plan');
+      expect(today).toBeSelected();
+      expect(plan).not.toBeSelected();
+      expect(within(today).getByText('Hoy').props).toMatchObject({ maxFontSizeMultiplier: 1.3 });
+      expect(within(plan).queryByText('Plan')).toBeNull();
+
+      await fireEvent.press(plan);
+
+      expect(await screen.findByTestId('tab-plan')).toBeSelected();
+      expect(within(screen.getByTestId('tab-plan')).getByText('Plan')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('tab-today')).queryByText('Hoy')).toBeNull();
     });
 
     it('en ajustes se puede cerrar la sesión', async () => {
