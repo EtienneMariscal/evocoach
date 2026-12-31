@@ -97,6 +97,21 @@ async function drag(root: UiNode, from: number, to: number, ms: number): Promise
 /** Baja más de media pantalla, despacio para que no siga sola. */
 const scrollDown = (root: UiNode): Promise<boolean> => drag(root, 0.85, 0.2, 700);
 
+/** Sube hasta que la pantalla deja de moverse: con la letra al 200 % un plan ocupa más de lo que suben tres gestos. */
+async function scrollToTop(): Promise<void> {
+  let root = await settled();
+  let before = '';
+  // Un gesto suelto puede perderse: se hacen al menos tres antes de dar por buena una pantalla quieta.
+  for (let flings = 0; flings < MAX_PARTS; flings += 1) {
+    const now = JSON.stringify(root);
+    if ((flings >= 3 && now === before) || !(await drag(root, 0.2, 0.9, 80))) {
+      return;
+    }
+    before = now;
+    root = await settled();
+  }
+}
+
 async function find(target: string): Promise<UiNode> {
   const label = new RegExp(`^(?:${target})$`, 'u');
   let root = await settled();
@@ -172,10 +187,7 @@ async function look(zone: string, visit: Visit): Promise<void> {
   const steps = visit.steps ?? [];
   if (steps.length > 0) {
     // Una pestaña se queda donde la dejó la visita anterior, y lo que hay que tocar está arriba.
-    const root = await settled();
-    for (let flings = 0; flings < 3; flings += 1) {
-      await drag(root, 0.2, 0.9, 80);
-    }
+    await scrollToTop();
   }
   for (const step of steps) {
     await perform(step);
