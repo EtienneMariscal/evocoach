@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { createStyles, useTheme } from '../theme';
+import { createStyles, useTheme, type Theme } from '../theme';
 
 type ProgressProps = {
   /** La parte hecha, de 0 a 1 (fuera de ahí se recorta). */
@@ -10,16 +10,21 @@ type ProgressProps = {
   testID?: string;
 };
 
+type ProgressRingProps = ProgressProps & {
+  size?: keyof Theme['size']['progress']['ring'];
+  /** Con el color de acento en vez del neutro. Por defecto, solo si está completo. */
+  accent?: boolean;
+  /** El dato del centro. El pequeño no tiene sitio: su dato va al lado. */
+  children?: ReactNode;
+};
+
 const useStyles = createStyles((theme) => ({
-  ring: { width: theme.size.progress.ring, height: theme.size.progress.ring },
   center: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
-    // Lo que se escribe en el centro no pisa el trazo.
-    padding: theme.size.progress.ringStroke + theme.space[1],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -35,26 +40,32 @@ const useStyles = createStyles((theme) => ({
 const clamp = (ratio: number) => Math.min(1, Math.max(0, ratio));
 
 /** «En curso» es neutro y completo, el acento (`theme.color.progress`). */
-function useFillColor(ratio: number): string {
+function useFillColor(accent: boolean): string {
   const { color } = useTheme();
-  return ratio >= 1 ? color.brand.accent : color.progress.fill;
+  return accent ? color.brand.accent : color.progress.fill;
 }
 
 /**
  * Un anillo de progreso con un dato en el centro (ADR 0105). El dibujo es decorativo: lo que dice va en texto, y quien lo usa le pone
  * nombre a todo el conjunto.
  */
-export function ProgressRing({ ratio, testID, children }: ProgressProps & { children: ReactNode }) {
+export function ProgressRing({
+  ratio,
+  size = 'lg',
+  accent = ratio >= 1,
+  testID,
+  children,
+}: ProgressRingProps) {
   const theme = useTheme();
   const styles = useStyles();
-  const { ring, ringStroke } = theme.size.progress;
+  const { side: ring, stroke: ringStroke } = theme.size.progress.ring[size];
   const done = clamp(ratio);
-  const color = useFillColor(done);
+  const color = useFillColor(accent);
   const radius = (ring - ringStroke) / 2;
   const length = 2 * Math.PI * radius;
   const circle = { cx: ring / 2, cy: ring / 2, r: radius, strokeWidth: ringStroke, fill: 'none' };
   return (
-    <View style={styles.ring}>
+    <View style={{ width: ring, height: ring }}>
       <Svg width={ring} height={ring}>
         <Circle {...circle} stroke={theme.color.progress.track} />
         {done > 0 ? (
@@ -70,7 +81,8 @@ export function ProgressRing({ ratio, testID, children }: ProgressProps & { chil
           />
         ) : null}
       </Svg>
-      <View style={styles.center}>{children}</View>
+      {/* Lo que se escribe en el centro no pisa el trazo. */}
+      <View style={[styles.center, { padding: ringStroke }]}>{children}</View>
     </View>
   );
 }
@@ -79,7 +91,7 @@ export function ProgressRing({ ratio, testID, children }: ProgressProps & { chil
 export function ProgressBar({ ratio, testID }: ProgressProps) {
   const styles = useStyles();
   const done = clamp(ratio);
-  const color = useFillColor(done);
+  const color = useFillColor(done >= 1);
   return (
     <View style={styles.track}>
       <View

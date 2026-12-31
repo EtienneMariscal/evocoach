@@ -89,10 +89,11 @@ export function parseDump(xml: string): UiNode {
 
 export const flatten = (node: UiNode): UiNode[] => [node, ...node.children.flatMap(flatten)];
 
+/** Los textos que se ven dentro. Las iniciales de `Avatar` no cuentan: son un dibujo, y el nombre entero va al lado. */
 const textsIn = (node: UiNode): string[] =>
-  flatten(node)
-    .map((inner) => inner.text)
-    .filter((text) => text.trim() !== '');
+  node.id === 'avatar'
+    ? []
+    : [node.text, ...node.children.flatMap(textsIn)].filter((text) => text.trim() !== '');
 
 /** Cómo llama el lector de pantalla a un control: su descripción o, si no tiene, los textos que lleva dentro. */
 export const nameOf = (node: UiNode): string =>

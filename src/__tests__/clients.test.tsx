@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { testRouter } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
 
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
@@ -12,9 +11,10 @@ import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
 import { clientsRepository } from '@/features/clients/data/clients-repository';
 import type { ClientSummary } from '@/features/clients/domain/client-list';
+import { dashboardRepository } from '@/features/dashboard/data/dashboard-repository';
+import type { DashboardRow } from '@/features/dashboard/domain/dashboard';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { invitationsRepository } from '@/features/invitations/data/invitations-repository';
-import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
@@ -27,9 +27,6 @@ jest.mock('@/features/invitations/data/invitations-repository', () => ({
   INVITATION_LIST_LIMIT: 100,
   invitationsRepository: { list: jest.fn(), create: jest.fn(), revoke: jest.fn() },
 }));
-jest.mock('@/features/links/data/links-repository', () => ({
-  linksRepository: { myProfessional: jest.fn(), redeem: jest.fn(), endLink: jest.fn() },
-}));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
     readState: jest.fn(),
@@ -41,7 +38,6 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
 
 const clients = jest.mocked(clientsRepository);
 const invitations = jest.mocked(invitationsRepository);
-const links = jest.mocked(linksRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
 const STARTED_AT = '2026-12-01T10:00:00Z';
@@ -68,7 +64,6 @@ beforeEach(() => {
   mockNativeSettings();
   clients.list.mockReset().mockResolvedValue([]);
   invitations.list.mockReset().mockResolvedValue([]);
-  links.endLink.mockReset().mockResolvedValue(undefined);
   onboarding.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
@@ -241,197 +236,75 @@ describe('lista de clientes (T3.4)', () => {
   });
 });
 
-describe('desvincular a un cliente (T3.5)', () => {
-  /** Los botones que `Alert.alert` recibió en su última llamada. */
-  function alertButtons(alert: jest.SpyInstance) {
-    const buttons = alert.mock.calls.at(-1)?.[2];
-    if (!Array.isArray(buttons)) {
-      throw new Error('No se abrió ninguna confirmación.');
-    }
-    return buttons as { text: string; style?: string; onPress?: () => void }[];
-  }
+describe('grupos y estado de cada cliente (ADR 0106)', () => {
+  const status = (linkId: string, overrides: Partial<DashboardRow> = {}): DashboardRow => ({
+    clientId: `cli-${linkId}`,
+    fullName: `Cliente ${linkId}`,
+    linkStartedAt: STARTED_AT,
+    lastActivityAt: STARTED_AT,
+    daysInactive: 0,
+    adherence7d: 92,
+    adherenceComputedAt: STARTED_AT,
+    lastCheckinAt: null,
+    checkinsToReview: 0,
+    checkinsOverdue: 0,
+    flags: [],
+    ...overrides,
+  });
+  const ALL = ['a', 'b', 'c', 'd'].map((id) => client(id, `Cliente ${id}`));
 
-  async function confirm(alert: jest.SpyInstance) {
-    await act(async () => {
-      alertButtons(alert)
-        .find((button) => button.style === 'destructive')
-        ?.onPress?.();
-    });
-  }
-
-  const unlinkButton = (name: string) =>
-    screen.getByRole('button', { name: `Desvincular a ${name}` });
-
-  it('cada fila trae su «Desvincular» y pide confirmación diciendo qué pasa, sin terminar nada todavía', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list.mockResolvedValue([client('1', 'Ana Ruiz'), client('2', 'Beatriz Sanz')]);
+  it('pone primero a quien requiere atención, en el orden de riesgo del servidor, y al resto por nombre', async () => {
+    clients.list.mockResolvedValue(ALL);
+    jest
+      .spyOn(dashboardRepository, 'read')
+      .mockResolvedValue([
+        status('c', { adherence7d: 40, flags: ['low_adherence'] }),
+        status('b', { checkinsToReview: 1, flags: ['checkin_to_review'] }),
+        status('a'),
+      ]);
     await openClients();
-    await screen.findByText('2 clientes');
 
-    await fireEvent.press(unlinkButton('Beatriz Sanz'));
+    expect(await screen.findByText('Requieren atención (2)')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'En marcha (2)' })).toBeOnTheScreen();
+    const shown = screen.getAllByText(/^(Requieren|En marcha|Cliente [a-d]$)/u);
+    expect(shown.map((node) => node.props.children)).toEqual([
+      'Requieren atención (2)',
+      'Cliente c',
+      'Cliente b',
+      'En marcha (2)',
+      'Cliente a',
+      'Cliente d',
+    ]);
 
-    expect(screen.getAllByRole('button', { name: /^Desvincular a / })).toHaveLength(2);
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]?.[0]).toBe('¿Desvincular a Beatriz Sanz?');
-    expect(alert.mock.calls[0]?.[1]).toBe(
-      'Dejarás de ver sus datos al instante y sus planes activos se archivarán. Para volver a trabajar con esta persona tendrá que canjear una invitación nueva.',
-    );
-    const cancel = alertButtons(alert).find((button) => button.style === 'cancel');
-    expect(cancel?.text).toBe('Cancelar');
-    expect(cancel?.onPress).toBeUndefined();
-    expect(links.endLink).not.toHaveBeenCalled();
-    expect(screen.getByText('2 clientes')).toBeOnTheScreen();
+    const row = within(screen.getByTestId('dashboard-row-cli-c'));
+    expect(row.getByText('40 %')).toBeOnTheScreen();
+    expect(row.getByText('Adherencia baja')).toBeOnTheScreen();
+    // Quien no entra en el Panel no se inventa un estado: dice desde cuándo es cliente.
+    expect(screen.queryByTestId('dashboard-row-cli-d')).toBeNull();
+    expect(screen.getAllByText(/^Cliente desde el/u)).toHaveLength(1);
   });
 
-  it('al confirmar termina el vínculo de ESA fila y la lista deja de enseñar al cliente', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list
-      .mockResolvedValueOnce([client('1', 'Ana Ruiz'), client('2', 'Beatriz Sanz')])
-      .mockResolvedValue([client('1', 'Ana Ruiz')]);
+  it('buscar quita también de los grupos, y el grupo vacío no se enseña', async () => {
+    clients.list.mockResolvedValue(ALL);
+    jest
+      .spyOn(dashboardRepository, 'read')
+      .mockResolvedValue([status('c', { flags: ['inactive'] })]);
     await openClients();
-    await screen.findByText('2 clientes');
-    await fireEvent.press(unlinkButton('Beatriz Sanz'));
+    await screen.findByText('Requieren atención (1)');
 
-    await confirm(alert);
+    await fireEvent.changeText(screen.getByLabelText(SEARCH_LABEL), 'cliente a');
 
-    await waitFor(() => {
-      expect(links.endLink).toHaveBeenCalledWith('2');
-    });
-    expect(links.endLink).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('1 cliente')).toBeOnTheScreen();
-    expect(screen.queryByText('Beatriz Sanz')).toBeNull();
-    expect(screen.getByText('Ana Ruiz')).toBeOnTheScreen();
+    expect(await screen.findByText('En marcha (1)')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Requieren atención/u)).toBeNull();
   });
 
-  it('mientras se envía, solo el botón de esa fila está ocupado y los demás no dejan desvincular a la vez', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list.mockResolvedValue([client('1', 'Ana Ruiz'), client('2', 'Beatriz Sanz')]);
-    let finish: () => void = () => undefined;
-    links.endLink.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
+  it('si no se sabe cómo van, salen todos seguidos, sin grupos', async () => {
+    clients.list.mockResolvedValue(ALL);
+    jest.spyOn(dashboardRepository, 'read').mockRejectedValue(new AppError('forbidden'));
     await openClients();
-    await screen.findByText('2 clientes');
-    await fireEvent.press(unlinkButton('Beatriz Sanz'));
 
-    await confirm(alert);
-
-    await waitFor(() => {
-      expect(unlinkButton('Beatriz Sanz')).toBeBusy();
-    });
-    const other = unlinkButton('Ana Ruiz');
-    expect(other).not.toBeBusy();
-    expect(other).toBeDisabled();
-
-    await act(async () => {
-      finish();
-    });
-    await waitFor(() => {
-      expect(unlinkButton('Beatriz Sanz')).not.toBeBusy();
-    });
-    expect(unlinkButton('Ana Ruiz')).not.toBeDisabled();
-  });
-
-  it('el botón sigue ocupado hasta que la lista se ha vuelto a leer', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    let reread: (rows: ClientSummary[]) => void = () => undefined;
-    clients.list.mockResolvedValueOnce([client('1', 'Ana Ruiz')]);
-    clients.list.mockReturnValue(
-      new Promise<ClientSummary[]>((resolve) => {
-        reread = resolve;
-      }),
-    );
-    await openClients();
-    await screen.findByText('1 cliente');
-    await fireEvent.press(unlinkButton('Ana Ruiz'));
-
-    await confirm(alert);
-
-    // `end_link` ya ha respondido, pero la lista todavía es la de antes: la fila no vuelve a ofrecer «Desvincular».
-    await waitFor(() => {
-      expect(clients.list).toHaveBeenCalledTimes(2);
-    });
-    expect(links.endLink).toHaveBeenCalledTimes(1);
-    // (TanStack avisa del cambio de estado en un `setTimeout(0)` y `renderApp` usa timers falsos: `waitFor` los avanza.)
-    await waitFor(() => {
-      expect(unlinkButton('Ana Ruiz')).toBeBusy();
-    });
-
-    await act(async () => {
-      reread([]);
-    });
-    expect(await screen.findByText('0 clientes')).toBeOnTheScreen();
-  });
-
-  it('un cliente sin nombre se desvincula por «Cliente sin nombre»', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list.mockResolvedValue([client('1', null)]);
-    await openClients();
-    await screen.findByText('Cliente sin nombre');
-
-    await fireEvent.press(unlinkButton('Cliente sin nombre'));
-
-    expect(alert.mock.calls[0]?.[0]).toBe('¿Desvincular a Cliente sin nombre?');
-  });
-
-  it('un fallo pasajero avisa con «Reintentar», deja la lista como estaba y repite sin volver a preguntar', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list
-      .mockResolvedValueOnce([client('1', 'Ana Ruiz')])
-      .mockResolvedValueOnce([client('1', 'Ana Ruiz')])
-      .mockResolvedValue([]);
-    links.endLink.mockRejectedValueOnce(new AppError('network'));
-    await openClients();
-    await screen.findByText('1 cliente');
-    await fireEvent.press(unlinkButton('Ana Ruiz'));
-
-    await confirm(alert);
-
-    expect(
-      await screen.findByText('No hay conexión. Comprueba tu red e inténtalo de nuevo.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Ana Ruiz')).toBeOnTheScreen();
-
-    await fireEvent.press(
-      within(screen.getByTestId('toast')).getByRole('button', { name: 'Reintentar' }),
-    );
-
-    expect(await screen.findByText('0 clientes')).toBeOnTheScreen();
-    expect(links.endLink).toHaveBeenCalledTimes(2);
-    expect(links.endLink).toHaveBeenLastCalledWith('1');
-    expect(alert).toHaveBeenCalledTimes(1);
-  });
-
-  it('un fallo que no se arregla repitiendo avisa con su texto y sin «Reintentar»', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list.mockResolvedValue([client('1', 'Ana Ruiz')]);
-    links.endLink.mockRejectedValue(new AppError('forbidden'));
-    await openClients();
-    await screen.findByText('1 cliente');
-    await fireEvent.press(unlinkButton('Ana Ruiz'));
-
-    await confirm(alert);
-
-    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
-    ).toBeNull();
-    expect(unlinkButton('Ana Ruiz')).not.toBeBusy();
-  });
-
-  it('también si falla vuelve a leer la lista (puede que ya lo hubieran desvinculado desde otro sitio)', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    clients.list.mockResolvedValueOnce([client('1', 'Ana Ruiz')]).mockResolvedValue([]);
-    links.endLink.mockRejectedValue(new AppError('forbidden'));
-    await openClients();
-    await screen.findByText('1 cliente');
-    await fireEvent.press(unlinkButton('Ana Ruiz'));
-
-    await confirm(alert);
-
-    expect(await screen.findByText('0 clientes')).toBeOnTheScreen();
-    expect(clients.list).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('4 clientes')).toBeOnTheScreen();
+    expect(screen.queryByText(/^En marcha/u)).toBeNull();
+    expect(screen.getAllByText(/^Cliente desde el/u)).toHaveLength(4);
   });
 });

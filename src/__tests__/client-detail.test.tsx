@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { testRouter } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import '@/core/i18n';
 import { AppError } from '@/core/errors';
@@ -16,6 +17,7 @@ import type { ClientSummary } from '@/features/clients/domain/client-list';
 import { dashboardRepository } from '@/features/dashboard/data/dashboard-repository';
 import type { DashboardRow } from '@/features/dashboard/domain/dashboard';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
+import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { plansRepository } from '@/features/plans/data/plans-repository';
 import type { PlanSummary } from '@/features/plans/domain/plan';
@@ -46,6 +48,9 @@ jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
 jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
   workoutSessionsRepository: { history: jest.fn() },
 }));
+jest.mock('@/features/links/data/links-repository', () => ({
+  linksRepository: { myProfessional: jest.fn(), redeem: jest.fn(), endLink: jest.fn() },
+}));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
     readState: jest.fn(),
@@ -63,6 +68,7 @@ const records = jest.mocked(checkinRecordsRepository);
 const body = jest.mocked(bodyMeasurementsRepository);
 const sessions = jest.mocked(workoutSessionsRepository);
 const dashboard = jest.mocked(dashboardRepository);
+const links = jest.mocked(linksRepository);
 
 const STARTED_AT = '2026-12-01T10:00:00Z';
 const ANA: ClientSummary = {
@@ -95,6 +101,7 @@ beforeEach(() => {
   body.measurementHistory.mockReset().mockResolvedValue([]);
   sessions.history.mockReset().mockResolvedValue([]);
   dashboard.read.mockReset().mockResolvedValue([]);
+  links.endLink.mockReset().mockResolvedValue(undefined);
   onboarding.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
   useRecoveryStore.setState({ pending: false });
@@ -240,6 +247,18 @@ describe('resumen de la ficha', () => {
     expect(card.queryByText('99 %')).toBeNull();
   });
 
+  it('la cabecera lleva su adherencia en un anillo con nombre, en todas las pestañas', async () => {
+    dashboard.read.mockResolvedValue([ROW]);
+    await openClient();
+
+    expect((await screen.findByTestId('client-adherence-ring')).props.accessibilityLabel).toBe(
+      'Adherencia: 40 %',
+    );
+    await fireEvent.press(screen.getByTestId('client-tab-tracking'));
+    expect(await screen.findByTestId('client-panel-tracking')).toBeOnTheScreen();
+    expect(screen.getByTestId('client-adherence-ring')).toBeOnTheScreen();
+  });
+
   it('sin adherencia ni check-ins lo dice, sin inventar un 0 %', async () => {
     dashboard.read.mockResolvedValue([
       { ...ROW, adherence7d: null, lastCheckinAt: null, lastActivityAt: null, flags: [] },
@@ -248,6 +267,7 @@ describe('resumen de la ficha', () => {
 
     await (await status()).findByText('Sin dato');
     const card = await status();
+    expect(screen.queryByTestId('client-adherence-ring')).toBeNull();
     expect(card.getByText('Aún no ha enviado ningún check-in')).toBeOnTheScreen();
     expect(card.getByText('Sin actividad desde que se vinculó, hace 2 días')).toBeOnTheScreen();
     expect(card.queryByTestId(/^dashboard-flag-/)).toBeNull();
@@ -325,7 +345,7 @@ describe('resumen de la ficha', () => {
 });
 
 describe('abrir la ficha desde la lista de clientes (T4.6)', () => {
-  it('tocar la fila abre la ficha de ese cliente, y «Desvincular» no la abre', async () => {
+  it('tocar la fila abre la ficha de ese cliente', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
     onboarding.readState.mockResolvedValue({ completed: true, role: 'professional' });
     await renderApp('/professional');
@@ -342,5 +362,113 @@ describe('abrir la ficha desde la lista de clientes (T4.6)', () => {
       expect(screen).toHavePathname('/professional/client/cli-1');
     });
     expect(await screen.findByTestId('client-panel-summary')).toBeOnTheScreen();
+  });
+});
+
+describe('desvincular desde la ficha (T3.5, ADR 0106)', () => {
+  const unlinkButton = () => screen.findByRole('button', { name: 'Desvincular a Ana Pérez' });
+
+  /** Abre la ficha desde Clientes, pulsa «Desvincular» y devuelve la confirmación, sin aceptarla. */
+  async function askToUnlink() {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
+    onboarding.readState.mockResolvedValue({ completed: true, role: 'professional' });
+    await renderApp('/professional');
+    await waitFor(() => {
+      expect(screen).toHavePathname('/professional');
+    });
+    await testRouter.navigate('/professional/clients');
+    await fireEvent.press(await screen.findByRole('button', { name: /Ana Pérez, Cliente desde/ }));
+    await fireEvent.press(await unlinkButton());
+    const buttons = (alert.mock.calls[0]?.[2] ?? []) as {
+      text: string;
+      style?: string;
+      onPress?: () => void;
+    }[];
+    return {
+      alert,
+      buttons,
+      accept: () =>
+        act(async () => {
+          buttons.find((button) => button.style === 'destructive')?.onPress?.();
+        }),
+    };
+  }
+
+  it('pide confirmación diciendo qué pasa, sin terminar nada todavía', async () => {
+    const { alert, buttons } = await askToUnlink();
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]?.[0]).toBe('¿Desvincular a Ana Pérez?');
+    expect(alert.mock.calls[0]?.[1]).toBe(
+      'Dejarás de ver sus datos al instante y sus planes activos se archivarán. Para volver a trabajar con esta persona tendrá que canjear una invitación nueva.',
+    );
+    const cancel = buttons.find((button) => button.style === 'cancel');
+    expect(cancel?.text).toBe('Cancelar');
+    expect(cancel?.onPress).toBeUndefined();
+    expect(links.endLink).not.toHaveBeenCalled();
+  });
+
+  it('al confirmar termina el vínculo, vuelve a la lista sin ese cliente y no enseña ningún fallo', async () => {
+    const { accept } = await askToUnlink();
+    let finish: () => void = () => undefined;
+    links.endLink.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await accept();
+    await waitFor(async () => {
+      expect(await unlinkButton()).toBeBusy();
+    });
+    clients.list.mockResolvedValue([]);
+    clients.get.mockResolvedValue(null);
+
+    await act(async () => {
+      finish();
+    });
+
+    await waitFor(() => {
+      expect(screen).toHavePathname('/professional/clients');
+    });
+    expect(links.endLink).toHaveBeenCalledTimes(1);
+    expect(links.endLink).toHaveBeenCalledWith('link-1');
+    expect(await screen.findByText('0 clientes')).toBeOnTheScreen();
+    expect(screen.queryByText('Este cliente no existe o ya no es tu cliente.')).toBeNull();
+  });
+
+  it('un fallo pasajero deja la ficha, avisa con «Reintentar» y repite sin volver a preguntar', async () => {
+    const { accept, alert } = await askToUnlink();
+    links.endLink.mockRejectedValueOnce(new AppError('network'));
+    await accept();
+
+    expect(
+      await screen.findByText('No hay conexión. Comprueba tu red e inténtalo de nuevo.'),
+    ).toBeOnTheScreen();
+    expect(screen).toHavePathname('/professional/client/cli-1');
+    await fireEvent.press(
+      within(screen.getByTestId('toast')).getByRole('button', { name: 'Reintentar' }),
+    );
+
+    await waitFor(() => {
+      expect(screen).toHavePathname('/professional/clients');
+    });
+    expect(links.endLink).toHaveBeenCalledTimes(2);
+    expect(alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('un fallo definitivo avisa sin «Reintentar», y si ya no era su cliente lo dice', async () => {
+    const { accept } = await askToUnlink();
+    links.endLink.mockRejectedValue(new AppError('forbidden'));
+    clients.get.mockResolvedValue(null);
+    await accept();
+
+    expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('toast')).queryByRole('button', { name: 'Reintentar' }),
+    ).toBeNull();
+    expect(
+      await screen.findByText('Este cliente no existe o ya no es tu cliente.'),
+    ).toBeOnTheScreen();
   });
 });

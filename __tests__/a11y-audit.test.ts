@@ -127,6 +127,16 @@ describe('la revisión de accesibilidad (e2e/a11y)', () => {
       ).toEqual([]);
     });
 
+    it('las iniciales de un avatar no tienen que leerse: el nombre ya está', () => {
+      const avatar = (id: string) =>
+        button(
+          { 'content-desc': 'Marta Gil' },
+          node({ 'resource-id': id, bounds: '[25,110][60,140]' }, label('MG')),
+        );
+      expect(kinds(avatar('avatar'))).toEqual([]);
+      expect(kinds(avatar('otra-cosa'))).toEqual(['unread-text']);
+    });
+
     it('lo escrito en un campo no tiene que estar en su nombre', () => {
       expect(
         kinds(

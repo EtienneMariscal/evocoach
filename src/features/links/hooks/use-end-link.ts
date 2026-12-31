@@ -94,5 +94,7 @@ export function useEndLinkFlow(alsoRefresh?: () => unknown) {
     confirm,
     /** El vínculo que se está terminando ahora, o `null`. */
     pendingLinkId: endLink.isPending ? endLink.variables : null,
+    /** El último envío terminó el vínculo y todo está al día. */
+    ended: endLink.isSuccess,
   };
 }

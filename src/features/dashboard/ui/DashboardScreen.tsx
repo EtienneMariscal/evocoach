@@ -8,12 +8,12 @@ import { Text, Screen } from '@/ui/primitives';
 
 import { DASHBOARD_LIMIT } from '../domain/dashboard';
 import { useDashboard } from '../hooks/use-dashboard';
+import { ClientStatusRow } from './ClientStatusRow';
 import {
   DashboardEmpty,
   DashboardFilters,
   DashboardKpis,
   DashboardSeparator,
-  RiskRow,
   useDashboardStyles,
 } from './DashboardParts';
 
@@ -53,7 +53,7 @@ export function DashboardScreen() {
         data={visible}
         keyExtractor={(row) => row.clientId}
         renderItem={({ item }) => (
-          <RiskRow
+          <ClientStatusRow
             row={item}
             onOpen={(target) => {
               router.push(`/professional/client/${target.clientId}`);
