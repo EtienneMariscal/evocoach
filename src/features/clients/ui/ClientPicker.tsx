@@ -44,6 +44,7 @@ export function ClientPicker({ onSelect }: Props) {
         keyExtractor={(client) => client.linkId}
         renderItem={({ item }) => (
           <ListItem
+            card
             testID={`pick-client-${item.clientId}`}
             title={item.fullName ?? t('clients:unnamed')}
             subtitle={t('clients:since', { date: formatLongDate(item.startedAt) })}

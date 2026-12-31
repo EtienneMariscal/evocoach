@@ -46,7 +46,8 @@ export type TextProps = Omit<RNTextProps, 'style'> & {
  */
 const useRoleStyles = createStyles((theme) => theme.typography);
 
-const useToneStyles = createStyles((theme) => ({
+/** El color de cada tono; `Icon` usa los mismos. */
+export const useToneStyles = createStyles((theme) => ({
   primary: { color: theme.color.text.primary },
   secondary: { color: theme.color.text.secondary },
   inverse: { color: theme.color.text.inverse },

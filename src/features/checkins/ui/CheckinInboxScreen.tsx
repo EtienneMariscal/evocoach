@@ -50,7 +50,7 @@ export function CheckinInboxScreen() {
         <Text tone="secondary" accessibilityLiveRegion="polite" testID="checkin-inbox-count">
           {t('checkins:review.inbox.count', { count: items.length })}
         </Text>
-        <Box bordered radius="lg" background="surface" style={styles.list}>
+        <Box radius="xl" elevation={1} background="surface" style={styles.list}>
           {items.map((item, index) => (
             <Fragment key={item.id}>
               {index === 0 ? null : <View style={styles.separator} />}

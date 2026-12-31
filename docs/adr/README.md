@@ -108,3 +108,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0101 | [Un job parado avisa solo](0101-un-job-parado-avisa-solo.md) | Aceptada |
 | 0102 | [Copia de seguridad de las fotos](0102-copia-de-seguridad-de-las-fotos.md) | Propuesta |
 | 0103 | [El aviso dice su tipo, y Xiaomi necesita «Inicio automático»](0103-el-aviso-dice-su-tipo.md) | Aceptada |
+| 0104 | [Base visual: iconos, tarjetas con sombra, botones en píldora y barra flotante](0104-base-visual-iconos-tarjetas-y-barra.md) | Aceptada |

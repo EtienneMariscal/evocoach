@@ -21,7 +21,7 @@ export function WorkoutDayList({ plan }: { plan: WorkoutPlan }) {
   const styles = useStyles();
   const dayTitle = useDayTitle();
   return (
-    <Box bordered radius="lg" background="surface" style={styles.list}>
+    <Box radius="xl" elevation={1} background="surface" style={styles.list}>
       {plan.days.map((day, index) => (
         <Fragment key={day.id}>
           {index === 0 ? null : <View style={styles.separator} />}

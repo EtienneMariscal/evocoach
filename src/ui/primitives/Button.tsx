@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { createStyles, useTheme } from '../theme';
+import { Icon, type IconName } from './Icon';
 import { Text, type TextTone } from './Text';
 
 /**
@@ -15,6 +16,8 @@ export type ButtonProps = {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  /** Icono delante del texto. Es decorativo: el texto ya lo dice. */
+  icon?: IconName;
   disabled?: boolean;
   /** Mientras carga no se puede volver a pulsar y el lector de pantalla anuncia «ocupado». */
   loading?: boolean;
@@ -35,7 +38,7 @@ const useStyles = createStyles((theme) => ({
     minWidth: theme.size.touchTarget.min,
     paddingHorizontal: theme.space[4],
     paddingVertical: theme.space[2],
-    borderRadius: theme.radius.md,
+    borderRadius: theme.radius.full,
     borderWidth: theme.borderWidth.default,
     flexDirection: 'row',
     alignItems: 'center',
@@ -84,6 +87,7 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  icon,
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -97,6 +101,7 @@ export function Button({
   const [focused, setFocused] = useState(false);
   const inactive = disabled || loading;
   const fill = IS_FILL[variant];
+  const labelTone = disabled ? 'secondary' : LABEL_TONE[variant];
   const spinnerColor = {
     primary: theme.color.brand.onPrimary,
     secondary: theme.color.brand.primary,
@@ -124,11 +129,15 @@ export function Button({
         disabled ? (fill ? styles.disabledFill : styles.disabledOutline) : undefined,
       ]}
     >
-      {loading ? <ActivityIndicator testID="button-spinner" color={spinnerColor} /> : null}
+      {loading ? (
+        <ActivityIndicator testID="button-spinner" color={spinnerColor} />
+      ) : icon === undefined ? null : (
+        <Icon name={icon} size="sm" tone={labelTone} />
+      )}
       <View style={styles.label}>
         <Text
           variant="button"
-          tone={disabled ? 'secondary' : LABEL_TONE[variant]}
+          tone={labelTone}
           align="center"
           {...(oneLine
             ? {

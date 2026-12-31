@@ -134,7 +134,7 @@ describe('Box', () => {
       gap: theme.space[3],
       backgroundColor: theme.color.bg.surface,
       borderRadius: theme.radius.md,
-      elevation: theme.elevation[2].elevation,
+      boxShadow: theme.elevation[2].boxShadow,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
@@ -836,7 +836,7 @@ describe('RadioOption', () => {
 });
 
 describe('densidad (cliente aireado, profesional denso)', () => {
-  it('la tarjeta lleva relleno y separación de su densidad, sin sombra y con línea fina', async () => {
+  it('la tarjeta lleva relleno y separación de su densidad, y sombra en lugar de borde (ADR 0104)', async () => {
     const theme = themeFor('light');
     await renderThemed(
       <>
@@ -853,8 +853,8 @@ describe('densidad (cliente aireado, profesional denso)', () => {
       paddingHorizontal: theme.density.client.cardPaddingX,
       paddingVertical: theme.density.client.cardPaddingY,
       gap: theme.density.client.cardGap,
-      borderRadius: theme.radius.lg,
-      borderColor: theme.color.border.subtle,
+      borderRadius: theme.radius.xl,
+      boxShadow: theme.elevation[1].boxShadow,
       backgroundColor: theme.color.bg.surface,
     });
     expect(flat(screen.getByTestId('pro').props.style)).toMatchObject({
@@ -862,7 +862,7 @@ describe('densidad (cliente aireado, profesional denso)', () => {
       paddingVertical: theme.density.pro.cardPaddingY,
       gap: theme.density.pro.cardGap,
     });
-    expect(flat(screen.getByTestId('client').props.style).shadowOpacity).toBeUndefined();
+    expect(flat(screen.getByTestId('client').props.style).borderWidth).toBeUndefined();
   });
 
   it('la tarjeta pulsable se rellena con el tono sutil al pulsarla', async () => {

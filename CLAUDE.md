@@ -685,7 +685,8 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
 - Qué es qué (ADR 0020): `bg.canvas` pantalla · `bg.surface` tarjeta · `bg.raised` hoja o menú · `bg.subtle` relleno de campos, chips y fila
   pulsada. `border.default` es el borde de un control que hay que VER (campos, casillas; ≥ 3:1) y `border.subtle` la línea fina
   decorativa (tarjetas, separadores, pestañas, botones con texto): no los intercambies. `brand.primary` es el botón y el texto de marca
-  y `brand.accent` solo gráficos e iconos (anillos, barras completadas, tendencia). Sin sombras: el nivel lo da el tono de superficie.
+  y `brand.accent` solo gráficos e iconos (anillos, barras completadas, tendencia). La profundidad es `theme.elevation`
+  (ADR 0104): sombra suave en claro y un filo claro en oscuro; 1 = tarjeta, 2 y 3 = lo que flota.
 - Tipografía: Space Grotesk (`display`, `numberLarge`, `title`, `heading`) e Inter (`body`, `bodyStrong`, `secondary`, `label`, `button`,
   `caption`). Cada rol lleva su CARA (`fontFamily`) y nunca `fontWeight`: con una fuente propia Android sintetizaría negrita encima.
   `display` es un número enorme, no un encabezado. Las fuentes las carga `useAppFonts()` (en `_layout.tsx`) y la pantalla de carga no
@@ -698,6 +699,10 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
   de `src/ui/theme`. Un color nuevo se declara en `themes.ts` (claro y oscuro, como `#RRGGBB` o `rgba(...)`) y en
   `CONTRAST_REQUIREMENTS` (`contrast.ts`; un fondo translúcido dice sobre qué superficie con `over`) o, con su motivo, en
   `CONTRAST_EXEMPT`: la prueba de contraste (WCAG 2.2 AA) falla si falta o no cumple.
+- Base visual (ADR 0104): tarjetas y filas sueltas de radio `xl` (24) SIN borde (`Card`, `RowList`, `<ListItem card>` en una `FlashList`),
+  botones en píldora con `icon` opcional e iconos con `<Icon name>` (los del diseño, en `icon-paths.ts`; SIEMPRE decorativos: el significado va en
+  el texto). La barra de pestañas es `FloatingTabBar` (`features/navigation`), ocupa su sitio y no tapa el contenido; una pestaña nueva necesita su
+  icono en `RoleTabs.tsx`. Pendiente del diseño: widgets de «Hoy» y de la ficha, fondo de puntos, animaciones, háptica y hoja inferior.
 - Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen`, `ListItem`, `Column`, `Checkbox` y `RadioOption` (una opción de
   un grupo de las que solo se elige una; el grupo es un `Box` con `accessibilityRole="radiogroup"`). Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,

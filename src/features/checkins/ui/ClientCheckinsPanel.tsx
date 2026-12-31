@@ -64,7 +64,7 @@ export function ClientCheckinsPanel({ clientId, clientName }: Props) {
     );
   } else {
     received = (
-      <Box bordered radius="lg" background="surface" style={styles.list}>
+      <Box radius="xl" elevation={1} background="surface" style={styles.list}>
         {items.map((record, index) => (
           <Fragment key={record.id}>
             {index === 0 ? null : <View style={styles.separator} />}

@@ -19,6 +19,8 @@ export type ListItemProps = {
   /** Con `onPress` la fila entera es un botón. Sin él es solo informativa. */
   onPress?: () => void;
   disabled?: boolean;
+  /** Fila suelta de una lista: una tarjeta propia. Sin él va dentro de un recuadro (`RowList`, una tarjeta). */
+  card?: boolean;
   /** Qué ocurre al pulsarla, si no se deduce del título. */
   accessibilityHint?: string;
   /** Solo si el nombre para el lector de pantalla tiene que ser distinto de «título, subtítulo». */
@@ -37,6 +39,8 @@ const useStyles = createStyles((theme) => ({
     paddingHorizontal: theme.space[4],
     backgroundColor: theme.color.bg.surface,
   },
+  // `overflow` recorta el fondo de la fila pulsada con las esquinas de la tarjeta.
+  card: { borderRadius: theme.radius.xl, overflow: 'hidden', ...theme.elevation[1] },
   text: { gap: theme.space[1] },
   // Fila con un control aparte: el área pulsable ocupa lo que sobra y el control va a su lado, sin solaparse, o debajo si con la letra grande no cabe.
   split: {
@@ -64,6 +68,7 @@ export function ListItem({
   action,
   onPress,
   disabled = false,
+  card = false,
   accessibilityHint,
   accessibilityLabel,
   testID,
@@ -90,7 +95,7 @@ export function ListItem({
 
   if (onPress === undefined) {
     return (
-      <View testID={testID} style={styles.row}>
+      <View testID={testID} style={[styles.row, card ? styles.card : undefined]}>
         {content}
         {action}
       </View>
@@ -109,6 +114,7 @@ export function ListItem({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        card && action === undefined ? styles.card : undefined,
         action === undefined
           ? undefined
           : [styles.main, { flexBasis: theme.size.column.text * fontScale + 2 * theme.space[4] }],
@@ -123,7 +129,7 @@ export function ListItem({
     return button;
   }
   return (
-    <View testID={testID} style={styles.split}>
+    <View testID={testID} style={[styles.split, card ? styles.card : undefined]}>
       {button}
       <View style={styles.action}>{action}</View>
     </View>

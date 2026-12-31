@@ -11,7 +11,7 @@ import type { ClientList } from '../hooks/use-client-list';
 export const useClientListStyles = createStyles((theme) => ({
   list: { padding: theme.density.pro.margin },
   header: { gap: theme.density.pro.cardGap, paddingBottom: theme.density.pro.cardGap },
-  separator: { height: theme.borderWidth.default, backgroundColor: theme.color.border.subtle },
+  separator: { height: theme.space[2] },
 }));
 
 export function ClientListSeparator() {

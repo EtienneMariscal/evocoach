@@ -2,34 +2,27 @@ import { Tabs } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { Box, Text } from '@/ui/primitives';
+import type { IconName } from '@/ui/primitives';
 import { useBarTitleStyle, useTheme } from '@/ui/theme';
 
-type TabLabelProps = { focused: boolean; children: string };
+import { FloatingTabBar } from './FloatingTabBar';
 
-/**
- * El nombre de una pestaña. La barra tiene el alto fijo y hasta cinco nombres en el ancho del móvil: la letra crece hasta donde caben enteros (T10.1, ADR 0099).
- * Cada pantalla repite el suyo, más grande, en la cabecera.
- */
-function TabLabel({ focused, children }: TabLabelProps) {
-  const theme = useTheme();
-  return (
-    <Box flex={1} justify="center">
-      <Text
-        variant="label"
-        tone={focused ? 'brand' : 'secondary'}
-        align="center"
-        maxFontSizeMultiplier={theme.maxFixedScale.bar}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {children}
-      </Text>
-    </Box>
-  );
-}
+/** El icono de cada pestaña, por el nombre de su ruta (diseño, ADR 0104). */
+const PROFESSIONAL_ICONS = {
+  index: 'home',
+  clients: 'users',
+  library: 'library',
+  settings: 'user',
+} as const satisfies Record<string, IconName>;
+const CLIENT_ICONS = {
+  index: 'home',
+  plan: 'calendar',
+  progress: 'trend',
+  'check-in': 'checkin',
+  settings: 'user',
+} as const satisfies Record<string, IconName>;
 
-/** Colores de la cabecera y de la barra de pestañas, solo con tokens. Sin iconos hasta que el sistema de diseño los traiga. */
+/** Colores de la cabecera y del fondo de las pestañas, solo con tokens. */
 function useTabsScreenOptions() {
   const theme = useTheme();
   const titleStyle = useBarTitleStyle();
@@ -39,14 +32,6 @@ function useTabsScreenOptions() {
     headerTintColor: theme.color.text.primary,
     headerTitleStyle: { ...titleStyle, color: theme.color.text.primary },
     sceneStyle: { backgroundColor: theme.color.bg.canvas },
-    tabBarStyle: {
-      backgroundColor: theme.color.bg.surface,
-      borderTopColor: theme.color.border.subtle,
-    },
-    tabBarLabel: (props: TabLabelProps) => <TabLabel {...props} />,
-    // Sin esto la barra pinta un glifo de «icono que falta» en cada pestaña; y aun vacío, su hueco empujaría el nombre hacia abajo.
-    tabBarIcon: () => null,
-    tabBarIconStyle: { display: 'none' as const },
   };
 }
 
@@ -56,7 +41,10 @@ export function ProfessionalTabs() {
   const options = useTabsScreenOptions();
 
   return (
-    <Tabs screenOptions={options}>
+    <Tabs
+      screenOptions={options}
+      tabBar={(props) => <FloatingTabBar {...props} icons={PROFESSIONAL_ICONS} />}
+    >
       <Tabs.Screen
         name="index"
         options={{
@@ -98,7 +86,10 @@ export function ClientTabs({ headerRight }: { headerRight?: () => ReactNode }) {
   const options = useTabsScreenOptions();
 
   return (
-    <Tabs screenOptions={headerRight === undefined ? options : { ...options, headerRight }}>
+    <Tabs
+      screenOptions={headerRight === undefined ? options : { ...options, headerRight }}
+      tabBar={(props) => <FloatingTabBar {...props} icons={CLIENT_ICONS} />}
+    >
       <Tabs.Screen
         name="index"
         options={{ title: t('navigation:client.today.title'), tabBarButtonTestID: 'tab-today' }}

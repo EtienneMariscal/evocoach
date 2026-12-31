@@ -3,7 +3,6 @@ import {
   density,
   duration,
   easing,
-  elevation,
   focusRing,
   hyphenateFromScale,
   maxFixedScale,
@@ -15,6 +14,8 @@ import {
   size,
   space,
   typography,
+  type ElevationStyle,
+  type ElevationToken,
 } from './tokens';
 
 /**
@@ -134,6 +135,25 @@ export const darkColors: ThemeColors = {
   progress: { track: '#2A2F38', fill: 'rgba(230, 232, 236, 0.7)' },
 };
 
+/**
+ * Profundidad (ADR 0104): en claro, una sombra suave en lugar de un borde; en oscuro, donde una sombra no se ve, un filo claro por
+ * dentro (y sombra solo en lo que flota). Es decorativa: nada depende de verla. Android la pinta desde la versión 9 (el filo, desde la 10).
+ */
+const levels = (card: string, float: string): Record<ElevationToken, ElevationStyle> => ({
+  0: {},
+  1: { boxShadow: card },
+  2: { boxShadow: float },
+  3: { boxShadow: float },
+});
+const lightElevation = levels(
+  '0px 1px 2px rgba(15, 17, 21, 0.04), 0px 6px 20px rgba(15, 17, 21, 0.06)',
+  '0px 2px 6px rgba(15, 17, 21, 0.06), 0px 14px 34px rgba(15, 17, 21, 0.14)',
+);
+const darkElevation = levels(
+  'inset 0px 0px 0px 1px rgba(255, 255, 255, 0.06)',
+  'inset 0px 0px 0px 1px rgba(255, 255, 255, 0.08), 0px 14px 34px rgba(0, 0, 0, 0.55)',
+);
+
 export type ColorScheme = 'light' | 'dark';
 
 /**
@@ -152,7 +172,7 @@ export type Theme = {
   maxFixedScale: typeof maxFixedScale;
   hyphenateFromScale: number;
   numeric: typeof numeric;
-  elevation: typeof elevation;
+  elevation: Record<ElevationToken, ElevationStyle>;
   duration: typeof duration;
   easing: typeof easing;
   size: typeof size;
@@ -171,7 +191,6 @@ const shared = {
   maxFixedScale,
   hyphenateFromScale,
   numeric,
-  elevation,
   duration,
   easing,
   size,
@@ -180,7 +199,17 @@ const shared = {
   focusRing,
 };
 
-export const lightTheme: Theme = { scheme: 'light', color: lightColors, ...shared };
-export const darkTheme: Theme = { scheme: 'dark', color: darkColors, ...shared };
+export const lightTheme: Theme = {
+  scheme: 'light',
+  color: lightColors,
+  elevation: lightElevation,
+  ...shared,
+};
+export const darkTheme: Theme = {
+  scheme: 'dark',
+  color: darkColors,
+  elevation: darkElevation,
+  ...shared,
+};
 
 export const themes: Record<ColorScheme, Theme> = { light: lightTheme, dark: darkTheme };
