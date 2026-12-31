@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import '@/core/i18n';
+import '@/features/checkins';
 import '@/features/today';
 import '@/features/tracking';
 import '@/features/week';
@@ -8,6 +9,7 @@ import { AppError } from '@/core/errors';
 import { LOADING_SESSION } from '@/features/auth/domain/session-state';
 import { useSessionStore } from '@/features/auth/hooks/session-store';
 import { fakeAuthSession } from '@/features/auth/testing/fake-auth-client';
+import { clientCheckinRepository } from '@/features/checkins/data/client-checkin-repository';
 import { linksRepository } from '@/features/links/data/links-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
 import { mealCompletionsRepository } from '@/features/today/data/meal-completions-repository';
@@ -26,6 +28,9 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
     completeOnboarding: jest.fn(),
     recordConsent: jest.fn(),
   },
+}));
+jest.mock('@/features/checkins/data/client-checkin-repository', () => ({
+  clientCheckinRepository: { pending: jest.fn(), submit: jest.fn() },
 }));
 jest.mock('@/features/links/data/links-repository', () => ({
   linksRepository: { myProfessional: jest.fn(), redeem: jest.fn(), endLink: jest.fn() },
@@ -55,6 +60,7 @@ jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
   },
 }));
 
+const checkin = jest.mocked(clientCheckinRepository);
 const diet = jest.mocked(todayRepository);
 const completions = jest.mocked(mealCompletionsRepository);
 const routine = jest.mocked(routineRepository);
@@ -133,6 +139,7 @@ beforeEach(() => {
   sessions.openFor.mockReset().mockResolvedValue(null);
   sessions.recentCompleted.mockReset().mockResolvedValue([]);
   sessions.completedDays.mockReset().mockResolvedValue(['2026-12-07']);
+  checkin.pending.mockReset().mockResolvedValue(null);
   body.weightHistory.mockReset().mockResolvedValue([
     { id: 'p2', localDate: '2026-12-08', valueKg: 72.1 },
     { id: 'p1', localDate: '2026-12-01', valueKg: 72.4 },
@@ -197,6 +204,12 @@ describe('el resumen de «Hoy» (ADR 0105)', () => {
   });
 
   it('el resumen va antes de las comidas y su profesional, al final; sin dieta, el profesional va primero', async () => {
+    checkin.pending.mockResolvedValue({
+      id: 'c-1',
+      dueOn: '2026-12-07',
+      templateId: 't-1',
+      questions: [],
+    });
     await openToday();
     await screen.findByTestId('weight-summary');
     await screen.findByText('Ana Pérez');
@@ -205,10 +218,13 @@ describe('el resumen de «Hoy» (ADR 0105)', () => {
       return texts.map((text) => all.indexOf(text));
     };
     const shown = order(
+      '"today-greeting"',
       '"day-summary"',
+      '"next-meal"',
       '"week-summary"',
       '"weight-summary"',
-      'Alimento m1',
+      '"today-checkin"',
+      'Marcar «Desayuno» como hecha',
       'Ana',
     );
     expect(shown.every((at) => at >= 0)).toBe(true);
@@ -245,5 +261,76 @@ describe('el resumen de «Hoy» (ADR 0105)', () => {
       expect(screen.queryByTestId(id)).toBeNull();
     }
     expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1);
+  });
+});
+
+describe('el resto de «Hoy» (ADR 0107)', () => {
+  const pending = { id: 'c-1', dueOn: '2026-12-07', templateId: 't-1', questions: [] };
+
+  it('saluda por el nombre de pila con el día; sin nombre, sin él', async () => {
+    jest.mocked(onboardingRepository.readState).mockResolvedValue({
+      completed: true,
+      role: 'client',
+      fullName: ' Lucía  Martín Ruiz',
+    });
+    await openToday();
+    const greeting = within(await screen.findByTestId('today-greeting'));
+    expect(greeting.getByText('Hola, Lucía')).toBeOnTheScreen();
+    expect(greeting.getByText('Miércoles, 9 de diciembre')).toBeOnTheScreen();
+    await screen.unmount();
+
+    jest
+      .mocked(onboardingRepository.readState)
+      .mockResolvedValue({ completed: true, role: 'client' });
+    await openToday();
+    expect(await screen.findByText('Hola')).toBeOnTheScreen();
+  });
+
+  it('dice la próxima comida, pasa a la siguiente al marcarla y desaparece al acabar', async () => {
+    await openToday();
+    const card = await screen.findByTestId('next-meal');
+    expect(
+      within(card).getByLabelText(/^Próxima comida: Desayuno\. Alimento m1\. 300 kcal, 20 gramos/u),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Desayuno/u }));
+    expect(
+      await within(card).findByLabelText(/^Próxima comida: Comida\. .* 700 kcal/u),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: /«Comida»/u }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('next-meal')).toBeNull();
+    });
+  });
+
+  it('el check-in por responder abre su formulario', async () => {
+    checkin.pending.mockResolvedValue(pending);
+    await openToday();
+    const card = await screen.findByRole('button', { name: /^Check-in pendiente/u });
+    expect(within(card).getByText('0 preguntas · del 7 de diciembre de 2026')).toBeOnTheScreen();
+    await fireEvent.press(card);
+    await waitFor(() => {
+      expect(screen).toHavePathname('/client/checkin/c-1');
+    });
+  });
+
+  it('también sale sin dieta', async () => {
+    diet.activeDiet.mockResolvedValue(null);
+    checkin.pending.mockResolvedValue(pending);
+    await openToday();
+    expect(await screen.findByTestId('today-checkin')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['sin check-in', () => checkin.pending.mockResolvedValue(null)],
+    ['si falla su lectura', () => checkin.pending.mockRejectedValue(new AppError('forbidden'))],
+  ])('%s no ocupa sitio', async (_name, given) => {
+    given();
+    await openToday();
+    await screen.findByTestId('week-summary');
+    expect(checkin.pending).toHaveBeenCalled();
+    expect(screen.queryByTestId('today-checkin')).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Reintentar' })).toHaveLength(0);
   });
 });

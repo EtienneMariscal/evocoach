@@ -281,7 +281,7 @@ describe('useCompleteOnboarding: la zona horaria', () => {
 });
 
 describe('useCompleteOnboarding: el resultado', () => {
-  it('al terminar deja el estado del alta en «hecho», con el rol', async () => {
+  it('al terminar deja el estado del alta en «hecho», con el rol y el nombre', async () => {
     fillProfessionalDraft();
     repo.completeOnboarding.mockResolvedValue({ ok: true, role: 'professional' });
 
@@ -290,6 +290,7 @@ describe('useCompleteOnboarding: el resultado', () => {
     expect(client.getQueryData(onboardingStateKey('u-1'))).toEqual({
       completed: true,
       role: 'professional',
+      fullName: 'Ana Pérez',
     });
   });
 

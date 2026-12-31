@@ -49,6 +49,7 @@ describe('onboardingRepository.readState', () => {
       data: {
         role: 'client',
         onboarding_completed_at: '2026-12-01T10:00:00Z',
+        full_name: 'Ana Pérez',
         deletion_requests: [],
       },
       error: null,
@@ -58,11 +59,12 @@ describe('onboardingRepository.readState', () => {
       completed: true,
       role: 'client',
       deletesAt: null,
+      fullName: 'Ana Pérez',
     });
 
     expect(from).toHaveBeenCalledWith('profiles');
     expect(select).toHaveBeenCalledWith(
-      'role, onboarding_completed_at, deletion_requests(execute_after)',
+      'role, onboarding_completed_at, full_name, deletion_requests(execute_after)',
     );
     expect(eq).toHaveBeenCalledWith('id', 'u-1');
   });
@@ -72,6 +74,7 @@ describe('onboardingRepository.readState', () => {
       data: {
         role: 'client',
         onboarding_completed_at: '2026-12-01T10:00:00Z',
+        full_name: 'Ana Pérez',
         deletion_requests: [{ execute_after: '2027-01-06T10:00:00Z' }],
       },
       error: null,
@@ -81,6 +84,7 @@ describe('onboardingRepository.readState', () => {
       completed: true,
       role: 'client',
       deletesAt: '2027-01-06T10:00:00Z',
+      fullName: 'Ana Pérez',
     });
     expect(is.mock.calls).toEqual([
       ['deletion_requests.cancelled_at', null],
@@ -90,7 +94,7 @@ describe('onboardingRepository.readState', () => {
 
   it('sin rol (alta pendiente) no está completa', async () => {
     rowReply = {
-      data: { role: null, onboarding_completed_at: null, deletion_requests: [] },
+      data: { role: null, onboarding_completed_at: null, full_name: null, deletion_requests: [] },
       error: null,
     };
 
@@ -98,12 +102,18 @@ describe('onboardingRepository.readState', () => {
       completed: false,
       role: null,
       deletesAt: null,
+      fullName: null,
     });
   });
 
   it('con rol pero sin fecha de fin no está completa', async () => {
     rowReply = {
-      data: { role: 'professional', onboarding_completed_at: null, deletion_requests: [] },
+      data: {
+        role: 'professional',
+        onboarding_completed_at: null,
+        full_name: null,
+        deletion_requests: [],
+      },
       error: null,
     };
 
@@ -111,6 +121,7 @@ describe('onboardingRepository.readState', () => {
       completed: false,
       role: 'professional',
       deletesAt: null,
+      fullName: null,
     });
   });
 
@@ -122,7 +133,12 @@ describe('onboardingRepository.readState', () => {
 
   it('un rol desconocido es un fallo', async () => {
     rowReply = {
-      data: { role: 'admin', onboarding_completed_at: null, deletion_requests: [] },
+      data: {
+        role: 'admin',
+        onboarding_completed_at: null,
+        full_name: null,
+        deletion_requests: [],
+      },
       error: null,
     };
 
