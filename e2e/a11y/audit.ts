@@ -86,8 +86,9 @@ async function drag(root: UiNode, from: number, to: number, ms: number): Promise
   if (scroller === undefined) {
     return false;
   }
-  const { left, top, right, bottom } = scroller.bounds;
-  const x = Math.round((left + right) / 2);
+  const { left, top, bottom } = scroller.bounds;
+  // Por el margen, donde no hay controles: un gesto rápido que empieza sobre un botón a veces lo pulsa (abría «¿Publicar los cambios?»).
+  const x = Math.round(left + 8 * density);
   const at = (part: number) => Math.round(top + (bottom - top) * part);
   shell(`input swipe ${x} ${at(from)} ${x} ${at(to)} ${ms}`);
   await wait(300);
