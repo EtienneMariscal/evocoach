@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
@@ -19,8 +20,8 @@ export function ClientListSeparator() {
   return <View style={styles.separator} />;
 }
 
-/** El buscador y el recuento, para dentro de la cabecera de la lista (dos hijos sueltos, sin envoltorio propio). */
-export function ClientSearchFields({ list }: { list: ClientList }) {
+/** El buscador y el recuento, para dentro de la cabecera de la lista (hijos sueltos, sin envoltorio propio). Entre los dos, los filtros si los hay. */
+export function ClientSearchFields({ list, children }: { list: ClientList; children?: ReactNode }) {
   const { t } = useTranslation(['clients']);
   return (
     <>
@@ -34,6 +35,7 @@ export function ClientSearchFields({ list }: { list: ClientList }) {
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {children}
       {list.sorted === null ? null : (
         <Text tone="secondary" accessibilityLiveRegion="polite">
           {t('clients:count', { count: list.visible.length })}
@@ -44,7 +46,15 @@ export function ClientSearchFields({ list }: { list: ClientList }) {
 }
 
 /** Lo que se ve en lugar de las filas: el fallo con «Reintentar», la carga, y «sin clientes» (`emptyText`) o «sin coincidencias». */
-export function ClientListEmpty({ list, emptyText }: { list: ClientList; emptyText: string }) {
+export function ClientListEmpty({
+  list,
+  emptyText,
+  noMatchText,
+}: {
+  list: ClientList;
+  emptyText: string;
+  noMatchText?: string;
+}) {
   const { t } = useTranslation(['clients']);
   if (list.sorted === null) {
     return (
@@ -56,6 +66,8 @@ export function ClientListEmpty({ list, emptyText }: { list: ClientList; emptyTe
     );
   }
   return (
-    <Text tone="secondary">{list.sorted.length === 0 ? emptyText : t('clients:noMatch')}</Text>
+    <Text tone="secondary">
+      {list.sorted.length === 0 ? emptyText : (noMatchText ?? t('clients:noMatch'))}
+    </Text>
   );
 }

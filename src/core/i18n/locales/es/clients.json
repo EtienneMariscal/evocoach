@@ -47,5 +47,17 @@
   "groups": {
     "attention": "Requieren atención ({{count}})",
     "onTrack": "En marcha ({{count}})"
+  },
+  "filters": {
+    "title": "Filtrar clientes",
+    "all": "Todos",
+    "checkins": "Check-in pendiente",
+    "inactive": "Sin registrar",
+    "diet": "Dieta",
+    "routine": "Rutina",
+    "withCount": "{{name}} · {{count}}",
+    "a11y_one": "{{name}}: {{count}} cliente",
+    "a11y_other": "{{name}}: {{count}} clientes",
+    "noMatch": "Ningún cliente coincide. Prueba con otro nombre o quita el filtro."
   }
 }

@@ -557,7 +557,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`useRefreshTodayOnFocus`; el prefetch de T6.8 solo relee el plan al abrir, volver a primer plano o volver la red y cuando cambia su versión), y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
 - Clientes en grupos (ADR 0106): `groupClients` separa a quien lleva alguna bandera del Panel («Requieren atención», en el orden del servidor) del resto, con
   las mismas filas y caché que el Panel (`useDashboardRows`); sin ellas, la lista sale sin grupos. `ClientStatusRow` es la fila de las dos pantallas.
-  «Desvincular» ya no está en la lista, sino al final del «Resumen» de la ficha. `Avatar` (iniciales) es decorativo.
+  «Desvincular» ya no está en la lista, sino al final del «Resumen» de la ficha. `Avatar` (iniciales) es decorativo. Filtros: `useClientFilter` ofrece solo los que
+  se pueden saber (Panel con `matchesFilter`; dieta y rutina con `useActivePlans`, de `plans`). `Chip` (`@/ui/primitives`) es una opción de un `radiogroup`.
 - Resumen de «Hoy» (ADR 0105): `DaySummaryCard` compara lo MARCADO con lo que suma la dieta de hoy (`daySummary`), NO con el objetivo diario del plan. La
   semana (`WeekSummaryCard`) y el peso (`WeightSummaryCard`) los pasa la ruta en `summary`, porque `week` importa de `today`. Sin datos o con fallo no
   se pintan (el error lo dicen «Plan» y «Progreso»). Las tarjetas de `TodayScreen` llevan `key`: cambian de orden sin volver a montarse ni releer.

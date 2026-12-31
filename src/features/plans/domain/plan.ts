@@ -19,6 +19,12 @@ export type PlanSummary = {
   readonly updatedAt: string;
 };
 
+/** De quién es un plan vigente y de qué tipo: un cliente tiene como mucho uno de cada (índice único de la base). */
+export type ActivePlan = { readonly clientId: string; readonly kind: PlanKind };
+
+/** El máximo de filas que devuelve la API. Alcanza para los 500 clientes que se listan, con una dieta y una rutina cada uno. */
+export const ACTIVE_PLAN_LIMIT = 1000;
+
 /** Los que se piden: de sobra para la beta (un profesional no tendrá cientos de planes por cliente ni de plantillas). */
 export const PLAN_LIST_LIMIT = 200;
 
