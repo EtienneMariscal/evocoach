@@ -43,5 +43,9 @@
   "checkinsInbox": {
     "open": "Check-ins por revisar",
     "hint": "Abre los check-ins que tus clientes han enviado y aún no has revisado"
+  },
+  "groups": {
+    "attention": "Requieren atención ({{count}})",
+    "onTrack": "En marcha ({{count}})"
   }
 }

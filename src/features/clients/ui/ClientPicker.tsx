@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
 import type { PickedClient } from '@/features/plans';
-import { ListItem, Screen, Text } from '@/ui/primitives';
+import { Avatar, ListItem, Screen, Text } from '@/ui/primitives';
 
 import { useClientList } from '../hooks/use-client-list';
 import {
@@ -45,6 +45,7 @@ export function ClientPicker({ onSelect }: Props) {
         renderItem={({ item }) => (
           <ListItem
             card
+            leading={<Avatar name={item.fullName} />}
             testID={`pick-client-${item.clientId}`}
             title={item.fullName ?? t('clients:unnamed')}
             subtitle={t('clients:since', { date: formatLongDate(item.startedAt) })}

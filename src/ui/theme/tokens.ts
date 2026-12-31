@@ -224,8 +224,17 @@ export const size = {
   iconStroke: 1.75,
   /** Alto mínimo de la barra de pestañas flotante. */
   tabBar: 64,
-  /** Anillo (diámetro y grosor) y barra de progreso (alto). */
-  progress: { ring: 112, ringStroke: 10, bar: 6 },
+  /** Anillo de progreso (diámetro y grosor), junto a un texto, en una cabecera o protagonista, y barra (alto). */
+  progress: {
+    ring: {
+      sm: { side: 24, stroke: 3 },
+      md: { side: 56, stroke: 5 },
+      lg: { side: 112, stroke: 10 },
+    },
+    bar: 6,
+  },
+  /** Círculo con las iniciales de una persona: en una fila y en una cabecera. */
+  avatar: { md: 44, lg: 56 },
   /** Ancho máximo del círculo de un día en la fila de la semana. */
   weekDay: 40,
   /** Dibujo pequeño de una tendencia, sin ejes. */

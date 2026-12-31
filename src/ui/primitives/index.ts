@@ -1,3 +1,4 @@
+export { Avatar, type AvatarProps } from './Avatar';
 export { Box, type BoxProps } from './Box';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';

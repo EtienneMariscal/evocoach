@@ -1,16 +1,16 @@
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
+import { ClientStatusRow, useDashboardRows, type DashboardRow } from '@/features/dashboard';
 import { usePullToRefresh } from '@/features/feedback';
-import { useEndLinkFlow } from '@/features/links';
-import { Button, ListItem, Screen } from '@/ui/primitives';
+import { Avatar, Button, ListItem, Screen, Text } from '@/ui/primitives';
 
-import type { ClientSummary } from '../domain/client-list';
+import { groupClients, type ClientGroup, type ClientListItem } from '../domain/client-groups';
 import { useClientList } from '../hooks/use-client-list';
-import { useRefreshClients } from '../hooks/use-clients';
 import {
   ClientListEmpty,
   ClientListSeparator,
@@ -18,49 +18,51 @@ import {
   useClientListStyles,
 } from './ClientListParts';
 
-type RowProps = {
-  client: ClientSummary;
-  /** Este cliente se está desvinculando. */
-  unlinking: boolean;
-  /** Otro se está desvinculando: hasta que acabe no se pide otro (un segundo envío taparía el aviso del primero). */
-  blocked: boolean;
-  onOpen: (client: ClientSummary) => void;
-  onUnlink: (client: ClientSummary) => void;
-};
+type Item = ClientListItem<DashboardRow>;
 
-/** La fila abre la ficha (T4.6); «Desvincular» es un control aparte al lado, no un botón dentro del botón de la fila. */
-function Row({ client, unlinking, blocked, onOpen, onUnlink }: RowProps) {
+function GroupHeader({ group, count }: { group: ClientGroup; count: number }) {
   const { t } = useTranslation(['clients']);
-  const name = client.fullName ?? t('clients:unnamed');
+  return (
+    <Text variant="heading" testID={`clients-group-${group}`}>
+      {group === 'attention'
+        ? t('clients:groups.attention', { count })
+        : t('clients:groups.onTrack', { count })}
+    </Text>
+  );
+}
+
+/** La fila abre la ficha (T4.6). Con su fila del Panel dice cómo va; sin ella (aún no se sabe, o no entra en su tope), desde cuándo es cliente. */
+function Row({
+  item,
+  onOpen,
+}: {
+  item: Extract<Item, { kind: 'client' }>;
+  onOpen: (clientId: string) => void;
+}) {
+  const { t } = useTranslation(['clients']);
+  const { client, status } = item;
+  const open = () => {
+    onOpen(client.clientId);
+  };
+  if (status !== null) {
+    return <ClientStatusRow row={status} onOpen={open} />;
+  }
   return (
     <ListItem
       card
-      title={name}
+      leading={<Avatar name={client.fullName} />}
+      title={client.fullName ?? t('clients:unnamed')}
       subtitle={t('clients:since', { date: formatLongDate(client.startedAt) })}
       accessibilityHint={t('clients:openHint')}
-      onPress={() => {
-        onOpen(client);
-      }}
-      action={
-        <Button
-          variant="secondary"
-          label={t('clients:unlink.action')}
-          accessibilityLabel={t('clients:unlink.actionFor', { name })}
-          loading={unlinking}
-          disabled={blocked}
-          onPress={() => {
-            onUnlink(client);
-          }}
-        />
-      }
+      onPress={open}
     />
   );
 }
 
 /**
  * Los clientes del profesional (T3.4): los de vínculo activo, por nombre, con búsqueda sin tildes ni mayúsculas y la
- * invitación a mano. Es una `FlashList` (plan §3.1): con cientos de clientes solo se pintan las filas que se ven. «Estados»
- * (al día, inactivo) llegan con la adherencia y el panel (T5.11, T8.1, T8.3): hasta entonces todos son clientes vinculados.
+ * invitación a mano. Es una `FlashList` (plan §3.1): con cientos de clientes solo se pintan las filas que se ven. Van en dos grupos
+ * (ADR 0106): quienes requieren atención, que son los que llevan un aviso en el Panel, y el resto. Desvincular está en la ficha.
  */
 export function ClientsScreen() {
   const { t } = useTranslation(['clients']);
@@ -68,9 +70,9 @@ export function ClientsScreen() {
   const router = useRouter();
   const list = useClientList();
   const { clients, visible } = list;
-  // Desvincular (T3.5, ADR 0028): confirma, termina el vínculo y vuelve a pedir la lista (la fila desaparece al instante: el
-  // profesional ya no ve a ese cliente).
-  const unlink = useEndLinkFlow(useRefreshClients());
+  const { rows, query: statuses } = useDashboardRows();
+  const refreshStatuses = usePullToRefresh(statuses);
+  const items = useMemo(() => groupClients(visible, rows), [visible, rows]);
   const onRefresh = usePullToRefresh(clients);
 
   const header = (
@@ -102,35 +104,31 @@ export function ClientsScreen() {
     <Screen scroll={false} padded={false} density="pro">
       <FlashList
         testID="clients-list"
-        data={visible}
-        keyExtractor={(client) => client.linkId}
-        // El estado de cada fila (la que se desvincula, las bloqueadas) viene de fuera de los datos: sin `extraData` la lista
-        // no repinta las filas al cambiar.
-        extraData={unlink.pendingLinkId}
-        renderItem={({ item }) => (
-          <Row
-            client={item}
-            unlinking={unlink.pendingLinkId === item.linkId}
-            blocked={unlink.pendingLinkId !== null && unlink.pendingLinkId !== item.linkId}
-            onOpen={(target) => {
-              router.push(`/professional/client/${target.clientId}`);
-            }}
-            onUnlink={(target) => {
-              unlink.confirm({
-                side: 'professional',
-                linkId: target.linkId,
-                clientName: target.fullName ?? t('clients:unnamed'),
-              });
-            }}
-          />
-        )}
+        data={items}
+        keyExtractor={(item) => (item.kind === 'header' ? item.group : item.client.linkId)}
+        getItemType={(item) => item.kind}
+        renderItem={({ item }) =>
+          item.kind === 'header' ? (
+            <GroupHeader group={item.group} count={item.count} />
+          ) : (
+            <Row
+              item={item}
+              onOpen={(clientId) => {
+                router.push(`/professional/client/${clientId}`);
+              }}
+            />
+          )
+        }
         ItemSeparatorComponent={ClientListSeparator}
         ListHeaderComponent={header}
         ListEmptyComponent={<ClientListEmpty list={list} emptyText={t('clients:empty')} />}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={clients.isRefetching}
-        onRefresh={onRefresh}
+        onRefresh={() => {
+          onRefresh();
+          refreshStatuses();
+        }}
       />
     </Screen>
   );

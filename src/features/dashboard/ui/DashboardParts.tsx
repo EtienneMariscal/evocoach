@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { QueryStatus } from '@/features/feedback';
-import { Box, Button, Card, Column, Text } from '@/ui/primitives';
+import { Box, Button, Card, Column, Icon, Text, type IconName } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import {
@@ -146,13 +146,13 @@ export function DashboardFilters({ panel }: { panel: DashboardPanel }) {
   );
 }
 
-/** Cómo se pinta cada bandera: un signo y un tono además del texto, porque el estado no va solo por color. */
+/** Cómo se pinta cada bandera: un icono y un tono además del texto, porque el estado no va solo por color. */
 const FLAG_MARKS = {
-  inactive: { glyph: '!', tone: 'danger' },
-  low_adherence: { glyph: '!', tone: 'danger' },
-  checkin_overdue: { glyph: '!', tone: 'warning' },
-  checkin_to_review: { glyph: '•', tone: 'info' },
-} as const satisfies Record<DashboardFlag, { glyph: string; tone: 'danger' | 'warning' | 'info' }>;
+  inactive: { icon: 'alert', tone: 'danger' },
+  low_adherence: { icon: 'alert', tone: 'danger' },
+  checkin_overdue: { icon: 'checkin', tone: 'warning' },
+  checkin_to_review: { icon: 'checkin', tone: 'info' },
+} as const satisfies Record<DashboardFlag, { icon: IconName; tone: 'danger' | 'warning' | 'info' }>;
 
 export function useActivityText() {
   const { t } = useTranslation(['dashboard']);
@@ -191,92 +191,18 @@ export function useFlagText() {
 
 type FlagBadgeProps = { flag: DashboardFlag; text: string };
 
-/** El signo se oculta al lector de pantalla: el texto de al lado ya dice lo mismo con palabras. */
 export function FlagBadge({ flag, text }: FlagBadgeProps) {
   const styles = useDashboardStyles();
   const mark = FLAG_MARKS[flag];
   return (
     <Box row align="center" gap={1} style={styles.flag} testID={`dashboard-flag-${flag}`}>
-      <Box importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="bodyStrong" tone={mark.tone}>
-          {mark.glyph}
-        </Text>
-      </Box>
+      <Icon name={mark.icon} size="sm" tone={mark.tone} />
       <Box style={styles.flag}>
         <Text variant="secondary" tone={mark.tone}>
           {text}
         </Text>
       </Box>
     </Box>
-  );
-}
-
-type RiskRowProps = {
-  row: DashboardRow;
-  onOpen: (row: DashboardRow) => void;
-};
-
-/**
- * Un cliente del panel: nombre, cuánto hace de su última actividad, adherencia y las banderas que tiene. Toda la tarjeta abre su
- * ficha; para el lector de pantalla es un solo botón con una frase que lo dice todo.
- */
-export function RiskRow({ row, onOpen }: RiskRowProps) {
-  const { t } = useTranslation(['dashboard']);
-  const activityText = useActivityText();
-  const flagText = useFlagText();
-  const name = row.fullName ?? t('dashboard:row.unnamed');
-  const activity = activityText(row);
-  const adherence =
-    row.adherence7d === null
-      ? t('dashboard:row.noAdherence')
-      : t('dashboard:row.adherencePercent', { percent: row.adherence7d });
-  const flags = row.flags.map((flag) => ({ flag, text: flagText(flag, row) }));
-  const label =
-    flags.length === 0
-      ? t('dashboard:row.a11y', { name, activity, adherence })
-      : t('dashboard:row.a11yFlags', {
-          name,
-          activity,
-          adherence,
-          flags: flags.map((item) => item.text).join('. '),
-        });
-
-  return (
-    <Card
-      density="pro"
-      testID={`dashboard-row-${row.clientId}`}
-      accessibilityLabel={label}
-      accessibilityHint={t('dashboard:row.openHint')}
-      onPress={() => {
-        onOpen(row);
-      }}
-    >
-      <Box row wrap justify="space-between" align="flex-start" gap={3}>
-        <Column min="text">
-          <Box gap={1}>
-            <Text variant="bodyStrong">{name}</Text>
-            <Text variant="secondary" tone="secondary">
-              {activity}
-            </Text>
-          </Box>
-        </Column>
-        <Box align="flex-end">
-          <Text variant="bodyStrong" numeric testID={`dashboard-adherence-${row.clientId}`}>
-            {adherence}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t('dashboard:row.adherence')}
-          </Text>
-        </Box>
-      </Box>
-      {flags.length === 0 ? null : (
-        <Box row wrap gap={3}>
-          {flags.map((item) => (
-            <FlagBadge key={item.flag} flag={item.flag} text={item.text} />
-          ))}
-        </Box>
-      )}
-    </Card>
   );
 }
 

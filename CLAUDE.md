@@ -129,8 +129,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   promesa se devuelve: el botón sigue ocupado hasta que lo leído está al día). Lo que el llamador necesita al día va en `alsoRefresh`
   y no en `mutate(…, { onSuccess })`, que no corre si la pantalla se desmonta antes. Al confirmar el servidor, la caché de «Tu
   profesional» pasa a `null` sin esperar a la relectura (si esta fallara, la tarjeta no avisa). Solo un envío a la vez: `pendingLinkId` desactiva
-  el resto de botones. El cliente lo hace desde «Tu profesional» («Dejar a mi profesional»); el profesional, desde cada fila de
-  Clientes («Desvincular», con `extraData` en la `FlashList`). `clients` importa `links` por su índice (nunca al revés). Las pruebas que
+  el resto de botones. El cliente lo hace desde «Tu profesional» («Dejar a mi profesional»); el profesional, desde el
+  final del «Resumen» de la ficha (ADR 0106). `clients` importa `links` por su índice (nunca al revés). Las pruebas que
   montan la zona del profesional mockean también `linksRepository`.
 - Navegación (`src/features/navigation`, ADR 0017): `AppNavigator` (en `_layout.tsx`) abre UNA zona cada vez con `Stack.Protected`:
   `(auth)`, `(onboarding)`, `professional/` o `client/` (directorios distintos, nunca rutas compartidas entre roles); `resolveAccess`
@@ -555,6 +555,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   el día que toca con `local_date` del dispositivo: `starts_on` futura → «empieza el…»; si algún día tiene `weekdays` manda el día de la semana (si
   no coincide ninguno, descanso); si no, los días rotan desde el inicio (o desde la publicación). La pestaña vuelve a leer al recuperar el foco
   (`useRefreshTodayOnFocus`; el prefetch de T6.8 solo relee el plan al abrir, volver a primer plano o volver la red y cuando cambia su versión), y `useLocalToday` recalcula «hoy» al recuperar el foco y al volver la app a primer plano. Fechas de día: `src/core/utils/local-date.ts` (`toLocalDate`, `daysBetween`, `isoWeekday`, `localDateToDate`).
+- Clientes en grupos (ADR 0106): `groupClients` separa a quien lleva alguna bandera del Panel («Requieren atención», en el orden del servidor) del resto, con
+  las mismas filas y caché que el Panel (`useDashboardRows`); sin ellas, la lista sale sin grupos. `ClientStatusRow` es la fila de las dos pantallas.
+  «Desvincular» ya no está en la lista, sino al final del «Resumen» de la ficha. `Avatar` (iniciales) es decorativo.
 - Resumen de «Hoy» (ADR 0105): `DaySummaryCard` compara lo MARCADO con lo que suma la dieta de hoy (`daySummary`), NO con el objetivo diario del plan. La
   semana (`WeekSummaryCard`) y el peso (`WeightSummaryCard`) los pasa la ruta en `summary`, porque `week` importa de `today`. Sin datos o con fallo no
   se pintan (el error lo dicen «Plan» y «Progreso»). Las tarjetas de `TodayScreen` llevan `key`: cambian de orden sin volver a montarse ni releer.
@@ -706,7 +709,7 @@ Usa SOLO tokens semánticos de `src/ui/theme` (ADR 0006); no inventes colores ni
 - Base visual (ADR 0104): tarjetas y filas sueltas de radio `xl` (24) SIN borde (`Card`, `RowList`, `<ListItem card>` en una `FlashList`),
   botones en píldora con `icon` opcional e iconos con `<Icon name>` (los del diseño, en `icon-paths.ts`; SIEMPRE decorativos: el significado va en
   el texto). La barra de pestañas es `FloatingTabBar` (`features/navigation`), ocupa su sitio y no tapa el contenido; una pestaña nueva necesita su
-  icono en `RoleTabs.tsx`. Pendiente del diseño: resto de «Hoy» y ficha del cliente, fondo de puntos, animaciones, háptica y hoja inferior.
+  icono en `RoleTabs.tsx`. Pendiente del diseño: resto de «Hoy» y de la ficha del cliente, fondo de puntos, animaciones, háptica y hoja inferior.
 - Primitivas de `@/ui/primitives`: `Box`, `Text`, `Button`, `Input`, `Card`, `Screen`, `ListItem`, `Column`, `Checkbox` y `RadioOption` (una opción de
   un grupo de las que solo se elige una; el grupo es un `Box` con `accessibilityRole="radiogroup"`). Úsalas en vez de `View`/`Text`/`Pressable` sueltos: traen
   rol, nombre y estado de accesibilidad, objetivo táctil de 48 dp y fuente escalable. Un botón exige `label`; una tarjeta pulsable,

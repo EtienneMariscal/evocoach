@@ -67,3 +67,9 @@ export function useDashboard() {
 }
 
 export type DashboardPanel = ReturnType<typeof useDashboard>;
+
+/** Las filas del Panel para otra pantalla (la lista de clientes, ADR 0106): `null` mientras no se sepan, y la consulta para tirar de la lista. */
+export function useDashboardRows() {
+  const { rows, query } = useDashboard();
+  return { rows, query };
+}

@@ -23,7 +23,8 @@ describe('ProgressBar', () => {
 });
 
 describe('ProgressRing', () => {
-  const length = Math.PI * (size.progress.ring - size.progress.ringStroke);
+  const { side, stroke } = size.progress.ring.lg;
+  const length = Math.PI * (side - stroke);
   const offset = () => Number(screen.getByTestId('p').props.strokeDashoffset);
 
   it('deja sin pintar lo que falta y enseña el dato del centro', async () => {

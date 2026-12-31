@@ -188,21 +188,15 @@ describe('panel del profesional (T8.3)', () => {
       }
     });
 
-    it.each([
-      ['inactive', '!'],
-      ['low_adherence', '!'],
-      ['checkin_overdue', '!'],
-      ['checkin_to_review', '•'],
-    ])(
-      'la bandera «%s» lleva el signo «%s» junto a su texto, y el lector de pantalla no lo lee',
-      async (flag, glyph) => {
+    it.each(['inactive', 'low_adherence', 'checkin_overdue', 'checkin_to_review'])(
+      'la bandera «%s» lleva un icono junto a su texto (no va solo por color)',
+      async (flag) => {
         await openPanel();
         const hugo = within(await screen.findByTestId('dashboard-row-cli-hugo'));
-        const badge = within(hugo.getByTestId(`dashboard-flag-${flag}`));
 
-        // El estado no va solo por color: el signo está, pero oculto, porque el texto de al lado ya dice lo mismo con palabras.
-        expect(badge.getByText(glyph, { includeHiddenElements: true })).toBeOnTheScreen();
-        expect(badge.queryByText(glyph)).toBeNull();
+        const badge = hugo.getByTestId(`dashboard-flag-${flag}`);
+
+        expect(badge.queryAll((node) => node.type === 'RNSVGPath').length).toBeGreaterThan(0);
       },
     );
 
@@ -516,13 +510,17 @@ describe('panel del profesional (T8.3)', () => {
       await waitFor(() => {
         expect(screen.getByTestId('clients-list')).toBeOnTheScreen();
       });
+      // Clientes lee las mismas filas para sus grupos (ADR 0106): aquí se cuenta desde que se vuelve al Panel.
+      await waitFor(() => {
+        expect(dashboard.read).toHaveBeenCalledTimes(2);
+      });
       dashboard.read.mockResolvedValue([EVA]);
       await testRouter.navigate('/professional');
 
       await waitFor(() => {
         expect(listedClients()).toEqual(['dashboard-row-cli-eva']);
       });
-      expect(dashboard.read).toHaveBeenCalledTimes(2);
+      expect(dashboard.read).toHaveBeenCalledTimes(3);
     });
   });
 });
