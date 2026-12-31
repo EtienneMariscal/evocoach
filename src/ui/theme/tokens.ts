@@ -224,6 +224,12 @@ export const size = {
   iconStroke: 1.75,
   /** Alto mínimo de la barra de pestañas flotante. */
   tabBar: 64,
+  /** Anillo (diámetro y grosor) y barra de progreso (alto). */
+  progress: { ring: 112, ringStroke: 10, bar: 6 },
+  /** Ancho máximo del círculo de un día en la fila de la semana. */
+  weekDay: 40,
+  /** Dibujo pequeño de una tendencia, sin ejes. */
+  spark: { width: 120, height: 56 },
   /** Ancho máximo del contenido en pantallas anchas (tablets y plegables). */
   maxContentWidth: 640,
   /** Lo que necesita para leerse, con la letra normal, cada hueco de una fila (`Column`): un campo con un número o un texto. */

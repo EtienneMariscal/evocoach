@@ -152,6 +152,8 @@ export const CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
   { fg: 'brand.onPrimary', bg: 'brand.primary', min: 4.5 },
   ...onEverySurface('brand.accent', 3),
   { fg: 'brand.accent', bg: 'progress.track', min: 3 },
+  // El visto de un día entrenado, sobre su círculo
+  { fg: 'brand.onPrimary', bg: 'brand.accent', min: 3 },
   ...SURFACES.flatMap((over) => [
     { fg: 'brand.primary', bg: 'brand.tint', over, min: 4.5 } as const,
     { fg: 'text.primary', bg: 'brand.tint', over, min: 4.5 } as const,

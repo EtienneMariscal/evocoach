@@ -18,5 +18,19 @@
   },
   "completions": {
     "failed": "No se ha podido leer lo que llevas marcado hoy. {{reason}}"
+  },
+  "summary": {
+    "title": "Tu día",
+    "kcalLeft": "kcal restantes",
+    "kcalLeftLabel": "Te quedan {{left}} kcal de la dieta de hoy",
+    "kcalDone": "{{done}} de {{planned}} kcal",
+    "meals_one": "{{done}} de {{count}} comida",
+    "meals_other": "{{done}} de {{count}} comidas",
+    "allDone": "Todas las comidas hechas",
+    "macro": "{{done}} / {{planned}} g",
+    "macroLabel": "{{name}}: {{done}} de {{planned}} gramos",
+    "protein": "Proteínas",
+    "carbs": "Carbohidratos",
+    "fat": "Grasas"
   }
 }
