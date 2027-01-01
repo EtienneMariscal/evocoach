@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  REST_EXTEND_SECONDS,
+  REST_STEP_SECONDS,
   extendedRestEnd,
+  reducedRestEnd,
   restEndsAt,
   secondsLeft,
 } from '../domain/rest-timer';
@@ -13,10 +14,14 @@ const TICK_MS = 1000;
 export type RestTimer = {
   /** Los segundos que quedan, o `null` si no hay descanso en marcha. `0` = ya ha acabado. */
   readonly remaining: number | null;
+  /** Los segundos del descanso entero, con lo que se le haya sumado: lo que queda se mide contra ellos. */
+  readonly total: number;
   /** Empieza un descanso de `seconds` (sustituye al que hubiera). */
   readonly start: (seconds: number) => void;
-  /** Suma `REST_EXTEND_SECONDS` al descanso (si ya había acabado, empieza otro de esa duración). */
+  /** Suma `REST_STEP_SECONDS` al descanso (si ya había acabado, empieza otro de esa duración). */
   readonly extend: () => void;
+  /** Resta `REST_STEP_SECONDS` al descanso (si queda menos, acaba). */
+  readonly reduce: () => void;
   /** Quita el descanso (el contador desaparece). */
   readonly skip: () => void;
 };
@@ -28,6 +33,7 @@ export type RestTimer = {
  */
 export function useRestTimer(): RestTimer {
   const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [total, setTotal] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const running = endsAt !== null && now < endsAt;
 
@@ -47,17 +53,36 @@ export function useRestTimer(): RestTimer {
     const current = Date.now();
     setNow(current);
     setEndsAt(restEndsAt(current, seconds));
+    setTotal(seconds);
   }, []);
 
+  /** Mueve el final del descanso en marcha con `move`; sin ninguno no hace nada. */
+  const adjust = useCallback(
+    (move: typeof extendedRestEnd) => {
+      if (endsAt === null) {
+        return;
+      }
+      const current = Date.now();
+      const end = move(endsAt, current, REST_STEP_SECONDS);
+      const left = secondsLeft(end, current);
+      setNow(current);
+      setEndsAt(end);
+      // Alargar uno terminado empieza otro; si no, el entero solo crece cuando lo que queda ya no cabe en él.
+      setTotal((value) => (current >= endsAt ? left : Math.max(value, left)));
+    },
+    [endsAt],
+  );
   const extend = useCallback(() => {
-    const current = Date.now();
-    setNow(current);
-    setEndsAt((end) => (end === null ? end : extendedRestEnd(end, current, REST_EXTEND_SECONDS)));
-  }, []);
+    adjust(extendedRestEnd);
+  }, [adjust]);
+  const reduce = useCallback(() => {
+    adjust(reducedRestEnd);
+  }, [adjust]);
 
   const skip = useCallback(() => {
     setEndsAt(null);
   }, []);
 
-  return { remaining: endsAt === null ? null : secondsLeft(endsAt, now), start, extend, skip };
+  const remaining = endsAt === null ? null : secondsLeft(endsAt, now);
+  return { remaining, total, start, extend, reduce, skip };
 }

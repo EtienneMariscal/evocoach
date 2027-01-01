@@ -4,8 +4,8 @@
  * contador ya marca lo que de verdad queda y no lo que contaban los segundos que se perdieron.
  */
 
-/** Lo que suma el botón «+15 s». */
-export const REST_EXTEND_SECONDS = 15;
+/** Lo que suman y restan los botones «+15 s» y «−15 s». */
+export const REST_STEP_SECONDS = 15;
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -34,6 +34,11 @@ export function restEndsAt(now: number, seconds: number): number {
  */
 export function extendedRestEnd(endsAt: number, now: number, seconds: number): number {
   return Math.max(endsAt, now) + seconds * MS_PER_SECOND;
+}
+
+/** El nuevo final al acortar el descanso `seconds`: como pronto, ahora (acaba). */
+export function reducedRestEnd(endsAt: number, now: number, seconds: number): number {
+  return Math.max(now, endsAt - seconds * MS_PER_SECOND);
 }
 
 /** «1:30», «0:05», «12:00»: minutos y segundos con dos cifras. Un valor negativo o que no es finito se lee como 0. */

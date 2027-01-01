@@ -31,7 +31,7 @@ export function SessionExercises({ logId, day, sets, timer }: Props) {
     return <Text tone="secondary">{t('workouts:day.noExercises')}</Text>;
   }
   return (
-    <Box gap={4}>
+    <Box gap={6}>
       {day.exercises.map((exercise) => (
         <ExerciseSets
           key={exercise.id}

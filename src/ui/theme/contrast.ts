@@ -158,6 +158,8 @@ export const CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
     { fg: 'brand.primary', bg: 'brand.tint', over, min: 4.5 } as const,
     { fg: 'text.primary', bg: 'brand.tint', over, min: 4.5 } as const,
   ]),
+  // Lo de la última vez, en la fila de una serie guardada
+  { fg: 'text.secondary', bg: 'brand.tint', over: 'bg.canvas', min: 4.5 },
   // Estados: como texto, como relleno con su contenido encima y como icono sobre un relleno sutil
   ...STATES.flatMap((state) => [
     ...onEverySurface(`feedback.${state}`, 4.5),

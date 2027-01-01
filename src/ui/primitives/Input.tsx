@@ -34,6 +34,11 @@ export type InputProps = Pick<
   /** Mensaje de error: si lo hay, el campo se marca en rojo Y el mensaje se anuncia (no se confía solo en el color). */
   error?: string;
   disabled?: boolean;
+  /**
+   * En la celda de una tabla: solo el campo, centrado y con cifras tabulares. La etiqueta la pone la cabecera de la columna (y sigue siendo su nombre para el
+   * lector de pantalla) y el mensaje de error lo escribe la fila, que tiene sitio.
+   */
+  cell?: boolean;
 };
 
 const useStyles = createStyles((theme) => ({
@@ -49,6 +54,12 @@ const useStyles = createStyles((theme) => ({
     borderColor: theme.color.border.default,
     backgroundColor: theme.color.bg.subtle,
     color: theme.color.text.primary,
+  },
+  cell: {
+    ...theme.numeric,
+    minWidth: theme.size.touchTarget.min,
+    paddingHorizontal: theme.space[0],
+    textAlign: 'center',
   },
   multiline: { textAlignVertical: 'top' },
   focused: { borderColor: theme.color.border.focus, borderWidth: theme.borderWidth.strong },
@@ -67,6 +78,7 @@ export function Input({
   error,
   disabled = false,
   multiline = false,
+  cell = false,
   ...rest
 }: InputProps) {
   const styles = useStyles();
@@ -78,15 +90,17 @@ export function Input({
 
   return (
     <View style={styles.field}>
-      <Text variant="label" nativeID={labelId}>
-        {label}
-      </Text>
+      {cell ? null : (
+        <Text variant="label" nativeID={labelId}>
+          {label}
+        </Text>
+      )}
       <TextInput
         {...rest}
         multiline={multiline}
         editable={!disabled}
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityLabelledBy={accessibilityLabel === undefined ? labelId : undefined}
+        accessibilityLabelledBy={accessibilityLabel === undefined && !cell ? labelId : undefined}
         accessibilityHint={hint}
         accessibilityState={{ disabled }}
         allowFontScaling
@@ -96,13 +110,14 @@ export function Input({
         onBlur={() => setFocused(false)}
         style={[
           styles.input,
+          cell ? styles.cell : undefined,
           multiline ? styles.multiline : undefined,
           focused ? styles.focused : undefined,
           invalid ? styles.invalid : undefined,
           disabled ? styles.disabled : undefined,
         ]}
       />
-      {invalid ? (
+      {cell ? null : invalid ? (
         <Text
           variant="caption"
           tone="danger"

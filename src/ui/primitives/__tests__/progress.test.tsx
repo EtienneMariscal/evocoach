@@ -20,6 +20,11 @@ describe('ProgressBar', () => {
     await renderThemed(<ProgressBar ratio={ratio} testID="p" />);
     expect(bar()).toMatchObject({ width, backgroundColor });
   });
+
+  it('una que se vacía no lleva acento al empezar', async () => {
+    await renderThemed(<ProgressBar ratio={1} accent={false} testID="p" />);
+    expect(bar()).toMatchObject({ width: '100%', backgroundColor: color.progress.fill });
+  });
 });
 
 describe('ProgressRing', () => {

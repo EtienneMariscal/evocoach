@@ -245,6 +245,11 @@ export const size = {
   maxContentWidth: 640,
   /** Lo que necesita para leerse, con la letra normal, cada hueco de una fila (`Column`): un campo con un número o un texto. */
   column: { field: 80, text: 128 },
+  /**
+   * La tabla de series de un entreno: el ancho de sus columnas (la de «Anterior» se queda con lo que sobra) y desde qué ancho de pantalla y hasta qué tamaño de
+   * letra cabe. Si no cabe, cada serie va en una ficha con sus campos etiquetados.
+   */
+  setTable: { index: 24, weight: 56, reps: 56, rpe: 48, minScreen: 360, maxFontScale: 1.15 },
 } as const;
 
 export const opacity = {

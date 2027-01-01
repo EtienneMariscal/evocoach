@@ -1,10 +1,11 @@
 import {
-  REST_EXTEND_SECONDS,
+  REST_STEP_SECONDS,
   extendedRestEnd,
   formatClock,
   restEndsAt,
   restToStart,
   secondsLeft,
+  reducedRestEnd,
 } from '../rest-timer';
 
 describe('formatClock', () => {
@@ -51,15 +52,15 @@ describe('restEndsAt', () => {
 
 describe('extendedRestEnd', () => {
   it('suma al final actual si el descanso sigue en marcha', () => {
-    expect(extendedRestEnd(60_000, 10_000, REST_EXTEND_SECONDS)).toBe(75_000);
+    expect(extendedRestEnd(60_000, 10_000, REST_STEP_SECONDS)).toBe(75_000);
   });
 
   it('si ya había acabado, empieza otro desde ahora', () => {
-    expect(extendedRestEnd(5_000, 10_000, REST_EXTEND_SECONDS)).toBe(25_000);
+    expect(extendedRestEnd(5_000, 10_000, REST_STEP_SECONDS)).toBe(25_000);
   });
 
   it('suma 15 s', () => {
-    expect(REST_EXTEND_SECONDS).toBe(15);
+    expect(REST_STEP_SECONDS).toBe(15);
   });
 });
 
@@ -75,5 +76,13 @@ describe('restToStart', () => {
 
   it('un descanso de 0 s tampoco: no hay nada que esperar', () => {
     expect(restToStart(0)).toBeNull();
+  });
+});
+
+describe('reducedRestEnd', () => {
+  it('adelanta el final, y como pronto acaba ahora', () => {
+    expect(reducedRestEnd(60_000, 10_000, 15)).toBe(45_000);
+    expect(reducedRestEnd(20_000, 10_000, 15)).toBe(10_000);
+    expect(reducedRestEnd(5000, 10_000, 15)).toBe(10_000);
   });
 });

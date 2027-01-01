@@ -22,6 +22,11 @@ export type LastTime = {
   readonly sets: readonly PastSet[];
 };
 
+/** La serie con ese número de la última vez, o `null` si aquella vez no se hizo. */
+export function previousSet(lastTime: LastTime | null, setIndex: number): PastSet | null {
+  return lastTime?.sets.find((set) => set.setIndex === setIndex) ?? null;
+}
+
 /**
  * Lo que se hizo de un ejercicio la última vez que se hizo: del entreno más reciente (por día; con el mismo día, el primero de la
  * lista) en el que hay series de ESE ejercicio. Un entreno en que se saltó ese ejercicio no cuenta: se mira el anterior. `null` si

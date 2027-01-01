@@ -2,6 +2,7 @@ export { Avatar, type AvatarProps } from './Avatar';
 export { Box, type BoxProps } from './Box';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CellButton, type CellButtonProps } from './CellButton';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
 export { Column, type ColumnProps } from './Column';

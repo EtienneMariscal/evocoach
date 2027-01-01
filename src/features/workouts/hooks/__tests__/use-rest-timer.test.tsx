@@ -183,4 +183,58 @@ describe('useRestTimer', () => {
 
     expect(result.current.remaining).toBe(19);
   });
+
+  it('restar quita 15 s, y si queda menos acaba', async () => {
+    const { result } = await renderHook(() => useRestTimer());
+    await act(async () => {
+      result.current.start(20);
+    });
+
+    await act(async () => {
+      result.current.reduce();
+    });
+    expect(result.current.remaining).toBe(5);
+
+    await act(async () => {
+      result.current.reduce();
+    });
+    expect(result.current.remaining).toBe(0);
+  });
+
+  it('restar sin descanso en marcha no empieza nada', async () => {
+    const { result } = await renderHook(() => useRestTimer());
+
+    await act(async () => {
+      result.current.reduce();
+    });
+
+    expect(result.current.remaining).toBeNull();
+  });
+
+  it('el entero crece solo si lo que queda ya no cabe, y alargar uno terminado empieza de nuevo', async () => {
+    const { result } = await renderHook(() => useRestTimer());
+    await act(async () => {
+      result.current.start(60);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(20_000);
+    });
+    await act(async () => {
+      result.current.extend();
+    });
+    expect([result.current.remaining, result.current.total]).toEqual([55, 60]);
+
+    await act(async () => {
+      result.current.extend();
+    });
+    expect([result.current.remaining, result.current.total]).toEqual([70, 70]);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(70_000);
+    });
+    await act(async () => {
+      result.current.extend();
+    });
+    expect([result.current.remaining, result.current.total]).toEqual([15, 15]);
+  });
 });

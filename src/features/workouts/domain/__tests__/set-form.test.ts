@@ -5,6 +5,7 @@ import {
   setToValues,
   toSetInput,
   type SetFormValues,
+  isBlank,
 } from '../set-form';
 import type { SetLog } from '../session';
 
@@ -195,5 +196,14 @@ describe('setToValues', () => {
   it('lo que enseña se vuelve a leer igual', () => {
     const original = saved({ weightKg: 102.25, rpe: 9 });
     expect(toSetInput(setToValues(original))).toEqual({ reps: 8, weightKg: 102.25, rpe: 9 });
+  });
+});
+
+describe('isBlank', () => {
+  it('solo si no hay nada escrito en ningún campo', () => {
+    expect(isBlank({ weight: ' ', reps: '', rpe: '' })).toBe(true);
+    for (const field of ['weight', 'reps', 'rpe']) {
+      expect(isBlank({ weight: '', reps: '', rpe: '', [field]: '0' })).toBe(false);
+    }
   });
 });
