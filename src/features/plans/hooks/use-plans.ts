@@ -30,6 +30,15 @@ export function usePlans(clientId: string | null) {
   });
 }
 
+/** Qué clientes tienen dieta o rutina vigente (filtros de Clientes, ADR 0106). Publicar y archivar la invalidan, como todo lo de planes. */
+export function useActivePlans() {
+  const userId = useSessionUser()?.id;
+  return useQuery({
+    queryKey: plansKeys.scoped(userId ?? '', 'active'),
+    queryFn: userId === undefined ? skipToken : () => plansRepository.active(),
+  });
+}
+
 /**
  * Guarda un plan como plantilla nueva (T4.15, ADR 0042) y devuelve el id de la plantilla. Al terminar, también si falla, se
  * invalida la lista de plantillas (la única que cambia: el plan de origen no se toca). Como en `useCreatePlan`, no se devuelve la

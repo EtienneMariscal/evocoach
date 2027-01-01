@@ -222,6 +222,8 @@ export const size = {
   icon: { sm: 16, md: 24, lg: 32 },
   /** Grosor del trazo de los iconos (línea fina, terminaciones redondeadas). */
   iconStroke: 1.75,
+  /** Alto del dibujo de un filtro (`Chip`); lo que se toca mide `touchTarget.min`. */
+  chip: 36,
   /** Alto mínimo de la barra de pestañas flotante. */
   tabBar: 64,
   /** Anillo de progreso (diámetro y grosor), junto a un texto, en una cabecera o protagonista, y barra (alto). */

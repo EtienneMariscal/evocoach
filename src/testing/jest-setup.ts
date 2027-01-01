@@ -125,3 +125,13 @@ jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
     saveThreshold: (_userId: string, days: number) => Promise.resolve(days),
   },
 }));
+/**
+ * El check-in por responder (T7.9), que «Hoy» enseña desde el ADR 0107. Por defecto no hay ninguno; las pruebas del repositorio lo restauran con
+ * `jest.unmock` y las del check-in ponen el suyo.
+ */
+jest.mock('@/features/checkins/data/client-checkin-repository', () => ({
+  clientCheckinRepository: {
+    pending: () => Promise.resolve(null),
+    submit: () => Promise.reject(new Error('client checkin repository: not available in tests')),
+  },
+}));

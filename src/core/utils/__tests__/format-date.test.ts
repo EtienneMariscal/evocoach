@@ -1,4 +1,10 @@
-import { formatLocalDay, formatLocalWeekday, formatLongDate, formatTime } from '../format-date';
+import {
+  formatLocalDay,
+  formatLocalWeekday,
+  formatLocalWeekdayAndMonth,
+  formatLongDate,
+  formatTime,
+} from '../format-date';
 
 describe('formatLongDate', () => {
   it('escribe el día, el mes en letra y el año en español', () => {
@@ -56,6 +62,13 @@ describe('formatLocalWeekday', () => {
     expect(formatLocalWeekday('2026-12-07', 'no-valid-locale-xx-yy-zz-1234567890')).toBe(
       '2026-12-07',
     );
+  });
+});
+
+describe('formatLocalWeekdayAndMonth', () => {
+  it('añade el mes, y un día que no existe se deja tal cual', () => {
+    expect(formatLocalWeekdayAndMonth('2026-12-31')).toBe('Jueves, 31 de diciembre');
+    expect(formatLocalWeekdayAndMonth('2026-02-30')).toBe('2026-02-30');
   });
 });
 

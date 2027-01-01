@@ -1,6 +1,8 @@
 export { AddExerciseScreen, type ExercisePickerComponent } from './ui/AddExerciseScreen';
 export { AddFoodScreen, type FoodPickerComponent } from './ui/AddFoodScreen';
 export type { PickedClient } from './domain/assign-form';
+export type { ActivePlan } from './domain/plan';
+export { useActivePlans } from './hooks/use-plans';
 export { dayTotals, mealTotals } from './domain/nutrition';
 export { AssignTemplateScreen, type ClientPickerComponent } from './ui/AssignTemplateScreen';
 export { CurrentPlansCard } from './ui/CurrentPlansCard';

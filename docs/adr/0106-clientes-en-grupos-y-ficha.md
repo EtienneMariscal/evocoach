@@ -24,9 +24,18 @@ Un cliente sin fila (fuera del tope de 500) va en «En marcha» y dice desde cu�
 
 **6. «Desvincular» pasa de cada fila al final del «Resumen» de la ficha.** Con iniciales y anillo no cabe en la fila, y es una acción rara y difícil de deshacer: mejor lejos de donde se toca a diario. La confirmación y el reintento no cambian (ADR 0028). Al terminar se vuelve a la pantalla anterior.
 
+**7. Filtros en la lista** (`Chip`, `client-filters.ts`): los del diseño, de uno en uno y sumados a la búsqueda.
+
+- «Check-in pendiente» y «Sin registrar» son dos filtros del Panel (`matchesFilter`), con la misma regla y el número de clientes al lado. El número no cambia al buscar.
+- «Dieta» y «Rutina» son los clientes con un plan de ese tipo VIGENTE. Salen de una lectura nueva de `plans` (`plansRepository.active`: solo cliente y tipo, bajo RLS, sin migración). Un borrador no cuenta: el cliente aún no lo tiene.
+- Si falla el Panel o la lectura de planes faltan solo sus filtros, sin aviso: la lista sigue entera.
+- Van en varias líneas, no en una que se desplaza: con ella, los últimos no se verían.
+
 ## Consecuencias y límites
 
 - Desvincular a varios clientes seguidos cuesta abrir la ficha de cada uno.
 - «Clientes» y «Panel» se parecen más. Se distinguen en que «Clientes» busca y los enseña a todos, y el Panel resume y filtra.
-- Del diseño faltan los filtros en la lista, el objetivo del cliente y su semana (la app no los guarda), las pestañas en un solo control («Seguimiento» no cabe a 360 dp) y los botones fijos de abajo.
+- El Panel tiene también sus filtros, con botones y otro nombre para los inactivos: allí «Inactivos», como su aviso; aquí «Sin registrar», como el diseño.
+- «Clientes» hace una lectura más, la de los planes vigentes, con un tope de 1000 (500 clientes con dieta y rutina).
+- Del diseño faltan el objetivo del cliente y su semana (la app no los guarda), las pestañas en un solo control («Seguimiento» no cabe a 360 dp) y los botones fijos de abajo.
 - **Falta verlo en un móvil real** con TalkBack.

@@ -111,4 +111,5 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0104 | [Base visual: iconos, tarjetas con sombra, botones en píldora y barra flotante](0104-base-visual-iconos-tarjetas-y-barra.md) | Aceptada |
 | 0105 | [El resumen de «Hoy»: anillo del día, semana y peso](0105-resumen-de-hoy.md) | Aceptada |
 | 0106 | [Clientes en dos grupos y cabecera de la ficha](0106-clientes-en-grupos-y-ficha.md) | Aceptada |
+| 0107 | [El resto de «Hoy»: saludo, próxima comida y check-in pendiente](0107-saludo-proxima-comida-y-check-in.md) | Aceptada |
 | 0109 | [El entreno: tabla de series y descanso fijo abajo](0109-tabla-de-series-y-descanso-abajo.md) | Aceptada |

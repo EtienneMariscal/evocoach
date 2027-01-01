@@ -212,10 +212,12 @@ describe('pestaña «Check-in» (T7.9)', () => {
   });
 
   it('si la lectura falla sin datos, dice el fallo con su texto y «Reintentar» lo vuelve a pedir', async () => {
-    repo.pending.mockRejectedValueOnce(new AppError('server'));
+    // «Hoy» también lo lee (ADR 0107): falla hasta que se reintenta.
+    repo.pending.mockRejectedValue(new AppError('server'));
     await openTab();
 
     expect(await screen.findByText(errorsTexts.server)).toBeOnTheScreen();
+    repo.pending.mockImplementation(() => Promise.resolve(server));
     await fireEvent.press(screen.getByRole('button', { name: texts.tab.retry }));
 
     expect(await screen.findByTestId('checkin-pending')).toBeOnTheScreen();

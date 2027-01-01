@@ -139,6 +139,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
+// «Próxima comida» (ADR 0107) repite el nombre de la comida y de sus alimentos: los de la lista de comidas van detrás, son los últimos.
 beforeEach(() => {
   mockNativeSettings();
   onboarding.readState.mockReset().mockResolvedValue({ completed: true, role: 'client' });
@@ -162,7 +163,7 @@ describe('«Hoy» sin conexión desde la caché del disco (T6.7)', () => {
     // 1. Sesión con red: «Hoy» se lee del servidor y, al irse la app a segundo plano, se guarda en el disco.
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const first = await renderApp('/client', { persistedCache: true });
-    expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
     expect(await screen.findByText('Ana Pérez')).toBeOnTheScreen();
     await act(async () => {
       appState.emit('background');
@@ -184,7 +185,7 @@ describe('«Hoy» sin conexión desde la caché del disco (T6.7)', () => {
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const second = await renderApp('/client', { persistedCache: true });
 
-    expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Dieta de definición' })).toBeOnTheScreen();
     expect(await screen.findByText('Ana Pérez')).toBeOnTheScreen();
     expect(screen).toHavePathname('/client');
@@ -203,7 +204,7 @@ describe('«Hoy» sin conexión desde la caché del disco (T6.7)', () => {
 
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const first = await renderApp('/client', { persistedCache: true });
-    expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
     await act(async () => {
       appState.emit('background');
       await Promise.resolve();
@@ -219,13 +220,13 @@ describe('«Hoy» sin conexión desde la caché del disco (T6.7)', () => {
     useSessionStore.setState(LOADING_SESSION);
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     await renderApp('/client', { persistedCache: true });
-    expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
 
     await act(async () => {
       onlineManager.setOnline(true);
     });
 
-    expect(await screen.findByText('Yogur natural')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Yogur natural')).at(-1)).toBeOnTheScreen();
     expect(screen.queryByText('Avena integral')).toBeNull();
   });
 
@@ -236,7 +237,7 @@ describe('«Hoy» sin conexión desde la caché del disco (T6.7)', () => {
 
     useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
     const first = await renderApp('/client', { persistedCache: true });
-    expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
     await act(async () => {
       appState.emit('background');
       await Promise.resolve();

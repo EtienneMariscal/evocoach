@@ -4,14 +4,23 @@ import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
-import { PLAN_LIST_LIMIT, type PlanSummary } from '../domain/plan';
+import {
+  ACTIVE_PLAN_LIMIT,
+  PLAN_KINDS,
+  PLAN_LIST_LIMIT,
+  type ActivePlan,
+  type PlanSummary,
+} from '../domain/plan';
 import type { PlanInput } from '../domain/plan-form';
 import { PLAN_COLUMNS, planRow, toPlanSummary } from './plan-row';
+
+const activePlanRow = z.object({ client_id: z.string(), kind: z.enum(PLAN_KINDS) });
 
 /**
  * Los planes del profesional con sesión (T4.7, ADR 0034). Consultas bajo RLS (el profesional solo ve sus plantillas y los
  * planes de sus clientes con vínculo activo). Todo lanza `AppError` (nunca el mensaje del servidor).
  *   - `list(clientId)`: los planes de ese cliente (de cualquier estado), o las plantillas con `null`. Quien lo muestra los ordena.
+ *   - `active()`: qué clientes tienen dieta o rutina vigente (ADR 0106), sin nada más del plan.
  *   - `create(ownerId, clientId, input)`: un plan VACÍO. Siempre nace en borrador: el estado, la versión y la publicación no se
  *     escriben desde la API (los fijan las RPC de la migración 006). Con `clientId` nulo es una plantilla.
  *   - `saveAsTemplate(planId, name)`: una plantilla nueva con una copia de un plan propio (T4.15, ADR 0042).
@@ -31,6 +40,25 @@ export const plansRepository = {
       throw new AppError('unknown');
     }
     return rows.data.map(toPlanSummary);
+  },
+
+  async active(): Promise<readonly ActivePlan[]> {
+    const rows = z
+      .array(activePlanRow)
+      .safeParse(
+        await execute(() =>
+          getSupabase()
+            .from('plans')
+            .select('client_id, kind')
+            .eq('status', 'active')
+            .not('client_id', 'is', null)
+            .limit(ACTIVE_PLAN_LIMIT),
+        ),
+      );
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    return rows.data.map((row) => ({ clientId: row.client_id, kind: row.kind }));
   },
 
   async create(ownerId: string, clientId: string | null, input: PlanInput): Promise<PlanSummary> {

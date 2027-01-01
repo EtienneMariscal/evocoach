@@ -85,6 +85,7 @@ export function useCompleteOnboarding() {
         queryClient.setQueryData(onboardingStateKey(userId), {
           completed: true,
           role: result.role,
+          fullName: input.fullName,
         });
       } else if (result.error === 'already_onboarded') {
         // Otro dispositivo ya la completó: se vuelve a leer el estado y la puerta manda a la pantalla de inicio.

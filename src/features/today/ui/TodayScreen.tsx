@@ -13,6 +13,8 @@ import { todayView, type TodayPlan } from '../domain/today-plan';
 import { useLocalToday } from '../hooks/use-local-today';
 import { useRefreshTodayOnFocus, useTodayPlan } from '../hooks/use-today-plan';
 import { DaySummaryCard } from './DaySummaryCard';
+import { NextMealCard } from './NextMealCard';
+import { TodayGreeting } from './TodayGreeting';
 import { TodayMeals } from './TodayMeals';
 
 type PlanQuery = UseQueryResult<TodayPlan | null>;
@@ -68,11 +70,11 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
  * activo, no el histórico. Cada vez que la pestaña recupera el foco se vuelve a leer la dieta y lo marcado. Debajo va el entreno
  * de hoy (`TodayWorkout` de `features/workouts`, T5.3, ADR 0049).
  *
- * Con comidas que hacer hoy, arriba va el resumen (ADR 0105): lo que lleva del día y `summary`, las tarjetas de otras features que une la
- * ruta (semana y peso); la de su profesional baja al final, porque ya lo conoce. Sin ellas, lo primero es con quién trabaja, o
- * cómo vincularse.
+ * Empieza por el saludo (ADR 0107). Con comidas que hacer hoy, sigue el resumen (ADR 0105): lo que lleva del día, la próxima comida,
+ * `summary` (semana y peso) y `checkin` (el que tenga por responder), que son tarjetas de otras features y las une la ruta; la de su
+ * profesional baja al final, porque ya lo conoce. Sin comidas, sigue con quién trabaja, o cómo vincularse.
  */
-export function TodayScreen({ summary }: { summary: ReactNode }) {
+export function TodayScreen({ summary, checkin }: { summary: ReactNode; checkin: ReactNode }) {
   const plan = useTodayPlan();
   useRefreshErrorToast(plan);
   const today = useLocalToday();
@@ -81,13 +83,17 @@ export function TodayScreen({ summary }: { summary: ReactNode }) {
   const professional = <MyProfessionalCard key="professional" />;
   const workout = <TodayWorkout key="workout" today={today} />;
   const cards = <Fragment key="summary">{summary}</Fragment>;
+  const pending = <Fragment key="checkin">{checkin}</Fragment>;
   // Con clave: al llegar la dieta cambian de orden sin volver a montarse, que lo releería todo.
   return (
     <Screen density="client">
+      <TodayGreeting today={today} />
       {view?.kind === 'day'
         ? [
             <DaySummaryCard key="day" day={view.day} today={today} />,
+            <NextMealCard key="next" day={view.day} today={today} />,
             cards,
+            pending,
             <TodayMeals
               key="meals"
               plan={view.plan}
@@ -101,6 +107,7 @@ export function TodayScreen({ summary }: { summary: ReactNode }) {
         : [
             professional,
             <TodayPlanSection key="status" query={plan} today={today} />,
+            pending,
             workout,
             cards,
           ]}
