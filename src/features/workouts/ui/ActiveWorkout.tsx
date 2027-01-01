@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Keyboard, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { Box, ProgressSteps, Text } from '@/ui/primitives';
+import { Box, ProgressSteps, ScreenFooter, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
 import type { WorkoutDay } from '../domain/routine';
@@ -18,14 +18,6 @@ import { useSetTableFits } from './SetTable';
 const useStyles = createStyles((theme) => ({
   content: { padding: theme.density.client.margin },
   step: { flexShrink: 1 },
-  footer: {
-    borderTopWidth: theme.borderWidth.default,
-    borderTopColor: theme.color.border.subtle,
-    backgroundColor: theme.color.bg.canvas,
-    paddingHorizontal: theme.density.pro.margin,
-    paddingVertical: theme.space[3],
-    gap: theme.space[3],
-  },
 }));
 
 /**
@@ -108,10 +100,12 @@ export function ActiveWorkout({ session, day }: { session: WorkoutSession; day: 
         </Box>
       </ScrollView>
       {timer.remaining === null && fixedNav === null ? null : (
-        <View style={styles.footer}>
-          <RestTimerBar timer={timer} />
-          {fixedNav}
-        </View>
+        <ScreenFooter>
+          <Box flex={1} gap={3}>
+            <RestTimerBar timer={timer} />
+            {fixedNav}
+          </Box>
+        </ScreenFooter>
       )}
     </>
   );
