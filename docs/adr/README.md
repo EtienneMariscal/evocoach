@@ -113,3 +113,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0106 | [Clientes en dos grupos y cabecera de la ficha](0106-clientes-en-grupos-y-ficha.md) | Aceptada |
 | 0107 | [El resto de «Hoy»: saludo, próxima comida y check-in pendiente](0107-saludo-proxima-comida-y-check-in.md) | Aceptada |
 | 0109 | [El entreno: tabla de series y descanso fijo abajo](0109-tabla-de-series-y-descanso-abajo.md) | Aceptada |
+| 0110 | [El entreno, un ejercicio cada vez](0110-un-ejercicio-cada-vez.md) | Aceptada |

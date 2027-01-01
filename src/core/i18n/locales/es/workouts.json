@@ -51,6 +51,13 @@
     "title": "Entreno en curso",
     "missing": "No encontramos este entreno. Puede que se haya borrado desde otro dispositivo.",
     "dayGone": "El día de este entreno ya no está en tu rutina. Puede que tu profesional la haya cambiado.",
+    "step": "Ejercicio {{number}} de {{total}}",
+    "stepFor": "Ejercicio {{number}} de {{total}}: {{name}}",
+    "next": "Siguiente ejercicio",
+    "nextFor": "Siguiente ejercicio: {{name}}",
+    "previous": "Ejercicio anterior",
+    "previousFor": "Ejercicio anterior: {{name}}",
+    "elapsed": "Tiempo de entreno: {{time}}",
     "sheet": "Ver la ficha",
     "sheetLabel": "Ver la ficha de {{name}}",
     "set": {

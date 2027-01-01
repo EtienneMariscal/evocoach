@@ -85,3 +85,17 @@ export function rowCount(planned: number, extra: number, sets: readonly SetLog[]
   const highest = sets.reduce((max, set) => Math.max(max, set.setIndex), 0);
   return Math.min(MAX_SET_INDEX, Math.max(planned + extra, highest));
 }
+
+/**
+ * El ejercicio (su lugar en la lista, desde 0) por el que se abre un entreno (ADR 0110): el primero al que le faltan series de las que
+ * tocaban o, si no le faltan a ninguno, el último.
+ */
+export function startExercise(
+  exercises: readonly { readonly id: string; readonly sets: number }[],
+  sets: readonly SetLog[],
+): number {
+  const pending = exercises.findIndex(
+    (exercise) => setsOfExercise(sets, exercise.id).length < exercise.sets,
+  );
+  return pending === -1 ? Math.max(0, exercises.length - 1) : pending;
+}

@@ -18,6 +18,8 @@ export type ButtonProps = {
   variant?: ButtonVariant;
   /** Icono delante del texto. Es decorativo: el texto ya lo dice. */
   icon?: IconName;
+  /** Icono detrás del texto (hacia dónde lleva). También decorativo. */
+  trailingIcon?: IconName;
   disabled?: boolean;
   /** Mientras carga no se puede volver a pulsar y el lector de pantalla anuncia «ocupado». */
   loading?: boolean;
@@ -88,6 +90,7 @@ export function Button({
   onPress,
   variant = 'primary',
   icon,
+  trailingIcon,
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -152,6 +155,7 @@ export function Button({
           {label}
         </Text>
       </View>
+      {trailingIcon === undefined ? null : <Icon name={trailingIcon} size="sm" tone={labelTone} />}
     </Pressable>
   );
 }

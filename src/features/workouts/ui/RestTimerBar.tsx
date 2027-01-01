@@ -1,22 +1,8 @@
-import { View } from 'react-native';
-
 import { useTranslation } from '@/core/i18n';
 import { Box, Button, ProgressBar, Text } from '@/ui/primitives';
-import { createStyles } from '@/ui/theme';
 
 import { REST_STEP_SECONDS, formatClock } from '../domain/rest-timer';
 import type { RestTimer } from '../hooks/use-rest-timer';
-
-const useStyles = createStyles((theme) => ({
-  bar: {
-    borderTopWidth: theme.borderWidth.default,
-    borderTopColor: theme.color.border.subtle,
-    backgroundColor: theme.color.bg.canvas,
-    paddingHorizontal: theme.density.pro.margin,
-    paddingVertical: theme.space[3],
-    gap: theme.space[3],
-  },
-}));
 
 /**
  * El descanso entre series en marcha (T5.4, ADR 0052), fijo bajo la lista (ADR 0109): el reloj grande, «−15 s», «+15 s», «Saltar» y cuánto queda en una barra. Sin
@@ -26,7 +12,6 @@ const useStyles = createStyles((theme) => ({
  */
 export function RestTimerBar({ timer }: { timer: RestTimer }) {
   const { t } = useTranslation(['workouts']);
-  const styles = useStyles();
   if (timer.remaining === null) {
     return null;
   }
@@ -34,7 +19,7 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
   const clock = formatClock(timer.remaining);
   const seconds = REST_STEP_SECONDS;
   return (
-    <View testID="rest-timer" style={styles.bar}>
+    <Box gap={3} testID="rest-timer">
       <Box row wrap align="center" justify="space-between" gap={1}>
         <Box>
           <Text variant="label" tone="secondary" accessibilityLiveRegion="polite">
@@ -83,6 +68,6 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
         ratio={timer.total === 0 ? 0 : timer.remaining / timer.total}
         accent={false}
       />
-    </View>
+    </Box>
   );
 }

@@ -9,7 +9,7 @@ export { Column, type ColumnProps } from './Column';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { Input, type InputProps } from './Input';
 export { ListItem, type ListItemProps } from './ListItem';
-export { ProgressBar, ProgressRing } from './Progress';
+export { ProgressBar, ProgressRing, ProgressSteps } from './Progress';
 export { RadioOption, type RadioOptionProps } from './RadioOption';
 export { RowList } from './RowList';
 export { Screen, type ScreenProps } from './Screen';

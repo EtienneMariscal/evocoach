@@ -17,7 +17,14 @@ import { useDiscardSession, useFinishSession, useIsSavingSets } from '../hooks/u
  * confirmación: no se deshace) y vuelve a «Hoy». Mientras se guarda una serie o hay otra escritura en marcha, los dos botones
  * esperan: terminar a mitad dejaría esa serie fuera del resumen. Un fallo enseña el aviso con el texto de su código y «Reintentar».
  */
-export function FinishWorkout({ session }: { session: WorkoutSession }) {
+export function FinishWorkout({
+  session,
+  isLast,
+}: {
+  session: WorkoutSession;
+  /** En el último ejercicio terminar es lo principal; antes lo es pasar al siguiente (ADR 0110). */
+  isLast: boolean;
+}) {
   const { t } = useTranslation(['workouts']);
   const router = useRouter();
   const { showError } = useToast();
@@ -96,6 +103,7 @@ export function FinishWorkout({ session }: { session: WorkoutSession }) {
         )}
         <Button
           testID="finish-workout-button"
+          variant={isLast ? 'primary' : 'secondary'}
           label={t('workouts:finish.action')}
           accessibilityHint={t('workouts:finish.actionHint')}
           onPress={confirmFinish}
@@ -105,7 +113,7 @@ export function FinishWorkout({ session }: { session: WorkoutSession }) {
         />
         <Button
           testID="discard-workout-button"
-          variant="secondary"
+          variant={isLast ? 'secondary' : 'ghost'}
           label={t('workouts:finish.discard')}
           accessibilityHint={t('workouts:finish.discardHint')}
           onPress={confirmDiscard}
