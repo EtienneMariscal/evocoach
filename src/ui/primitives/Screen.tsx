@@ -21,6 +21,8 @@ export type ScreenProps = {
    * lateral y la separación entre bloques (diseño: cliente 20 y 16, profesional 16 y 12).
    */
   density?: Density;
+  /** Lo que se queda fijo bajo el contenido (`ScreenFooter`), sin taparlo. */
+  footer?: ReactNode;
   testID?: string;
 };
 
@@ -50,6 +52,7 @@ export function Screen({
   edges,
   padded = true,
   density = 'client',
+  footer,
   testID,
 }: ScreenProps) {
   const styles = useStyles();
@@ -76,6 +79,7 @@ export function Screen({
       ) : (
         body
       )}
+      {footer}
     </SafeAreaView>
   );
 }

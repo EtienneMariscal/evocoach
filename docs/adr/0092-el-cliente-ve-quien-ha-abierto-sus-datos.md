@@ -22,6 +22,8 @@ check-ins y el Panel. Postgres no puede anotar un `select`: para saber que algui
 | Una foto                             | `view_photo`        | `photo-access`, antes de darla (como antes) |
 | El Panel, la lista o la bandeja      | Nada                | —                                       |
 
+Desde el ADR 0108 el resumen de la ficha enseña también peso, medidas, entrenos y el último check-in: abrirla anota `view_client`, `view_measurements` y, si llegan sus respuestas, `view_checkin`. La pestaña se llama «Progreso».
+
 **2. El Panel no cuenta.** Es la primera pantalla del profesional: anotarlo pondría una fila en cada cliente cada vez que abre la app, y taparía lo que importa. La pantalla del cliente lo dice.
 
 **3. Lo mismo, como mucho una vez por hora.** Volver a una pestaña no es otro acceso. Lo decide el servidor, así que la app llama cada vez que la pantalla recupera el foco y no lleva cuentas. Las fotos

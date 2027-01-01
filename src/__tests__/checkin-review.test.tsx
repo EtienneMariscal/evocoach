@@ -582,10 +582,12 @@ describe('pestaña «Check-ins» de la ficha (T7.10)', () => {
   });
 
   it('si la lectura falla dice el fallo y «Reintentar los check-ins recibidos» lo vuelve a pedir', async () => {
-    records.forClient.mockRejectedValueOnce(new AppError('server'));
+    // Falla hasta que se pulsa: el resumen de la ficha ya los pide antes de abrir la pestaña.
+    records.forClient.mockRejectedValue(new AppError('server'));
     await openTab();
 
     expect(await screen.findByText(errorsTexts.server)).toBeOnTheScreen();
+    records.forClient.mockResolvedValue([]);
     await fireEvent.press(screen.getByRole('button', { name: texts.client.retry }));
 
     expect(await screen.findByTestId('client-checkins-empty')).toBeOnTheScreen();

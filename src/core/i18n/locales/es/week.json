@@ -52,5 +52,21 @@
       "saturday": "S",
       "sunday": "D"
     }
+  },
+  "client": {
+    "loading": "Cargando su semana…",
+    "retry": "Reintentar",
+    "activity": {
+      "title": "Constancia",
+      "period_one": "Última semana",
+      "period_other": "Últimas {{count}} semanas",
+      "trained_one": "{{count}} día con entreno",
+      "trained_other": "{{count}} días con entreno",
+      "meals_one": "{{count}} día con comidas marcadas",
+      "meals_other": "{{count}} días con comidas marcadas",
+      "label": "Constancia, {{period}}: {{trained}} y {{meals}}.",
+      "legendTrained": "Entreno hecho",
+      "legendMeals": "Solo comidas marcadas"
+    }
   }
 }

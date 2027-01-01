@@ -5,6 +5,7 @@ export type { ActivePlan } from './domain/plan';
 export { useActivePlans } from './hooks/use-plans';
 export { dayTotals, mealTotals } from './domain/nutrition';
 export { AssignTemplateScreen, type ClientPickerComponent } from './ui/AssignTemplateScreen';
+export { ClientPlanFooter } from './ui/ClientPlanFooter';
 export { CurrentPlansCard } from './ui/CurrentPlansCard';
 export { MacroLine } from './ui/MacroLine';
 export { NewPlanScreen } from './ui/NewPlanScreen';
