@@ -208,11 +208,11 @@ const set = (overrides: Partial<SetLog> = {}): SetLog => ({
 });
 
 /** Abre «Hoy» como lo vería un cliente con el alta completa, y entra en el día «Empuje». */
-async function openDay() {
+async function openDay(name = 'Empuje, 2 ejercicios') {
   useSessionStore.getState().applySession(fakeAuthSession('cli-1'));
   onboarding.readState.mockResolvedValue({ completed: true, role: 'client' });
   await renderApp('/client');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Empuje, 2 ejercicios' }));
+  await fireEvent.press(await screen.findByRole('button', { name }));
   await screen.findByTestId('workout-day');
 }
 
@@ -224,10 +224,15 @@ async function openSession() {
 }
 
 /** Entra en la sesión de un entreno que ya estaba en curso (desde «Continuar entreno»). */
-async function continueSession() {
-  await openDay();
+async function continueSession(name?: string) {
+  await openDay(name);
   await fireEvent.press(await screen.findByRole('button', { name: 'Continuar entreno' }));
   await screen.findByTestId('workout-session');
+}
+
+/** Pasa al ejercicio siguiente (se ve uno cada vez, ADR 0110). */
+async function nextExercise() {
+  await fireEvent.press(screen.getByTestId('session-next-exercise'));
 }
 
 /** Escribe en los campos de una serie. */
@@ -471,39 +476,49 @@ describe('la sesión de entreno (T5.4)', () => {
   it('enseña los ejercicios del día con una fila por serie y lo que toca hacer', async () => {
     await openSession();
 
-    expect(screen.getByText('Entreno en curso')).toBeOnTheScreen();
+    expect(screen.getByText('Ejercicio 1 de 2')).toBeOnTheScreen();
     expect(screen.getByText('Press banca')).toBeOnTheScreen();
-    expect(screen.getByText('Fondos')).toBeOnTheScreen();
+    expect(screen.queryByText('Fondos')).toBeNull();
     expect(screen.getByText('4 series de 6–8 reps')).toBeOnTheScreen();
     expect(screen.getByText('Pausa de un segundo en el pecho.')).toBeOnTheScreen();
     for (const setIndex of [1, 2, 3, 4]) {
       expect(screen.getByTestId(`set-row-e1-${setIndex}`)).toBeOnTheScreen();
     }
+    expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
+    expect(screen.queryByTestId('set-row-e2-1')).toBeNull();
+    expect(screen.queryByTestId('rest-timer')).toBeNull();
+
+    await nextExercise();
+    expect(screen.getByText('Fondos')).toBeOnTheScreen();
     for (const setIndex of [1, 2, 3]) {
       expect(screen.getByTestId(`set-row-e2-${setIndex}`)).toBeOnTheScreen();
     }
-    expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
-    expect(screen.queryByTestId('rest-timer')).toBeNull();
+    expect(screen.queryByTestId('set-row-e1-1')).toBeNull();
   });
 
   it('las repeticiones sugieren las que tocan (el rango del profesional)', async () => {
     await openSession();
 
     expect(screen.getByTestId('set-reps-e1-1').props.placeholder).toBe('6–8');
+    await nextExercise();
     expect(screen.getByTestId('set-reps-e2-1').props.placeholder).toBe('10');
   });
 
   it('cada campo dice en voz alta de qué serie y de qué ejercicio es: a la vista se llaman igual', async () => {
     await openSession();
 
-    for (const [field, label] of [
+    const fields = [
       ['weight', 'Carga (kg)'],
       ['reps', 'Repeticiones'],
       ['rpe', 'RPE'],
-    ]) {
+    ];
+    for (const [field, label] of fields) {
       expect(screen.getByTestId(`set-${field}-e1-2`)).toHaveAccessibleName(
         `${label}, serie 2 de Press banca`,
       );
+    }
+    await nextExercise();
+    for (const [field, label] of fields) {
       expect(screen.getByTestId(`set-${field}-e2-1`)).toHaveAccessibleName(
         `${label}, serie 1 de Fondos`,
       );
@@ -543,6 +558,7 @@ describe('la sesión de entreno (T5.4)', () => {
     setUpServer({ log: OPEN_LOG, sets: [set({ id: 's9', routineExerciseId: 'e2', setIndex: 5 })] });
 
     await continueSession();
+    await nextExercise();
 
     expect(screen.getByTestId('set-saved-e2-5')).toBeOnTheScreen();
     expect(screen.getByTestId('set-weight-e2-5').props.value).toBe('');
@@ -589,6 +605,7 @@ describe('la sesión de entreno (T5.4)', () => {
 
   it('una serie sin carga ni RPE se guarda con null (peso corporal)', async () => {
     await openSession();
+    await nextExercise();
     await fill('e2', 1, { reps: '12' });
 
     await fireEvent.press(saveButton('e2', 1));
@@ -818,8 +835,9 @@ describe('la sesión de entreno (T5.4)', () => {
 
     await continueSession();
 
-    expect(screen.getByTestId('set-row-e2-5')).toBeOnTheScreen();
     expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
+    await nextExercise();
+    expect(screen.getByTestId('set-row-e2-5')).toBeOnTheScreen();
   });
 
   it('con la serie 50 ya no deja añadir más (el tope de la base de datos)', async () => {
@@ -829,20 +847,25 @@ describe('la sesión de entreno (T5.4)', () => {
 
     expect(screen.getByTestId('set-row-e1-50')).toBeOnTheScreen();
     expect(screen.queryByTestId('session-add-set-e1')).toBeNull();
+    await nextExercise();
     expect(screen.getByTestId('session-add-set-e2')).toBeOnTheScreen();
   });
 
   it('los botones de cada ejercicio llevan su nombre (el texto visible se repite)', async () => {
     await openSession();
 
-    for (const name of ['Press banca', 'Fondos']) {
+    const expectButtons = (name: string) => {
       expect(screen.getByRole('button', { name: `Añadir una serie a ${name}` })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: `Ver la ficha de ${name}` })).toBeOnTheScreen();
-    }
+    };
+    expectButtons('Press banca');
+    await nextExercise();
+    expectButtons('Fondos');
   });
 
   it('«Añadir una serie» enseña una fila más del ejercicio', async () => {
     await openSession();
+    await nextExercise();
     expect(screen.queryByTestId('set-row-e2-4')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('session-add-set-e2'));
@@ -850,6 +873,7 @@ describe('la sesión de entreno (T5.4)', () => {
     expect(screen.getByTestId('set-row-e2-4')).toBeOnTheScreen();
     expect(screen.queryByTestId('set-row-e2-5')).toBeNull();
     // Los demás ejercicios no cambian.
+    await fireEvent.press(screen.getByTestId('session-previous-exercise'));
     expect(screen.queryByTestId('set-row-e1-5')).toBeNull();
   });
 
@@ -934,6 +958,7 @@ describe('el descanso entre series (T5.4)', () => {
       ],
     });
     await openSession();
+    await nextExercise();
     await fill('e2', 1, { reps: '10' });
 
     await fireEvent.press(saveButton('e2', 1));
@@ -964,6 +989,7 @@ describe('el descanso entre series (T5.4)', () => {
 
   it('una serie de un ejercicio sin descanso no empieza ninguno', async () => {
     await openSession();
+    await nextExercise();
     await fill('e2', 1, { reps: '10' });
 
     await fireEvent.press(saveButton('e2', 1));
@@ -977,6 +1003,7 @@ describe('el descanso entre series (T5.4)', () => {
   it('guardar otra serie sin descanso no quita el descanso que corre', async () => {
     await openSession();
     await saveBenchSet();
+    await nextExercise();
     await fill('e2', 1, { reps: '10' });
 
     await fireEvent.press(saveButton('e2', 1));
@@ -1080,7 +1107,7 @@ describe('con escrituras sin enviar (T6.6c)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Empezar entreno' }));
 
     await screen.findByTestId('workout-session');
-    expect(screen.getByText('Entreno en curso')).toBeOnTheScreen();
+    expect(screen.getByText('Ejercicio 1 de 2')).toBeOnTheScreen();
     expect(screen.queryByText(/No encontramos este entreno/)).toBeNull();
 
     await fill('e1', 1, { reps: '8' });
@@ -1268,12 +1295,13 @@ describe('la tabla de series (ADR 0109)', () => {
     await fireEvent.press(bench);
     expect(values('e1', 1)).toEqual(['57,5', '8', '9']);
 
+    expect(screen.queryByTestId('set-previous-e1-2')).toBeNull();
+    await nextExercise();
     const dips = screen.getByTestId('set-previous-e2-1');
     expect(dips).toHaveTextContent('12 reps');
     await fireEvent.press(dips);
     expect(values('e2', 1)).toEqual(['', '12', '']);
     expect(sessions.saveSet).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('set-previous-e1-2')).toBeNull();
   });
 
   it('con la serie ya guardada, «Anterior» solo informa', async () => {
@@ -1320,5 +1348,172 @@ describe('el descanso, fijo abajo (ADR 0109)', () => {
 
     expect(screen.getByTestId('rest-timer-reduce')).toBeDisabled();
     expect(barWidth()).toBe('0%');
+  });
+});
+
+describe('un ejercicio cada vez (ADR 0110)', () => {
+  const initial = Dimensions.get('window');
+  const step = () => screen.getByTestId('session-step');
+  const visible = (id: string) => screen.queryByTestId(`session-exercise-${id}`) !== null;
+  const allSets = (exerciseId: string, count: number) =>
+    Array.from({ length: count }, (_unused, position) =>
+      set({
+        id: `${exerciseId}-${position}`,
+        routineExerciseId: exerciseId,
+        setIndex: position + 1,
+      }),
+    );
+  const ROW: WorkoutExercise = { ...DIPS, id: 'e3', position: 2, name: 'Remo' };
+  const withExercises = (exercises: WorkoutExercise[]) => {
+    routine.activeRoutine.mockResolvedValue({
+      ...PLAN,
+      days: [day('d1', 0, { name: 'Empuje', exercises }), ...PLAN.days.slice(1)],
+    });
+  };
+
+  afterEach(() => {
+    Dimensions.set({ window: initial });
+  });
+
+  it('dice por cuál se va y con quién sigue, y al pasar lo anuncia', async () => {
+    await openSession();
+
+    expect(step()).toHaveTextContent('Ejercicio 1 de 2');
+    expect(step()).toHaveAccessibleName('Ejercicio 1 de 2: Press banca');
+    expect(step().props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.queryByTestId('session-previous-exercise')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Siguiente ejercicio: Fondos' }));
+
+    expect([visible('e1'), visible('e2')]).toEqual([false, true]);
+    expect(step()).toHaveAccessibleName('Ejercicio 2 de 2: Fondos');
+    expect(screen.queryByTestId('session-next-exercise')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ejercicio anterior: Press banca' }));
+    expect([visible('e1'), visible('e2')]).toEqual([true, false]);
+  });
+
+  it('lo escrito sin guardar y las filas añadidas siguen ahí al volver', async () => {
+    await openSession();
+    await fill('e1', 2, { weight: '70', reps: '8' });
+    await fireEvent.press(screen.getByTestId('session-add-set-e1'));
+
+    await nextExercise();
+    await fireEvent.press(screen.getByTestId('session-previous-exercise'));
+
+    expect(screen.getByTestId('set-weight-e1-2').props.value).toBe('70');
+    expect(screen.getByTestId('set-reps-e1-2').props.value).toBe('8');
+    expect(screen.getByTestId('set-row-e1-5')).toBeOnTheScreen();
+    expect(sessions.saveSet).not.toHaveBeenCalled();
+  });
+
+  it('el descanso sigue al pasar de ejercicio', async () => {
+    await openSession();
+    await fill('e1', 1, { reps: '8' });
+    await fireEvent.press(saveButton('e1', 1));
+    await screen.findByTestId('rest-timer');
+
+    await nextExercise();
+
+    expect(screen.getByTestId('rest-timer-clock')).toHaveTextContent('2:00');
+  });
+
+  it.each([
+    ['a medias', [set()], 'e1'],
+    ['con el primero hecho', allSets('e1', 4), 'e2'],
+    ['con un hueco antes', allSets('e2', 3), 'e1'],
+    ['con todo hecho', [...allSets('e1', 4), ...allSets('e2', 3)], 'e2'],
+  ])('al continuar %s se abre por donde toca', async (_case, sets, expected) => {
+    setUpServer({ log: OPEN_LOG, sets });
+    await continueSession();
+
+    expect(visible(expected)).toBe(true);
+  });
+
+  it('completar un ejercicio no cambia de pantalla solo', async () => {
+    setUpServer({ log: OPEN_LOG, sets: allSets('e1', 3) });
+    await continueSession();
+    await fill('e1', 4, { reps: '8' });
+    await fireEvent.press(saveButton('e1', 4));
+    await screen.findByTestId('set-saved-e1-4');
+
+    expect(visible('e1')).toBe(true);
+  });
+
+  it('con un solo ejercicio no hay a dónde pasar', async () => {
+    setUpServer({ log: OPEN_LOG });
+    withExercises([BENCH]);
+    await continueSession('Empuje, 1 ejercicio');
+
+    expect(step()).toHaveTextContent('Ejercicio 1 de 1');
+    for (const id of ['session-next-exercise', 'session-previous-exercise', 'session-steps']) {
+      expect(screen.queryByTestId(id, { includeHiddenElements: true })).toBeNull();
+    }
+  });
+
+  it('terminar y descartar se pueden desde cualquiera, y solo en el último es lo principal', async () => {
+    setUpServer({ log: OPEN_LOG, sets: [set()] });
+    await continueSession();
+    const { brand } = themeFor('light').color;
+    const background = () =>
+      flat(screen.getByTestId('finish-workout-button').props.style).backgroundColor;
+
+    expect(screen.getByTestId('finish-workout-button')).toBeEnabled();
+    expect(screen.getByTestId('discard-workout-button')).toBeEnabled();
+    expect(background()).toBe('transparent');
+
+    await nextExercise();
+    expect(background()).toBe(brand.primary);
+  });
+
+  it.each([
+    ['normal, fijos bajo la lista', 1, true],
+    ['grande, al final del contenido', 2, false],
+  ])('los botones de pasar, con la letra %s', async (_case, fontScale, fixed) => {
+    Dimensions.set({ window: { ...initial, width: 360, fontScale } });
+    setUpServer({ log: OPEN_LOG, sets: allSets('e1', 4) });
+    withExercises([BENCH, DIPS, ROW]);
+    await continueSession('Empuje, 3 ejercicios');
+
+    const inScroll = within(screen.getByTestId('workout-session-scroll'));
+    expect(step()).toHaveTextContent('Ejercicio 2 de 3');
+    for (const id of ['session-next-exercise', 'session-previous-exercise']) {
+      expect(screen.getByTestId(id)).toBeOnTheScreen();
+      expect(inScroll.queryByTestId(id) === null).toBe(fixed);
+    }
+    // En compacto volver es un icono; su nombre lo dice igual.
+    expect(screen.queryByText('Ejercicio anterior') === null).toBe(fixed);
+    expect(screen.getByTestId('session-previous-exercise')).toHaveAccessibleName(
+      'Ejercicio anterior: Press banca',
+    );
+  });
+});
+
+describe('el tiempo de entreno (ADR 0110)', () => {
+  const elapsed = () => screen.getByTestId('session-elapsed');
+
+  it('cuenta desde que se empezó, también lo que pasó con la pantalla cerrada', async () => {
+    setUpServer({
+      log: { ...OPEN_LOG, startedAt: new Date(NOW.getTime() - 3_540_000).toISOString() },
+    });
+    await continueSession();
+
+    const before = elapsed().props.children as string;
+    expect(before).toMatch(/^59:0\d$/);
+    expect(elapsed()).toHaveAccessibleName(`Tiempo de entreno: ${before}`);
+    expect(elapsed().props.accessibilityRole).toBe('timer');
+    expect(elapsed().props.accessibilityLiveRegion).toBeUndefined();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(61_000);
+    });
+    expect(elapsed()).toHaveTextContent(/^1:00:0\d$/);
+  });
+
+  it('sin hora de inicio no se enseña', async () => {
+    setUpServer({ log: { ...OPEN_LOG, startedAt: null } });
+    await continueSession();
+
+    expect(screen.queryByTestId('session-elapsed')).toBeNull();
   });
 });

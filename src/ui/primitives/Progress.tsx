@@ -35,6 +35,11 @@ const useStyles = createStyles((theme) => ({
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: theme.radius.full },
+  steps: { flexDirection: 'row', gap: theme.space[1] },
+  step: { flex: 1, height: theme.size.progress.bar, borderRadius: theme.radius.full },
+  stepPast: { backgroundColor: theme.color.brand.accent },
+  stepCurrent: { backgroundColor: theme.color.progress.fill },
+  stepNext: { backgroundColor: theme.color.progress.track },
 }));
 
 const clamp = (ratio: number) => Math.min(1, Math.max(0, ratio));
@@ -104,6 +109,42 @@ export function ProgressBar({
         testID={testID}
         style={[styles.fill, { width: `${done * 100}%`, backgroundColor: color }]}
       />
+    </View>
+  );
+}
+
+/** Por qué paso se va de unos cuantos, en tramos: los de antes, este y los que quedan (ADR 0110). Decorativo: «3 de 6» va en texto. */
+export function ProgressSteps({
+  current,
+  total,
+  testID,
+}: {
+  /** El paso en que se está, desde 1. */
+  current: number;
+  total: number;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View
+      testID={testID}
+      style={styles.steps}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      {Array.from({ length: total }, (_unused, position) => position + 1).map((step) => (
+        <View
+          key={step}
+          style={[
+            styles.step,
+            step < current
+              ? styles.stepPast
+              : step === current
+                ? styles.stepCurrent
+                : styles.stepNext,
+          ]}
+        />
+      ))}
     </View>
   );
 }

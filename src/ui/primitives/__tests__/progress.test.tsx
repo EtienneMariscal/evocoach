@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react-native';
 
 import { flat, mockNativeSettings, renderThemed, themeFor } from '../../test-utils';
-import { ProgressBar, ProgressRing, Text } from '../index';
+import { ProgressBar, ProgressRing, ProgressSteps, Text } from '../index';
 
 beforeEach(() => {
   mockNativeSettings();
@@ -56,5 +56,23 @@ describe('ProgressRing', () => {
       </ProgressRing>,
     );
     expect(screen.queryByTestId('p')).toBeNull();
+  });
+});
+
+describe('ProgressSteps', () => {
+  it('pinta los de antes, el actual y los que quedan, y el lector de pantalla no los ve', async () => {
+    await renderThemed(<ProgressSteps current={2} total={4} testID="p" />);
+
+    expect(screen.queryByTestId('p')).toBeNull();
+    const steps = screen.getByTestId('p', { includeHiddenElements: true });
+    const colors = steps.children.map((step) =>
+      typeof step === 'string' ? step : flat(step.props.style).backgroundColor,
+    );
+    expect(colors).toEqual([
+      color.brand.accent,
+      color.progress.fill,
+      color.progress.track,
+      color.progress.track,
+    ]);
   });
 });

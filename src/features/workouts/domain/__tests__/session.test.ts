@@ -6,6 +6,7 @@ import {
   withSet,
   withoutSet,
   type SetLog,
+  startExercise,
 } from '../session';
 
 const set = (
@@ -120,5 +121,34 @@ describe('rowCount', () => {
     expect(MAX_SET_INDEX).toBe(50);
     expect(rowCount(48, 10, [])).toBe(50);
     expect(rowCount(3, 0, [set('a', 'e1', 50)])).toBe(50);
+  });
+});
+
+describe('startExercise', () => {
+  const exercises = [
+    { id: 'e1', sets: 2 },
+    { id: 'e2', sets: 1 },
+  ];
+  const done = (routineExerciseId: string, setIndex: number) => ({
+    id: `${routineExerciseId}-${setIndex}`,
+    routineExerciseId,
+    setIndex,
+    reps: 8,
+    weightKg: null,
+    rpe: null,
+  });
+
+  it.each([
+    ['sin nada hecho, el primero', [], 0],
+    ['uno a medias', [done('e1', 1)], 0],
+    ['el primero hecho', [done('e1', 1), done('e1', 2)], 1],
+    ['un hueco antes', [done('e2', 1)], 0],
+    ['todo hecho, el último', [done('e1', 1), done('e1', 2), done('e2', 1)], 1],
+  ])('%s', (_case, sets, expected) => {
+    expect(startExercise(exercises, sets)).toBe(expected);
+  });
+
+  it('sin ejercicios, 0', () => {
+    expect(startExercise([], [])).toBe(0);
   });
 });

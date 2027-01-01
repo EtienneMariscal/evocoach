@@ -260,6 +260,11 @@ async function openDay() {
   await screen.findByTestId('workout-day');
 }
 
+/** Pasa al ejercicio siguiente (se ve uno cada vez, ADR 0110). */
+async function nextExercise() {
+  await fireEvent.press(screen.getByTestId('session-next-exercise'));
+}
+
 /** Entra en la sesión de un entreno que ya estaba en curso (desde «Continuar entreno»). */
 async function continueSession() {
   await openDay();
@@ -838,6 +843,7 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     await screen.findByTestId('last-time-e1');
 
     expect(previous('e1', 1)).toHaveTextContent('Anterior: 57,5 kg × 8');
+    await nextExercise();
     expect(screen.queryByTestId('last-time-e2')).toBeNull();
   });
 
@@ -845,6 +851,7 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     setUpServer({ log: OPEN_LOG, history: [LAST] });
 
     await continueSession();
+    await nextExercise();
     await screen.findByTestId('last-time-e2');
 
     expect(previous('e2', 1)).toHaveTextContent('Anterior: 12 repeticiones');
@@ -856,13 +863,14 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
 
     await continueSession();
 
-    expect(await screen.findByTestId('last-time-e2')).toHaveTextContent(
+    expect(await screen.findByTestId('last-time-e1')).toHaveTextContent(
+      'Última vez: 7 de diciembre de 2026',
+    );
+    await nextExercise();
+    expect(screen.getByTestId('last-time-e2')).toHaveTextContent(
       'Última vez: 8 de diciembre de 2026',
     );
     expect(previous('e2', 1)).toHaveTextContent('Anterior: 10 repeticiones');
-    expect(screen.getByTestId('last-time-e1')).toHaveTextContent(
-      'Última vez: 7 de diciembre de 2026',
-    );
   });
 
   it('sin entrenos anteriores no enseña nada', async () => {
@@ -874,6 +882,7 @@ describe('«la última vez» de cada ejercicio (T5.5)', () => {
     });
 
     expect(screen.queryByTestId('last-time-e1')).toBeNull();
+    await nextExercise();
     expect(screen.queryByTestId('last-time-e2')).toBeNull();
   });
 
