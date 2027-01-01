@@ -3,7 +3,7 @@
 Decisiones en el [ADR 0075](../adr/0075-push-en-android-google-services-fuera-del-repositorio-y-clave-fcm-solo-en-eas.md).
 
 - Proyecto de Firebase: `evocoach-caad4`.
-- Apps Android dadas de alta: `es.evocoach.dev` y `es.evocoach.staging`. Falta `es.evocoach` (producción).
+- Apps Android dadas de alta: `es.evocoach.dev`, `es.evocoach.staging` y `es.evocoach` (producción).
 - Proyecto de EAS: `@tienn73/evocoach`.
 - En las credenciales de EAS puede aparecer `app.evocoach.staging`: es el identificador ANTIGUO (antes del 19-12-2026). No subas nada ahí: usa `es.evocoach.staging`
   (_Add application identifier_ si no está).
@@ -49,7 +49,7 @@ npx eas-cli credentials -p android
 2. Si la clave ya está en la cuenta de Expo, _Select an existing Google Service Account Key_; si no, _Set up a Google Service Account Key_ y la ruta del `.json`.
 3. Repite con el perfil `development` solo si vas a probar avisos en el cliente de desarrollo.
 
-`es.evocoach.staging` la tiene asignada desde el 2026-12-23.
+`es.evocoach.staging` la tiene asignada desde el 2026-12-23 y `es.evocoach`, desde el 2026-12-30.
 
 Después borra el `.json` de Descargas o guárdalo en un gestor de contraseñas. Si alguna vez se filtra, revócala en Google Cloud → IAM → Cuentas de servicio y
 sube otra.
