@@ -208,6 +208,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
+// «Próxima comida» (ADR 0107) repite el nombre de la comida y de sus alimentos: los de la lista de comidas van detrás, son los últimos.
 beforeEach(() => {
   mockNativeSettings();
   onboarding.readState.mockReset();
@@ -265,13 +266,13 @@ describe('«Hoy» del cliente (T5.1)', () => {
       await openToday();
 
       expect(await screen.findByRole('header', { name: 'Dieta de definición' })).toBeOnTheScreen();
-      expect(screen.getByText('Desayuno')).toBeOnTheScreen();
-      expect(screen.getByText('Comida fuerte · Comida')).toBeOnTheScreen();
-      expect(screen.getByText('Avena integral')).toBeOnTheScreen();
+      expect(screen.getAllByText('Desayuno').at(-1)).toBeOnTheScreen();
+      expect(screen.getAllByText('Comida fuerte · Comida').at(-1)).toBeOnTheScreen();
+      expect(screen.getAllByText('Avena integral').at(-1)).toBeOnTheScreen();
       expect(screen.getByText('50 g · 190 kcal')).toBeOnTheScreen();
       expect(screen.getByText('Plátano')).toBeOnTheScreen();
       expect(screen.getByText('120 g · 107 kcal')).toBeOnTheScreen();
-      expect(screen.getByText('Pollo con arroz')).toBeOnTheScreen();
+      expect(screen.getAllByText('Pollo con arroz').at(-1)).toBeOnTheScreen();
       expect(screen.getByText('300 g · 250 kcal')).toBeOnTheScreen();
     });
 
@@ -280,7 +281,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
 
       await openToday();
 
-      expect(await screen.findByText('Queso fresco')).toBeOnTheScreen();
+      expect((await screen.findAllByText('Queso fresco')).at(-1)).toBeOnTheScreen();
       expect(screen.getByText('62,5 g · 190 kcal')).toBeOnTheScreen();
     });
 
@@ -381,7 +382,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
       await openToday();
 
       expect(await screen.findByText('Martes · día 2 de 3')).toBeOnTheScreen();
-      expect(screen.getByText('Comida fuerte · Comida')).toBeOnTheScreen();
+      expect(screen.getAllByText('Comida fuerte · Comida').at(-1)).toBeOnTheScreen();
       expect(screen.queryByText('Desayuno')).toBeNull();
     });
 
@@ -427,7 +428,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
       await openToday();
 
       expect(await screen.findByText('Hoy toca · día 2 de 2')).toBeOnTheScreen();
-      expect(screen.getByText('Avena integral')).toBeOnTheScreen();
+      expect(screen.getAllByText('Avena integral').at(-1)).toBeOnTheScreen();
       expect(screen.queryByText('Pollo con arroz')).toBeNull();
     });
 
@@ -515,7 +516,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
-      expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+      expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
       expect(screen.queryByRole('alert')).toBeNull();
     });
 
@@ -552,7 +553,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
         onlineManager.setOnline(true);
       });
 
-      expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+      expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
       expect(screen.queryByText(NETWORK_TEXT)).toBeNull();
     });
   });
@@ -567,7 +568,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
       today.activeDiet.mockResolvedValue(planOf([day('d1', 0, { meals: [BREAKFAST] })]));
       await leaveAndReturn();
 
-      expect(await screen.findByText('Avena integral')).toBeOnTheScreen();
+      expect((await screen.findAllByText('Avena integral')).at(-1)).toBeOnTheScreen();
       expect(today.activeDiet).toHaveBeenCalledTimes(2);
       expect(screen.queryByText(NONE_TITLE)).toBeNull();
     });
@@ -576,7 +577,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
       const first = planOf([day('d1', 0, { meals: [BREAKFAST] })]);
       today.activeDiet.mockResolvedValueOnce(first);
       await openToday();
-      await screen.findByText('Avena integral');
+      await screen.findAllByText('Avena integral');
       expect(today.activeDiet).toHaveBeenCalledTimes(1);
 
       let finish: (plan: TodayPlan | null) => void = () => undefined;
@@ -595,7 +596,7 @@ describe('«Hoy» del cliente (T5.1)', () => {
       await act(async () => {
         finish(planOf([day('d1', 0, { meals: [LUNCH] })]));
       });
-      expect(await screen.findByText('Pollo con arroz')).toBeOnTheScreen();
+      expect((await screen.findAllByText('Pollo con arroz')).at(-1)).toBeOnTheScreen();
     });
   });
 });

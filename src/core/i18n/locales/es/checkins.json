@@ -273,6 +273,12 @@
       "feedbackTitle": "Comentario de tu profesional",
       "reviewedOn": "Revisado el {{date}}",
       "noFeedback": "Tu profesional lo ha revisado y no ha dejado ningún comentario."
+    },
+    "today": {
+      "title": "Check-in pendiente",
+      "subtitle_one": "{{count}} pregunta · del {{date}}",
+      "subtitle_other": "{{count}} preguntas · del {{date}}",
+      "openHint": "Abre el check-in para responderlo"
     }
   },
   "records": {

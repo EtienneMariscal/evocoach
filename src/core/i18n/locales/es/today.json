@@ -32,5 +32,17 @@
     "protein": "Proteínas",
     "carbs": "Carbohidratos",
     "fat": "Grasas"
+  },
+  "greeting": {
+    "named": "Hola, {{name}}",
+    "plain": "Hola"
+  },
+  "next": {
+    "title": "Próxima comida",
+    "macros": "P {{protein}} · C {{carbs}} · G {{fat}}",
+    "kcal": "{{kcal}} kcal",
+    "moreFoods_one": "{{foods}} y {{count}} más",
+    "moreFoods_other": "{{foods}} y {{count}} más",
+    "label": "Próxima comida: {{meal}}. {{foods}}. {{kcal}} kcal, {{protein}} gramos de proteínas, {{carbs}} de carbohidratos y {{fat}} de grasas."
   }
 }

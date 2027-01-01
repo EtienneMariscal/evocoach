@@ -17,6 +17,7 @@ import type { OnboardingOutcome } from '../domain/onboarding-outcome';
 const stateRow = z.object({
   role: z.enum(ROLES).nullable(),
   onboarding_completed_at: z.string().nullable(),
+  full_name: z.string().nullable(),
   deletion_requests: z.array(z.object({ execute_after: z.string() })),
 });
 
@@ -78,7 +79,7 @@ async function fetchStateRow(userId: string) {
   try {
     return await getSupabase()
       .from('profiles')
-      .select('role, onboarding_completed_at, deletion_requests(execute_after)')
+      .select('role, onboarding_completed_at, full_name, deletion_requests(execute_after)')
       .eq('id', userId)
       .is('deletion_requests.cancelled_at', null)
       .is('deletion_requests.completed_at', null)
@@ -104,6 +105,7 @@ export const onboardingRepository = {
       completed: row.data.role !== null && row.data.onboarding_completed_at !== null,
       role: row.data.role,
       deletesAt: row.data.deletion_requests[0]?.execute_after ?? null,
+      fullName: row.data.full_name,
     };
   },
 

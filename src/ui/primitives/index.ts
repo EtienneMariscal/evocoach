@@ -3,6 +3,7 @@ export { Box, type BoxProps } from './Box';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { Checkbox, type CheckboxProps } from './Checkbox';
+export { Chip, type ChipProps } from './Chip';
 export { Column, type ColumnProps } from './Column';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { Input, type InputProps } from './Input';
