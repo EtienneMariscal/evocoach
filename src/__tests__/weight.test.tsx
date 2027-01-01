@@ -317,8 +317,11 @@ describe('«Progreso» · el peso (T5.6)', () => {
       ).toHaveLength(1);
     });
 
-    it('con 32 registros solo marca el último punto', async () => {
-      server = daily(32);
+    it('con pesos sueltos (más de una semana entre ellos) y muchos registros solo marca el último punto', async () => {
+      server = Array.from({ length: 32 }, (_unused, index) => {
+        const day = new Date(Date.UTC(2026, 10, 1 - index * 7));
+        return entry(day.toISOString().slice(0, 10), 70 + (index % 3));
+      });
 
       await drawChart();
 
@@ -328,6 +331,23 @@ describe('«Progreso» · el peso (T5.6)', () => {
       expect(
         screen.getAllByTestId('weight-chart-last', { includeHiddenElements: true }),
       ).toHaveLength(1);
+      expect(screen.queryByText(texts.chart.legend)).toBeNull();
+      expect(screen.queryByTestId('weight-average')).toBeNull();
+    });
+
+    it('con pesos casi a diario la línea es la media de 7 días y cada registro, un punto neutro', async () => {
+      server = daily(40);
+
+      await drawChart();
+
+      const dots = screen.getAllByTestId('weight-chart-dot', { includeHiddenElements: true });
+      expect(dots).toHaveLength(40);
+      // Los siete últimos: 71, 72, 70, 71, 72, 70, 71… la media, 70,86.
+      expect(screen.getByTestId('weight-average')).toHaveTextContent('Media de 7 días: 70,86 kg');
+      expect(screen.getByTestId('weight-chart').props.accessibilityLabel).toMatch(
+        /kg\. La media de 7 días pasa de 70 kg a 70,86 kg\.$/,
+      );
+      expect(screen.getByText(texts.chart.legend)).toBeOnTheScreen();
     });
   });
 
@@ -448,6 +468,40 @@ describe('Registrar peso (T5.6)', () => {
     expect(screen.getByText(texts.form.valueHint)).toBeOnTheScreen();
     expect(screen.getByText(texts.form.dateHint)).toBeOnTheScreen();
     expect(screen.getByTestId('weight-value').props.inputMode).toBe('decimal');
+  });
+
+  it('«−» y «+» parten del último peso anterior al día, sin rellenar el campo solos', async () => {
+    server = [entry('2026-12-01', 73), entry('2026-12-08', 72)];
+    await openForm();
+
+    const minus = screen.getByRole('button', { name: 'Restar 0,1 kg' });
+    expect(screen.getByTestId('weight-value')).toHaveDisplayValue('');
+    expect(screen.getByText(`Anterior: 72 kg, el ${long('2026-12-08')}`)).toBeOnTheScreen();
+    await fireEvent.press(minus);
+    expect(screen.getByTestId('weight-value')).toHaveDisplayValue('71,9');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sumar 0,1 kg' }));
+    expect(screen.getByTestId('weight-value')).toHaveDisplayValue('72,0');
+
+    await fireEvent.press(screen.getByTestId('weight-save'));
+    await waitFor(() => {
+      expect(repo.saveWeight).toHaveBeenCalledWith(expect.objectContaining({ valueKg: 72 }));
+    });
+  });
+
+  it('si ese día ya tiene peso, parten del suyo; y de un día anterior a todos, no hay de dónde', async () => {
+    server = [entry('2026-12-01', 73), entry(TODAY, 70)];
+    await openForm();
+
+    await fireEvent.press(screen.getByTestId('weight-value-plus'));
+    expect(screen.getByTestId('weight-value')).toHaveDisplayValue('70,1');
+
+    await fill('', '30/11/2026');
+    expect(screen.getByTestId('weight-value-minus')).toBeDisabled();
+    expect(screen.getByTestId('weight-value-plus')).toBeDisabled();
+    expect(screen.getByText(texts.form.valueHint)).toBeOnTheScreen();
+    await fill('500');
+    expect(screen.getByTestId('weight-value-plus')).toBeDisabled();
+    expect(screen.getByTestId('weight-value-minus')).toBeEnabled();
   });
 
   it('guarda el peso con coma decimal, del día escrito, y vuelve con la lista releída', async () => {

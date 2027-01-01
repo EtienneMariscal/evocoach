@@ -246,7 +246,10 @@ describe('el peso del cliente', () => {
     );
     const chart = screen.getByTestId('client-weight-chart');
     expect(chart).toHaveAccessibleName(
-      `Gráfica de su peso del ${long('2026-12-01')} al ${long('2026-12-09')}: de 73 kg a 71,9 kg, con un mínimo de 71,9 kg y un máximo de 73 kg.`,
+      `Gráfica de su peso del ${long('2026-12-01')} al ${long('2026-12-09')}: de 73 kg a 71,9 kg, con un mínimo de 71,9 kg y un máximo de 73 kg. La media de 7 días pasa de 73 kg a 72,15 kg.`,
+    );
+    expect(screen.getByTestId('client-weight-average')).toHaveTextContent(
+      'Media de 7 días: 72,15 kg',
     );
     expect(chart.props.accessibilityRole).toBe('image');
     expect(within(chart).getByText('Entre 71,9 y 73 kg')).toBeOnTheScreen();

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { useTranslation } from '@/core/i18n';
 import { formatDecimal } from '@/core/utils/format-number';
@@ -32,15 +32,17 @@ type Props = {
   describe?: (chart: WeightChartGeometry) => ChartDescription;
   /** Prefijo de los `testID` de la gráfica y de sus partes (`-canvas`, `-line`, `-dot`, `-last`). */
   testID?: string;
+  /** Con la media de 7 días como línea y los registros como puntos (ADR 0111). Para lo que se apunta casi a diario: el peso. */
+  trend?: boolean;
 };
 
 /**
- * La gráfica del peso (T5.6): una línea con el calendario en el eje horizontal (`buildWeightChart`, dominio puro) dibujada con
+ * La gráfica del peso (T5.6, sin cuadrícula desde el ADR 0111): una línea con el calendario en el eje horizontal (`buildWeightChart`, dominio puro) dibujada con
  * `react-native-svg`. Con menos de dos registros no hay línea y no se pinta nada. Es un dibujo: para el lector de pantalla es UNA
  * imagen con una frase que dice de dónde a dónde va y entre qué valores; y lo que se ve (rango y fechas de los extremos) también
  * va en texto, no solo en la línea. El ancho se mide al pintarse (`onLayout`).
  */
-export function WeightChart({ entries, describe, testID = 'weight-chart' }: Props) {
+export function WeightChart({ entries, describe, testID = 'weight-chart', trend = false }: Props) {
   const { t } = useTranslation(['tracking']);
   const theme = useTheme();
   const styles = useStyles();
@@ -81,8 +83,10 @@ export function WeightChart({ entries, describe, testID = 'weight-chart' }: Prop
   const onLayout = (event: LayoutChangeEvent) => {
     setWidth(Math.round(event.nativeEvent.layout.width));
   };
-  const showDots = chart.points.length <= MAX_DOTTED_POINTS;
-  const lastPoint = chart.points[chart.points.length - 1];
+  const week = trend ? chart.trend : null;
+  // Con la tendencia los puntos son pequeños y neutros: caben todos.
+  const showDots = week !== null || chart.points.length <= MAX_DOTTED_POINTS;
+  const lastPoint = week?.end ?? chart.points[chart.points.length - 1];
   const description = describe === undefined ? describeOwnWeight(chart) : describe(chart);
 
   return (
@@ -90,7 +94,15 @@ export function WeightChart({ entries, describe, testID = 'weight-chart' }: Prop
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={description.label}
+      accessibilityLabel={
+        week === null
+          ? description.label
+          : t('tracking:weight.chart.trend', {
+              label: description.label,
+              first: formatDecimal(week.firstKg, 2),
+              last: formatDecimal(week.lastKg, 2),
+            })
+      }
       style={styles.chart}
     >
       <Text variant="caption" tone="secondary">
@@ -104,31 +116,6 @@ export function WeightChart({ entries, describe, testID = 'weight-chart' }: Prop
       >
         {width > 0 ? (
           <Svg width={width} height={CHART_HEIGHT}>
-            <Line
-              x1={padding}
-              x2={width - padding}
-              y1={padding}
-              y2={padding}
-              stroke={theme.color.border.subtle}
-              strokeWidth={theme.borderWidth.default}
-            />
-            <Line
-              x1={padding}
-              x2={width - padding}
-              y1={CHART_HEIGHT - padding}
-              y2={CHART_HEIGHT - padding}
-              stroke={theme.color.border.subtle}
-              strokeWidth={theme.borderWidth.default}
-            />
-            <Polyline
-              testID={`${testID}-line`}
-              points={chart.polyline}
-              fill="none"
-              stroke={theme.color.brand.accent}
-              strokeWidth={theme.borderWidth.strong}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
             {showDots
               ? chart.points.map((point) => (
                   <Circle
@@ -136,11 +123,20 @@ export function WeightChart({ entries, describe, testID = 'weight-chart' }: Prop
                     key={point.entry.id}
                     cx={point.x}
                     cy={point.y}
-                    r={theme.space[1]}
-                    fill={theme.color.brand.accent}
+                    r={week === null ? theme.space[1] : theme.space[1] / 2}
+                    fill={week === null ? theme.color.brand.accent : theme.color.border.default}
                   />
                 ))
               : null}
+            <Polyline
+              testID={`${testID}-line`}
+              points={week?.polyline ?? chart.polyline}
+              fill="none"
+              stroke={theme.color.brand.accent}
+              strokeWidth={theme.borderWidth.strong}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
             {lastPoint === undefined ? null : (
               <Circle
                 testID={`${testID}-last`}
@@ -165,6 +161,11 @@ export function WeightChart({ entries, describe, testID = 'weight-chart' }: Prop
           </Text>
         </Box>
       </Box>
+      {week === null ? null : (
+        <Text variant="caption" tone="secondary">
+          {t('tracking:weight.chart.legend')}
+        </Text>
+      )}
     </View>
   );
 }

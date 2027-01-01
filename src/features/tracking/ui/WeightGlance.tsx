@@ -22,7 +22,7 @@ function WeightSpark({ entries, testID }: { entries: readonly WeightEntry[]; tes
       <Svg width={box.width} height={box.height}>
         <Polyline
           testID={testID}
-          points={chart.polyline}
+          points={chart.trend?.polyline ?? chart.polyline}
           fill="none"
           stroke={theme.color.brand.accent}
           strokeWidth={theme.borderWidth.strong}

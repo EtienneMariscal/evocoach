@@ -5,7 +5,12 @@ import { formatDecimal } from '@/core/utils/format-number';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { Card, Text } from '@/ui/primitives';
 
-import { summarizeWeight, type WeightChartGeometry, type WeightEntry } from '../domain/weight';
+import {
+  summarizeWeight,
+  weekAverage,
+  type WeightChartGeometry,
+  type WeightEntry,
+} from '../domain/weight';
 import {
   useClientWeightHistory,
   useRefreshClientTrackingOnFocus,
@@ -29,6 +34,7 @@ function ClientWeightContent({ entries }: { entries: readonly WeightEntry[] }) {
     );
   }
   const change = changeText(summary);
+  const average = weekAverage(entries);
 
   const describe = (chart: WeightChartGeometry): ChartDescription => {
     const min = formatDecimal(chart.minKg, 2);
@@ -56,7 +62,12 @@ function ClientWeightContent({ entries }: { entries: readonly WeightEntry[] }) {
       </Text>
       <Text tone="secondary">{formatDay(latest.localDate)}</Text>
       {change === null ? null : <Text testID="client-weight-change">{change}</Text>}
-      <WeightChart entries={entries} describe={describe} testID="client-weight-chart" />
+      {average === null ? null : (
+        <Text tone="secondary" testID="client-weight-average">
+          {t('tracking:weight.average', { value: formatDecimal(average, 2) })}
+        </Text>
+      )}
+      <WeightChart entries={entries} describe={describe} testID="client-weight-chart" trend />
     </>
   );
 }
