@@ -58,7 +58,7 @@ El botón **Send Test Notification** de la edición comprueba que el correo sigu
 
 Cada hora, el job `heartbeat` le dice a Sentry si los demás van bien (ADR 0101). Llega un correo si algo va mal o si la señal deja de llegar.
 
-Activo en staging desde el 28 de diciembre de 2026, con el correo de prueba recibido. Falta en producción.
+Activo en staging desde el 28 de diciembre de 2026, con el correo de prueba recibido. En producción se activa al montarla ([`montar-produccion.md`](montar-produccion.md) §7).
 
 ### Activarlo (una vez por proyecto)
 
