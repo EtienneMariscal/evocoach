@@ -43,3 +43,15 @@ export const workoutHistoryKey = (userId: string) => workoutKeys.scoped(userId, 
  */
 export const clientWorkoutHistoryKey = (proId: string, clientId: string) =>
   workoutKeys.scoped(proId, 'client', clientId, 'history');
+
+/** Todo lo de los entrenos de un cliente leído por su profesional: el prefijo con el que se relee al recuperar el foco la ficha. */
+export const clientWorkoutsKey = (proId: string, clientId: string) =>
+  workoutKeys.scoped(proId, 'client', clientId);
+
+/** La rutina vigente de un cliente, leída por su profesional (ADR 0108). */
+export const clientRoutineKey = (proId: string, clientId: string) =>
+  workoutKeys.scoped(proId, 'client', clientId, 'active-routine');
+
+/** Los días de los entrenos terminados de un cliente entre dos fechas, leídos por su profesional (ADR 0108). */
+export const clientWorkoutDaysKey = (proId: string, clientId: string, from: string, to: string) =>
+  workoutKeys.scoped(proId, 'client', clientId, 'completed-days', from, to);

@@ -40,5 +40,17 @@ export const mealMarksCovering = (userId: string, localDate: string): QueryFilte
   },
 });
 
+/** Lo de un cliente leído por su profesional: cuelga de la cuenta del PROFESIONAL y nunca se mezcla con lo que lee el propio cliente (ADR 0057). */
+export const clientDayKey = (proId: string, clientId: string) =>
+  todayKeys.scoped(proId, 'client', clientId);
+
+/** La dieta vigente de un cliente, leída por su profesional. */
+export const clientDietKey = (proId: string, clientId: string) =>
+  todayKeys.scoped(proId, 'client', clientId, 'active-diet');
+
+/** Las marcas de comidas de un cliente en un periodo, leídas por su profesional. */
+export const clientMealMarksKey = (proId: string, clientId: string, from: string, to: string) =>
+  todayKeys.scoped(proId, 'client', clientId, 'meal-completions', from, to);
+
 /** La clave de la escritura de «marcar hecha» (`isMutating` cuenta cuántas hay en curso o en cola). */
 export const setMealDoneKey = (userId: string) => todayKeys.scoped(userId, 'set-meal-done');

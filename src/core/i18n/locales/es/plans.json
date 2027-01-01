@@ -305,5 +305,12 @@
       "rpeRange": "El RPE debe estar entre 1 y 10.",
       "notesTooLong": "La nota es demasiado larga (máximo 500 caracteres)."
     }
+  },
+  "client": {
+    "editDiet": "Editar dieta",
+    "editRoutine": "Editar rutina",
+    "editDraft": "Editar borrador",
+    "create": "Crear plan",
+    "editFor": "{{action}}: {{name}}"
   }
 }

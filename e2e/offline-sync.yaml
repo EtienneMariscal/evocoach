@@ -219,7 +219,7 @@ onFlowComplete:
     timeout: 120000
 - runFlow: subflows/sign-out.yaml
 
-# 9. El profesional abre la ficha del cliente, pestaña «Seguimiento»: ve el peso corregido (no el primero) sin que el cliente haya hecho
+# 9. El profesional abre la ficha del cliente, pestaña «Progreso»: ve el peso corregido (no el primero) sin que el cliente haya hecho
 #    nada más que recuperar la conexión.
 - runFlow:
     file: subflows/sign-in.yaml

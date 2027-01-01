@@ -1,6 +1,6 @@
 # El cliente registra comida, entreno y peso y el profesional lo ve (T5.12, plan §13 M5): un profesional se da de alta, vincula a un
 # cliente y le publica una dieta y una rutina; el cliente marca su comida, hace un entreno (una serie) y registra su peso; el
-# profesional abre la pestaña «Seguimiento» de la ficha del cliente y ve el peso y el entreno.
+# profesional abre la pestaña «Progreso» de la ficha del cliente y ve el peso y el entreno.
 # Lo usado aquí lo vigila `__tests__/e2e-flows.test.ts` (textos de i18n, `testID` del código, credenciales de la semilla).
 #
 # Necesita Supabase local con la semilla y la app instalada con el id de la variante `development` (ver `e2e/README.md`).
@@ -405,7 +405,7 @@ env:
     timeout: 20000
 - runFlow: subflows/sign-out.yaml
 
-# 8. El profesional abre la ficha del cliente, pestaña «Seguimiento»: ve el peso (con el valor que escribió el cliente) y el entreno
+# 8. El profesional abre la ficha del cliente, pestaña «Progreso»: ve el peso (con el valor que escribió el cliente) y el entreno
 #    terminado, sin botones para registrar nada (el seguimiento es solo del cliente).
 - runFlow:
     file: subflows/sign-in.yaml

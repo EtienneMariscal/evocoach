@@ -1,4 +1,11 @@
-import { awaitsReview, sortAnswers, sortInbox, sortRecords, type ReceivedAnswer } from '../records';
+import {
+  awaitsReview,
+  checkinGlance,
+  sortAnswers,
+  sortInbox,
+  sortRecords,
+  type ReceivedAnswer,
+} from '../records';
 
 const item = (id: string, dueOn: string, submittedAt: string) => ({ id, dueOn, submittedAt });
 
@@ -143,5 +150,35 @@ describe('sortAnswers', () => {
       ]),
     );
     expect(input).toEqual(copy);
+  });
+});
+
+describe('checkinGlance', () => {
+  const answer = (questionId: string, value: ReceivedAnswer['answer']): ReceivedAnswer => ({
+    questionId,
+    label: questionId,
+    answer: value,
+  });
+
+  it('se queda con las tres primeras cifras, en el orden del cuestionario, y lo primero que escribió', () => {
+    const glance = checkinGlance([
+      answer('si', { type: 'yes_no', value: true }),
+      answer('a', { type: 'scale', value: 7 }),
+      answer('vacio', { type: 'text', value: '  ' }),
+      answer('b', { type: 'number', value: 8000 }),
+      answer('uno', { type: 'text', value: 'Bien' }),
+      answer('c', { type: 'scale', value: 0 }),
+      answer('dos', { type: 'text', value: 'Mal' }),
+      answer('d', { type: 'scale', value: 9 }),
+    ]);
+    expect(glance.figures.map((item) => item.questionId)).toEqual(['a', 'b', 'c']);
+    expect(glance.quote).toBe('Bien');
+  });
+
+  it('sin cifras ni texto no hay nada que resumir', () => {
+    expect(checkinGlance([answer('si', { type: 'yes_no', value: false })])).toEqual({
+      figures: [],
+      quote: null,
+    });
   });
 });

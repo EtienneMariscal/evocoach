@@ -112,3 +112,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0105 | [El resumen de «Hoy»: anillo del día, semana y peso](0105-resumen-de-hoy.md) | Aceptada |
 | 0106 | [Clientes en dos grupos y cabecera de la ficha](0106-clientes-en-grupos-y-ficha.md) | Aceptada |
 | 0107 | [El resto de «Hoy»: saludo, próxima comida y check-in pendiente](0107-saludo-proxima-comida-y-check-in.md) | Aceptada |
+| 0108 | [La ficha del cliente: secciones en un control, resumen completo y botón de plan](0108-resumen-de-la-ficha.md) | Aceptada |

@@ -33,7 +33,7 @@ function ClientMeasurementContent({ entries, type }: ContentProps) {
       entries.map((entry) => ({ id: entry.id, localDate: entry.localDate, valueKg: entry.value })),
     [entries],
   );
-  const { latest, previous, change } = summary;
+  const { latest } = summary;
 
   if (latest === null) {
     return (
@@ -42,16 +42,7 @@ function ClientMeasurementContent({ entries, type }: ContentProps) {
       </Text>
     );
   }
-  const since = previous === null ? '' : formatDay(previous.localDate);
-  const amount = change === null ? '' : text.delta(type, Math.abs(change));
-  let changeText: string | null = null;
-  if (change === 0) {
-    changeText = t('tracking:measurements.change.same', { date: since });
-  } else if (change !== null && change > 0) {
-    changeText = t('tracking:measurements.change.up', { value: amount, date: since });
-  } else if (change !== null) {
-    changeText = t('tracking:measurements.change.down', { value: amount, date: since });
-  }
+  const changeText = text.change(type, summary);
 
   const describe = (chart: WeightChartGeometry): ChartDescription => {
     const min = text.value(type, chart.minKg);

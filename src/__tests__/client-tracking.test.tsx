@@ -43,11 +43,21 @@ jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
     weightHistory: jest.fn(),
     saveWeight: jest.fn(),
     measurementHistory: jest.fn(),
+    recentMeasurements: () => Promise.resolve([]),
     saveMeasurement: jest.fn(),
   },
 }));
 jest.mock('@/features/workouts/data/workout-sessions-repository', () => ({
-  workoutSessionsRepository: { history: jest.fn() },
+  workoutSessionsRepository: { history: jest.fn(), completedDays: () => Promise.resolve([]) },
+}));
+jest.mock('@/features/workouts/data/routine-repository', () => ({
+  routineRepository: { activeRoutine: () => Promise.resolve(null) },
+}));
+jest.mock('@/features/today/data/today-repository', () => ({
+  todayRepository: { activeDiet: () => Promise.resolve(null) },
+}));
+jest.mock('@/features/today/data/meal-completions-repository', () => ({
+  mealCompletionsRepository: { forPeriod: () => Promise.resolve([]) },
 }));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
@@ -117,7 +127,7 @@ async function openClient(clientId = 'cli-1') {
   await screen.findByTestId('client-panel-summary');
 }
 
-/** La ficha del cliente, ya en la pestaña «Seguimiento». */
+/** La ficha del cliente, ya en la pestaña «Progreso». */
 async function openTracking() {
   await openClient();
   await fireEvent.press(screen.getByTestId('client-tab-tracking'));
@@ -160,8 +170,8 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-describe('la pestaña «Seguimiento» de la ficha (T5.10)', () => {
-  it('lee el seguimiento del CLIENTE por su id, y solo al abrir la pestaña', async () => {
+describe('la pestaña «Progreso» de la ficha (T5.10)', () => {
+  it('lee el seguimiento del CLIENTE por su id; el detalle de medidas y entrenos, solo al abrir la pestaña', async () => {
     useSessionStore.getState().applySession(fakeAuthSession('pro-1'));
     onboarding.readState.mockResolvedValue({ completed: true, role: 'professional' });
     await renderApp('/professional');
@@ -170,7 +180,7 @@ describe('la pestaña «Seguimiento» de la ficha (T5.10)', () => {
     });
     await testRouter.navigate('/professional/client/cli-1');
     await screen.findByTestId('client-panel-summary');
-    expect(body.weightHistory).not.toHaveBeenCalled();
+    expect(body.measurementHistory).not.toHaveBeenCalled();
     expect(sessions.history).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('client-tab-tracking'));
@@ -545,7 +555,9 @@ describe.each(SECTIONS)('cuando falla la lectura de $name', (section) => {
   });
 
   it('dice por qué con el texto de su código, «Reintentar» lo vuelve a pedir y las otras secciones siguen', async () => {
-    section.read().mockRejectedValueOnce(new AppError('forbidden'));
+    // Falla siempre hasta que se pulsa: el resumen de la ficha ya lee el peso antes de abrir la pestaña.
+    const read = section.read().getMockImplementation();
+    section.read().mockRejectedValue(new AppError('forbidden'));
 
     await openTracking();
 
@@ -557,6 +569,7 @@ describe.each(SECTIONS)('cuando falla la lectura de $name', (section) => {
     // Lo demás se pinta con normalidad: un fallo no esconde las otras dos secciones.
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByText(section.loading)).toBeNull();
+    section.read().mockImplementation(read as never);
     await fireEvent.press(within(card).getByRole('button', { name: RETRY }));
 
     await waitFor(() => {

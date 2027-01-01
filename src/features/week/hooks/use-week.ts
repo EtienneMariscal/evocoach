@@ -1,20 +1,31 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import type { AppErrorCode } from '@/core/errors';
 import { queryFailureCode, useRetryRead } from '@/core/query';
 import {
+  useClientDiet,
+  useClientMealMarks,
   useLocalToday,
   useMealMarks,
+  useRefreshClientDayOnFocus,
   useRefreshTodayOnFocus,
   useTodayPlan,
+  type MealMark,
+  type TodayPlan,
 } from '@/features/today';
 import {
   useActiveRoutine,
+  useClientRoutine,
+  useClientWorkoutDays,
   useCompletedWorkoutDays,
+  useRefreshClientWorkoutsOnFocus,
   useRefreshCompletedDaysOnFocus,
   useRefreshRoutineOnFocus,
+  type WorkoutPlan,
 } from '@/features/workouts';
 
+import { activityPeriod, buildActivity } from '../domain/activity';
 import { buildWeek, weekPeriods, type WeekView } from '../domain/week';
 
 export type WeekState =
@@ -31,24 +42,15 @@ export type WeekState =
       readonly refreshError: unknown;
     };
 
-/**
- * La semana del plan del cliente y su adherencia (T5.9, ADR 0056): lee la dieta y la rutina vigentes, lo marcado y los entrenos
- * terminados de los últimos ocho días (los siete de la adherencia, hasta ayer, y hoy) y los reparte con el dominio. Se vuelve a
- * leer todo al recuperar el foco la pestaña (las pestañas siguen montadas) y «hoy» se recalcula con él (`useLocalToday`).
- */
-export function useWeek(): { readonly state: WeekState; readonly retry: () => void } {
-  const today = useLocalToday();
-  const periods = weekPeriods(today);
-  const records = periods?.records ?? { from: today, to: today };
+type Sources = {
+  readonly diet: UseQueryResult<TodayPlan | null>;
+  readonly routine: UseQueryResult<WorkoutPlan | null>;
+  readonly marks: UseQueryResult<readonly MealMark[]>;
+  readonly trained: UseQueryResult<readonly string[]>;
+};
 
-  const diet = useTodayPlan();
-  const routine = useActiveRoutine();
-  const marks = useMealMarks(records.from, records.to);
-  const trained = useCompletedWorkoutDays(records.from, records.to);
-  useRefreshTodayOnFocus();
-  useRefreshRoutineOnFocus();
-  useRefreshCompletedDaysOnFocus();
-
+/** Reparte en la semana de `today` lo que dan las cuatro lecturas, vengan de quien vengan. */
+function useWeekFrom(today: string, { diet, routine, marks, trained }: Sources) {
   const week = useMemo(
     () =>
       diet.data === undefined ||
@@ -100,4 +102,47 @@ export function useWeek(): { readonly state: WeekState; readonly retry: () => vo
     };
   }
   return { state, retry };
+}
+
+/**
+ * La semana del plan del cliente y su adherencia (T5.9, ADR 0056): lee la dieta y la rutina vigentes, lo marcado y los entrenos
+ * terminados de los últimos ocho días (los siete de la adherencia, hasta ayer, y hoy) y los reparte con el dominio. Se vuelve a
+ * leer todo al recuperar el foco la pestaña (las pestañas siguen montadas) y «hoy» se recalcula con él (`useLocalToday`).
+ */
+export function useWeek(): { readonly state: WeekState; readonly retry: () => void } {
+  const today = useLocalToday();
+  const records = weekPeriods(today)?.records ?? { from: today, to: today };
+
+  const diet = useTodayPlan();
+  const routine = useActiveRoutine();
+  const marks = useMealMarks(records.from, records.to);
+  const trained = useCompletedWorkoutDays(records.from, records.to);
+  useRefreshTodayOnFocus();
+  useRefreshRoutineOnFocus();
+  useRefreshCompletedDaysOnFocus();
+
+  return useWeekFrom(today, { diet, routine, marks, trained });
+}
+
+/**
+ * Lo mismo de un cliente, para su profesional (ADR 0108), y lo que ha registrado en las últimas doce semanas. Lo registrado se lee una sola vez,
+ * con el periodo largo: la semana solo cuenta los días que le tocan. «Hoy» es el día del móvil del profesional.
+ */
+export function useClientWeek(clientId: string) {
+  const today = useLocalToday();
+  const { from, to } = activityPeriod(today) ?? { from: today, to: today };
+
+  const diet = useClientDiet(clientId);
+  const routine = useClientRoutine(clientId);
+  const marks = useClientMealMarks(clientId, from, to);
+  const trained = useClientWorkoutDays(clientId, from, to);
+  useRefreshClientDayOnFocus(clientId);
+  useRefreshClientWorkoutsOnFocus(clientId);
+
+  const activity = useMemo(
+    () => buildActivity({ today, meals: marks.data ?? [], workoutDays: trained.data ?? [] }),
+    [today, marks.data, trained.data],
+  );
+  // Solo vale con la semana lista (`state.kind === 'ready'`): antes puede faltar algo por leer.
+  return { ...useWeekFrom(today, { diet, routine, marks, trained }), activity };
 }

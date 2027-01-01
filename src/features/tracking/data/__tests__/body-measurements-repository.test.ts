@@ -4,6 +4,7 @@ import { getSupabase } from '@/core/supabase';
 
 import {
   MEASUREMENT_HISTORY_LIMIT,
+  RECENT_MEASUREMENTS_LIMIT,
   WEIGHT_HISTORY_LIMIT,
   bodyMeasurementsRepository,
   type SaveMeasurementInput,
@@ -24,6 +25,7 @@ let from: jest.Mock;
 let select: jest.Mock;
 let upsert: jest.Mock;
 let eq: jest.Mock;
+let neq: jest.Mock;
 let order: jest.Mock;
 let limit: jest.Mock;
 let maybeSingle: jest.Mock;
@@ -43,12 +45,14 @@ beforeEach(() => {
   replies = [];
   const thenable = () => ({
     eq,
+    neq,
     order,
     limit,
     maybeSingle,
     then: (resolve: (r: Reply) => unknown) => resolve(next()),
   });
   eq = jest.fn(thenable);
+  neq = jest.fn(thenable);
   order = jest.fn(thenable);
   limit = jest.fn(thenable);
   maybeSingle = jest.fn(() => Promise.resolve(next()));
@@ -267,6 +271,34 @@ describe('bodyMeasurementsRepository.measurementHistory', () => {
 
     expect(failure).toBeInstanceOf(AppError);
     expect(String(failure)).not.toContain('secreto del servidor');
+  });
+});
+
+describe('bodyMeasurementsRepository.recentMeasurements', () => {
+  it('pide de una vez todas las medidas de ESE cliente menos el peso, las más recientes', async () => {
+    replies = [
+      { data: [{ id: 'm', type: 'hip', local_date: '2026-12-07', value: 98 }], error: null },
+    ];
+
+    await expect(bodyMeasurementsRepository.recentMeasurements('cli-1')).resolves.toEqual([
+      { id: 'm', type: 'hip', localDate: '2026-12-07', value: 98 },
+    ]);
+    expect(from.mock.calls).toEqual([['body_measurements']]);
+    expect(select).toHaveBeenCalledWith('id, type, local_date, value');
+    expect(eq.mock.calls).toEqual([['client_id', 'cli-1']]);
+    expect(neq.mock.calls).toEqual([['type', 'weight']]);
+    expect(order).toHaveBeenCalledWith('local_date', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(RECENT_MEASUREMENTS_LIMIT);
+  });
+
+  it('un tipo que no es una medida es un error `unknown`', async () => {
+    replies = [
+      { data: [{ id: 'm', type: 'weight', local_date: '2026-12-07', value: 98 }], error: null },
+    ];
+
+    await expect(bodyMeasurementsRepository.recentMeasurements('cli-1')).rejects.toMatchObject({
+      code: 'unknown',
+    });
   });
 });
 
