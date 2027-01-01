@@ -1,3 +1,4 @@
+import { PendingCheckinCard } from '@/features/checkins';
 import { TodayScreen } from '@/features/today';
 import { WeightSummaryCard } from '@/features/tracking';
 import { WeekSummaryCard } from '@/features/week';
@@ -6,6 +7,7 @@ import { WeekSummaryCard } from '@/features/week';
 export default function TodayRoute() {
   return (
     <TodayScreen
+      checkin={<PendingCheckinCard />}
       summary={
         <>
           <WeekSummaryCard />

@@ -19,6 +19,8 @@ export type OnboardingState = {
   readonly role: Role | null;
   /** Cuándo se borrará la cuenta, si lo ha pedido (T9.4). Opcional: no lo lleva quien acaba de completar el alta ni una caché de antes. */
   readonly deletesAt?: string | null;
+  /** Su nombre, para el saludo de «Hoy». Opcional: no lo lleva una caché de antes. */
+  readonly fullName?: string | null;
 };
 
 /**

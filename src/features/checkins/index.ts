@@ -6,6 +6,7 @@ export { CheckinAssignmentCard } from './ui/CheckinAssignmentCard';
 export { AssignCheckinScreen } from './ui/AssignCheckinScreen';
 export { CheckinScreen } from './ui/CheckinScreen';
 export { CheckinFormScreen } from './ui/CheckinFormScreen';
+export { PendingCheckinCard } from './ui/PendingCheckinCard';
 export { seedPendingCheckin } from './hooks/use-pending-checkin';
 export { CheckinInboxScreen } from './ui/CheckinInboxScreen';
 export { ReviewCheckinScreen } from './ui/ReviewCheckinScreen';

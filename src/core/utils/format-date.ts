@@ -54,12 +54,25 @@ export function formatLocalDay(localDate: string): string {
  * el motor no tiene `Intl` para el idioma, también: nunca lanza.
  */
 export function formatLocalWeekday(localDate: string, locale: string = 'es-ES'): string {
+  return formatCapitalized(localDate, { weekday: 'long', day: 'numeric' }, locale);
+}
+
+/** Lo mismo con el mes (`Jueves, 31 de diciembre`), para encabezar el día de hoy. */
+export function formatLocalWeekdayAndMonth(localDate: string, locale: string = 'es-ES'): string {
+  return formatCapitalized(localDate, { weekday: 'long', day: 'numeric', month: 'long' }, locale);
+}
+
+function formatCapitalized(
+  localDate: string,
+  options: Intl.DateTimeFormatOptions,
+  locale: string,
+): string {
   const date = localDateToDate(localDate);
   if (date === null) {
     return localDate;
   }
   try {
-    const text = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric' }).format(date);
+    const text = new Intl.DateTimeFormat(locale, options).format(date);
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   } catch {
     return localDate;

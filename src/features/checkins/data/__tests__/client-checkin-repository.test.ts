@@ -4,6 +4,7 @@ import { getSupabase } from '@/core/supabase';
 
 import { clientCheckinRepository } from '../client-checkin-repository';
 
+jest.unmock('@/features/checkins/data/client-checkin-repository');
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
 jest.mock('@/core/offline', () => ({
   ...jest.requireActual<object>('@/core/offline'),
