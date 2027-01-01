@@ -10,7 +10,9 @@ import { usePullToRefresh } from '@/features/feedback';
 import { Avatar, Button, ListItem, Screen, Text } from '@/ui/primitives';
 
 import { groupClients, type ClientGroup, type ClientListItem } from '../domain/client-groups';
+import { useClientFilter } from '../hooks/use-client-filter';
 import { useClientList } from '../hooks/use-client-list';
+import { ClientFilters } from './ClientFilters';
 import {
   ClientListEmpty,
   ClientListSeparator,
@@ -62,16 +64,20 @@ function Row({
 /**
  * Los clientes del profesional (T3.4): los de vínculo activo, por nombre, con búsqueda sin tildes ni mayúsculas y la
  * invitación a mano. Es una `FlashList` (plan §3.1): con cientos de clientes solo se pintan las filas que se ven. Van en dos grupos
- * (ADR 0106): quienes requieren atención, que son los que llevan un aviso en el Panel, y el resto. Desvincular está en la ficha.
+ * (ADR 0106): quienes requieren atención, que son los que llevan un aviso en el Panel, y el resto. Los filtros se suman a la búsqueda.
+ * Desvincular está en la ficha.
  */
 export function ClientsScreen() {
   const { t } = useTranslation(['clients']);
   const styles = useClientListStyles();
   const router = useRouter();
   const list = useClientList();
-  const { clients, visible } = list;
+  const { clients } = list;
   const { rows, query: statuses } = useDashboardRows();
   const refreshStatuses = usePullToRefresh(statuses);
+  const filter = useClientFilter(list, rows);
+  const { visible } = filter;
+  const refreshPlans = usePullToRefresh(filter.plans);
   const items = useMemo(() => groupClients(visible, rows), [visible, rows]);
   const onRefresh = usePullToRefresh(clients);
 
@@ -96,7 +102,9 @@ export function ClientsScreen() {
         }}
         fullWidth
       />
-      <ClientSearchFields list={list} />
+      <ClientSearchFields list={{ ...list, visible }}>
+        <ClientFilters filter={filter} />
+      </ClientSearchFields>
     </View>
   );
 
@@ -121,13 +129,20 @@ export function ClientsScreen() {
         }
         ItemSeparatorComponent={ClientListSeparator}
         ListHeaderComponent={header}
-        ListEmptyComponent={<ClientListEmpty list={list} emptyText={t('clients:empty')} />}
+        ListEmptyComponent={
+          <ClientListEmpty
+            list={list}
+            emptyText={t('clients:empty')}
+            {...(filter.selected === 'all' ? {} : { noMatchText: t('clients:filters.noMatch') })}
+          />
+        }
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         refreshing={clients.isRefetching}
         onRefresh={() => {
           onRefresh();
           refreshStatuses();
+          refreshPlans();
         }}
       />
     </Screen>

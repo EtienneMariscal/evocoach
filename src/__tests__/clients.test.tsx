@@ -16,6 +16,7 @@ import type { DashboardRow } from '@/features/dashboard/domain/dashboard';
 import { useToastStore } from '@/features/feedback/hooks/toast-store';
 import { invitationsRepository } from '@/features/invitations/data/invitations-repository';
 import { onboardingRepository } from '@/features/onboarding/data/onboarding-repository';
+import { plansRepository } from '@/features/plans/data/plans-repository';
 import { renderApp } from '@/testing/render-app';
 import { mockNativeSettings } from '@/ui/test-utils';
 
@@ -27,6 +28,9 @@ jest.mock('@/features/invitations/data/invitations-repository', () => ({
   INVITATION_LIST_LIMIT: 100,
   invitationsRepository: { list: jest.fn(), create: jest.fn(), revoke: jest.fn() },
 }));
+jest.mock('@/features/plans/data/plans-repository', () => ({
+  plansRepository: { active: jest.fn() },
+}));
 jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
   onboardingRepository: {
     readState: jest.fn(),
@@ -37,6 +41,7 @@ jest.mock('@/features/onboarding/data/onboarding-repository', () => ({
 }));
 
 const clients = jest.mocked(clientsRepository);
+const plans = jest.mocked(plansRepository);
 const invitations = jest.mocked(invitationsRepository);
 const onboarding = jest.mocked(onboardingRepository);
 
@@ -63,6 +68,7 @@ async function openClients() {
 beforeEach(() => {
   mockNativeSettings();
   clients.list.mockReset().mockResolvedValue([]);
+  plans.active.mockReset().mockResolvedValue([]);
   invitations.list.mockReset().mockResolvedValue([]);
   onboarding.readState.mockReset();
   useSessionStore.setState(LOADING_SESSION);
@@ -306,5 +312,112 @@ describe('grupos y estado de cada cliente (ADR 0106)', () => {
     expect(await screen.findByText('4 clientes')).toBeOnTheScreen();
     expect(screen.queryByText(/^En marcha/u)).toBeNull();
     expect(screen.getAllByText(/^Cliente desde el/u)).toHaveLength(4);
+  });
+
+  describe('filtros', () => {
+    const names = () =>
+      screen.queryAllByText(/^Cliente [a-d]$/u).map((node) => node.props.children as string);
+    const chip = (name: string | RegExp) => screen.findByRole('radio', { name });
+
+    beforeEach(() => {
+      clients.list.mockResolvedValue(ALL);
+      plans.active.mockResolvedValue([
+        { clientId: 'cli-a', kind: 'diet' },
+        { clientId: 'cli-c', kind: 'diet' },
+        { clientId: 'cli-c', kind: 'routine' },
+      ]);
+    });
+    const withStatuses = () =>
+      jest
+        .spyOn(dashboardRepository, 'read')
+        .mockResolvedValue([
+          status('c', { flags: ['inactive', 'checkin_overdue'] }),
+          status('b', { checkinsToReview: 1, flags: ['checkin_to_review'] }),
+          status('a'),
+          status('d'),
+        ]);
+
+    it('ofrece los del diseño, con cuántos hay en los dos avisos, y empieza en «Todos»', async () => {
+      withStatuses();
+      await openClients();
+      await chip('Dieta');
+      expect(
+        screen.getAllByRole('radio').map((node) => node.props.accessibilityLabel as string),
+      ).toEqual([
+        'Todos',
+        'Check-in pendiente: 2 clientes',
+        'Sin registrar: 1 cliente',
+        'Dieta',
+        'Rutina',
+      ]);
+      expect(screen.getByRole('radio', { checked: true })).toHaveAccessibleName('Todos');
+      expect(screen.getByText('Check-in pendiente · 2')).toBeOnTheScreen();
+    });
+
+    it('cada uno deja a los suyos, y «Todos» los devuelve', async () => {
+      withStatuses();
+      await openClients();
+      await chip('Rutina');
+
+      await fireEvent.press(await chip(/^Check-in pendiente/u));
+      expect(names()).toEqual(['Cliente c', 'Cliente b']);
+      expect(screen.getByText('2 clientes')).toBeOnTheScreen();
+      expect(screen.queryByText(/^En marcha/u)).toBeNull();
+
+      await fireEvent.press(await chip(/^Sin registrar/u));
+      expect(names()).toEqual(['Cliente c']);
+      await fireEvent.press(await chip('Dieta'));
+      expect(names()).toEqual(['Cliente c', 'Cliente a']);
+      expect(screen.getByText('En marcha (1)')).toBeOnTheScreen();
+      await fireEvent.press(await chip('Rutina'));
+      expect(names()).toEqual(['Cliente c']);
+      await fireEvent.press(await chip('Todos'));
+      expect(names()).toHaveLength(4);
+    });
+
+    it('se suma a la búsqueda, que no cambia los números; sin nadie, dice qué hacer', async () => {
+      withStatuses();
+      await openClients();
+      await fireEvent.press(await chip('Dieta'));
+      await fireEvent.changeText(screen.getByLabelText(SEARCH_LABEL), 'cliente a');
+      expect(names()).toEqual(['Cliente a']);
+      expect(await chip('Check-in pendiente: 2 clientes')).toBeOnTheScreen();
+
+      await fireEvent.press(await chip('Rutina'));
+      expect(names()).toEqual([]);
+      expect(
+        screen.getByText('Ningún cliente coincide. Prueba con otro nombre o quita el filtro.'),
+      ).toBeOnTheScreen();
+    });
+
+    it('si falla una de las dos lecturas quedan los filtros de la otra; si fallan las dos, ninguno', async () => {
+      const read = jest
+        .spyOn(dashboardRepository, 'read')
+        .mockRejectedValue(new AppError('forbidden'));
+      await openClients();
+      await chip('Dieta');
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      await screen.unmount();
+
+      withStatuses();
+      plans.active.mockRejectedValue(new AppError('forbidden'));
+      await openClients();
+      await chip(/^Sin registrar/u);
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      await screen.unmount();
+
+      read.mockRejectedValue(new AppError('forbidden'));
+      await openClients();
+      expect(await screen.findByText('4 clientes')).toBeOnTheScreen();
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    });
+
+    it('sin clientes no hay filtros', async () => {
+      withStatuses();
+      clients.list.mockResolvedValue([]);
+      await openClients();
+      await screen.findByText('0 clientes');
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    });
   });
 });

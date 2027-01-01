@@ -1,7 +1,7 @@
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
-import { PLAN_LIST_LIMIT } from '../../domain/plan';
+import { ACTIVE_PLAN_LIMIT, PLAN_LIST_LIMIT } from '../../domain/plan';
 import { plansRepository } from '../plans-repository';
 
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
@@ -48,6 +48,29 @@ beforeEach(() => {
   mockGetSupabase
     .mockReset()
     .mockReturnValue({ from, rpc } as unknown as ReturnType<typeof getSupabase>);
+});
+
+describe('plansRepository.active', () => {
+  it('pide de quién es y de qué tipo cada plan vigente de un cliente, sin plantillas', async () => {
+    const not = jest.fn(() => ({ limit }));
+    eq.mockReturnValue({ not });
+    reply = { data: [{ client_id: 'cli-1', kind: 'diet' }], error: null };
+
+    await expect(plansRepository.active()).resolves.toEqual([{ clientId: 'cli-1', kind: 'diet' }]);
+
+    expect(select).toHaveBeenCalledWith('client_id, kind');
+    expect(eq).toHaveBeenCalledWith('status', 'active');
+    expect(not).toHaveBeenCalledWith('client_id', 'is', null);
+    expect(limit).toHaveBeenCalledWith(ACTIVE_PLAN_LIMIT);
+  });
+
+  it('una fila con otra forma, o un fallo, es un error', async () => {
+    eq.mockReturnValue({ not: () => ({ limit }) });
+    reply = { data: [{ client_id: null, kind: 'diet' }], error: null };
+    await expect(plansRepository.active()).rejects.toEqual(new AppError('unknown'));
+    reply = { data: null, error: { code: '42501' } };
+    await expect(plansRepository.active()).rejects.toMatchObject({ code: 'auth' });
+  });
 });
 
 describe('plansRepository.list', () => {
