@@ -393,7 +393,7 @@ describe('flujos de Maestro (e2e/)', () => {
       stepIndex(steps, 'tapOn', { kind: 'id', value: 'set-save-.*-1' }),
       stepIndex(steps, 'tapOn', { kind: 'id', value: 'finish-workout-button' }),
       stepIndex(steps, 'tapOn', { kind: 'id', value: 'weight-save' }),
-      // Y solo entonces el profesional abre «Seguimiento» y mira el peso y el entreno.
+      // Y solo entonces el profesional abre «Progreso» y mira el peso y el entreno.
       stepIndex(steps, 'tapOn', { kind: 'id', value: 'client-tab-tracking' }),
       stepIndex(steps, 'extendedWaitUntil', { kind: 'id', value: 'client-weight-latest' }),
       stepIndex(steps, 'assertVisible', { kind: 'id', value: 'client-workouts-count' }),

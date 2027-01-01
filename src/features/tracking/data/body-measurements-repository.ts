@@ -5,7 +5,11 @@ import { enqueueSyncWrite } from '@/core/offline';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
 
-import type { MeasurementEntry, MeasurementType } from '../domain/measurements';
+import {
+  MEASUREMENT_TYPES,
+  type MeasurementEntry,
+  type MeasurementType,
+} from '../domain/measurements';
 import type { WeightEntry } from '../domain/weight';
 
 /** Cuántos registros de peso se leen como mucho (los más recientes): más de un año de pesos diarios. */
@@ -19,6 +23,11 @@ const historyRow = z.object({
   local_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   value: z.number(),
 });
+
+/** Cuántas medidas se leen como mucho de TODOS los tipos a la vez, para el resumen de la ficha: con los seis cada semana, más de un año. */
+export const RECENT_MEASUREMENTS_LIMIT = 400;
+
+const recentRow = historyRow.extend({ type: z.enum(MEASUREMENT_TYPES) });
 
 /** Lo que hace falta para guardar el peso de un día. El `id` y la hora los pone el dispositivo (ver `saveWeight`). */
 export type SaveWeightInput = {
@@ -78,6 +87,7 @@ async function readHistory(
  *   - `weightHistory(userId)`, `measurementHistory(userId, type)`: los registros de UN tipo del cliente, del día más reciente al
  *     más antiguo (hasta `WEIGHT_HISTORY_LIMIT` / `MEASUREMENT_HISTORY_LIMIT`). Piden el cliente de forma explícita: la RLS también
  *     deja leer al profesional vinculado, y estas consultas no deben depender de quién las haga.
+ *   - `recentMeasurements(userId)`: las más recientes de todos los tipos menos el peso, en UNA consulta (el resumen de la ficha, ADR 0108).
  *   - `saveWeight(input)`, `saveMeasurement(input)`: guardan el valor de un día en la cola. Resuelven cuando está GUARDADO en el
  *     dispositivo (sin red, espera allí y sale al volver la conexión), no cuando llegó al servidor; lanzan `local_storage` si no se
  *     pudo guardar. Un valor fuera del rango de su tipo lo rechaza el servidor (`validation`): la fila queda `failed` y se ve en la
@@ -112,6 +122,28 @@ export const bodyMeasurementsRepository = {
       id: row.id,
       type,
       localDate: row.localDate,
+      value: row.value,
+    }));
+  },
+
+  async recentMeasurements(userId: string): Promise<readonly MeasurementEntry[]> {
+    const data = await execute(() =>
+      getSupabase()
+        .from('body_measurements')
+        .select('id, type, local_date, value')
+        .eq('client_id', userId)
+        .neq('type', 'weight')
+        .order('local_date', { ascending: false })
+        .limit(RECENT_MEASUREMENTS_LIMIT),
+    );
+    const rows = z.array(recentRow).safeParse(data);
+    if (!rows.success) {
+      throw new AppError('unknown');
+    }
+    return rows.data.map((row) => ({
+      id: row.id,
+      type: row.type,
+      localDate: row.local_date,
       value: row.value,
     }));
   },

@@ -111,7 +111,11 @@ jest.mock('@/features/today/data/today-repository', () => ({
   todayRepository: { activeDiet: jest.fn() },
 }));
 jest.mock('@/features/tracking/data/body-measurements-repository', () => ({
-  bodyMeasurementsRepository: { weightHistory: jest.fn(), measurementHistory: jest.fn() },
+  bodyMeasurementsRepository: {
+    weightHistory: jest.fn(),
+    measurementHistory: jest.fn(),
+    recentMeasurements: jest.fn(),
+  },
 }));
 jest.mock('@/features/workouts/data/routine-repository', () => ({
   routineRepository: { activeRoutine: jest.fn() },
@@ -168,6 +172,7 @@ const READS = {
   diet: [todayRepository.activeDiet, null],
   weight: [bodyMeasurementsRepository.weightHistory, []],
   measurements: [bodyMeasurementsRepository.measurementHistory, []],
+  recentMeasurements: [bodyMeasurementsRepository.recentMeasurements, []],
   routine: [routineRepository.activeRoutine, null],
   session: [workoutSessionsRepository.read, null],
   openSession: [workoutSessionsRepository.openFor, null],
@@ -187,6 +192,8 @@ type ScreenCase = {
   readonly path: string;
   /** Lo que se pulsa para llegar, si no basta con la ruta (una pestaña de dentro de la pantalla). */
   readonly press?: string;
+  /** Lo mismo, si es una de las secciones de la ficha del cliente (un `tab`, no un botón). */
+  readonly tab?: string;
   readonly read: ReadName;
   readonly loading: string;
   /** Lo que se ve con los datos por defecto: el estado vacío o el «ya no está». */
@@ -292,11 +299,48 @@ const CASES: readonly ScreenCase[] = [
     loaded: 'Ana Pérez',
   },
   {
+    name: 'Ficha del cliente › Resumen, su semana',
+    role: 'professional',
+    route: 'professional/client/[id].tsx',
+    path: '/professional/client/cli-1',
+    read: 'mealMarks',
+    loading: 'Cargando su semana…',
+    loaded: 'Ana Pérez',
+  },
+  {
+    name: 'Ficha del cliente › Resumen, su peso',
+    role: 'professional',
+    route: 'professional/client/[id].tsx',
+    path: '/professional/client/cli-1',
+    read: 'weight',
+    loading: 'Cargando el peso…',
+    loaded: 'Ana Pérez',
+  },
+  {
+    name: 'Ficha del cliente › Resumen, sus medidas',
+    role: 'professional',
+    route: 'professional/client/[id].tsx',
+    path: '/professional/client/cli-1',
+    read: 'recentMeasurements',
+    loading: 'Cargando las medidas…',
+    loaded: 'Ana Pérez',
+  },
+  {
+    name: 'Ficha del cliente › Resumen, su último check-in',
+    role: 'professional',
+    route: 'professional/client/[id].tsx',
+    path: '/professional/client/cli-1',
+    read: 'clientCheckins',
+    loading: 'Cargando su último check-in…',
+    loaded: 'Ana Pérez',
+    retry: 'Reintentar los check-ins recibidos',
+  },
+  {
     name: 'Ficha del cliente › Check-ins, los recibidos',
     role: 'professional',
     route: 'professional/client/[id].tsx',
     path: '/professional/client/cli-1',
-    press: 'Check-ins',
+    tab: 'Check-ins',
     read: 'clientCheckins',
     loading: 'Cargando los check-ins…',
     loaded: 'Ana Pérez aún no ha enviado ningún check-in.',
@@ -307,37 +351,37 @@ const CASES: readonly ScreenCase[] = [
     role: 'professional',
     route: 'professional/client/[id].tsx',
     path: '/professional/client/cli-1',
-    press: 'Check-ins',
+    tab: 'Check-ins',
     read: 'assignment',
     loading: 'Cargando el check-in…',
     loaded: /Ana Pérez aún no tiene un cuestionario de check-in/,
   },
   {
-    name: 'Ficha del cliente › Seguimiento, el peso',
+    name: 'Ficha del cliente › Progreso, el peso',
     role: 'professional',
     route: 'professional/client/[id].tsx',
     path: '/professional/client/cli-1',
-    press: 'Seguimiento',
+    tab: 'Progreso',
     read: 'weight',
     loading: 'Cargando el peso…',
     loaded: 'Aún no ha registrado su peso.',
   },
   {
-    name: 'Ficha del cliente › Seguimiento, las medidas',
+    name: 'Ficha del cliente › Progreso, las medidas',
     role: 'professional',
     route: 'professional/client/[id].tsx',
     path: '/professional/client/cli-1',
-    press: 'Seguimiento',
+    tab: 'Progreso',
     read: 'measurements',
     loading: 'Cargando las medidas…',
     loaded: 'Aún no ha registrado esta medida.',
   },
   {
-    name: 'Ficha del cliente › Seguimiento, los entrenos',
+    name: 'Ficha del cliente › Progreso, los entrenos',
     role: 'professional',
     route: 'professional/client/[id].tsx',
     path: '/professional/client/cli-1',
-    press: 'Seguimiento',
+    tab: 'Progreso',
     read: 'history',
     loading: 'Cargando los entrenos…',
     loaded: 'Aún no ha terminado ningún entreno.',
@@ -721,7 +765,7 @@ const refresh = async (client: QueryClient): Promise<void> => {
   });
 };
 
-async function open({ role, path, press }: ScreenCase): Promise<QueryClient> {
+async function open({ role, path, press, tab }: ScreenCase): Promise<QueryClient> {
   useSessionStore.getState().applySession(fakeAuthSession('u-1'));
   const app = await renderApp(`/${role}`);
   await waitFor(() => {
@@ -732,6 +776,9 @@ async function open({ role, path, press }: ScreenCase): Promise<QueryClient> {
   }
   if (press !== undefined) {
     await fireEvent.press(await screen.findByRole('button', { name: press }));
+  }
+  if (tab !== undefined) {
+    await fireEvent.press(await screen.findByRole('tab', { name: tab }));
   }
   return app.queryClient;
 }

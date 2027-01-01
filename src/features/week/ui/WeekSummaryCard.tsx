@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { formatLocalWeekday } from '@/core/utils/format-date';
 import { Box, Card, Icon, ProgressBar, Text } from '@/ui/primitives';
-import { createStyles, useTheme } from '@/ui/theme';
+import { createStyles, useTheme, type Density } from '@/ui/theme';
 
+import type { WeekView } from '../domain/week';
 import { summarizeWeek, type SummaryDay } from '../domain/week-summary';
 import { useWeek } from '../hooks/use-week';
 
@@ -112,23 +113,15 @@ function Day({ day }: { day: SummaryDay }) {
   );
 }
 
-/**
- * «Esta semana» en «Hoy» (ADR 0105): los siete días con el entreno en el círculo y las comidas hechas en la barra de debajo. La une la
- * ruta, porque `week` ya importa de `today`. Es un resumen: sin datos todavía, o si no se han podido leer, no ocupa sitio; el
- * detalle, el fallo y su «Reintentar» están en la pestaña «Plan».
- */
-export function WeekSummaryCard() {
+/** «Esta semana»: los siete días con el entreno en el círculo y las comidas hechas en la barra de debajo. La ven el cliente en «Hoy» y su profesional en la ficha. */
+export function WeekCard({ week, density = 'client' }: { week: WeekView; density?: Density }) {
   const { t } = useTranslation(['week']);
   const styles = useStyles();
   const sentence = useDaySentence();
-  const { state } = useWeek();
-  if (state.kind !== 'ready' || (!state.hasDiet && !state.hasRoutine)) {
-    return null;
-  }
-  const { days, workouts, hasMeals } = summarizeWeek(state.week);
+  const { days, workouts, hasMeals } = summarizeWeek(week);
   const hasWorkouts = workouts !== null || days.some((day) => day.workout.done);
   return (
-    <Card testID="week-summary">
+    <Card density={density} testID="week-summary">
       <Box row wrap justify="space-between" gap={2}>
         <Text variant="label" tone="secondary" accessibilityRole="header">
           {t('week:thisWeek')}
@@ -179,4 +172,16 @@ export function WeekSummaryCard() {
       </Box>
     </Card>
   );
+}
+
+/**
+ * La semana del cliente en «Hoy» (ADR 0105). La une la ruta, porque `week` ya importa de `today`. Es un resumen: sin datos todavía, o si no
+ * se han podido leer, no ocupa sitio; el detalle, el fallo y su «Reintentar» están en la pestaña «Plan».
+ */
+export function WeekSummaryCard() {
+  const { state } = useWeek();
+  if (state.kind !== 'ready' || (!state.hasDiet && !state.hasRoutine)) {
+    return null;
+  }
+  return <WeekCard week={state.week} />;
 }

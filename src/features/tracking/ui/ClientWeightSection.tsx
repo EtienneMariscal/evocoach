@@ -11,13 +11,15 @@ import {
   useRefreshClientTrackingOnFocus,
 } from '../hooks/use-client-tracking';
 import { formatDay } from './format-day';
+import { useClientWeightChangeText } from './use-weight-change-text';
 import { WeightChart, type ChartDescription } from './WeightChart';
 
 /** El último peso, lo que cambió desde el anterior y la gráfica; o que aún no hay ninguno. Con las palabras de quien lo MIRA. */
 function ClientWeightContent({ entries }: { entries: readonly WeightEntry[] }) {
   const { t } = useTranslation(['tracking']);
   const summary = useMemo(() => summarizeWeight(entries), [entries]);
-  const { latest, previous, changeKg } = summary;
+  const changeText = useClientWeightChangeText();
+  const { latest } = summary;
 
   if (latest === null) {
     return (
@@ -26,16 +28,7 @@ function ClientWeightContent({ entries }: { entries: readonly WeightEntry[] }) {
       </Text>
     );
   }
-  const since = previous === null ? '' : formatDay(previous.localDate);
-  const amount = changeKg === null ? '' : formatDecimal(Math.abs(changeKg), 2);
-  let change: string | null = null;
-  if (changeKg === 0) {
-    change = t('tracking:clientView.weight.change.same', { date: since });
-  } else if (changeKg !== null && changeKg > 0) {
-    change = t('tracking:clientView.weight.change.up', { value: amount, date: since });
-  } else if (changeKg !== null) {
-    change = t('tracking:clientView.weight.change.down', { value: amount, date: since });
-  }
+  const change = changeText(summary);
 
   const describe = (chart: WeightChartGeometry): ChartDescription => {
     const min = formatDecimal(chart.minKg, 2);

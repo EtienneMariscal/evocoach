@@ -111,3 +111,24 @@ export function sortAnswers(
     return compareText(a.label, b.label) || compareText(a.questionId, b.questionId);
   });
 }
+
+/** Cuántas cifras de un check-in caben en el resumen de la ficha. */
+export const GLANCE_FIGURES = 3;
+
+export type CheckinGlance = {
+  /** Las primeras respuestas que son una cifra (escalas y números), en el orden del cuestionario. */
+  readonly figures: readonly ReceivedAnswer[];
+  /** Lo primero que escribió el cliente, o `null` si no escribió nada. */
+  readonly quote: string | null;
+};
+
+/** Lo que resume un check-in de un vistazo (ADR 0108). Las preguntas las pone cada profesional: no hay unas fijas de ánimo o de sueño. */
+export function checkinGlance(answers: readonly ReceivedAnswer[]): CheckinGlance {
+  const texts = answers.flatMap(({ answer }) => (answer.type === 'text' ? [answer.value] : []));
+  return {
+    figures: answers
+      .filter(({ answer }) => answer.type === 'scale' || answer.type === 'number')
+      .slice(0, GLANCE_FIGURES),
+    quote: texts.find((text) => text.trim() !== '') ?? null,
+  };
+}

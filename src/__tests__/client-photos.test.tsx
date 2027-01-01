@@ -4,7 +4,7 @@ import { testRouter } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
 import '@/core/i18n';
-// Se cargan aquí las secciones de `tracking`, `workouts` y `photos` (la pestaña «Seguimiento» y las pantallas de fotos las usan): con la
+// Se cargan aquí las secciones de `tracking`, `workouts` y `photos` (la pestaña «Progreso» y las pantallas de fotos las usan): con la
 // caché de Jest fría la primera prueba que llegara a ellas pasaría de los 5 s.
 import '@/features/tracking';
 import '@/features/workouts';
@@ -168,7 +168,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-describe('la entrada desde «Seguimiento» (T7.5)', () => {
+describe('la entrada desde «Progreso» (T7.5)', () => {
   it('la ficha tiene su tarjeta de fotos, sin leer ninguna foto hasta abrirla', async () => {
     await signInAsProfessional();
     await testRouter.navigate(`/professional/client/${CLIENT}`);
