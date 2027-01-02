@@ -226,7 +226,7 @@ Comprueba también el borrado de una de esas cuentas ([`delete-account.md`](dele
 
 ## 7. Vigilancia y copias
 
-1. Activa el aviso de jobs parados con el entorno `production` ([`metricas.md`](metricas.md) §5).
+1. Activa el aviso de jobs parados con el entorno `production` ([`metricas.md`](metricas.md) §5). Es también el que avisa de una denuncia ([`denuncias.md`](denuncias.md)): sin él no te enterarías de ninguna.
 2. Al día siguiente, mira que en **Database → Backups** hay una copia.
 3. Ensaya la restauración en un proyecto nuevo ([`restaurar-copia.md`](restaurar-copia.md) §3 y §7). Solo se puede con Pro, y cuesta céntimos si lo borras al acabar. En el proyecto restaurado, **para las tareas lo primero**: llaman a
    las funciones de producción.

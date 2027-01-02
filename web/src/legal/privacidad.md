@@ -36,6 +36,7 @@ Puedes escribirnos siempre a nosotros: si algo le corresponde a tu profesional, 
 | Tus fotos de progreso | Las fotos que subes, sin los datos ocultos que añade la cámara, como el lugar |
 | Tus permisos | Cuáles has dado o retirado, y cuándo |
 | Avisos y recordatorios | Un código de tu móvil para poder avisarte, tus horas sin avisos y tus recordatorios |
+| Denuncias | Las que pones y las que otra persona pone sobre ti: el motivo, lo que cuenta y qué hemos decidido |
 | Seguridad | Cuándo entras en tu cuenta, desde qué dirección de internet y con qué dispositivo, y cuándo ha abierto tus datos tu profesional |
 | Fallos de la app | Qué ha fallado, el modelo del móvil y la versión del sistema. Sin tu nombre, tu correo ni nada que hayas escrito |
 
@@ -51,6 +52,7 @@ Estos datos nos los das tú al usar la app, o los escribe tu profesional al hace
 | Guardar tus datos de salud y enseñárselos a tu profesional | Tu consentimiento explícito (artículos 6.1.a y 9.2.a) |
 | Guardar tus fotos y enseñárselas a tu profesional | Tu consentimiento explícito, aparte del anterior |
 | Enviarte avisos | El permiso que das en el móvil (artículo 6.1.a) |
+| Atender las denuncias y retirar lo que incumpla las reglas | La ley nos obliga (artículo 6.1.c) |
 | Proteger las cuentas, arreglar fallos y saber cuánto se usa la app, con recuentos que no dicen quién eres | Nuestro interés en que la app sea segura y funcione (artículo 6.1.f) |
 
 Si eres cliente, sin el permiso de tus datos de salud no puedes usar la app, porque sirve justo para eso. El de las fotos es opcional. Puedes retirar los dos en **Ajustes → Privacidad**: el cambio vale desde ese momento, pero no afecta a lo que se hizo antes.
@@ -89,6 +91,7 @@ Algunas de esas empresas están en Estados Unidos o pertenecen a un grupo de all
 | Tu cuenta, tus registros, tus fotos y tus permisos | Mientras tengas cuenta |
 | Check-ins sin contestar | 28 días |
 | Quién ha visto tus datos | 12 meses |
+| Denuncias | 12 meses desde que las cerramos |
 | Avisos y registro de entradas en tu cuenta | 90 días |
 | La copia que pides de tus datos | 24 horas |
 | Fallos de la app | Hasta 90 días |
@@ -106,7 +109,7 @@ Algunas de esas empresas están en Estados Unidos o pertenecen a un grupo de all
 Puedes pedir ver tus datos, corregirlos, borrarlos, llevártelos, limitar su uso u oponerte a él. Es gratis.
 
 - **En la app**, en **Ajustes → Privacidad**: retirar permisos, descargar una copia y borrar la cuenta.
-- **Por correo**, para todo lo demás, a la dirección del principio de esta página. Contestamos en un mes como máximo.
+- **Por correo**, para todo lo demás, a la dirección del principio de esta página. Contestamos en un mes como máximo. Las denuncias no van en la copia de la app, porque hablan también de otra persona: pídelas por correo.
 
 Si crees que no hemos tratado bien tus datos, puedes reclamar ante la [Agencia Española de Protección de Datos](https://www.aepd.es). Te agradecemos que nos escribas antes, pero no es obligatorio.
 

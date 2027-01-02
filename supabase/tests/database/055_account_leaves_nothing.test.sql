@@ -100,8 +100,8 @@ select is(
   'app_config', 'cada tabla de public tiene algo suyo, menos la configuración'
 );
 select is(
-  (select count(*) from unnest(array['auth.users', 'storage.objects', 'private.rate_limits', 'private.push_deliveries']) x where x = any (string_to_array(pg_temp.changed(), ', '))),
-  4::bigint, 'y también las internas'
+  (select count(*) from unnest(array['auth.users', 'storage.objects', 'private.rate_limits', 'private.push_deliveries', 'private.content_reports']) x where x = any (string_to_array(pg_temp.changed(), ', '))),
+  5::bigint, 'y también las internas'
 );
 
 -- 2. La copia dice lo mismo que la base ----------------------------------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
--- Migraciones 042 y 043 (T9.9 y T9.11, ADR 0093): qué borra el job de retención, cuándo, y qué no toca.
+-- Migraciones 042, 043 y 050 (T9.9, T9.11 y T9.1, ADR 0093 y 0113): qué borra el job de retención, cuándo, y qué no toca.
 --
 -- Actores y fixture común: support/harness.psql (T1.14). Vínculos activos pro-a ↔ cli-a y pro-b ↔ cli-b. Todo se deshace al final.
 -- Cada fila lleva en su id lo que se espera de ella: `d…` se borra y `a…` se queda. Las que se quedan por poco están justo en el límite.
@@ -6,7 +6,7 @@ begin;
 
 \ir support/harness.psql
 
-select plan(26);
+select plan(27);
 
 select pg_temp.setup_actors();
 delete from public.access_logs;
@@ -102,6 +102,12 @@ insert into cron.job_run_details (jobid, runid, username, command, status, start
   (1, 102, current_user, 'x', 'succeeded', '2027-03-24 09:59:59+00', '2027-03-24 10:00:01+00'),
   (1, 103, current_user, 'x', 'succeeded', '2027-03-24 10:00:00+00', '2027-03-24 10:00:01+00'), (1, 104, current_user, 'x', 'failed', null, null);
 
+-- Denuncias: 12 meses desde que se cierran. Una abierta no caduca.
+insert into private.content_reports (id, reporter_id, reported_id, reason, details, created_at, resolved_at, resolution) values
+  ('d6000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a'), pg_temp.actor('pro_a'), 'other', 'x', '2026-03-01 00:00:00+00', '2026-03-31 09:59:59+00', 'nada'),
+  ('a6000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a'), pg_temp.actor('pro_a'), 'other', 'x', '2026-03-01 00:00:00+00', '2026-03-31 10:00:00+00', 'nada'),
+  ('a6000000-0000-4000-8000-000000000002', pg_temp.actor('cli_b'), pg_temp.actor('pro_b'), 'other', 'x', '2020-01-01 00:00:00+00', null, null);
+
 -- Datos de salud de hace años: no caducan.
 insert into public.body_measurements (id, client_id, local_date, type, value, client_updated_at)
 values ('a4000000-0000-4000-8000-000000000001', pg_temp.actor('cli_a'), '2021-01-01', 'weight', 70, '2021-01-01 10:00:00+00');
@@ -109,7 +115,7 @@ create temp table untouched as
 select (select count(*) from public.consents) as consents, (select count(*) from public.client_links) as links, (select count(*) from public.profiles) as profiles;
 
 -- 3. Una pasada ------------------------------------------------------------------------------------------------------------------------------------------
-select is(private.purge_expired_data(pg_temp.at_now()), 14, 'dice cuántas filas ha borrado, sin contar el historial de pg_cron');
+select is(private.purge_expired_data(pg_temp.at_now()), 15, 'dice cuántas filas ha borrado, sin contar el historial de pg_cron');
 select results_eq(
   $$ select at from public.access_logs order by at $$, $$ values (timestamptz '2026-03-31 10:00:00+00'), ('2027-03-31 09:00:00+00') $$,
   'los accesos duran 12 meses, tengan actor o no'
@@ -119,6 +125,7 @@ select is((select string_agg(left(ticket_id::text, 2), ' ') from private.push_de
 select is(pg_temp.left_in('public.data_exports'), 'a1 a2', 'las copias, 7 días desde que se pidieron, terminadas o no');
 select is(pg_temp.left_in('public.checkins'), 'a1 a2 a3', 'un check-in sin contestar, 28 días; uno enviado o revisado, siempre');
 select is(pg_temp.left_in('auth.audit_log_entries'), 'a1 a2', 'el registro de Auth, 90 días; el de alguien sin cuenta, nada');
+select is(pg_temp.left_in('private.content_reports'), 'a1 a2', 'una denuncia, 12 meses desde que se cierra; abierta, siempre');
 select results_eq(
   $$ select runid from cron.job_run_details order by runid $$, $$ values (103::bigint), (104) $$, 'el historial de pg_cron, 7 días, también de lo que no llegó a empezar'
 );

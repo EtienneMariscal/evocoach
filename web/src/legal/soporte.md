@@ -23,6 +23,8 @@ Dinos qué estabas haciendo, qué ha pasado y qué móvil tienes. Una captura ay
 
 **Quiero dejar a mi profesional.** En la pantalla «Hoy», busca su tarjeta y pulsa **Dejar a mi profesional**. Tus datos siguen siendo tuyos.
 
+**Quiero denunciar algo.** Si eres cliente, pulsa **Denunciar** en la tarjeta de tu profesional, en «Hoy». Si eres profesional, está al final de la ficha del cliente y debajo de cada foto. Si ya no estáis vinculados o no puedes entrar en la app, escríbenos.
+
 **Quiero borrar mi cuenta.** Te lo explicamos en [Borrar tu cuenta](/eliminar-cuenta).
 
 ## Tu salud

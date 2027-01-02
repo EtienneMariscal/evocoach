@@ -1,4 +1,4 @@
--- Datos en todas las tablas de `public` para un profesional y su cliente, que ya tienen perfil y vínculo activo (T9.6 y T9.11). Uso, después del arnés:
+-- Datos en todas las tablas de `public`, y una denuncia de cada uno, para un profesional y su cliente, que ya tienen perfil y vínculo activo (T9.6 y T9.11). Uso, después del arnés:
 --   \ir support/pair_data.psql
 --   select pg_temp.seed_pair(1, '<profesional>', '<cliente>');
 -- `p_n` (una cifra) distingue los ids de cada pareja: `pg_temp.id('31', 1)` es la dieta activa de la primera. Una tabla nueva de alguien se siembra aquí.
@@ -57,7 +57,9 @@ begin
   values (pg_temp.id('c0', p_n), p_cli, current_date, 'front', p_cli::text || '/' || pg_temp.id('c0', p_n) || '.jpg', 1200, 1600, 1000);
   perform public.submit_checkin(pg_temp.id('aa', p_n), jsonb_build_array(jsonb_build_object('question_id', pg_temp.id('a9', p_n), 'value', 7)), now());
   perform public.record_consent('health_data', true, '1.0');
+  perform public.report_content('other', 'El plan ' || p_n || ' no es lo que dice.');
   perform pg_temp.act_as(p_pro::text);
+  perform public.report_content('sexual', null, p_cli, pg_temp.id('c0', p_n));
   perform public.record_consent('analytics', false, '1.0');
   perform pg_temp.act_reset();
 end

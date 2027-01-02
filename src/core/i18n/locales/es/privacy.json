@@ -55,7 +55,7 @@
   },
   "export": {
     "title": "Llevarme mis datos",
-    "client": "Prepara una copia de todo lo que guardamos de ti: tu perfil, tus registros, tus planes, tus check-ins y tus fotos.",
+    "client": "Prepara una copia de lo que guardamos de ti: tu perfil, tus registros, tus planes, tus check-ins y tus fotos.",
     "professional": "Prepara una copia de lo que guardamos de ti: tu perfil, tus alimentos, tus ejercicios, tus plantillas y tus cuestionarios. Los datos de tus clientes no van incluidos: cada uno puede pedir los suyos.",
     "prepare": "Preparar mi copia",
     "preparing_zero": "Preparando tu copia. Con muchas fotos puede tardar unos minutos: no cierres la app.",

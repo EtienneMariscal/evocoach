@@ -35,6 +35,7 @@ select results_eq(
       ('plan_kind', array['diet', 'routine']),
       ('plan_status', array['draft', 'active', 'archived']),
       ('question_type', array['scale', 'number', 'yes_no', 'single_choice', 'multi_choice', 'text']),
+      ('report_reason', array['sexual', 'minor', 'harassment', 'danger', 'impersonation', 'privacy', 'other']),
       ('sex', array['female', 'male', 'other', 'unspecified']),
       ('specialty', array['nutrition', 'training']),
       ('user_role', array['professional', 'client']),

@@ -77,7 +77,7 @@ En textos, fotos, planes, enlaces o de cualquier otra forma, no puedes:
 - Subir algo ilegal o que no tienes derecho a usar.
 - Entrar en cuentas o datos ajenos, saltarte la seguridad de la app o sobrecargarla a propósito.
 
-**Si ves algo así, cuéntanoslo** desde la página de [ayuda y contacto](/soporte). Dinos qué es, dónde está y por qué crees que no debería estar ahí.
+**Si ves algo así, denúncialo en la app.** El cliente tiene el botón **Denunciar** en la tarjeta de su profesional, en «Hoy». El profesional lo tiene al final de la ficha del cliente y debajo de cada foto. También puedes escribirnos desde la página de [ayuda y contacto](/soporte). Dinos qué es, dónde está y por qué crees que no debería estar ahí.
 
 Una persona revisará cada aviso. No revisamos por adelantado lo que se escribe o se sube, y ningún programa decide por nosotros. Si algo incumple estas reglas, podemos quitarlo, o suspender o cerrar la cuenta. Explicaremos la decisión a quien afecte y a quien avisó. Si no estás de acuerdo, contéstanos y lo volveremos a mirar.
 

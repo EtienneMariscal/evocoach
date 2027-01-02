@@ -5,6 +5,7 @@ import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { discardPendingInvitation, useHasPendingInvitation } from '@/features/onboarding';
+import { ReportPersonButton } from '@/features/reports';
 import { Button, Card, Text } from '@/ui/primitives';
 
 import type { MyProfessional } from '../domain/link';
@@ -52,6 +53,7 @@ function LinkedCard({ link }: { link: MyProfessional }) {
           });
         }}
       />
+      <ReportPersonButton name={link.fullName} />
     </Card>
   );
 }
