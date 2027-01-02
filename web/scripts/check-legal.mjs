@@ -1,14 +1,14 @@
 // Comprueba cuándo se publican las páginas legales (src/lib/legal.ts): que un borrador no llegue al dominio y que no falte ningún
 // dato. Construye la web varias veces, cada una en su carpeta temporal. Uso: `npm run legal`.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
-const SLUGS = ['privacidad', 'eliminar-cuenta', 'soporte'];
+const SLUGS = ['privacidad', 'terminos', 'eliminar-cuenta', 'soporte'];
 const OWNER = {
   LEGAL_OWNER_NAME: 'Persona de Prueba',
   LEGAL_OWNER_TAX_ID: '00000000T',
@@ -48,6 +48,12 @@ function build(name, env) {
 }
 
 try {
+  const written = readdirSync(join(ROOT, 'src', 'legal')).map((file) => file.replace(/\.md$/, ''));
+  check(
+    'esta comprobación conoce todos los textos',
+    written.length === SLUGS.length && SLUGS.every((slug) => written.includes(slug)),
+  );
+
   // De uno en uno: Astro comparte una carpeta de trabajo entre builds.
   const hidden = await build('oculta', { VERCEL_ENV: 'production' });
   check('sin configurar, el dominio se construye', hidden.ok);
@@ -59,7 +65,7 @@ try {
 
   const draft = await build('borrador', { VERCEL_ENV: 'preview' });
   const drafts = SLUGS.map((slug) => draft.page(slug) ?? '');
-  check('una vista previa lleva las tres', draft.ok && drafts.every((html) => html !== ''));
+  check('una vista previa las lleva todas', draft.ok && drafts.every((html) => html !== ''));
   check(
     'avisa de que son un borrador',
     drafts.every((html) => html.includes('Borrador.')),
@@ -88,9 +94,17 @@ try {
       !published.ok && pending.every((slug) => published.log.includes(slug)),
     );
   } else {
-    const html = published.page('privacidad') ?? '';
-    check('la política publicada nombra al titular', html.includes(OWNER.LEGAL_OWNER_NAME));
-    check('y no lleva nada pendiente', published.ok && !/Borrador\.|pendiente\]/.test(html));
+    check(
+      'la política y los términos publicados nombran al titular',
+      ['privacidad', 'terminos'].every((slug) =>
+        published.page(slug)?.includes(OWNER.LEGAL_OWNER_NAME),
+      ),
+    );
+    if (!published.ok) console.log(published.log.match(/Páginas legales sin publicar.*/)?.[0]);
+    check(
+      'y ninguna página lleva nada pendiente',
+      published.ok && SLUGS.every((slug) => !/Borrador\.|pendiente\]/.test(published.page(slug))),
+    );
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });
