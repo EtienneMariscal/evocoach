@@ -12,6 +12,7 @@ const input = (overrides: Partial<AccessInput>): AccessInput => ({
   recoveringPassword: false,
   onboarding: 'done',
   role: 'client',
+  renewing: false,
   leaving: false,
   ...overrides,
 });
@@ -84,6 +85,21 @@ describe('resolveAccess', () => {
     });
   });
 
+  describe('con unos textos nuevos por aceptar (ADR 0114)', () => {
+    it.each(['client', 'professional'] as const)('con el rol «%s» da «renewal»', (role) => {
+      expect(resolveAccess(input({ renewing: true, role }))).toBe('renewal');
+    });
+
+    it('solo se pregunta con el alta hecha, y a quien no está borrando la cuenta', () => {
+      const renewing = { renewing: true };
+      expect(resolveAccess(input({ ...renewing, leaving: true }))).toBe('leaving');
+      expect(resolveAccess(input({ ...renewing, onboarding: 'needed' }))).toBe('onboarding');
+      expect(resolveAccess(input({ ...renewing, session: 'signed-out' }))).toBe('auth');
+      expect(resolveAccess(input({ ...renewing, recoveringPassword: true }))).toBe('auth');
+      expect(resolveAccess(input({ ...renewing, role: null }))).toBe('error');
+    });
+  });
+
   describe('recuperando la contraseña (la sesión ya está abierta)', () => {
     it.each<OnboardingPhase>(['signed-out', 'loading', 'error', 'needed', 'done'])(
       'se queda en «auth» con el alta «%s»',
@@ -100,6 +116,7 @@ describe('roleForLogs', () => {
     ['client', 'client'],
     ['auth', null],
     ['onboarding', null],
+    ['renewal', null],
     ['leaving', null],
     ['loading', undefined],
     ['error', undefined],

@@ -1,4 +1,9 @@
-import { consentsFor, type ConsentPurpose, type Role } from '@/features/onboarding';
+import {
+  consentsFor,
+  type ConsentChoices,
+  type ConsentPurpose,
+  type Role,
+} from '@/features/onboarding';
 
 /** Lo último que ha dicho la persona sobre una finalidad, y cuándo (instante ISO). */
 export type ConsentRecord = {
@@ -10,7 +15,7 @@ export type ConsentRecord = {
 /** Las que se dan y se retiran. Los términos y la política se aceptan para tener cuenta: dejar de aceptarlos es borrarla (T9.4). */
 export type RevocablePurpose = Exclude<ConsentPurpose, 'terms' | 'privacy_policy'>;
 
-function isRevocable(purpose: ConsentPurpose): purpose is RevocablePurpose {
+export function isRevocable(purpose: ConsentPurpose): purpose is RevocablePurpose {
   return purpose !== 'terms' && purpose !== 'privacy_policy';
 }
 
@@ -68,4 +73,14 @@ export function withConsent(
   next: ConsentRecord,
 ): readonly ConsentRecord[] {
   return [...records.filter((record) => record.purpose !== next.purpose), next];
+}
+
+/** Lo que se guarda al volver a preguntar: lo que se deja sin marcar es que no. Los datos de salud van los últimos, porque decir que no termina el vínculo. */
+export function renewedAnswers(
+  asked: readonly ConsentPurpose[],
+  choices: ConsentChoices,
+): readonly { readonly purpose: ConsentPurpose; readonly granted: boolean }[] {
+  const rest = asked.filter((purpose) => purpose !== 'health_data');
+  const ordered = rest.length === asked.length ? rest : [...rest, 'health_data' as const];
+  return ordered.map((purpose) => ({ purpose, granted: choices[purpose] === true }));
 }

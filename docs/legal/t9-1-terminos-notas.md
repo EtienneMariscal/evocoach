@@ -17,6 +17,7 @@ Las leyes se leyeron en el BOE el 2 de enero de 2027. «LGDCU» es el [Real Decr
 | 10, 12 y 13 | Avisamos 30 días antes de un cambio importante o del cierre | Si el plazo y los motivos son válidos (LGDCU, arts. 85 y 126) |
 | 11 | Respondemos de los daños que causemos, sin ningún tope | Si conviene poner un límite frente a los profesionales. Con los consumidores la ley no lo deja (LGDCU, art. 86) |
 | 12 | Te vas cuando quieras, sin coste, borrando la cuenta | Si se aplica el desistimiento de 14 días. En ese caso, desde el 25 de enero de 2027 la app necesita una función «desistir del contrato aquí» (LGDCU, art. 106 bis) |
+| 13 | Si cambia algo importante, la app no deja seguir hasta aceptarlo. Se puede descargar una copia de los datos, borrar la cuenta o cerrar la sesión, y seguir si no hay conexión | Si se puede bloquear así, sobre todo por la política, que se lee y no se acepta. Y si dejar sin marcar un permiso vale como retirarlo |
 | 14 | Contestamos a las quejas en 15 días | El plazo es el de la ley (LGDCU, art. 21.3), que pide además una vía postal y **un teléfono**. No hay ninguno en la web |
 | 14 | No se habla de arbitraje ni de mediación, porque evocoach no está adherida a ningún sistema | Si basta con decirlo al contestar una queja que no se resuelve ([Ley 7/2017](https://www.boe.es/buscar/act.php?id=BOE-A-2017-12659), art. 40.3) |
 
@@ -28,11 +29,11 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 
 - [ ] **El acuerdo de encargo del tratamiento** con cada profesional. En el apartado 5 sale como pendiente.
 - [x] **Denunciar desde dentro de la app**, que Google exige ([ADR 0113](../adr/0113-denunciar-desde-la-app.md)). Bloquear ya se podía: terminar el vínculo corta el acceso y para volver hace falta otro código.
-- [ ] **Volver a pedir la aceptación** cuando cambie la versión. La app guarda qué versión se aceptó, pero no la compara con la actual. La política de privacidad promete lo mismo con los permisos.
+- [x] **Volver a pedir la aceptación** cuando cambie la versión, también la de la política y la de los permisos ([ADR 0114](../adr/0114-volver-a-pedir-lo-aceptado.md)).
 - [ ] **Avisar a todas las cuentas** de un cambio o de un cierre. Hoy no hay forma de hacerlo.
 - [x] **Una guía para atender avisos**: [`denuncias.md`](../runbooks/denuncias.md). Falta que el abogado revise qué hacer cuando puede haber un delito.
 - [x] **Enlazarlos desde la app**, debajo de su casilla del alta y en los ajustes. Las páginas se publican antes que la versión que las enlaza.
-- [ ] **Un buzón de correo** y **subir `POLICY_VERSION`**, igual que para la política.
+- [ ] **Un buzón de correo** y **subir la versión en la app** (`CONSENT_VERSIONS`), igual que para la política.
 
 ## Decisiones tomadas en el borrador
 

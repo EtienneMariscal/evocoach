@@ -76,9 +76,15 @@ where id = '41414141-4141-4141-8141-414141414141';
 insert into public.professional_profiles (user_id, specialties)
 values ('14141414-1414-4414-8414-141414141414', array['nutrition', 'training']::public.specialty[]);
 
--- El permiso de los datos de salud, como lo deja el alta: sin él la base no admite el vínculo (migración 044).
+-- Lo que se acepta en el alta. Sin el permiso de los datos de salud la base no admite el vínculo (migración 044), y sin los términos y la política la app
+-- los pide antes de dejar seguir (ADR 0114).
 insert into public.consents (user_id, purpose, granted, policy_version, source)
-values ('41414141-4141-4141-8141-414141414141', 'health_data', true, '0.1', 'onboarding');
+values
+  ('14141414-1414-4414-8414-141414141414', 'terms', true, '0.1', 'onboarding'),
+  ('14141414-1414-4414-8414-141414141414', 'privacy_policy', true, '0.1', 'onboarding'),
+  ('41414141-4141-4141-8141-414141414141', 'terms', true, '0.1', 'onboarding'),
+  ('41414141-4141-4141-8141-414141414141', 'privacy_policy', true, '0.1', 'onboarding'),
+  ('41414141-4141-4141-8141-414141414141', 'health_data', true, '0.1', 'onboarding');
 
 -- Primero se canjea la invitación y después se crea el vínculo (la clave foránea compuesta lo exige).
 insert into public.invitations (id, professional_id, code, status, redeemed_by, redeemed_at)

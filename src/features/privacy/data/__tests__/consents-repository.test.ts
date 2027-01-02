@@ -1,6 +1,6 @@
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
-import { POLICY_VERSION } from '@/features/onboarding';
+import { CONSENT_VERSIONS } from '@/features/onboarding';
 
 import { consentsRepository } from '../consents-repository';
 
@@ -80,32 +80,36 @@ describe('consentsRepository.current', () => {
 
 describe('consentsRepository.record', () => {
   it.each([
-    ['health_data', false],
-    ['progress_photos', true],
-    ['progress_photos', false],
-  ] as const)('manda %s = %s, la versión del texto y de dónde viene', async (purpose, granted) => {
-    reply = { data: { ...row(purpose, granted), id: 7, source: 'settings' }, error: null };
+    ['health_data', false, 'settings'],
+    ['progress_photos', true, 'settings'],
+    ['progress_photos', false, 'app'],
+    ['terms', true, 'app'],
+  ] as const)(
+    'manda %s = %s, la versión del texto y de dónde viene (%s)',
+    async (purpose, granted, source) => {
+      reply = { data: { ...row(purpose, granted), id: 7, source }, error: null };
 
-    await expect(consentsRepository.record(purpose, granted)).resolves.toEqual({
-      purpose,
-      granted,
-      at: AT,
-    });
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith('record_consent', {
-      p_purpose: purpose,
-      p_granted: granted,
-      p_policy_version: POLICY_VERSION,
-      p_source: 'settings',
-    });
-  });
+      await expect(consentsRepository.record(purpose, granted, source)).resolves.toEqual({
+        purpose,
+        granted,
+        at: AT,
+      });
+      expect(rpc).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledWith('record_consent', {
+        p_purpose: purpose,
+        p_granted: granted,
+        p_policy_version: CONSENT_VERSIONS[purpose],
+        p_source: source,
+      });
+    },
+  );
 
   it('un fallo de la base es un AppError con su código', async () => {
     reply = { data: null, error: { code: 'P0001', message: 'rate_limited' } };
 
-    expect((await failure(consentsRepository.record('progress_photos', true))).code).toBe(
-      'rate_limited',
-    );
+    expect(
+      (await failure(consentsRepository.record('progress_photos', true, 'settings'))).code,
+    ).toBe('rate_limited');
   });
 
   it.each([
@@ -115,6 +119,8 @@ describe('consentsRepository.record', () => {
   ])('si la base devuelve %s, no se da por retirado', async (_name, data) => {
     reply = { data, error: null };
 
-    expect((await failure(consentsRepository.record('health_data', false))).code).toBe('unknown');
+    expect((await failure(consentsRepository.record('health_data', false, 'settings'))).code).toBe(
+      'unknown',
+    );
   });
 });

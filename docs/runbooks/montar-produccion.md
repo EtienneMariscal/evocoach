@@ -9,7 +9,7 @@ Ninguna clave se pega en el chat ni en un commit.
 
 Cuando esto esté listo, o le falte una semana:
 
-- [ ] Textos legales definitivos en la app (T9.1). Hoy `POLICY_VERSION` es `0.1`, provisional: un permiso sobre datos de salud dado con ese texto habría que volver a pedirlo.
+- [ ] Textos legales definitivos en la app (T9.1). Hoy `CONSENT_VERSIONS` es `0.1`, provisional. Al subirlas a `1.0`, la app vuelve a preguntar a quien ya tenga cuenta (ADR 0114).
 - [ ] Evaluación de impacto y registro de tratamientos (T9.10).
 - [ ] Web con la política de privacidad y la solicitud de borrado (T9.8).
 - [ ] Respuesta de Google sobre si la cuenta de Play tiene que ser de organización. Puede obligar a cambiar de cuenta.

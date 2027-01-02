@@ -1,10 +1,8 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import type { LegalPage } from '@/core/config';
 import { useTranslation } from '@/core/i18n';
-import { LegalLink } from '@/features/legal';
-import { Box, Button, Checkbox, Text } from '@/ui/primitives';
+import { Box, Button, Text } from '@/ui/primitives';
 
 import {
   consentsFor,
@@ -16,49 +14,8 @@ import { isDraftComplete } from '../domain/onboarding';
 import { isInvitationError } from '../domain/onboarding-outcome';
 import { useOnboardingDraft } from '../hooks/onboarding-draft-store';
 import { useCompleteOnboarding } from '../hooks/use-complete-onboarding';
+import { ConsentCheckbox } from './ConsentCheckbox';
 import { OnboardingFormError, StepLayout } from './StepLayout';
-
-/** El texto al que se refiere cada casilla. */
-const PAGE: Readonly<Partial<Record<ConsentPurpose, LegalPage>>> = {
-  terms: 'terms',
-  privacy_policy: 'privacy',
-};
-
-/** Una casilla y, si habla de un texto legal, el enlace para leerlo justo debajo. */
-function ConsentCheckbox({
-  purpose,
-  checked,
-  disabled,
-  onChange,
-}: {
-  purpose: ConsentPurpose;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (purpose: ConsentPurpose, checked: boolean) => void;
-}) {
-  const { t } = useTranslation(['onboarding']);
-  const page = PAGE[purpose];
-
-  return (
-    <Box>
-      <Checkbox
-        testID={`consent-${purpose}`}
-        label={t(`onboarding:consents.items.${purpose}.title`)}
-        description={t(`onboarding:consents.items.${purpose}.description`)}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={(next) => {
-          onChange(purpose, next);
-        }}
-      />
-      {page === undefined ? null : (
-        <Box align="flex-start">
-          <LegalLink page={page} />
-        </Box>
-      )}
-    </Box>
-  );
-}
 
 /**
  * Último paso: los consentimientos, sin nada premarcado. Sin los obligatorios no se puede terminar. Al pulsar se registran y

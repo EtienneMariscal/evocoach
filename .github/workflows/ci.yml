@@ -51,7 +51,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Reservar los puertos de Supabase
         # Están en el rango que Linux reparte a las conexiones salientes: si una coge el 54322, la base no arranca.
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        # Reservarlos no cierra las que ya los tuvieran de antes: eso lo hace `ss --kill`, que además dice de quién eran.
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss --all --tcp --processes --kill '( sport >= :54320 and sport <= :54329 )'
       - name: Supabase local
         # Sin los servicios que las pruebas no usan (Studio, Realtime, funciones, correo, métricas…). Hacen falta Postgres, Auth y
         # Storage: son los que crean los esquemas `auth` y `storage`.
@@ -90,7 +93,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Reservar los puertos de Supabase
         # Están en el rango que Linux reparte a las conexiones salientes: si una coge el 54322, la base no arranca.
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        # Reservarlos no cierra las que ya los tuvieran de antes: eso lo hace `ss --kill`, que además dice de quién eran.
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss --all --tcp --processes --kill '( sport >= :54320 and sport <= :54329 )'
       - name: Supabase local, con las funciones
         run: npx supabase start -x studio,imgproxy,logflare,vector,mailpit,realtime,supavisor,postgres-meta
       - name: Copiar los datos de una cuenta y borrarla

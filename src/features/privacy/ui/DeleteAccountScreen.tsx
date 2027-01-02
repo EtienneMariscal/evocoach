@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -10,8 +10,8 @@ import type { Density } from '@/ui/theme';
 
 import { useAccountDeletion } from '../hooks/use-account-deletion';
 
-/** La entrada al borrado de la cuenta, al final de la pantalla de privacidad. */
-export function DeleteAccountCard({ role, density }: { role: Role; density: Density }) {
+/** La entrada al borrado de la cuenta, al final de la pantalla de privacidad y de la que vuelve a preguntar. `href` es la de su zona. */
+export function DeleteAccountCard({ density, href }: { density: Density; href: Href }) {
   const { t } = useTranslation(['privacy']);
   const router = useRouter();
   return (
@@ -25,9 +25,7 @@ export function DeleteAccountCard({ role, density }: { role: Role; density: Dens
         variant="secondary"
         label={t('privacy:deletion.open')}
         onPress={() => {
-          router.push(
-            role === 'client' ? '/client/delete-account' : '/professional/delete-account',
-          );
+          router.push(href);
         }}
       />
     </Card>

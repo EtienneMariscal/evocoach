@@ -6,9 +6,12 @@ import { useDiscardDraftWhenFinished } from '@/features/onboarding';
 import { useClearRemindersWhen } from '@/features/reminders';
 import { useTheme } from '@/ui/theme';
 
+import type { AppAccess } from '../domain/access';
 import { useAppAccess } from '../hooks/use-app-access';
 import { useDismissRetryOnAccountChange } from '../hooks/use-dismiss-retry-on-account-change';
 import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
+
+const KEEPS_REMINDERS: readonly AppAccess[] = ['client', 'renewal', 'loading', 'error'];
 
 /**
  * El navegador raíz: declara cada zona UNA vez y la protege con `Stack.Protected`. Solo la zona que toca está abierta
@@ -21,7 +24,8 @@ import { useReportRoleToLogs } from '../hooks/use-report-role-to-logs';
  *
  * También ata lo que depende de QUIÉN es la persona: vacía la caché de consultas y cierra el aviso con «Reintentar» al irse la cuenta, y anota el rol en los
  * registros (T2.12, ADR 0024), y mantiene registrado el dispositivo para los avisos si ya hay permiso (T8.5, ADR 0074).
- * Fuera de la zona del cliente no queda ningún recordatorio programado en el móvil (T8.10, ADR 0079).
+ * Fuera de la zona del cliente no queda ningún recordatorio programado en el móvil (T8.10, ADR 0079), salvo mientras no se sabe la zona o se
+ * espera a que conteste a unos textos nuevos: seguirá siendo cliente.
  * `useClearQueriesOnAccountChange` va ANTES de `useAppAccess`: su efecto debe correr antes que el
  * de las consultas de la cuenta nueva.
  */
@@ -33,7 +37,7 @@ export function AppNavigator() {
   useDiscardDraftWhenFinished();
   useReportRoleToLogs(access);
   useRegisterPushToken();
-  useClearRemindersWhen(access !== 'client' && access !== 'loading' && access !== 'error');
+  useClearRemindersWhen(!KEEPS_REMINDERS.includes(access));
 
   return (
     <Stack
@@ -64,6 +68,9 @@ export function AppNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={access === 'client'}>
         <Stack.Screen name="client" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'renewal'}>
+        <Stack.Screen name="renewal" />
       </Stack.Protected>
       <Stack.Protected guard={access === 'leaving'}>
         <Stack.Screen name="(leaving)" />

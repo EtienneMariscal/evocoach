@@ -41,4 +41,7 @@ update public.profiles set role = 'professional', full_name = 'Nuria Salas', onb
 insert into public.professional_profiles (user_id, specialties) values ('12121212-1212-4212-8212-121212121212', array['nutrition']::public.specialty[]);
 insert into public.deletion_requests (user_id) values ('12121212-1212-4212-8212-121212121212');
 
+-- `cli-d`: un cliente sin constancia de haber aceptado los textos, al que se le vuelven a pedir antes de dejarle seguir (ADR 0114).
+update public.profiles set role = 'client', full_name = 'Joaquín Benavente', onboarding_completed_at = now() where id = '31313131-3131-4131-8131-313131313131';
+
 select private.run_client_activity_job();

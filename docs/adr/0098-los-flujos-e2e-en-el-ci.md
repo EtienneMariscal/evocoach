@@ -48,7 +48,7 @@ En los flujos:
 - **Un buscador contiene el texto que se busca**: con el nombre entero escrito, el flujo tocaba el propio campo.
 
 **En el CI, un fallo intermitente que ya había costado una pasada de `db-check`**: Supabase usa el puerto 54322, que está en el rango que Linux reparte a las conexiones salientes. Si una lo coge antes, la base no arranca. Los
-tres jobs que la levantan reservan ahora esos puertos.
+tres jobs que la levantan reservan ahora esos puertos y cierran la conexión que ya tuviera uno de ellos de antes, porque reservarlos no la quita.
 
 **Estabilidad**: con todo lo anterior arreglado, cada flujo se repitió cinco veces en máquinas distintas: 40 de 40 en verde.
 

@@ -247,6 +247,11 @@ export const JOBS: Record<string, Zone[]> = {
       email: 'pro-c@evocoach.test',
       visits: [{ route: '(leaving)/account-deletion', open: '' }],
     },
+    {
+      name: 'renewal',
+      email: 'cli-d@evocoach.test',
+      visits: [{ route: 'renewal/index', open: '' }, { route: 'renewal/delete-account' }],
+    },
   ],
 };
 
