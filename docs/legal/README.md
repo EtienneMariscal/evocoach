@@ -15,7 +15,8 @@
 | Subencargados (esta página)                                  | T0.3 · T9.1 | Borrador  |
 | [Agenda y notas de la consulta con gestoría/abogado](t0-14-consulta-gestoria.md) | T0.14 | Borrador |
 | [Fuentes de datos de terceros (alimentos, ejercicios)](data-sources.md) | T4.4 · T4.5 | Borrador |
-| Política de privacidad y términos de uso                     | T9.1        | Pendiente |
+| [Política de privacidad](../../web/src/legal/privacidad.md) y [qué revisar en ella](t9-1-politica-notas.md) | T9.1 · T9.8 | Borrador |
+| Términos de uso                                              | T9.1        | Pendiente |
 | Registro de actividades (RAT, art. 30), EIPD (art. 35)       | T0.14 · T9.1 | Pendiente |
 | Plantilla de DPA entre evocoach y cada profesional           | T0.14 · T9.1 | Pendiente |
 
@@ -54,8 +55,9 @@ Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supaba
 | ----------------------- | --------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
 | Supabase                | Todos los datos de la app               | UE (Irlanda, eu-west-1: ADR 0022)         | DPA aceptado con los Términos; guardar copia   |
 | Expo Push → FCM/APNs    | Token y notificación en tránsito        | EE. UU. (Expo, Google, Apple)             | Payload sin datos de salud (ADR 0010, pendiente) |
-| Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | Código listo (ADR 0021); sin cuenta, DSN ni DPA |
-| PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | Sin configurar                                 |
-| Proveedor SMTP          | Correo electrónico del usuario          | Proveedor de la UE (por elegir, T2.6)     | Sin elegir                                     |
+| Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | En uso (ADR 0021); falta aceptar el DPA        |
+| PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | No se usa: no está en la política              |
+| Resend (correo)         | Correo electrónico y código de acceso   | EE. UU., cláusulas tipo (ADR 0015)        | En uso en staging                              |
+| Vercel (web)            | IP de quien visita la web               | EE. UU.                                   | En uso; garantía por comprobar                 |
 | EAS / GitHub            | Código y builds, sin datos de usuarios  | —                                         | —                                              |
 | Expo (actualizaciones)  | IP e identificador aleatorio de la instalación, al abrir la app | EE. UU.            | ADR 0088; va en la política de privacidad (T9.1) |

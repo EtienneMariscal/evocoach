@@ -8,10 +8,13 @@ import { ALLOW_INDEXING, SITE_NAME } from '../lib/site';
 interface Props {
   title: string;
   description: string;
+  /** `false` en una página que no debe salir en los buscadores aunque el sitio sí. */
+  index?: boolean;
 }
 
-const { title, description } = Astro.props;
-const canonical = ALLOW_INDEXING ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const { title, description, index = true } = Astro.props;
+const indexed = ALLOW_INDEXING && index;
+const canonical = indexed ? new URL(Astro.url.pathname, Astro.site) : undefined;
 ---
 
 <!doctype html>
@@ -24,7 +27,7 @@ const canonical = ALLOW_INDEXING ? new URL(Astro.url.pathname, Astro.site) : und
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    {!ALLOW_INDEXING && <meta name="robots" content="noindex, nofollow" />}
+    {!indexed && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />

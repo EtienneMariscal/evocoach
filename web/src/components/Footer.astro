@@ -1,11 +1,23 @@
 ---
 import { FOOTER } from '../content/landing';
+import { LEGAL_PAGES } from '../lib/legal';
 import { SITE_NAME } from '../lib/site';
 ---
 
 <footer class="site-footer">
   <div class="container inner">
     <p class="brand">{SITE_NAME}</p>
+    {LEGAL_PAGES.length > 0 && (
+      <nav aria-label="Información legal y ayuda">
+        <ul>
+          {LEGAL_PAGES.map((page) => (
+            <li>
+              <a href={`/${page.slug}`}>{page.frontmatter.title}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
     <p class="note">{FOOTER.status}</p>
     <p class="note">{FOOTER.privacy}</p>
   </div>
@@ -28,6 +40,18 @@ import { SITE_NAME } from '../lib/site';
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--ec-space-5);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ec-hit-min);
   }
 
   .note {
