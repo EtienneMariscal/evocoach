@@ -1,11 +1,13 @@
 import type { Role } from './onboarding';
 
+/**
+ * Las finalidades que pide la app. La base admite una más, `analytics` (medir el uso): no se pide porque la app no mide nada (ADR 0112).
+ */
 export const CONSENT_PURPOSES = [
   'terms',
   'privacy_policy',
   'health_data',
   'progress_photos',
-  'analytics',
 ] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 
@@ -27,12 +29,12 @@ type ConsentSet = {
 };
 
 // Sin casillas premarcadas (plan §7.2). Obligatorias: sin ellas no se puede usar la app (términos, política de privacidad y, para
-// quien registra datos de salud, el consentimiento explícito del art. 9.2.a del RGPD). Opcionales: fotos y analítica.
+// quien registra datos de salud, el consentimiento explícito del art. 9.2.a del RGPD). Opcional: las fotos.
 const BY_ROLE: Readonly<Record<Role, ConsentSet>> = {
-  professional: { required: ['terms', 'privacy_policy'], optional: ['analytics'] },
+  professional: { required: ['terms', 'privacy_policy'], optional: [] },
   client: {
     required: ['terms', 'privacy_policy', 'health_data'],
-    optional: ['progress_photos', 'analytics'],
+    optional: ['progress_photos'],
   },
 };
 

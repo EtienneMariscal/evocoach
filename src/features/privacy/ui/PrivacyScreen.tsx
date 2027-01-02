@@ -44,13 +44,6 @@ function usePurposeTexts(purpose: RevocablePurpose): PurposeTexts {
         grant: t('privacy:items.progress_photos.grant'),
         withdraw: t('privacy:items.progress_photos.withdraw'),
       };
-    case 'analytics':
-      return {
-        title: t('privacy:items.analytics.title'),
-        description: t('onboarding:consents.items.analytics.description'),
-        grant: t('privacy:items.analytics.grant'),
-        withdraw: t('privacy:items.analytics.withdraw'),
-      };
   }
 }
 
@@ -146,9 +139,10 @@ function AcceptedCard({
 }
 
 /**
- * Los permisos que ha dado la persona, en las dos zonas (T9.2, ADR 0082): cada finalidad por separado, con lo que dijo y cuándo, y un botón para
- * darla o retirarla. Un toque basta, en los dos sentidos (retirar es tan fácil como dar, art. 7.3 del RGPD), salvo retirar los datos de salud:
- * termina el vínculo con el profesional y eso no se deshace, así que se dice antes lo que va a pasar.
+ * Lo que aceptó la persona, en las dos zonas, y los permisos que puede cambiar, que hoy solo tiene el cliente (T9.2, ADR 0082 y 0112): cada
+ * finalidad por separado, con lo que dijo y cuándo, y un botón para darla o retirarla. Un toque basta, en los dos sentidos (retirar es tan
+ * fácil como dar, art. 7.3 del RGPD), salvo retirar los datos de salud: termina el vínculo con el profesional y eso no se deshace, así que se
+ * dice antes lo que va a pasar.
  */
 export function PrivacyScreen({ role }: { role: Role }) {
   const { t } = useTranslation(['privacy']);
@@ -200,7 +194,11 @@ export function PrivacyScreen({ role }: { role: Role }) {
     <>
       <StackHeader title={t('privacy:title')} />
       <Screen density={density}>
-        <Text>{t('privacy:description')}</Text>
+        <Text>
+          {role === 'client'
+            ? t('privacy:description.client')
+            : t('privacy:description.professional')}
+        </Text>
         {overview === null ? (
           <QueryStatus
             query={consents}

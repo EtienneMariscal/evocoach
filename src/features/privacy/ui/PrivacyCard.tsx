@@ -14,11 +14,17 @@ export function PrivacyCard({ density, role }: { density: Density; role: Role })
       <Text variant="heading" accessibilityRole="header">
         {t('privacy:title')}
       </Text>
-      <Text tone="secondary">{t('privacy:card.description')}</Text>
+      <Text tone="secondary">
+        {role === 'client'
+          ? t('privacy:card.client.description')
+          : t('privacy:card.professional.description')}
+      </Text>
       <Button
         testID="privacy-open"
         variant="secondary"
-        label={t('privacy:card.open')}
+        label={
+          role === 'client' ? t('privacy:card.client.open') : t('privacy:card.professional.open')
+        }
         onPress={() => {
           router.push(role === 'client' ? '/client/privacy' : '/professional/privacy');
         }}

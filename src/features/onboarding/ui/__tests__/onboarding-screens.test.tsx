@@ -474,7 +474,6 @@ describe('ConsentsScreen', () => {
   const PRIVACY = 'He leído la política de privacidad';
   const HEALTH = 'Consiento el tratamiento de mis datos de salud';
   const PHOTOS = 'Permito guardar mis fotos de progreso';
-  const ANALYTICS = 'Permito medir el uso de la app';
 
   it('con el borrador incompleto vuelve a la elección del rol', async () => {
     await renderScreen(<ConsentsScreen />);
@@ -482,25 +481,39 @@ describe('ConsentsScreen', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/role');
   });
 
-  it('el cliente ve tres obligatorios y dos opcionales, TODOS sin marcar', async () => {
+  it('el cliente ve tres obligatorios y uno opcional, TODOS sin marcar', async () => {
     prepareClient();
 
     await renderScreen(<ConsentsScreen />);
 
-    for (const name of [TERMS, PRIVACY, HEALTH, PHOTOS, ANALYTICS]) {
+    for (const name of [TERMS, PRIVACY, HEALTH, PHOTOS]) {
       expect(isChecked(name)).toBe(false);
     }
-    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.getByText('Opcionales')).toBeTruthy();
+    expect(screen.getByText(/Puedes cambiarlo cuando quieras desde Ajustes\.$/)).toBeTruthy();
   });
 
-  it('el profesional ve dos obligatorios y uno opcional, sin el de salud ni las fotos', async () => {
+  it('el profesional ve solo los dos obligatorios, sin un apartado de opcionales vacío', async () => {
     preparePro();
 
     await renderScreen(<ConsentsScreen />);
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-    expect(screen.queryByRole('checkbox', { name: HEALTH })).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: PHOTOS })).toBeNull();
+    for (const name of [TERMS, PRIVACY]) {
+      expect(isChecked(name)).toBe(false);
+    }
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByText('Obligatorios')).toBeTruthy();
+    expect(screen.queryByText('Opcionales')).toBeNull();
+  });
+
+  it('al profesional no le dice que pueda cambiarlo en Ajustes: los dos hacen falta', async () => {
+    preparePro();
+
+    await renderScreen(<ConsentsScreen />);
+
+    expect(screen.getByText(/^Hacen falta los dos para tener una cuenta\./)).toBeTruthy();
+    expect(screen.queryByText(/desde Ajustes/)).toBeNull();
   });
 
   it('cada casilla lleva su explicación como pista', async () => {
@@ -539,11 +552,10 @@ describe('ConsentsScreen', () => {
     expect(repo.completeOnboarding).not.toHaveBeenCalled();
   });
 
-  it('las opcionales no habilitan el botón', async () => {
+  it('la opcional no habilita el botón', async () => {
     prepareClient();
     await renderScreen(<ConsentsScreen />);
     await toggle(PHOTOS);
-    await toggle(ANALYTICS);
 
     expect(
       screen.getByRole('button', { name: 'Completar el alta' }).props.accessibilityState,
@@ -570,7 +582,6 @@ describe('ConsentsScreen', () => {
       ['privacy_policy', true],
       ['health_data', true],
       ['progress_photos', true],
-      ['analytics', false],
     ]);
     expect(repo.completeOnboarding).toHaveBeenCalledWith(
       expect.objectContaining({ role: 'client', fullName: 'Luis', invitationCode: 'ABCD2345' }),

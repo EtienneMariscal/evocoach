@@ -68,7 +68,6 @@ const ALL_GIVEN = [
   given('privacy_policy'),
   given('health_data'),
   given('progress_photos'),
-  given('analytics'),
 ];
 
 /** La base: lo que se guarda es lo que se lee después. */
@@ -89,7 +88,7 @@ async function openZone(role: Role) {
 async function openPrivacy(role: Role = 'client') {
   const app = await openZone(role);
   await testRouter.navigate(`/${role}/privacy`);
-  await screen.findByText(privacyTexts.description);
+  await screen.findByText(privacyTexts.description[role]);
   return app;
 }
 
@@ -140,12 +139,14 @@ describe('privacidad (T9.2)', () => {
         await openZone(role);
         await testRouter.navigate(`/${role}/settings`);
 
-        await fireEvent.press(await screen.findByTestId('privacy-open'));
+        const { description, open } = privacyTexts.card[role];
+        expect(await screen.findByText(description)).toBeOnTheScreen();
+        await fireEvent.press(screen.getByRole('button', { name: open }));
 
         await waitFor(() => {
           expect(screen).toHavePathname(`/${role}/privacy`);
         });
-        expect(await screen.findByTestId('consent-analytics')).toBeOnTheScreen();
+        expect(await screen.findByTestId('consents-accepted')).toBeOnTheScreen();
       },
     );
 
@@ -163,8 +164,6 @@ describe('privacidad (T9.2)', () => {
       expect(status('progress_photos')).toHaveTextContent(
         `Sin permiso desde el ${formatLongDate(GIVEN)}.`,
       );
-      expect(within(card('analytics')).getByText(items.analytics.description)).toBeTruthy();
-      expect(status('analytics')).toHaveTextContent('Aún no has dado este permiso.');
       expect(consents.current).toHaveBeenCalledWith('u-1');
     });
 
@@ -173,10 +172,20 @@ describe('privacidad (T9.2)', () => {
       await openPrivacy();
       await screen.findByTestId('consent-health_data');
 
-      const { health_data, progress_photos, analytics } = privacyTexts.items;
+      const { health_data, progress_photos } = privacyTexts.items;
       expect(screen.getByRole('button', { name: health_data.withdraw })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: progress_photos.grant })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: analytics.grant })).toBeOnTheScreen();
+    });
+
+    it('un permiso que nunca se ha preguntado lo dice, y se puede dar', async () => {
+      stored = [given('health_data')];
+      await openPrivacy();
+      await screen.findByTestId('consent-progress_photos');
+
+      expect(status('progress_photos')).toHaveTextContent('Aún no has dado este permiso.');
+      expect(
+        screen.getByRole('button', { name: privacyTexts.items.progress_photos.grant }),
+      ).toBeEnabled();
     });
 
     it('sin el permiso de las fotos dice qué significa (T9.3)', async () => {
@@ -226,12 +235,14 @@ describe('privacidad (T9.2)', () => {
       expect(screen.queryByTestId('consents-accepted')).toBeNull();
     });
 
-    it('el profesional solo decide sobre el uso de la app', async () => {
+    it('el profesional no tiene permisos que cambiar: ve lo que aceptó y no se le habla de decidir', async () => {
       await openPrivacy('professional');
-      await screen.findByTestId('consent-analytics');
+      const accepted = await screen.findByTestId('consents-accepted');
 
-      expect(screen.queryByTestId('consent-health_data')).toBeNull();
-      expect(screen.queryByTestId('consent-progress_photos')).toBeNull();
+      expect(within(accepted).getByText(privacyTexts.accepted.terms)).toBeOnTheScreen();
+      expect(within(accepted).getByText(privacyTexts.accepted.privacyPolicy)).toBeOnTheScreen();
+      expect(screen.queryAllByTestId(/^consent-/)).toEqual([]);
+      expect(screen.queryByText(privacyTexts.description.client)).toBeNull();
     });
 
     it('mientras se leen lo dice, y no enseña ninguno como «no dado»', async () => {
@@ -254,37 +265,39 @@ describe('privacidad (T9.2)', () => {
   });
 
   describe('dar y retirar', () => {
-    it('retirar el uso de la app es un toque: sin preguntar y sin tocar nada más', async () => {
+    it('retirar el de las fotos es un toque: sin preguntar y sin tocar nada más', async () => {
       await openPrivacy();
-      await screen.findByTestId('consent-analytics');
+      await screen.findByTestId('consent-progress_photos');
       links.myProfessional.mockClear();
 
-      await fireEvent.press(action('analytics'));
+      await fireEvent.press(action('progress_photos'));
 
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(
+        expect(status('progress_photos')).toHaveTextContent(
           `Sin permiso desde el ${formatLongDate(NOW)}.`,
         );
       });
       expect(alertSpy).not.toHaveBeenCalled();
-      expect(consents.record.mock.calls).toEqual([['analytics', false]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', false]]);
       expect(status('health_data')).toHaveTextContent(/^Permiso dado/);
       expect(links.myProfessional).not.toHaveBeenCalled();
       expect(
-        screen.getByRole('button', { name: privacyTexts.items.analytics.grant }),
+        screen.getByRole('button', { name: privacyTexts.items.progress_photos.grant }),
       ).toBeEnabled();
     });
 
     it('y volver a darlo, también', async () => {
-      stored = [given('analytics', false)];
-      await openPrivacy('professional');
+      stored = [given('progress_photos', false)];
+      await openPrivacy();
 
-      await fireEvent.press(await screen.findByTestId('consent-action-analytics'));
+      await fireEvent.press(await screen.findByTestId('consent-action-progress_photos'));
 
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(`Permiso dado el ${formatLongDate(NOW)}.`);
+        expect(status('progress_photos')).toHaveTextContent(
+          `Permiso dado el ${formatLongDate(NOW)}.`,
+        );
       });
-      expect(consents.record.mock.calls).toEqual([['analytics', true]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', true]]);
     });
 
     it.each([
@@ -308,9 +321,10 @@ describe('privacidad (T9.2)', () => {
       const { queryClient } = await openPrivacy();
       queryClient.setQueryData(photoConsentKey('u-1'), true);
 
-      await fireEvent.press(await screen.findByTestId('consent-action-analytics'));
+      await fireEvent.press(await screen.findByTestId('consent-action-health_data'));
+      await answerAlert(privacyTexts.confirm.confirm);
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(/^Sin permiso/);
+        expect(status('health_data')).toHaveTextContent(/^Sin permiso/);
       });
 
       expect(queryClient.getQueryData(photoConsentKey('u-1'))).toBe(true);
@@ -318,13 +332,13 @@ describe('privacidad (T9.2)', () => {
 
     it('el cambio se ve aunque después no se pueda volver a leer', async () => {
       await openPrivacy();
-      await screen.findByTestId('consent-analytics');
+      await screen.findByTestId('consent-progress_photos');
       consents.current.mockClear().mockRejectedValue(new AppError('forbidden'));
 
-      await fireEvent.press(action('analytics'));
+      await fireEvent.press(action('progress_photos'));
 
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(
+        expect(status('progress_photos')).toHaveTextContent(
           `Sin permiso desde el ${formatLongDate(NOW)}.`,
         );
       });
@@ -334,7 +348,7 @@ describe('privacidad (T9.2)', () => {
 
     it('una lectura que ya estaba en marcha no tapa el cambio', async () => {
       const { queryClient } = await openPrivacy();
-      await screen.findByTestId('consent-analytics');
+      await screen.findByTestId('consent-progress_photos');
       let finishOldRead: (records: readonly ConsentRecord[]) => void = () => undefined;
       consents.current.mockImplementationOnce(
         () =>
@@ -347,54 +361,55 @@ describe('privacidad (T9.2)', () => {
         await Promise.resolve();
       });
 
-      await fireEvent.press(action('analytics'));
+      await fireEvent.press(action('progress_photos'));
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(/^Sin permiso/);
+        expect(status('progress_photos')).toHaveTextContent(/^Sin permiso/);
       });
       await act(async () => {
         finishOldRead(ALL_GIVEN);
         await Promise.resolve();
       });
 
-      expect(status('analytics')).toHaveTextContent(/^Sin permiso/);
+      expect(status('progress_photos')).toHaveTextContent(/^Sin permiso/);
     });
 
     it('mientras se guarda, ningún botón manda otro cambio', async () => {
       consents.record.mockReturnValue(new Promise(() => undefined));
+      // Dar el de salud no pregunta antes: así las dos pulsaciones mandarían algo
+      stored = [given('health_data', false), given('progress_photos')];
       await openPrivacy();
-      await screen.findByTestId('consent-analytics');
+      await screen.findByTestId('consent-progress_photos');
 
       // La segunda llega antes de que la pantalla se entere de que hay un envío (los temporizadores están parados)
-      await fireEvent.press(action('analytics'));
-      expect(action('progress_photos')).toBeEnabled();
       await fireEvent.press(action('progress_photos'));
-      expect(consents.record.mock.calls).toEqual([['analytics', false]]);
+      expect(action('health_data')).toBeEnabled();
+      await fireEvent.press(action('health_data'));
+      expect(consents.record.mock.calls).toEqual([['progress_photos', false]]);
 
       await waitFor(() => {
-        expect(action('analytics')).toBeBusy();
+        expect(action('progress_photos')).toBeBusy();
       });
-      expect(action('progress_photos')).toBeDisabled();
-      expect(action('progress_photos')).not.toBeBusy();
       expect(action('health_data')).toBeDisabled();
+      expect(action('health_data')).not.toBeBusy();
     });
 
     it('si falla lo dice, deja todo como estaba y «Reintentar» lo repite', async () => {
       consents.record.mockRejectedValueOnce(new AppError('network'));
       await openPrivacy();
 
-      await fireEvent.press(await screen.findByTestId('consent-action-analytics'));
+      await fireEvent.press(await screen.findByTestId('consent-action-progress_photos'));
 
       expect(await screen.findByText(errorsTexts.network)).toBeOnTheScreen();
-      expect(status('analytics')).toHaveTextContent(/^Permiso dado/);
+      expect(status('progress_photos')).toHaveTextContent(/^Permiso dado/);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
 
       await waitFor(() => {
-        expect(status('analytics')).toHaveTextContent(/^Sin permiso/);
+        expect(status('progress_photos')).toHaveTextContent(/^Sin permiso/);
       });
       expect(consents.record.mock.calls).toEqual([
-        ['analytics', false],
-        ['analytics', false],
+        ['progress_photos', false],
+        ['progress_photos', false],
       ]);
     });
   });

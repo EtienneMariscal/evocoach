@@ -7,17 +7,17 @@ import {
 } from '../consents';
 
 describe('consentsFor', () => {
-  it('el profesional: términos y privacidad obligatorios, analítica opcional', () => {
+  it('el profesional: términos y privacidad obligatorios, y nada opcional', () => {
     expect(consentsFor('professional')).toEqual({
       required: ['terms', 'privacy_policy'],
-      optional: ['analytics'],
+      optional: [],
     });
   });
 
   it('el cliente añade el consentimiento de salud (obligatorio) y las fotos (opcional)', () => {
     expect(consentsFor('client')).toEqual({
       required: ['terms', 'privacy_policy', 'health_data'],
-      optional: ['progress_photos', 'analytics'],
+      optional: ['progress_photos'],
     });
   });
 
@@ -61,15 +61,20 @@ describe('consentsToRecord', () => {
       terms: true,
       privacy_policy: true,
       health_data: true,
-      progress_photos: true,
     };
-
-    expect(consentsToRecord('client', choices)).toEqual([
+    const required = [
       { purpose: 'terms', granted: true },
       { purpose: 'privacy_policy', granted: true },
       { purpose: 'health_data', granted: true },
+    ];
+
+    expect(consentsToRecord('client', { ...choices, progress_photos: true })).toEqual([
+      ...required,
       { purpose: 'progress_photos', granted: true },
-      { purpose: 'analytics', granted: false },
+    ]);
+    expect(consentsToRecord('client', choices)).toEqual([
+      ...required,
+      { purpose: 'progress_photos', granted: false },
     ]);
   });
 
@@ -81,10 +86,6 @@ describe('consentsToRecord', () => {
       progress_photos: true,
     });
 
-    expect(records.map((record) => record.purpose)).toEqual([
-      'terms',
-      'privacy_policy',
-      'analytics',
-    ]);
+    expect(records.map((record) => record.purpose)).toEqual(['terms', 'privacy_policy']);
   });
 });

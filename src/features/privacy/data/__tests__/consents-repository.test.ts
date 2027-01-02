@@ -46,18 +46,18 @@ async function failure(promise: Promise<unknown>): Promise<AppError> {
 }
 
 describe('consentsRepository.current', () => {
-  it('lee lo vigente de la propia cuenta, solo de las finalidades que la app conoce', async () => {
-    reply = { data: [row('health_data', true), row('analytics', false)], error: null };
+  it('lee lo vigente de la propia cuenta, solo de las finalidades que la app pide', async () => {
+    reply = { data: [row('health_data', true), row('progress_photos', false)], error: null };
 
     await expect(consentsRepository.current('u-1')).resolves.toEqual([
       { purpose: 'health_data', granted: true, at: AT },
-      { purpose: 'analytics', granted: false, at: AT },
+      { purpose: 'progress_photos', granted: false, at: AT },
     ]);
     expect(calls).toEqual([
       ['from', 'current_consents'],
       ['select', 'purpose, granted, granted_at'],
       ['eq', 'user_id', 'u-1'],
-      ['in', 'purpose', ['terms', 'privacy_policy', 'health_data', 'progress_photos', 'analytics']],
+      ['in', 'purpose', ['terms', 'privacy_policy', 'health_data', 'progress_photos']],
     ]);
   });
 
@@ -82,7 +82,7 @@ describe('consentsRepository.record', () => {
   it.each([
     ['health_data', false],
     ['progress_photos', true],
-    ['analytics', false],
+    ['progress_photos', false],
   ] as const)('manda %s = %s, la versión del texto y de dónde viene', async (purpose, granted) => {
     reply = { data: { ...row(purpose, granted), id: 7, source: 'settings' }, error: null };
 
@@ -103,12 +103,14 @@ describe('consentsRepository.record', () => {
   it('un fallo de la base es un AppError con su código', async () => {
     reply = { data: null, error: { code: 'P0001', message: 'rate_limited' } };
 
-    expect((await failure(consentsRepository.record('analytics', true))).code).toBe('rate_limited');
+    expect((await failure(consentsRepository.record('progress_photos', true))).code).toBe(
+      'rate_limited',
+    );
   });
 
   it.each([
     ['otra respuesta', row('health_data', true)],
-    ['otra finalidad', row('analytics', false)],
+    ['otra finalidad', row('progress_photos', false)],
     ['nada', null],
   ])('si la base devuelve %s, no se da por retirado', async (_name, data) => {
     reply = { data, error: null };

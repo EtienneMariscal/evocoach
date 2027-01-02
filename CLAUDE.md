@@ -88,7 +88,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
   vive solo en memoria (`useOnboardingDraft`; lo vacía `useDiscardDraftWhenFinished` al cerrar sesión o completar el alta). Las
-  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1.
+  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. No se pide permiso para medir el uso, porque la app no lo mide
+  (ADR 0112): `analytics` sigue en el enum de la base solo por las versiones ya repartidas; no lo vuelvas a añadir a `CONSENT_PURPOSES` sin algo que lo use.
 - Invitaciones (`src/features/invitations`, T3.1): el profesional crea (`create_invitation`), comparte y revoca (`revoke_invitation`, con
   `Alert` de confirmación) sus códigos en `/professional/invitations`, una pantalla de pila con cabecera nativa a la que se entra desde la
   pestaña Clientes. La lista sale de `invitations` bajo RLS; una `pending` con `expires_at` pasado sigue `pending` en la base, así que el
@@ -522,7 +523,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   y no lee nada. Un tipo de aviso nuevo se añade en `domain/notification-link.ts`; nunca se navega a una ruta que venga en los datos. A una pestaña se vuelve con `router.dismissTo`
   (`navigate` apilaría otra copia de las pestañas); a una pantalla, `router.navigate`. `jest-setup.ts` sustituye `notification-tap` en toda la suite.
 - Privacidad (`src/features/privacy`, T9.2, ADR 0082, migración 035; NO probado en móvil): `PrivacyScreen({ role })` en `/client/privacy` y `/professional/privacy`, desde la tarjeta
-  `PrivacyCard` de los ajustes. Lee `current_consents` y escribe con `record_consent` (`source: 'settings'`). Un toque da o retira cada permiso; solo retirar `health_data` pregunta antes,
+  `PrivacyCard` de los ajustes. El profesional no tiene permisos que cambiar (ADR 0112): ve lo que aceptó, con sus propios textos. Lee `current_consents` y escribe con `record_consent` (`source: 'settings'`). Un toque da o retira cada permiso; solo retirar `health_data` pregunta antes,
   porque TERMINA el vínculo en la misma transacción (`private.end_link`). Mientras esté retirado la base rechaza con `consent_missing` los vínculos nuevos, el peso, las medidas y las fotos
   (triggers): una tabla nueva de datos de salud que el cliente pueda escribir SIN plan ni vínculo lleva también `private.require_health_consent()`. Volver a darlo no recupera el vínculo. Las
   rutas `invitation-code`, `weight/new`, `measurements/new` y `photos/new` van dentro de `HealthConsentGate` (lo une la RUTA: `privacy` importa de `links` y `photos`). Los términos y la

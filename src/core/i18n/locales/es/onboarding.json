@@ -55,7 +55,10 @@
   },
   "consents": {
     "title": "Tu consentimiento",
-    "description": "Elige tú: no hay nada marcado de antemano. Puedes cambiarlo cuando quieras desde Ajustes.",
+    "description": {
+      "client": "Elige tú: no hay nada marcado de antemano. Puedes cambiarlo cuando quieras desde Ajustes.",
+      "professional": "Hacen falta los dos para tener una cuenta. No hay nada marcado de antemano."
+    },
     "required": "Obligatorios",
     "optional": "Opcionales",
     "submit": "Completar el alta",
@@ -76,10 +79,6 @@
       "progress_photos": {
         "title": "Permito guardar mis fotos de progreso",
         "description": "Solo las ve tu profesional si das este permiso, y puedes retirarlo cuando quieras."
-      },
-      "analytics": {
-        "title": "Permito medir el uso de la app",
-        "description": "Datos de uso anónimos para mejorar la app. Nunca incluyen tus datos de salud."
       }
     }
   }

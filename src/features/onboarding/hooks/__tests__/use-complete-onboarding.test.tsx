@@ -130,17 +130,16 @@ describe('useCompleteOnboarding: el envío', () => {
       return Promise.resolve({ ok: true, role: 'client' });
     });
 
-    await submit({ ...CLIENT_CHOICES, progress_photos: true });
+    await submit(CLIENT_CHOICES);
 
     expect(order).toEqual([
       'consent:terms',
       'consent:privacy_policy',
       'consent:health_data',
       'consent:progress_photos',
-      'consent:analytics',
       'complete',
     ]);
-    expect(repo.recordConsent).toHaveBeenCalledWith('analytics', false);
+    expect(repo.recordConsent).toHaveBeenCalledWith('progress_photos', false);
   });
 
   it('el cliente envía el código y no las especialidades', async () => {
@@ -212,7 +211,6 @@ describe('useCompleteOnboarding: el envío', () => {
       'privacy_policy',
       'health_data',
       'progress_photos',
-      'analytics',
     ]);
     expect(repo.completeOnboarding).toHaveBeenCalledTimes(1);
   });
@@ -223,14 +221,14 @@ describe('useCompleteOnboarding: el envío', () => {
     const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper });
 
     await act(async () => {
-      await result.current.run({ ...CLIENT_CHOICES, analytics: true });
+      await result.current.run({ ...CLIENT_CHOICES, progress_photos: true });
     });
     repo.recordConsent.mockClear();
     await act(async () => {
-      await result.current.run({ ...CLIENT_CHOICES, analytics: false });
+      await result.current.run({ ...CLIENT_CHOICES, progress_photos: false });
     });
 
-    expect(repo.recordConsent.mock.calls).toEqual([['analytics', false]]);
+    expect(repo.recordConsent.mock.calls).toEqual([['progress_photos', false]]);
   });
 });
 

@@ -34,7 +34,7 @@ registra algo uno de sus clientes: con un plan de tres meses en marcha puede no 
 
 - **La alerta de Sentry**: creada por el usuario el 28 de diciembre de 2026, con el correo de prueba recibido.
 - **Que un job parado avise solo**: ADR 0101.
-- **PostHog.** Pide una cuenta, una dependencia nueva y otro encargado del tratamiento, y estos objetivos ya salen de la base. El propio plan lo pone entre lo recortable. Se propone dejarlo para después de la beta.
+- **PostHog.** Pide una cuenta, una dependencia nueva y otro encargado del tratamiento, y estos objetivos ya salen de la base. El propio plan lo pone entre lo recortable. Se propone dejarlo para después de la beta. El permiso que lo esperaba en el alta se quitó (ADR 0112).
 
 ## Consecuencias y límites
 

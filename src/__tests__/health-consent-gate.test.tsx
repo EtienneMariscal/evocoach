@@ -122,7 +122,10 @@ describe('sin el permiso de los datos de salud (T9.2)', () => {
     [
       'con otro permiso retirado',
       () =>
-        Promise.resolve([health(true), { purpose: 'analytics' as const, granted: false, at: AT }]),
+        Promise.resolve([
+          health(true),
+          { purpose: 'progress_photos' as const, granted: false, at: AT },
+        ]),
     ],
     ['si no se puede saber (sin red)', () => Promise.reject(new AppError('network'))],
     ['mientras se lee', () => new Promise<never>(() => undefined)],

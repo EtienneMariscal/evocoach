@@ -56,7 +56,7 @@ Si se quisiera una copia contrafirmada, habría que pedirla al soporte de Supaba
 | Supabase                | Todos los datos de la app               | UE (Irlanda, eu-west-1: ADR 0022)         | DPA aceptado con los Términos; guardar copia   |
 | Expo Push → FCM/APNs    | Token y notificación en tránsito        | EE. UU. (Expo, Google, Apple)             | Payload sin datos de salud (ADR 0010, pendiente) |
 | Sentry                  | Errores sin datos personales            | UE (Frankfurt)                            | En uso (ADR 0021); falta aceptar el DPA        |
-| PostHog                 | Eventos con consentimiento              | UE (Frankfurt)                            | No se usa: no está en la política              |
+| PostHog                 | Ninguno                                 | —                                         | No se usa, y la app no pide permiso (ADR 0112) |
 | Resend (correo)         | Correo electrónico y código de acceso   | EE. UU., cláusulas tipo (ADR 0015)        | En uso en staging                              |
 | Vercel (web)            | IP de quien visita la web               | EE. UU.                                   | En uso; garantía por comprobar                 |
 | EAS / GitHub            | Código y builds, sin datos de usuarios  | —                                         | —                                              |
