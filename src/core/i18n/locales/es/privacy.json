@@ -1,11 +1,20 @@
 {
   "title": "Privacidad",
-  "description": "Aquí decides qué permisos das. Cámbialos cuando quieras: el cambio vale desde ese momento.",
-  "loading": "Cargando tus permisos…",
+  "description": {
+    "client": "Aquí decides qué permisos das. Cámbialos cuando quieras: el cambio vale desde ese momento.",
+    "professional": "Aquí ves lo que aceptaste al crear la cuenta. También puedes llevarte tus datos o borrar tu cuenta."
+  },
+  "loading": "Cargando lo que has aceptado…",
   "retry": "Reintentar",
   "card": {
-    "description": "Revisa los permisos que has dado y retira los que quieras.",
-    "open": "Ver mis permisos"
+    "client": {
+      "description": "Revisa los permisos que has dado y retira los que quieras.",
+      "open": "Ver mis permisos"
+    },
+    "professional": {
+      "description": "Consulta lo que aceptaste, llévate una copia de tus datos o borra tu cuenta.",
+      "open": "Ver mi privacidad"
+    }
   },
   "status": {
     "granted": "Permiso dado el {{date}}.",
@@ -23,11 +32,6 @@
       "withheld": "Tu profesional no puede ver tus fotos y no guardamos ninguna nueva. Las que ya tengas siguen en tu cuenta; si vuelves a dar el permiso, podrá verlas todas.",
       "grant": "Dar permiso para mis fotos",
       "withdraw": "Retirar el permiso de mis fotos"
-    },
-    "analytics": {
-      "title": "Uso de la app",
-      "grant": "Permitir medir mi uso",
-      "withdraw": "Dejar de medir mi uso"
     }
   },
   "accepted": {

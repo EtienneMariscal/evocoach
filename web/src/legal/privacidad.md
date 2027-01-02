@@ -55,8 +55,6 @@ Estos datos nos los das tú al usar la app, o los escribe tu profesional al hace
 
 Si eres cliente, sin el permiso de tus datos de salud no puedes usar la app, porque sirve justo para eso. El de las fotos es opcional. Puedes retirar los dos en **Ajustes → Privacidad**: el cambio vale desde ese momento, pero no afecta a lo que se hizo antes.
 
-Al crear la cuenta también te preguntamos si podemos medir tu uso de la app. Hoy no lo medimos: solo guardamos tu respuesta.
-
 La app calcula cuánto cumples tu plan y señala a tu profesional quién lleva días sin registrar nada. No decide nada por su cuenta: las decisiones las toma tu profesional.
 
 ## 4. Quién ve tus datos

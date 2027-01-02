@@ -80,11 +80,11 @@ describe('useOnboardingDraft', () => {
 
   it('recuerda los consentimientos ya registrados, con su valor', () => {
     useOnboardingDraft.getState().markConsentRecorded('terms', true);
-    useOnboardingDraft.getState().markConsentRecorded('analytics', false);
+    useOnboardingDraft.getState().markConsentRecorded('progress_photos', false);
 
     expect(useOnboardingDraft.getState().recordedConsents).toEqual({
       terms: true,
-      analytics: false,
+      progress_photos: false,
     });
   });
 

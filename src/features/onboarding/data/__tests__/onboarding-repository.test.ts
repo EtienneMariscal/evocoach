@@ -369,11 +369,11 @@ describe('onboardingRepository.recordConsent', () => {
   });
 
   it('también registra un «no»', async () => {
-    await onboardingRepository.recordConsent('analytics', false);
+    await onboardingRepository.recordConsent('progress_photos', false);
 
     expect(rpc).toHaveBeenCalledWith(
       'record_consent',
-      expect.objectContaining({ p_purpose: 'analytics', p_granted: false }),
+      expect.objectContaining({ p_purpose: 'progress_photos', p_granted: false }),
     );
   });
 

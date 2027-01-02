@@ -31,6 +31,8 @@ explícito de salud).
    - profesional: `terms` y `privacy_policy` (obligatorios), `analytics` (opcional);
    - cliente: `terms`, `privacy_policy` y `health_data` (obligatorios), `progress_photos` y `analytics` (opcionales).
 
+   _Cambiado por el ADR 0112: `analytics` ya no se pide a nadie, y al profesional no le queda ninguno opcional._
+
    De las opcionales se registra también el «no»: queda constancia de que se preguntó. `POLICY_VERSION` es `0.1` y los textos
    son PROVISIONALES hasta T9.1 (con revisión legal); al publicarlos se sube la versión y `record_consent` guarda una fila
    nueva por finalidad. `record_consent` aún no recibe `text_hash`.

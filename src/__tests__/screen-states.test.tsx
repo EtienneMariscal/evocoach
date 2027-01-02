@@ -518,7 +518,7 @@ const CASES: readonly ScreenCase[] = [
     route: 'professional/privacy.tsx',
     path: '/professional/privacy',
     read: 'consents',
-    loading: 'Cargando tus permisos…',
+    loading: 'Cargando lo que has aceptado…',
     loaded: /./,
   },
   {
@@ -677,7 +677,7 @@ const CASES: readonly ScreenCase[] = [
     route: 'client/privacy.tsx',
     path: '/client/privacy',
     read: 'consents',
-    loading: 'Cargando tus permisos…',
+    loading: 'Cargando lo que has aceptado…',
     loaded: /./,
   },
   {

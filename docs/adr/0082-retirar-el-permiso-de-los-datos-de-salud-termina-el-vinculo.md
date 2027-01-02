@@ -38,7 +38,7 @@ datos de prueba. _Cambiado por el ADR 0096 (migración 044): lo garantizaba la a
 **6. La pantalla.** «Privacidad», desde los ajustes de las dos zonas: una tarjeta por finalidad con el texto que se aceptó en el alta, lo que se dijo y cuándo, y un botón que dice lo que hace. Son
 botones y no casillas: el cambio vale al pulsarlo, sin un «Guardar» aparte. Un toque basta en los dos sentidos (retirar tiene que ser tan fácil como dar, art. 7.3), **salvo** los datos de salud, que
 avisan antes de lo que va a pasar porque no se deshace. Los términos y la política salen como información: dejar de aceptarlos es borrar la cuenta. El profesional solo ve el uso de la app; los
-otros dos permisos son de sus clientes.
+otros dos permisos son de sus clientes. _Cambiado por el ADR 0112: el del uso de la app ya no se pide, así que el profesional solo ve lo que aceptó._
 
 **7. Un aviso en vez de un formulario inútil.** `HealthConsentGate` envuelve las cuatro rutas del cliente que la base rechazaría (código, peso, medidas y fotos): dice por qué y lleva a los permisos.
 Es una ayuda, no la guarda: si aún no se sabe (cargando o sin red), sale la pantalla de siempre. Lo une cada ruta porque `privacy` ya importa de `links` y de `photos` (sería un ciclo).
@@ -55,7 +55,7 @@ irse la cuenta, en toda la app (`useDismissRetryOnAccountChange`).
 - El archivo de una foto subido a Storage por fuera de la app no tendría fila: lo barrerá T9.5.
 - `client_profiles` (altura, fecha de nacimiento, objetivo) no tiene trigger: la app todavía no escribe esos campos. Quien lo haga debe añadirlo.
 - Un cliente que retiró el permiso **antes** de la migración 035 conserva el vínculo hasta que lo repita. Hasta ahora la app no ofrecía retirarlo, así que no debería haber ninguno.
-- El permiso de medir el uso solo se guarda: la app aún no mide nada (PostHog es T10.6, que tendrá que respetarlo).
+- El permiso de medir el uso solo se guardaba, porque la app no mide nada. Dejó de pedirse en el ADR 0112.
 - El profesional no recibe un aviso: ve que el cliente ya no está, como cuando le dejan. No se le dice el motivo.
 - Los textos y `POLICY_VERSION` siguen siendo provisionales hasta T9.1.
 

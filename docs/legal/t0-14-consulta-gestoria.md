@@ -100,7 +100,7 @@ Salieron al diseñar la base de datos y están anotadas en las migraciones:
 9. **Menores**: la app se declara 18+ en los términos, sin verificar la edad. ¿Es suficiente?
 10. **Plazos de retención** previstos: registro de accesos 12 meses, notificaciones entregadas 90 días, copias de
     seguridad del proveedor hasta 365 días tras el borrado.
-11. **Transferencias**: Supabase (matriz en EE. UU., cláusulas tipo), Expo Push (EE. UU.), Sentry y PostHog en la UE.
+11. **Transferencias**: Supabase (matriz en EE. UU., cláusulas tipo), Expo Push (EE. UU.) y Sentry en la UE.
     ¿Bastan cláusulas tipo y minimización, o hace falta una evaluación de impacto de la transferencia?
 12. **Retirar el consentimiento de los datos de salud** (T9.2, ADR 0082): la app termina el vínculo con el profesional al
     instante, archiva el plan y no guarda más datos hasta que se vuelva a dar. Lo ya guardado sigue en la cuenta del

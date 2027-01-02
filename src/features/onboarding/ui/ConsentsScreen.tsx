@@ -78,17 +78,23 @@ export function ConsentsScreen() {
   return (
     <StepLayout
       title={t('onboarding:consents.title')}
-      description={t('onboarding:consents.description')}
+      description={
+        role === 'client'
+          ? t('onboarding:consents.description.client')
+          : t('onboarding:consents.description.professional')
+      }
     >
       <LegalLink page="privacy" />
       <Box gap={1}>
         <Text variant="label">{t('onboarding:consents.required')}</Text>
         {renderGroup(required)}
       </Box>
-      <Box gap={1}>
-        <Text variant="label">{t('onboarding:consents.optional')}</Text>
-        {renderGroup(optional)}
-      </Box>
+      {optional.length > 0 ? (
+        <Box gap={1}>
+          <Text variant="label">{t('onboarding:consents.optional')}</Text>
+          {renderGroup(optional)}
+        </Box>
+      ) : null}
       <OnboardingFormError code={error} />
       <Button
         label={t('onboarding:consents.submit')}
