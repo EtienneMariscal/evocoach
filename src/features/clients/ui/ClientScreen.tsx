@@ -9,6 +9,7 @@ import { ClientAdherenceRing, ClientStatusCard } from '@/features/dashboard';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { useEndLinkFlow } from '@/features/links';
 import { ClientPlanFooter, CurrentPlansCard, PlansPanel } from '@/features/plans';
+import { ReportPersonButton } from '@/features/reports';
 import { ClientTrackingSummary } from '@/features/tracking';
 import { ClientWeekCards } from '@/features/week';
 import {
@@ -80,14 +81,15 @@ type PanelProps = {
   tab: ClientTab;
   clientId: string;
   name: string;
-  unlink: ReactNode;
+  /** Desvincular y denunciar, al final del resumen. */
+  actions: ReactNode;
 };
 
 /**
  * El resumen (ADR 0108): cómo va el cliente (los datos de su fila del Panel), su semana y su constancia, su peso y sus medidas, su último check-in, sus planes
- * vigentes y, al final, «Desvincular». Enseña peso, medidas y entrenos nada más abrir la ficha, así que verlos también queda anotado a la vista del cliente.
+ * vigentes y, al final, «Desvincular» y «Denunciar». Enseña peso, medidas y entrenos nada más abrir la ficha, así que verlos también queda anotado a la vista del cliente.
  */
-function ClientSummaryPanel({ clientId, unlink }: { clientId: string; unlink: ReactNode }) {
+function ClientSummaryPanel({ clientId, actions }: { clientId: string; actions: ReactNode }) {
   useLogClientAccess({ action: 'view_measurements', clientId });
   return (
     <Box gap={3} testID="client-panel-summary">
@@ -96,7 +98,7 @@ function ClientSummaryPanel({ clientId, unlink }: { clientId: string; unlink: Re
       <ClientTrackingSummary clientId={clientId} />
       <ClientLastCheckinCard clientId={clientId} />
       <CurrentPlansCard clientId={clientId} />
-      {unlink}
+      {actions}
     </Box>
   );
 }
@@ -105,9 +107,9 @@ function ClientSummaryPanel({ clientId, unlink }: { clientId: string; unlink: Re
  * Lo que enseña cada pestaña. «Check-ins» lleva el cuestionario asignado y su día (T7.7) y los check-ins que el cliente ha enviado,
  * con su revisión (T7.10).
  */
-function ClientPanel({ tab, clientId, name, unlink }: PanelProps) {
+function ClientPanel({ tab, clientId, name, actions }: PanelProps) {
   if (tab === 'summary') {
-    return <ClientSummaryPanel clientId={clientId} unlink={unlink} />;
+    return <ClientSummaryPanel clientId={clientId} actions={actions} />;
   }
   if (tab === 'plans') {
     return <PlansPanel clientId={clientId} />;
@@ -198,18 +200,21 @@ export function ClientScreen() {
           tab={tab}
           clientId={data.clientId}
           name={name}
-          unlink={
-            <Button
-              testID="client-unlink"
-              variant="secondary"
-              label={t('clients:unlink.action')}
-              accessibilityLabel={t('clients:unlink.actionFor', { name })}
-              loading={unlink.pendingLinkId !== null}
-              onPress={() => {
-                unlink.confirm({ side: 'professional', linkId: data.linkId, clientName: name });
-              }}
-              fullWidth
-            />
+          actions={
+            <Box gap={1}>
+              <Button
+                testID="client-unlink"
+                variant="secondary"
+                label={t('clients:unlink.action')}
+                accessibilityLabel={t('clients:unlink.actionFor', { name })}
+                loading={unlink.pendingLinkId !== null}
+                onPress={() => {
+                  unlink.confirm({ side: 'professional', linkId: data.linkId, clientName: name });
+                }}
+                fullWidth
+              />
+              <ReportPersonButton name={name} clientId={data.clientId} />
+            </Box>
           }
         />
       </Screen>

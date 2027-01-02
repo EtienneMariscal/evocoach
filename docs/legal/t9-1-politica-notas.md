@@ -11,6 +11,7 @@ hace la app de verdad, no de una plantilla. No sustituye asesoría jurídica. Lo
 | 1 | No se nombra un delegado de protección de datos | Si hace falta |
 | 3 | Consentimiento explícito para los datos de salud y, aparte, para las fotos | Si basta para nutricionistas y entrenadores, o si los sanitarios necesitan otra base |
 | 3 | Seguridad, fallos y recuentos de uso, por interés legítimo | Si se acepta, y si hay que dejar escrita la ponderación |
+| 3, 6 y 8 | Las denuncias se guardan por obligación legal, 12 meses desde que se cierran, y no van en la copia de los datos | Si la base y el plazo son correctos, y qué se le enseña a la persona denunciada si pide ver sus datos |
 | 3 | Sin el permiso de los datos de salud, un cliente no puede usar la app | Si el consentimiento sigue siendo libre |
 | 4 | Un profesional nuevo ve todo el historial anterior del cliente | Si hay que limitarlo o volver a pedir permiso |
 | 5 | Garantías para Estados Unidos, sin detallarlas por empresa | Qué garantía tiene cada una. Comprobado solo para Supabase y Resend (cláusulas tipo); faltan Expo, Google, Sentry y Vercel |

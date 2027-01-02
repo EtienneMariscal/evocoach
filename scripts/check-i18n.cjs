@@ -47,6 +47,7 @@ const DEFAULTS = {
     'checkins:client.form.errors.',
     'checkins:review.feedback.errors.',
     'reminders:kinds.',
+    'reports:reasons.',
     'reminders:silent.',
     'reminders:weekdays.',
     'reminders:form.when.',

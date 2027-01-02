@@ -5,6 +5,7 @@ import { useTranslation } from '@/core/i18n';
 import { formatLocalDay } from '@/core/utils/format-date';
 import { routeParam } from '@/core/utils/route-param';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
+import { ReportPhotoButton } from '@/features/reports';
 import { Button, Card, Screen, StackHeader, Text } from '@/ui/primitives';
 
 import type { ProgressPhoto } from '../domain/photo-gallery';
@@ -82,7 +83,12 @@ export function ClientPhotoViewerScreen() {
       </Card>
     );
   } else {
-    body = <ClientPhotoViewer photo={photo} />;
+    body = (
+      <>
+        <ClientPhotoViewer photo={photo} />
+        <ReportPhotoButton clientId={clientId} photoId={photo.id} />
+      </>
+    );
   }
 
   return (

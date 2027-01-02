@@ -452,6 +452,19 @@ describe('abrir una foto (T7.5)', () => {
     expect(access.signedUrl).toHaveBeenCalledTimes(2);
   });
 
+  it('se puede denunciar, y la denuncia sabe qué foto es (T9.1)', async () => {
+    await openPhotos();
+    await openViewer('p-3');
+
+    await fireEvent.press(await screen.findByTestId('report-photo'));
+
+    await waitFor(() => {
+      expect(screen).toHavePathname(`/professional/client/${CLIENT}/report`);
+    });
+    expect(screen).toHaveSearchParams({ id: CLIENT, photoId: 'p-3' });
+    expect(screen.getByTestId('report-photo-note')).toBeOnTheScreen();
+  });
+
   it('una foto que ya no está en la lista (se retiró el permiso, se borró) lo dice sin pedir ningún archivo', async () => {
     await openPhotos();
     await screen.findByTestId('client-photo-row-p-3');

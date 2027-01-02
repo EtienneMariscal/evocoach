@@ -13,7 +13,7 @@ Las leyes se leyeron en el BOE el 2 de enero de 2027. «LGDCU» es el [Real Decr
 | 1 | Se aceptan con una casilla, y no mandamos ningún correo | Si hace falta un acuse de recibo en 24 horas (LSSI, art. 28) |
 | 5 | evocoach no comprueba la titulación de los profesionales | Si basta con decirlo o hay que pedir alguna prueba |
 | 5 | El encargo del tratamiento (art. 28 del RGPD) es parte de los términos | Si vale aceptarlo con la misma casilla o necesita una aparte. El texto del encargo está sin escribir |
-| 7 | Una persona revisa los avisos, que llegan por correo, y explica lo que decide | Si cumple la DSA (arts. 11, 12, 14, 16 y 17) y en qué idiomas hay que atender |
+| 7 | Una persona revisa las denuncias, que llegan por la app o por correo, y explica lo que decide | Si cumple la DSA (arts. 11, 12, 14, 16 y 17) y en qué idiomas hay que atender |
 | 10, 12 y 13 | Avisamos 30 días antes de un cambio importante o del cierre | Si el plazo y los motivos son válidos (LGDCU, arts. 85 y 126) |
 | 11 | Respondemos de los daños que causemos, sin ningún tope | Si conviene poner un límite frente a los profesionales. Con los consumidores la ley no lo deja (LGDCU, art. 86) |
 | 12 | Te vas cuando quieras, sin coste, borrando la cuenta | Si se aplica el desistimiento de 14 días. En ese caso, desde el 25 de enero de 2027 la app necesita una función «desistir del contrato aquí» (LGDCU, art. 106 bis) |
@@ -27,11 +27,10 @@ El nombre «evocoach» no se reclama como propio en el apartado 8, a la espera d
 Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarlo.
 
 - [ ] **El acuerdo de encargo del tratamiento** con cada profesional. En el apartado 5 sale como pendiente.
-- [ ] **Denunciar desde dentro de la app.** Google lo exige a las apps con contenido de sus usuarios, aunque solo lo vean dos personas ([contenido generado por usuarios](https://support.google.com/googleplay/android-developer/answer/9876937)). Hoy solo hay un correo. También
-  pide poder bloquear: terminar el vínculo ya lo hace, porque para volver a vincularse hace falta otro código.
+- [x] **Denunciar desde dentro de la app**, que Google exige ([ADR 0113](../adr/0113-denunciar-desde-la-app.md)). Bloquear ya se podía: terminar el vínculo corta el acceso y para volver hace falta otro código.
 - [ ] **Volver a pedir la aceptación** cuando cambie la versión. La app guarda qué versión se aceptó, pero no la compara con la actual. La política de privacidad promete lo mismo con los permisos.
 - [ ] **Avisar a todas las cuentas** de un cambio o de un cierre. Hoy no hay forma de hacerlo.
-- [ ] **Una guía para atender avisos**: quién los lee, en qué plazo, cómo se quita un contenido y cómo se suspende una cuenta.
+- [x] **Una guía para atender avisos**: [`denuncias.md`](../runbooks/denuncias.md). Falta que el abogado revise qué hacer cuando puede haber un delito.
 - [ ] **Enlazarlos desde la app**, junto a su casilla del alta y en los ajustes. Las páginas se publican antes que la versión que las enlaza.
 - [ ] **Un buzón de correo** y **subir `POLICY_VERSION`**, igual que para la política.
 

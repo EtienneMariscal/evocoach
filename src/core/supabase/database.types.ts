@@ -944,6 +944,9 @@ isOneToOne: false
 "replace_checkin_question":
 { Args: { "p_config": Json,"p_help": string,"p_label": string,"p_question_id": string,"p_required": boolean,"p_type": Database["public"]['Enums']["question_type"] }; Returns: string
                            },
+"report_content":
+{ Args: { "p_client_id"?: string,"p_details"?: string,"p_photo_id"?: string,"p_reason": Database["public"]['Enums']["report_reason"] }; Returns: undefined
+                           },
 "request_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1107,7 +1110,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "access_action": "view_client"|"view_photo"|"view_measurements"|"view_checkin"|"export_data","checkin_status": "pending"|"submitted"|"reviewed","completion_status": "done"|"skipped","consent_purpose": "terms"|"privacy_policy"|"health_data"|"progress_photos"|"analytics","invitation_status": "pending"|"redeemed"|"expired"|"revoked","link_status": "pending"|"active"|"ended","meal_type": "breakfast"|"mid_morning"|"lunch"|"snack"|"dinner"|"other","measure_type": "weight"|"waist"|"hip"|"chest"|"arm"|"thigh"|"body_fat_pct","notification_kind": "checkin_due"|"plan_published"|"client_inactive"|"invitation_redeemed"|"reminder","notification_status": "queued"|"sent"|"failed"|"cancelled","photo_pose": "front"|"side"|"back","plan_kind": "diet"|"routine","plan_status": "draft"|"active"|"archived","question_type": "scale"|"number"|"yes_no"|"single_choice"|"multi_choice"|"text","sex": "female"|"male"|"other"|"unspecified","specialty": "nutrition"|"training","user_role": "professional"|"client","workout_status": "in_progress"|"completed"|"skipped"
+            "access_action": "view_client"|"view_photo"|"view_measurements"|"view_checkin"|"export_data","checkin_status": "pending"|"submitted"|"reviewed","completion_status": "done"|"skipped","consent_purpose": "terms"|"privacy_policy"|"health_data"|"progress_photos"|"analytics","invitation_status": "pending"|"redeemed"|"expired"|"revoked","link_status": "pending"|"active"|"ended","meal_type": "breakfast"|"mid_morning"|"lunch"|"snack"|"dinner"|"other","measure_type": "weight"|"waist"|"hip"|"chest"|"arm"|"thigh"|"body_fat_pct","notification_kind": "checkin_due"|"plan_published"|"client_inactive"|"invitation_redeemed"|"reminder","notification_status": "queued"|"sent"|"failed"|"cancelled","photo_pose": "front"|"side"|"back","plan_kind": "diet"|"routine","plan_status": "draft"|"active"|"archived","question_type": "scale"|"number"|"yes_no"|"single_choice"|"multi_choice"|"text","report_reason": "sexual"|"minor"|"harassment"|"danger"|"impersonation"|"privacy"|"other","sex": "female"|"male"|"other"|"unspecified","specialty": "nutrition"|"training","user_role": "professional"|"client","workout_status": "in_progress"|"completed"|"skipped"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1223,7 +1226,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_action": ["view_client", "view_photo", "view_measurements", "view_checkin", "export_data"],"checkin_status": ["pending", "submitted", "reviewed"],"completion_status": ["done", "skipped"],"consent_purpose": ["terms", "privacy_policy", "health_data", "progress_photos", "analytics"],"invitation_status": ["pending", "redeemed", "expired", "revoked"],"link_status": ["pending", "active", "ended"],"meal_type": ["breakfast", "mid_morning", "lunch", "snack", "dinner", "other"],"measure_type": ["weight", "waist", "hip", "chest", "arm", "thigh", "body_fat_pct"],"notification_kind": ["checkin_due", "plan_published", "client_inactive", "invitation_redeemed", "reminder"],"notification_status": ["queued", "sent", "failed", "cancelled"],"photo_pose": ["front", "side", "back"],"plan_kind": ["diet", "routine"],"plan_status": ["draft", "active", "archived"],"question_type": ["scale", "number", "yes_no", "single_choice", "multi_choice", "text"],"sex": ["female", "male", "other", "unspecified"],"specialty": ["nutrition", "training"],"user_role": ["professional", "client"],"workout_status": ["in_progress", "completed", "skipped"]
+            "access_action": ["view_client", "view_photo", "view_measurements", "view_checkin", "export_data"],"checkin_status": ["pending", "submitted", "reviewed"],"completion_status": ["done", "skipped"],"consent_purpose": ["terms", "privacy_policy", "health_data", "progress_photos", "analytics"],"invitation_status": ["pending", "redeemed", "expired", "revoked"],"link_status": ["pending", "active", "ended"],"meal_type": ["breakfast", "mid_morning", "lunch", "snack", "dinner", "other"],"measure_type": ["weight", "waist", "hip", "chest", "arm", "thigh", "body_fat_pct"],"notification_kind": ["checkin_due", "plan_published", "client_inactive", "invitation_redeemed", "reminder"],"notification_status": ["queued", "sent", "failed", "cancelled"],"photo_pose": ["front", "side", "back"],"plan_kind": ["diet", "routine"],"plan_status": ["draft", "active", "archived"],"question_type": ["scale", "number", "yes_no", "single_choice", "multi_choice", "text"],"report_reason": ["sexual", "minor", "harassment", "danger", "impersonation", "privacy", "other"],"sex": ["female", "male", "other", "unspecified"],"specialty": ["nutrition", "training"],"user_role": ["professional", "client"],"workout_status": ["in_progress", "completed", "skipped"]
           }
         }
 } as const

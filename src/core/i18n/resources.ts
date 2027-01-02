@@ -17,6 +17,7 @@ import photos from './locales/es/photos.json';
 import plans from './locales/es/plans.json';
 import privacy from './locales/es/privacy.json';
 import reminders from './locales/es/reminders.json';
+import reports from './locales/es/reports.json';
 import settings from './locales/es/settings.json';
 import sync from './locales/es/sync.json';
 import today from './locales/es/today.json';
@@ -43,6 +44,7 @@ export const resources = {
     navigation,
     notifications,
     reminders,
+    reports,
     settings,
     sync,
     invitations,

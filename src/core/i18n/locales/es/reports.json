@@ -1,0 +1,44 @@
+{
+  "title": "Denunciar",
+  "open": {
+    "person": "Denunciar",
+    "personFor": "Denunciar a {{name}}",
+    "photo": "Denunciar esta foto"
+  },
+  "intro": {
+    "client": "Cuéntanos si tu profesional ha escrito algo que no debería o te trata mal. Lo leerá una persona de evocoach. A tu profesional no le diremos que has sido tú, aunque puede imaginárselo.",
+    "professional": "Cuéntanos si tu cliente ha escrito o subido algo que no debería, o te trata mal. Lo leerá una persona de evocoach. A tu cliente no le diremos que has sido tú, aunque puede imaginárselo."
+  },
+  "photo": "Vas a denunciar la foto que tenías abierta. No hace falta que la describas.",
+  "emergency": "Si alguien está en peligro ahora mismo, llama al 112.",
+  "reason": "¿Qué pasa?",
+  "reasons": {
+    "sexual": "Desnudos o contenido sexual",
+    "minor": "Aparece un menor",
+    "harassment": "Acoso, amenazas o insultos",
+    "danger": "Anima a hacerse daño, a no comer o a tomar sustancias",
+    "impersonation": "Se hace pasar por quien no es o dice tener un título que no tiene",
+    "privacy": "Fotos o datos de otra persona sin su permiso",
+    "other": "Otra cosa"
+  },
+  "details": {
+    "label": "Qué has visto y dónde",
+    "optional": "Algo más que debamos saber (opcional)",
+    "helper": "Por ejemplo, el nombre del plan, el día del check-in o lo que te ha escrito."
+  },
+  "errors": {
+    "reason": "Elige un motivo.",
+    "details": "Cuéntanos qué has visto y dónde."
+  },
+  "truth": "Al enviarla nos dices que, hasta donde sabes, es verdad.",
+  "send": "Enviar denuncia",
+  "sent": {
+    "title": "Denuncia enviada",
+    "next": "La revisaremos y te escribiremos al correo de tu cuenta para contarte qué hemos decidido.",
+    "leave": {
+      "client": "Tu profesional sigue viendo tus datos. Si no quieres, puedes dejarlo desde la pantalla «Hoy».",
+      "professional": "Seguís vinculados. Si no quieres, puedes desvincular a tu cliente desde su ficha."
+    },
+    "back": "Volver"
+  }
+}

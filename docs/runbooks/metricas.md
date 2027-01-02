@@ -56,7 +56,7 @@ El botón **Send Test Notification** de la edición comprueba que el correo sigu
 
 ## 5. El aviso de jobs parados
 
-Cada hora, el job `heartbeat` le dice a Sentry si los demás van bien (ADR 0101). Llega un correo si algo va mal o si la señal deja de llegar.
+Cada hora, el job `heartbeat` le dice a Sentry si los demás van bien (ADR 0101) y si no queda ninguna denuncia por atender (ADR 0113). Llega un correo si algo va mal o si la señal deja de llegar.
 
 Activo en staging desde el 28 de diciembre de 2026, con el correo de prueba recibido. En producción se activa al montarla ([`montar-produccion.md`](montar-produccion.md) §7).
 
@@ -96,7 +96,7 @@ Necesita permiso expreso: la base empieza a llamar a un servicio externo. En Sen
 
 ### Cuando llega el correo
 
-Ejecuta `select * from private.job_health();` y sigue la tabla del apartado 3. Si la consulta no responde, el problema es la base: mira si Supabase ha pausado el proyecto.
+Puede ser un job o una denuncia, y el correo no dice cuál. Ejecuta `select * from private.open_reports();` y, si sale alguna, sigue [`denuncias.md`](denuncias.md). Ejecuta también `select * from private.job_health();` y sigue la tabla del apartado 3. Si la consulta no responde, el problema es la base: mira si Supabase ha pausado el proyecto.
 
 ### Apagarlo
 

@@ -109,6 +109,7 @@ export const JOBS: Record<string, Zone[]> = {
           route: 'professional/client/[id]/photos/[photoId]',
           open: `professional/client/${CLIENT}/photos/${PHOTO}`,
         },
+        { route: 'professional/client/[id]/report', open: `professional/client/${CLIENT}/report` },
         { route: 'professional/plan/new', open: `professional/plan/new?clientId=${CLIENT}` },
         { route: 'professional/plan/[id]', open: `professional/plan/${PLAN}` },
         {
@@ -179,6 +180,7 @@ export const JOBS: Record<string, Zone[]> = {
         { route: 'client/measurements/new' },
         { route: 'client/weight/new' },
         { route: 'client/pending-sync' },
+        { route: 'client/report' },
         { route: 'client/photos/new' },
         { route: 'client/photos/[id]', open: `client/photos/${PHOTO}` },
         { route: 'client/photos/compare', open: `client/photos/compare?photoId=${PHOTO}` },
