@@ -20,7 +20,7 @@ const action = kind === 'borrado' ? 'Pedir el borrado por correo' : 'Escribirnos
 ---
 
 <section class="card contact" aria-label="Contacto">
-  {kind === 'responsable' ? (
+  {kind === 'responsable' || kind === 'titular' ? (
     <dl>
       <div>
         <dt>Titular de {SITE_NAME}</dt>
@@ -35,7 +35,7 @@ const action = kind === 'borrado' ? 'Pedir el borrado por correo' : 'Escribirnos
         <dd>{address}</dd>
       </div>
       <div>
-        <dt>Correo para privacidad</dt>
+        <dt>{kind === 'responsable' ? 'Correo para privacidad' : 'Correo'}</dt>
         <dd>{email ? <a href={`mailto:${email}`}>{email}</a> : '[correo, pendiente]'}</dd>
       </div>
     </dl>
