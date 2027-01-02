@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
 import { useTranslation } from '@/core/i18n';
+import { LegalLink } from '@/features/legal';
 import { Button } from '@/ui/primitives';
 
 import { PASSWORD_MIN_LENGTH, registerSchema, type RegisterValues } from '../domain/credentials';
@@ -62,6 +63,7 @@ export function RegisterScreen() {
         loading={signUp.pending}
         fullWidth
       />
+      <LegalLink page="privacy" />
       <Button
         variant="ghost"
         label={t('auth:register.login')}

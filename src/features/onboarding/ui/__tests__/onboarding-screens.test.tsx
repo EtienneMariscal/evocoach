@@ -513,6 +513,18 @@ describe('ConsentsScreen', () => {
     );
   });
 
+  it.each([
+    ['cliente', prepareClient],
+    ['profesional', preparePro],
+  ])('el %s puede leer la política antes de marcar nada', async (_role, prepare) => {
+    prepare();
+
+    await renderScreen(<ConsentsScreen />);
+
+    expect(screen.getByRole('button', { name: 'Política de privacidad' })).toBeEnabled();
+    expect(isChecked(PRIVACY)).toBe(false);
+  });
+
   it('no se puede terminar sin los obligatorios', async () => {
     prepareClient();
     await renderScreen(<ConsentsScreen />);

@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from '@/core/i18n';
 import { useSessionUser } from '@/features/auth';
 import { InactivityThresholdCard } from '@/features/dashboard';
+import { LegalCard } from '@/features/legal';
 import { NotificationPreferencesCard, NotificationsCard } from '@/features/notifications';
 import { PrivacyCard } from '@/features/privacy';
 import { RemindersCard } from '@/features/reminders';
@@ -19,6 +20,8 @@ import { useThemePreference, type Density } from '@/ui/theme';
  * hay botón de guardar. El idioma es solo informativo mientras la app esté únicamente en español (fase 2: catalán e inglés).
  * `children` son los ajustes propios de un rol (los del profesional, T8.4), que van arriba; los avisos (T8.5) y la
  * privacidad (T9.2) son de los dos roles, y qué se enseña a cada uno lo decide `role`.
+ *
+ * «Cerrar sesión» se queda al final: es donde lo busca la gente y el flujo E2E que la cierra.
  */
 export function SettingsScreen({
   density,
@@ -80,6 +83,8 @@ export function SettingsScreen({
         </Text>
         <ListItem title={t('settings:language.current')} />
       </Card>
+
+      <LegalCard density={density} />
 
       <Card density={density}>
         <Text variant="heading" accessibilityRole="header">
