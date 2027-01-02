@@ -9,7 +9,12 @@ import { QueryStatus, usePullToRefresh, useRefreshErrorToast } from '@/features/
 import { Button, Card, ListItem, Text } from '@/ui/primitives';
 import { createStyles } from '@/ui/theme';
 
-import { sortWeightEntries, summarizeWeight, type WeightEntry } from '../domain/weight';
+import {
+  sortWeightEntries,
+  summarizeWeight,
+  weekAverage,
+  type WeightEntry,
+} from '../domain/weight';
 import { useRefreshWeightOnFocus, useWeightHistory } from '../hooks/use-weight';
 import { formatDay } from './format-day';
 import { useWeightChangeText } from './use-weight-change-text';
@@ -43,6 +48,7 @@ function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
     );
   }
   const change = changeText(summary);
+  const average = weekAverage(entries);
   return (
     <>
       <Card testID="weight-latest">
@@ -54,8 +60,13 @@ function WeightSummary({ entries }: { entries: readonly WeightEntry[] }) {
         </Text>
         <Text tone="secondary">{formatDay(latest.localDate)}</Text>
         {change === null ? null : <Text testID="weight-change">{change}</Text>}
+        {average === null ? null : (
+          <Text tone="secondary" testID="weight-average">
+            {t('tracking:weight.average', { value: formatDecimal(average, 2) })}
+          </Text>
+        )}
       </Card>
-      <WeightChart entries={entries} />
+      <WeightChart entries={entries} trend />
     </>
   );
 }

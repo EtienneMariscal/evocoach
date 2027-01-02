@@ -1,6 +1,17 @@
 import { useTranslation } from '@/core/i18n';
 import { formatDecimal } from '@/core/utils/format-number';
-import { Box, Button, Checkbox, Input, RadioOption, Text } from '@/ui/primitives';
+import { stepDecimal } from '@/core/utils/step-decimal';
+import {
+  Box,
+  Button,
+  Checkbox,
+  Input,
+  RadioOption,
+  ScaleInput,
+  ScaleOption,
+  StepperInput,
+  Text,
+} from '@/ui/primitives';
 
 import {
   NUMBER_ANSWER_DECIMALS,
@@ -24,13 +35,29 @@ type Props = {
 /** Lo más que se escribe en un campo numérico: ocho cifras, la coma y cuatro decimales caben de sobra. */
 const NUMBER_INPUT_MAX_CHARS = 16;
 
+/** «−» y «+» mueven de uno en uno, o de décima en décima si lo escrito lleva decimales: la pregunta no dice su paso. */
+const stepOf = (text: string) => (/[.,]/.test(text) ? 0.1 : 1);
+
 const optionsOf = (question: CheckinQuestion): readonly string[] => question.config.options ?? [];
 
-/** El texto de la pregunta y su ayuda, encima de las opciones (en un campo de escribir, los lleva el propio campo). */
-function Heading({ question }: { question: CheckinQuestion }) {
+/**
+ * El texto de la pregunta y su ayuda, encima de las opciones (en un campo de escribir, los lleva el propio campo). En una escala, al lado,
+ * lo elegido.
+ */
+function Heading({ question, chosen }: { question: CheckinQuestion; chosen?: string | undefined }) {
   return (
     <Box gap={1}>
-      <Text variant="bodyStrong">{question.label}</Text>
+      <Box row wrap align="baseline" justify="space-between" gap={2}>
+        {/* Un enunciado largo salta de línea; lo elegido baja debajo. */}
+        <Box style={{ flexShrink: 1, maxWidth: '100%' }}>
+          <Text variant="bodyStrong">{question.label}</Text>
+        </Box>
+        {chosen === undefined ? null : (
+          <Text tone="secondary" numeric testID={`checkin-q-${question.id}-chosen`}>
+            {chosen}
+          </Text>
+        )}
+      </Box>
       {question.help === null ? null : <Text tone="secondary">{question.help}</Text>}
     </Box>
   );
@@ -124,7 +151,8 @@ function ClearAnswer({ question, onClear }: { question: CheckinQuestion; onClear
 }
 
 /**
- * El campo de una pregunta de un check-in según su tipo (T7.9, ADR 0066): escala del 1 al 10 (botones), número, sí/no y opción única
+ * El campo de una pregunta de un check-in según su tipo (T7.9, ADR 0066): escala del 1 al 10 (casillas), número (con
+ * «−» y «+», ADR 0111), sí/no y opción única
  * (opciones de una), opción múltiple (casillas) y texto. Cada uno con su obligatoriedad y lo que pide, y con su error debajo (el
  * texto del código, nunca solo el color). Una pregunta opcional de una sola respuesta lleva «Borrar mi respuesta» cuando hay una.
  */
@@ -135,30 +163,43 @@ export function QuestionField({ question, value, onChange, error }: Props) {
   const errorMessage = error === undefined ? undefined : errorText(error);
 
   if (question.type === 'number' || question.type === 'text') {
-    const typing =
-      question.type === 'number'
-        ? ({
-            inputMode: 'decimal',
-            maxLength: NUMBER_INPUT_MAX_CHARS,
-            autoCapitalize: 'none',
-          } as const)
-        : ({
-            multiline: true,
-            maxLength: question.config.max_length ?? TEXT_ANSWER_MAX_LENGTH,
-            autoCapitalize: 'sentences',
-          } as const);
+    const text = typeof value === 'string' ? value : '';
+    const shared = {
+      testID,
+      label: question.label,
+      value: text,
+      onChangeText: onChange,
+      autoCorrect: false,
+      ...(question.help === null ? {} : { helper: question.help }),
+      ...(errorMessage === undefined ? {} : { error: errorMessage }),
+    };
+    const step = stepOf(text);
+    const { min, max } = question.config;
+    // Vacío se cuenta desde 0: con un mínimo, el primer toque lo escribe.
+    const moved = (direction: 1 | -1) =>
+      stepDecimal(text, direction, { step, min: min ?? 0, max, from: 0 });
+    const stepText = { step: formatDecimal(step), label: question.label };
     return (
       <Box gap={2}>
-        <Input
-          testID={testID}
-          label={question.label}
-          {...(question.help === null ? {} : { helper: question.help })}
-          value={typeof value === 'string' ? value : ''}
-          onChangeText={onChange}
-          autoCorrect={false}
-          {...typing}
-          {...(errorMessage === undefined ? {} : { error: errorMessage })}
-        />
+        {question.type === 'number' ? (
+          <StepperInput
+            {...shared}
+            inputMode="decimal"
+            maxLength={NUMBER_INPUT_MAX_CHARS}
+            autoCapitalize="none"
+            lower={moved(-1)}
+            higher={moved(1)}
+            lowerLabel={t('checkins:client.form.number.lower', stepText)}
+            higherLabel={t('checkins:client.form.number.higher', stepText)}
+          />
+        ) : (
+          <Input
+            {...shared}
+            multiline
+            maxLength={question.config.max_length ?? TEXT_ANSWER_MAX_LENGTH}
+            autoCapitalize="sentences"
+          />
+        )}
         <Meta question={question} />
       </Box>
     );
@@ -171,39 +212,25 @@ export function QuestionField({ question, value, onChange, error }: Props) {
   let field;
   if (question.type === 'scale') {
     field = (
-      <Box
-        row
-        wrap
-        gap={2}
-        accessibilityRole="radiogroup"
+      <ScaleInput
         accessibilityLabel={t('checkins:client.form.scale.group', { label: question.label })}
       >
-        {SCALE_VALUES.map((scaleValue) => {
-          const selected = value === scaleValue;
-          return (
-            <Button
-              key={scaleValue}
-              testID={`checkin-q-${question.id}-${String(scaleValue)}`}
-              variant={selected ? 'primary' : 'secondary'}
-              label={String(scaleValue)}
-              accessibilityLabel={
-                selected
-                  ? t('checkins:client.form.scale.selected', {
-                      label: question.label,
-                      value: scaleValue,
-                    })
-                  : t('checkins:client.form.scale.option', {
-                      label: question.label,
-                      value: scaleValue,
-                    })
-              }
-              onPress={() => {
-                onChange(scaleValue);
-              }}
-            />
-          );
-        })}
-      </Box>
+        {SCALE_VALUES.map((scaleValue) => (
+          <ScaleOption
+            key={scaleValue}
+            testID={`checkin-q-${question.id}-${String(scaleValue)}`}
+            value={scaleValue}
+            selected={value === scaleValue}
+            accessibilityLabel={t('checkins:client.form.scale.option', {
+              label: question.label,
+              value: scaleValue,
+            })}
+            onSelect={() => {
+              onChange(scaleValue);
+            }}
+          />
+        ))}
+      </ScaleInput>
     );
   } else if (question.type === 'yes_no') {
     field = (
@@ -265,7 +292,14 @@ export function QuestionField({ question, value, onChange, error }: Props) {
 
   return (
     <Box gap={2}>
-      <Heading question={question} />
+      <Heading
+        question={question}
+        chosen={
+          question.type === 'scale' && typeof value === 'number'
+            ? t('checkins:client.form.scale.value', { value })
+            : undefined
+        }
+      />
       {field}
       {canClear ? (
         <ClearAnswer

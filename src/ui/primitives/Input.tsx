@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { createStyles, useTheme } from '../theme';
@@ -39,6 +39,11 @@ export type InputProps = Pick<
    * lector de pantalla) y el mensaje de error lo escribe la fila, que tiene sitio.
    */
   cell?: boolean;
+  /** Una cifra grande y centrada, el dato principal de la pantalla. */
+  figure?: boolean;
+  /** Un control pegado al campo por cada lado (`StepperInput`). */
+  before?: ReactNode;
+  after?: ReactNode;
 };
 
 const useStyles = createStyles((theme) => ({
@@ -61,6 +66,10 @@ const useStyles = createStyles((theme) => ({
     paddingHorizontal: theme.space[0],
     textAlign: 'center',
   },
+  figure: { ...theme.typography.numberLarge, ...theme.numeric, textAlign: 'center' },
+  sides: { flexDirection: 'row', alignItems: 'center', gap: theme.space[2] },
+  // Cede él, no los botones.
+  grow: { flex: 1, minWidth: 0 },
   multiline: { textAlignVertical: 'top' },
   focused: { borderColor: theme.color.border.focus, borderWidth: theme.borderWidth.strong },
   invalid: { borderColor: theme.color.feedback.danger, borderWidth: theme.borderWidth.strong },
@@ -79,6 +88,9 @@ export function Input({
   disabled = false,
   multiline = false,
   cell = false,
+  figure = false,
+  before,
+  after,
   ...rest
 }: InputProps) {
   const styles = useStyles();
@@ -87,6 +99,34 @@ export function Input({
   const [focused, setFocused] = useState(false);
   const invalid = error !== undefined && error !== '';
   const hint = invalid ? error : helper;
+  const hasSides = before !== undefined || after !== undefined;
+
+  const field = (
+    <TextInput
+      {...rest}
+      multiline={multiline}
+      editable={!disabled}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabelledBy={accessibilityLabel === undefined && !cell ? labelId : undefined}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled }}
+      allowFontScaling
+      maxFontSizeMultiplier={theme.maxFontScale[figure ? 'numberLarge' : 'body']}
+      placeholderTextColor={theme.color.text.secondary}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={[
+        styles.input,
+        cell ? styles.cell : undefined,
+        figure ? styles.figure : undefined,
+        hasSides ? styles.grow : undefined,
+        multiline ? styles.multiline : undefined,
+        focused ? styles.focused : undefined,
+        invalid ? styles.invalid : undefined,
+        disabled ? styles.disabled : undefined,
+      ]}
+    />
+  );
 
   return (
     <View style={styles.field}>
@@ -95,28 +135,15 @@ export function Input({
           {label}
         </Text>
       )}
-      <TextInput
-        {...rest}
-        multiline={multiline}
-        editable={!disabled}
-        accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityLabelledBy={accessibilityLabel === undefined && !cell ? labelId : undefined}
-        accessibilityHint={hint}
-        accessibilityState={{ disabled }}
-        allowFontScaling
-        maxFontSizeMultiplier={theme.maxFontScale.body}
-        placeholderTextColor={theme.color.text.secondary}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={[
-          styles.input,
-          cell ? styles.cell : undefined,
-          multiline ? styles.multiline : undefined,
-          focused ? styles.focused : undefined,
-          invalid ? styles.invalid : undefined,
-          disabled ? styles.disabled : undefined,
-        ]}
-      />
+      {hasSides ? (
+        <View style={styles.sides}>
+          {before}
+          {field}
+          {after}
+        </View>
+      ) : (
+        field
+      )}
       {cell ? null : invalid ? (
         <Text
           variant="caption"

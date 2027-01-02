@@ -282,9 +282,43 @@ describe('formulario del check-in (T7.9)', () => {
 
     // Cada botón dice la pregunta: al saltar de uno a otro, un «7» suelto no dice de qué.
     expect(
-      screen.getByRole('button', { name: 'Energía: 7 de 10, seleccionado' }),
+      screen.getByRole('radio', { name: 'Energía: 7 de 10', checked: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Energía: 8 de 10' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('radio', { name: 'Energía: 8 de 10', checked: false }),
+    ).toBeOnTheScreen();
+  });
+
+  it('el valor elegido de la escala se escribe junto a la pregunta', async () => {
+    await openForm();
+    expect(screen.queryByTestId('checkin-q-energy-chosen')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('checkin-q-energy-7'));
+
+    expect(screen.getByTestId('checkin-q-energy-chosen')).toHaveTextContent('7 de 10');
+  });
+
+  it('un número se ajusta con «−» y «+»: de uno en uno, o por décimas si lleva decimales', async () => {
+    await openForm();
+    const field = () => screen.getByTestId('checkin-q-weight');
+    const plus = (step: string) =>
+      fireEvent.press(screen.getByRole('button', { name: `Sumar ${step} a: Peso de hoy` }));
+
+    // Vacío, el primer toque escribe el mínimo de la pregunta, y por debajo no baja.
+    await plus('1');
+    expect(field()).toHaveDisplayValue('30');
+    expect(screen.getByTestId('checkin-q-weight-minus')).toBeDisabled();
+    await plus('1');
+    expect(field()).toHaveDisplayValue('31');
+
+    await fireEvent.changeText(field(), '72,9');
+    await plus('0,1');
+    await plus('0,1');
+    expect(field()).toHaveDisplayValue('73,1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Restar 0,1 a: Peso de hoy' }));
+    expect(field()).toHaveDisplayValue('73,0');
+    await fireEvent.changeText(field(), '200');
+    expect(screen.getByTestId('checkin-q-weight-plus')).toBeDisabled();
   });
 
   it('enviar sin responder las obligatorias dice cuáles faltan y no envía nada', async () => {
@@ -543,7 +577,7 @@ describe('borrador del formulario (T7.9)', () => {
     expect(screen.getByTestId('checkin-q-weight')).toHaveDisplayValue('71,2');
     expect(screen.getByTestId('checkin-q-notes')).toHaveDisplayValue('A medias');
     expect(
-      screen.getByRole('button', { name: 'Energía: 4 de 10, seleccionado' }),
+      screen.getByRole('radio', { name: 'Energía: 4 de 10', checked: true }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Sí' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'B' })).toBeChecked();
@@ -555,7 +589,7 @@ describe('borrador del formulario (T7.9)', () => {
 
     expect(screen.getByTestId('checkin-q-weight')).toHaveDisplayValue('');
     expect(screen.getByTestId('checkin-q-notes')).toHaveDisplayValue('');
-    expect(screen.queryByRole('button', { name: /seleccionado/ })).toBeNull();
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
   });
 
   it('tras enviarlo el borrador se borra: el siguiente check-in empieza vacío', async () => {
@@ -580,6 +614,6 @@ describe('borrador del formulario (T7.9)', () => {
     await screen.findByTestId('checkin-send');
 
     expect(screen.getByTestId('checkin-q-weight')).toHaveDisplayValue('');
-    expect(screen.queryByRole('button', { name: /seleccionado/ })).toBeNull();
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
   });
 });

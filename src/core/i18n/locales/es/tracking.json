@@ -84,8 +84,11 @@
     },
     "chart": {
       "range": "Entre {{min}} y {{max}} kg",
-      "label": "Gráfica de tu peso del {{from}} al {{to}}: de {{first}} kg a {{last}} kg, con un mínimo de {{min}} kg y un máximo de {{max}} kg."
+      "label": "Gráfica de tu peso del {{from}} al {{to}}: de {{first}} kg a {{last}} kg, con un mínimo de {{min}} kg y un máximo de {{max}} kg.",
+      "trend": "{{label}} La media de 7 días pasa de {{first}} kg a {{last}} kg.",
+      "legend": "Puntos: cada registro. Línea: media de 7 días."
     },
+    "average": "Media de 7 días: {{value}} kg",
     "history": {
       "title": "Historial"
     },
@@ -93,6 +96,9 @@
       "title": "Registrar peso",
       "value": "Peso (kg)",
       "valueHint": "Con coma o punto, por ejemplo 72,5",
+      "previous": "Anterior: {{value}} kg, el {{date}}",
+      "lower": "Restar {{step}} kg",
+      "higher": "Sumar {{step}} kg",
       "date": "Día",
       "dateHint": "dd/mm/aaaa",
       "replaces": "Ese día ya tienes {{value}} kg: se sustituirá por el nuevo.",

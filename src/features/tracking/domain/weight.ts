@@ -35,6 +35,14 @@ export function weightOn(
   return entries.find((entry) => entry.localDate === localDate);
 }
 
+/** El último registro ANTERIOR a un día, o `undefined` si no hay ninguno. */
+export function weightBefore(
+  entries: readonly WeightEntry[],
+  localDate: string,
+): WeightEntry | undefined {
+  return sortWeightEntries(entries).find((entry) => entry.localDate < localDate);
+}
+
 /** El historial con el peso de ese día puesto (sustituye el que hubiera o se añade), en el orden del historial. No modifica la entrada. */
 export function withWeight(
   entries: readonly WeightEntry[],
@@ -79,6 +87,31 @@ export function summarizeWeight(entries: readonly WeightEntry[]): WeightSummary 
   };
 }
 
+/** Los días de la tendencia: el de cada registro y los seis anteriores. */
+export const TREND_DAYS = 7;
+
+/** La media de los registros de los siete días que acaban en `localDate` (centésimas enteras) y cuántos son. */
+function weekMean(entries: readonly WeightEntry[], localDate: string) {
+  const week = entries.filter((entry) => {
+    const age = daysBetween(entry.localDate, localDate);
+    return age !== null && age >= 0 && age < TREND_DAYS;
+  });
+  const cents = week.reduce((sum, entry) => sum + toCents(entry.valueKg), 0);
+  return { kg: week.length === 0 ? null : cents / week.length / CENTS, count: week.length };
+}
+
+/**
+ * La media de los siete días que acaban en el último registro (ADR 0111), en kilos y redondeada a centésimas, o `null` si en esos días solo hay uno: sería él mismo.
+ */
+export function weekAverage(entries: readonly WeightEntry[]): number | null {
+  const [latest] = sortWeightEntries(entries);
+  if (latest === undefined) {
+    return null;
+  }
+  const { kg, count } = weekMean(entries, latest.localDate);
+  return kg === null || count < 2 ? null : Math.round(kg * CENTS) / CENTS;
+}
+
 /** Un punto de la gráfica: dónde cae en el dibujo (coordenadas del `viewBox`) y el registro que representa. */
 export type ChartPoint = { readonly x: number; readonly y: number; readonly entry: WeightEntry };
 
@@ -87,6 +120,17 @@ export type WeightChartGeometry = {
   readonly points: readonly ChartPoint[];
   /** Los puntos como los pide `Polyline` (`x,y x,y …`). */
   readonly polyline: string;
+  /**
+   * La tendencia (ADR 0111): en cada registro, la media de sus siete días. `null` si ningún registro tiene otro a menos de siete días: la
+   * línea sería la misma.
+   */
+  readonly trend: {
+    readonly polyline: string;
+    readonly firstKg: number;
+    readonly lastKg: number;
+    /** El último punto de la línea. */
+    readonly end: { readonly x: number; readonly y: number };
+  } | null;
   readonly minKg: number;
   readonly maxKg: number;
   readonly first: WeightEntry;
@@ -127,18 +171,39 @@ export function buildWeightChart(
   const maxKg = Math.max(...values);
   const innerWidth = box.width - 2 * box.padding;
   const innerHeight = box.height - 2 * box.padding;
+  // El más pesado arriba: el eje de SVG crece hacia abajo.
+  const yOf = (kg: number) =>
+    round1(
+      box.padding + (1 - (maxKg === minKg ? 0.5 : (kg - minKg) / (maxKg - minKg))) * innerHeight,
+    );
   const points = ascending.map((entry) => {
     const elapsed = daysBetween(first.localDate, entry.localDate) ?? 0;
-    const ratio = maxKg === minKg ? 0.5 : (entry.valueKg - minKg) / (maxKg - minKg);
     return {
       x: round1(box.padding + (elapsed / span) * innerWidth),
-      // El más pesado arriba: el eje de SVG crece hacia abajo.
-      y: round1(box.padding + (1 - ratio) * innerHeight),
+      y: yOf(entry.valueKg),
       entry,
     };
   });
+  // Con TODOS los registros, también los que no entran en la gráfica: la media de los primeros puntos los necesita.
+  const means = ascending.map((entry) => weekMean(entries, entry.localDate));
+  const trendPoints = points.map((point, index) => ({
+    x: point.x,
+    y: yOf(means[index]?.kg ?? point.entry.valueKg),
+  }));
+  const end = trendPoints[trendPoints.length - 1];
+  const toKg = (kg: number | null | undefined, entry: WeightEntry) =>
+    Math.round((kg ?? entry.valueKg) * CENTS) / CENTS;
   return {
     points,
+    trend:
+      end !== undefined && means.some((mean) => mean.count > 1)
+        ? {
+            polyline: trendPoints.map((point) => `${point.x},${point.y}`).join(' '),
+            firstKg: toKg(means[0]?.kg, first),
+            lastKg: toKg(means[means.length - 1]?.kg, last),
+            end,
+          }
+        : null,
     polyline: points.map((point) => `${point.x},${point.y}`).join(' '),
     minKg,
     maxKg,

@@ -12,6 +12,7 @@ export { ListItem, type ListItemProps } from './ListItem';
 export { ProgressBar, ProgressRing, ProgressSteps } from './Progress';
 export { RadioOption, type RadioOptionProps } from './RadioOption';
 export { RowList } from './RowList';
+export { ScaleInput, ScaleOption, type ScaleInputProps, type ScaleOptionProps } from './ScaleInput';
 export { Screen, type ScreenProps } from './Screen';
 export { ScreenFooter } from './ScreenFooter';
 export {
@@ -22,4 +23,5 @@ export {
 } from './SegmentedControl';
 export { StackHeader } from './StackHeader';
 export { TabButton, type TabButtonProps } from './TabButton';
+export { StepperInput, type StepperInputProps } from './StepperInput';
 export { Text, type TextProps, type TextTone } from './Text';

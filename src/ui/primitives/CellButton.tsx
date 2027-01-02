@@ -9,6 +9,8 @@ export type CellButtonProps = {
   onPress: () => void;
   /** `plain` (solo su contenido), `outline` (una casilla vacía) o `filled` (una casilla marcada). */
   variant?: 'plain' | 'outline' | 'filled';
+  /** `large` (56) para lo que se pulsa con prisa o varias veces seguidas. */
+  size?: 'normal' | 'large';
   disabled?: boolean;
   /** Mientras carga no se puede volver a pulsar y el lector de pantalla anuncia «ocupado». */
   loading?: boolean;
@@ -28,6 +30,8 @@ const useStyles = createStyles((theme) => ({
     borderColor: 'transparent',
     justifyContent: 'center',
   },
+  large: { minWidth: theme.size.touchTarget.workout, minHeight: theme.size.touchTarget.workout },
+  disabled: { opacity: theme.opacity.disabled },
   plain: {},
   outline: { alignItems: 'center', borderColor: theme.color.border.default },
   filled: {
@@ -44,6 +48,7 @@ export function CellButton({
   label,
   onPress,
   variant = 'plain',
+  size = 'normal',
   disabled = false,
   loading = false,
   announce = false,
@@ -68,6 +73,8 @@ export function CellButton({
       style={({ pressed }) => [
         styles.base,
         styles[variant],
+        size === 'large' ? styles.large : undefined,
+        disabled ? styles.disabled : undefined,
         pressed ? styles.pressed : undefined,
         focused ? styles.focused : undefined,
       ]}

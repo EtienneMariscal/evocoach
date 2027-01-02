@@ -11,6 +11,8 @@ import {
   withoutWeight,
   type ChartBox,
   type WeightEntry,
+  weekAverage,
+  weightBefore,
 } from '../weight';
 
 const entry = (localDate: string, valueKg: number, id = `id-${localDate}`): WeightEntry => ({
@@ -286,5 +288,62 @@ describe('withWeight / withoutWeight', () => {
     expect(withoutWeight(input, '2026-12-08')).toEqual([entry('2026-12-01', 73)]);
     expect(withoutWeight(input, '2026-12-02')).toEqual(input);
     expect(input).toHaveLength(2);
+  });
+});
+
+describe('weightBefore', () => {
+  const entries = [entry('2026-12-05', 72), entry('2026-12-09', 71), entry('2026-12-01', 73)];
+
+  it('da el último anterior a ese día, nunca el de ese día', () => {
+    expect(weightBefore(entries, '2026-12-10')?.valueKg).toBe(71);
+    expect(weightBefore(entries, '2026-12-09')?.valueKg).toBe(72);
+    expect(weightBefore(entries, '2026-12-01')).toBeUndefined();
+  });
+});
+
+describe('la media de 7 días (ADR 0111)', () => {
+  it('cuenta el último registro y los seis días anteriores, sin errores de decimales', () => {
+    const entries = [entry('2026-12-09', 70.1), entry('2026-12-03', 70.2), entry('2026-12-02', 90)];
+    expect(weekAverage(entries)).toBe(70.15);
+    expect(
+      weekAverage([entry('2026-12-09', 70), ...entries.slice(1, 2), entry('2026-12-08', 70)]),
+    ).toBe(70.07);
+  });
+
+  it('con un solo registro en esos días no hay media que decir', () => {
+    expect(weekAverage([])).toBeNull();
+    expect(weekAverage([entry('2026-12-09', 70), entry('2026-12-02', 72)])).toBeNull();
+  });
+
+  it('la línea es la media en cada registro, en el mismo dibujo que los puntos', () => {
+    const chart = buildWeightChart(
+      [entry('2026-12-01', 72), entry('2026-12-02', 70), entry('2026-12-11', 71)],
+      BOX,
+    );
+    // 72; (72 + 70) / 2 = 71; 71 (los otros dos quedan a más de seis días).
+    expect(chart?.trend).toEqual({
+      polyline: '10,10 38,50 290,50',
+      firstKg: 72,
+      lastKg: 71,
+      end: { x: 290, y: 50 },
+    });
+    expect(chart?.polyline).toBe('10,10 38,90 290,50');
+  });
+
+  it('sin dos registros en una misma semana no hay tendencia: sería la misma línea', () => {
+    const chart = buildWeightChart([entry('2026-12-01', 72), entry('2026-12-08', 70)], BOX);
+    expect(chart?.trend).toBeNull();
+  });
+
+  it('el primer punto cuenta también los días que ya no entran en la gráfica', () => {
+    const days = Array.from({ length: CHART_MAX_POINTS + 1 }, (_unused, index) =>
+      entry(
+        new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
+        index === 0 ? 80 : 70,
+      ),
+    );
+    const chart = buildWeightChart(days, BOX);
+    expect(chart?.points).toHaveLength(CHART_MAX_POINTS);
+    expect(chart?.trend?.firstKg).toBe(75);
   });
 });

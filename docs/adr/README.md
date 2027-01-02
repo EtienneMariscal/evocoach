@@ -115,3 +115,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0108 | [La ficha del cliente: secciones en un control, resumen completo y botón de plan](0108-resumen-de-la-ficha.md) | Aceptada |
 | 0109 | [El entreno: tabla de series y descanso fijo abajo](0109-tabla-de-series-y-descanso-abajo.md) | Aceptada |
 | 0110 | [El entreno, un ejercicio cada vez](0110-un-ejercicio-cada-vez.md) | Aceptada |
+| 0111 | [Check-in y peso: «−» y «+», escala en casillas y media de 7 días](0111-check-in-y-peso.md) | Aceptada |
