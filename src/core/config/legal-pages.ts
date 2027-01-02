@@ -7,9 +7,10 @@
  */
 const WEBSITE = 'https://www.evocoach.es';
 
-export type LegalPage = 'privacy' | 'support';
+export type LegalPage = 'terms' | 'privacy' | 'support';
 
 export const LEGAL_PAGE_URL: Readonly<Record<LegalPage, string>> = {
+  terms: `${WEBSITE}/terminos`,
   privacy: `${WEBSITE}/privacidad`,
   support: `${WEBSITE}/soporte`,
 };

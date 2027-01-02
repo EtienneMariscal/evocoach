@@ -19,9 +19,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('LegalLink (T9.8)', () => {
+describe('LegalLink (T9.8 y T9.1)', () => {
   // Las direcciones van escritas aquí a propósito: son las que Google comprueba y las que sirve la web.
   it.each([
+    ['terms', 'Términos de uso', 'https://www.evocoach.es/terminos'],
     ['privacy', 'Política de privacidad', 'https://www.evocoach.es/privacidad'],
     ['support', 'Ayuda y contacto', 'https://www.evocoach.es/soporte'],
   ] as const)('«%s» abre su página en el navegador', async (page, name, url) => {

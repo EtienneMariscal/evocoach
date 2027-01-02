@@ -2,6 +2,7 @@
   "title": "Ayuda e información legal",
   "hint": "Se abre en el navegador.",
   "pages": {
+    "terms": "Términos de uso",
     "privacy": "Política de privacidad",
     "support": "Ayuda y contacto"
   }

@@ -63,6 +63,13 @@ env:
 - hideKeyboard
 - tapOn: 'Entrenamiento'
 - tapOn: 'Continuar'
+# Los dos textos que acepta se pueden leer desde aquí (no se abren: la web va aparte).
+- extendedWaitUntil:
+    visible:
+      id: legal-terms
+    timeout: 10000
+- assertVisible:
+    id: legal-privacy
 - tapOn:
     id: consent-terms
 - tapOn:
