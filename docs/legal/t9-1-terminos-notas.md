@@ -31,7 +31,7 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 - [ ] **Volver a pedir la aceptación** cuando cambie la versión. La app guarda qué versión se aceptó, pero no la compara con la actual. La política de privacidad promete lo mismo con los permisos.
 - [ ] **Avisar a todas las cuentas** de un cambio o de un cierre. Hoy no hay forma de hacerlo.
 - [x] **Una guía para atender avisos**: [`denuncias.md`](../runbooks/denuncias.md). Falta que el abogado revise qué hacer cuando puede haber un delito.
-- [ ] **Enlazarlos desde la app**, junto a su casilla del alta y en los ajustes. Las páginas se publican antes que la versión que las enlaza.
+- [x] **Enlazarlos desde la app**, debajo de su casilla del alta y en los ajustes. Las páginas se publican antes que la versión que las enlaza.
 - [ ] **Un buzón de correo** y **subir `POLICY_VERSION`**, igual que para la política.
 
 ## Decisiones tomadas en el borrador

@@ -153,7 +153,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   caducidad y A → B, no solo el botón; la caché en disco (T6.7: la borra `usePersistedQueryCache` al irse la cuenta) y la base de la
   outbox (T6.2) van por su lado (T6.10: `useGuardedSignOut` la borra al cerrar sesión descartando, y el barrido de arranque quita lo huérfano).
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
-- Enlaces legales (`src/features/legal`, T9.8; NO probado en móvil): `LegalLink page="privacy" | "support"` abre la web en el navegador. Está en entrar (ayuda), crear la cuenta y permisos del alta (política) y en los
+- Enlaces legales (`src/features/legal`, T9.8 y T9.1; NO probado en móvil): `LegalLink page="terms" | "privacy" | "support"` abre la web en el navegador. Está en entrar (ayuda), crear la cuenta (política), debajo de las casillas del alta que aceptan un texto (términos y política) y en los
   ajustes de las dos zonas (`LegalCard`). Las direcciones son fijas en `core/config/legal-pages.ts` y tienen que coincidir con las rutas de la web: **las páginas se publican antes que la versión de la app que las enlaza**.
 - Denunciar (`src/features/reports`, T9.1, ADR 0113, migración 050; NO probado en móvil): cada uno denuncia a la otra persona de su vínculo, con motivo y texto, en `/client/report` (desde la tarjeta «Tu profesional») y
   `/professional/client/[id]/report` (desde la ficha o, con `?photoId`, desde la foto abierta: entonces basta el motivo). `report_content` saca a quién del vínculo: el profesional manda `p_client_id`; el cliente, nada. Las denuncias

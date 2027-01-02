@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import type { LegalPage } from '@/core/config';
 import { useTranslation } from '@/core/i18n';
 import { LegalLink } from '@/features/legal';
 import { Box, Button, Checkbox, Text } from '@/ui/primitives';
@@ -17,6 +18,13 @@ import { useOnboardingDraft } from '../hooks/onboarding-draft-store';
 import { useCompleteOnboarding } from '../hooks/use-complete-onboarding';
 import { OnboardingFormError, StepLayout } from './StepLayout';
 
+/** El texto al que se refiere cada casilla. */
+const PAGE: Readonly<Partial<Record<ConsentPurpose, LegalPage>>> = {
+  terms: 'terms',
+  privacy_policy: 'privacy',
+};
+
+/** Una casilla y, si habla de un texto legal, el enlace para leerlo justo debajo. */
 function ConsentCheckbox({
   purpose,
   checked,
@@ -29,18 +37,26 @@ function ConsentCheckbox({
   onChange: (purpose: ConsentPurpose, checked: boolean) => void;
 }) {
   const { t } = useTranslation(['onboarding']);
+  const page = PAGE[purpose];
 
   return (
-    <Checkbox
-      testID={`consent-${purpose}`}
-      label={t(`onboarding:consents.items.${purpose}.title`)}
-      description={t(`onboarding:consents.items.${purpose}.description`)}
-      checked={checked}
-      disabled={disabled}
-      onCheckedChange={(next) => {
-        onChange(purpose, next);
-      }}
-    />
+    <Box>
+      <Checkbox
+        testID={`consent-${purpose}`}
+        label={t(`onboarding:consents.items.${purpose}.title`)}
+        description={t(`onboarding:consents.items.${purpose}.description`)}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => {
+          onChange(purpose, next);
+        }}
+      />
+      {page === undefined ? null : (
+        <Box align="flex-start">
+          <LegalLink page={page} />
+        </Box>
+      )}
+    </Box>
   );
 }
 
@@ -84,7 +100,6 @@ export function ConsentsScreen() {
           : t('onboarding:consents.description.professional')
       }
     >
-      <LegalLink page="privacy" />
       <Box gap={1}>
         <Text variant="label">{t('onboarding:consents.required')}</Text>
         {renderGroup(required)}

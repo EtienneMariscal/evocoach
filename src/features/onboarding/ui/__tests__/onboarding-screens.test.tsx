@@ -529,14 +529,25 @@ describe('ConsentsScreen', () => {
   it.each([
     ['cliente', prepareClient],
     ['profesional', preparePro],
-  ])('el %s puede leer la política antes de marcar nada', async (_role, prepare) => {
-    prepare();
+  ])(
+    'el %s puede leer cada texto desde su casilla, antes de marcar nada',
+    async (_role, prepare) => {
+      prepare();
 
-    await renderScreen(<ConsentsScreen />);
+      await renderScreen(<ConsentsScreen />);
 
-    expect(screen.getByRole('button', { name: 'Política de privacidad' })).toBeEnabled();
-    expect(isChecked(PRIVACY)).toBe(false);
-  });
+      // En el orden en que lo recorre el lector de pantalla: cada casilla y, detrás, su texto.
+      expect(
+        screen
+          .getAllByTestId(/^(consent|legal)-(terms|privacy.*)$/)
+          .map((node) => node.props['testID']),
+      ).toEqual(['consent-terms', 'legal-terms', 'consent-privacy_policy', 'legal-privacy']);
+      expect(screen.getByRole('button', { name: 'Términos de uso' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Política de privacidad' })).toBeEnabled();
+      expect(isChecked(TERMS)).toBe(false);
+      expect(isChecked(PRIVACY)).toBe(false);
+    },
+  );
 
   it('no se puede terminar sin los obligatorios', async () => {
     prepareClient();
