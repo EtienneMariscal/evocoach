@@ -14,6 +14,9 @@ update public.plans set name = 'Volumen de invierno, segunda fase', kcal_target 
 where id = pg_temp.id('31', 1);
 insert into public.diet_meal_items (meal_id, position, food_id, quantity_g) values (pg_temp.id('51', 1), 1, pg_temp.id('a1', 1), 125.5);
 
+-- El entreno en curso empezó hace más de 24 h, que es donde se para su reloj (ADR 0110): si cambia cada segundo, Android no llega a dar el árbol de la pantalla.
+update public.workout_logs set started_at = now() - interval '25 hours' where id = pg_temp.id('b3', 1);
+
 -- Una invitación por usar, un recordatorio de id conocido y otra foto para comparar.
 insert into public.invitations (professional_id, code) values ('14141414-1414-4414-8414-141414141414', 'JKMN6789');
 insert into public.reminders (id, user_id, kind, local_time, weekdays)

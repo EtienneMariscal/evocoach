@@ -44,7 +44,8 @@ Las entradas `a11y-<parte>-<tamaño>` del mismo workflow abren todas las rutas d
 `a11y.md` (la lista) y una captura de cada parte de cada pantalla, salvo las de fotos, que no se dejan capturar.
 
 - `routes.ts`: qué se visita y con qué cuenta. Una ruta nueva se añade aquí (lo exige `__tests__/a11y-audit.test.ts`).
-- `world.sql`: los datos de más que necesitan las pantallas, con nombres largos a propósito.
+- `world.sql`: los datos de más que necesitan las pantallas, con nombres largos a propósito. Nada puede cambiar cada segundo en una pantalla que
+  se revisa: Android espera a que se quede quieta para leerla.
 - `inspect.ts`: qué se da por malo. `audit.ts`: el recorrido.
 
 ### Prueba con TalkBack, en un móvil
