@@ -36,6 +36,9 @@ insert into public.workout_set_logs (id, workout_log_id, client_id, routine_exer
 select gen_random_uuid(), pg_temp.id('b6', 1), '41414141-4141-4141-8141-414141414141', pg_temp.id('61', 1), n, 10, 57.5, now() from generate_series(1, 3) as n;
 select pg_temp.act_reset();
 
+-- Un aviso para todas las cuentas, arriba de «Hoy» y del panel (ADR 0115).
+select private.announce('Cambian los términos de uso desde el 1 de marzo', E'Hemos aclarado qué pasa con tus datos si tu profesional deja de usar la app.\n\nSi no estás de acuerdo, puedes borrar tu cuenta.', 'terms');
+
 -- `pro-c`: una cuenta que se está borrando, para la única pantalla que le queda.
 update public.profiles set role = 'professional', full_name = 'Nuria Salas', onboarding_completed_at = now() where id = '12121212-1212-4212-8212-121212121212';
 insert into public.professional_profiles (user_id, specialties) values ('12121212-1212-4212-8212-121212121212', array['nutrition']::public.specialty[]);

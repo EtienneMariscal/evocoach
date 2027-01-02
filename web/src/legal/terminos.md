@@ -113,11 +113,11 @@ Nada de esto te quita los derechos que te da la ley, tampoco los que tienes como
 
 **Nosotros podemos suspender o cerrar tu cuenta** si incumples estos términos de forma grave o repetida. Antes te avisaremos para que puedas corregirlo o explicarte, salvo que haya un riesgo para alguien o lo impida la ley.
 
-**Si cerramos evocoach**, te avisaremos 30 días antes para que puedas descargar tus datos.
+**Si cerramos evocoach**, te avisaremos 30 días antes, en la app y por correo, para que puedas descargar tus datos.
 
 ## 13. Si cambian estos términos
 
-Publicaremos aquí la versión nueva con su fecha. Si el cambio es importante, te avisaremos 30 días antes y te pediremos que la aceptes. Si no quieres, puedes borrar tu cuenta.
+Publicaremos aquí la versión nueva con su fecha. Si el cambio es importante, te avisaremos 30 días antes, en la app y por correo, y te pediremos que la aceptes. Si no quieres, puedes borrar tu cuenta.
 
 ## 14. Quejas y ley aplicable
 

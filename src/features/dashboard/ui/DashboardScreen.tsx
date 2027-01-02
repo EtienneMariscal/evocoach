@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { AnnouncementCards } from '@/features/announcements';
 import { usePullToRefresh, useRefreshErrorToast } from '@/features/feedback';
 import { Text, Screen } from '@/ui/primitives';
 
@@ -21,7 +22,7 @@ import {
  * El panel del profesional (T8.3, ADR 0071): arriba los números (adherencia media, inactivos, check-ins sin revisar), debajo los
  * filtros y la lista de sus clientes TAL COMO la ordena el servidor, por riesgo (inactivos primero, luego adherencia baja y check-ins
  * sin contestar). Es una `FlashList` como la de clientes: con cientos de filas solo se pintan las que se ven. Cada fila abre la ficha
- * del cliente. Se vuelve a leer al recuperar el foco la pestaña y al tirar de la lista.
+ * del cliente. Encima de todo, también sin clientes, van los avisos nuestros sin leer (ADR 0115). Se vuelve a leer al recuperar el foco la pestaña y al tirar de la lista.
  */
 export function DashboardScreen() {
   const { t } = useTranslation(['dashboard']);
@@ -61,7 +62,12 @@ export function DashboardScreen() {
           />
         )}
         ItemSeparatorComponent={DashboardSeparator}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <>
+            <AnnouncementCards density="pro" separator={<DashboardSeparator />} />
+            {header}
+          </>
+        }
         ListEmptyComponent={
           <DashboardEmpty
             panel={panel}

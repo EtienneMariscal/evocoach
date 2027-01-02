@@ -155,6 +155,9 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
 - Enlaces legales (`src/features/legal`, T9.8 y T9.1; NO probado en móvil): `LegalLink page="terms" | "privacy" | "support"` abre la web en el navegador. Está en entrar (ayuda), crear la cuenta (política), debajo de las casillas del alta que aceptan un texto (términos y política) y en los
   ajustes de las dos zonas (`LegalCard`). Las direcciones son fijas en `core/config/legal-pages.ts` y tienen que coincidir con las rutas de la web: **las páginas se publican antes que la versión de la app que las enlaza**.
+- Avisos para todas las cuentas (`src/features/announcements`, T9.1, ADR 0115, migración 051; NO probado en móvil): `AnnouncementCards` enseña arriba de «Hoy» y del panel los que la persona no ha marcado con «Entendido» (`my_announcements`, `read_announcement`).
+  Se publican a mano con `private.announce()` y el correo va aparte, desde Resend (`docs/runbooks/avisar-a-todos.md`). No son push ni van en `notifications`. El enlace es una página conocida (`terms`, `privacy`, `support`), nunca una dirección. Las pruebas que
+  montan una zona los tienen vacíos desde `jest-setup.ts`.
 - Denunciar (`src/features/reports`, T9.1, ADR 0113, migración 050; NO probado en móvil): cada uno denuncia a la otra persona de su vínculo, con motivo y texto, en `/client/report` (desde la tarjeta «Tu profesional») y
   `/professional/client/[id]/report` (desde la ficha o, con `?photoId`, desde la foto abierta: entonces basta el motivo). `report_content` saca a quién del vínculo: el profesional manda `p_client_id`; el cliente, nada. Las denuncias
   están en `private.content_reports` y ningún rol de la API las lee: se atienden a mano (`private.open_reports()`, `private.resolve_report()`, guía `docs/runbooks/denuncias.md`). Mientras quede una abierta, `run_heartbeat_job` da «mal»

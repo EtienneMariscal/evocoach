@@ -35,7 +35,7 @@ Puedes escribirnos siempre a nosotros: si algo le corresponde a tu profesional, 
 | Si eres cliente | Tu peso, tus medidas (cintura, cadera, pecho, brazo, muslo y porcentaje de grasa), las comidas que marcas, tus entrenos, tus check-ins, tus planes y tu porcentaje de cumplimiento |
 | Tus fotos de progreso | Las fotos que subes, sin los datos ocultos que añade la cámara, como el lugar |
 | Tus permisos | Cuáles has dado o retirado, y cuándo |
-| Avisos y recordatorios | Un código de tu móvil para poder avisarte, tus horas sin avisos y tus recordatorios |
+| Avisos y recordatorios | Un código de tu móvil para poder avisarte, tus horas sin avisos, tus recordatorios y qué avisos nuestros has leído, y cuándo |
 | Denuncias | Las que pones y las que otra persona pone sobre ti: el motivo, lo que cuenta y qué hemos decidido |
 | Seguridad | Cuándo entras en tu cuenta, desde qué dirección de internet y con qué dispositivo, y cuándo ha abierto tus datos tu profesional |
 | Fallos de la app | Qué ha fallado, el modelo del móvil y la versión del sistema. Sin tu nombre, tu correo ni nada que hayas escrito |
@@ -72,7 +72,7 @@ En **Ajustes → Privacidad → Quién ha visto mis datos** puedes consultar cu�
 | Empresa | Para qué | Qué recibe | Dónde |
 | --- | --- | --- | --- |
 | Supabase | Guardar los datos de la app | Todo lo del apartado 2, salvo los fallos de la app | Irlanda |
-| Resend | Enviar los correos con tu código | Tu correo y el código | Estados Unidos |
+| Resend | Enviar los correos con tu código y los avisos a todas las cuentas | Tu correo y lo que dice cada mensaje | Estados Unidos |
 | Expo | Entregar los avisos y las mejoras de la app | El código de tu móvil y un texto general, como «Tu plan se ha actualizado»; tu dirección de internet y un número al azar de la instalación | Estados Unidos |
 | Google | Entregar los avisos en Android | El código de tu móvil y ese mismo texto | Estados Unidos |
 | Sentry | Avisarnos de los fallos | Los fallos de la app del apartado 2 | Alemania |
@@ -88,7 +88,7 @@ Algunas de esas empresas están en Estados Unidos o pertenecen a un grupo de all
 
 | Qué | Cuánto |
 | --- | --- |
-| Tu cuenta, tus registros, tus fotos y tus permisos | Mientras tengas cuenta |
+| Tu cuenta, tus registros, tus fotos, tus permisos y los avisos nuestros que has leído | Mientras tengas cuenta |
 | Check-ins sin contestar | 28 días |
 | Quién ha visto tus datos | 12 meses |
 | Denuncias | 12 meses desde que las cerramos |
@@ -109,7 +109,7 @@ Algunas de esas empresas están en Estados Unidos o pertenecen a un grupo de all
 Puedes pedir ver tus datos, corregirlos, borrarlos, llevártelos, limitar su uso u oponerte a él. Es gratis.
 
 - **En la app**, en **Ajustes → Privacidad**: retirar permisos, descargar una copia y borrar la cuenta.
-- **Por correo**, para todo lo demás, a la dirección del principio de esta página. Contestamos en un mes como máximo. Las denuncias no van en la copia de la app, porque hablan también de otra persona: pídelas por correo.
+- **Por correo**, para todo lo demás, a la dirección del principio de esta página. Contestamos en un mes como máximo. En la copia de la app no van las denuncias, porque hablan también de otra persona, ni los avisos nuestros que has leído: pídelos por correo.
 
 Si crees que no hemos tratado bien tus datos, puedes reclamar ante la [Agencia Española de Protección de Datos](https://www.aepd.es). Te agradecemos que nos escribas antes, pero no es obligatorio.
 
