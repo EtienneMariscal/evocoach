@@ -2,6 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { LegalLink } from '@/features/legal';
 import { Box, Button, Checkbox, Text } from '@/ui/primitives';
 
 import {
@@ -79,6 +80,7 @@ export function ConsentsScreen() {
       title={t('onboarding:consents.title')}
       description={t('onboarding:consents.description')}
     >
+      <LegalLink page="privacy" />
       <Box gap={1}>
         <Text variant="label">{t('onboarding:consents.required')}</Text>
         {renderGroup(required)}

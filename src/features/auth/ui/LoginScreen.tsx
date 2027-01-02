@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 
 import { useTranslation } from '@/core/i18n';
+import { LegalLink } from '@/features/legal';
 import { Button } from '@/ui/primitives';
 
 import { loginSchema, type LoginValues } from '../domain/credentials';
@@ -77,6 +78,7 @@ export function LoginScreen() {
         }}
         fullWidth
       />
+      <LegalLink page="support" />
     </AuthLayout>
   );
 }

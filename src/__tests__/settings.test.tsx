@@ -76,6 +76,14 @@ describe('ajustes (T2.12)', () => {
       expect(screen.getByRole('header', { name: 'Cuenta' })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
     });
+
+    it('enlaza la ayuda y la política de privacidad (T9.8)', async () => {
+      await openSettings(role);
+
+      expect(screen.getByRole('header', { name: 'Ayuda e información legal' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Ayuda y contacto' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Política de privacidad' })).toBeEnabled();
+    });
   });
 
   describe('apariencia', () => {

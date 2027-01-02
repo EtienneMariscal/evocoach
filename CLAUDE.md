@@ -152,6 +152,8 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   caducidad y A → B, no solo el botón; la caché en disco (T6.7: la borra `usePersistedQueryCache` al irse la cuenta) y la base de la
   outbox (T6.2) van por su lado (T6.10: `useGuardedSignOut` la borra al cerrar sesión descartando, y el barrido de arranque quita lo huérfano).
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
+- Enlaces legales (`src/features/legal`, T9.8; NO probado en móvil): `LegalLink page="privacy" | "support"` abre la web en el navegador. Está en entrar (ayuda), crear la cuenta y permisos del alta (política) y en los
+  ajustes de las dos zonas (`LegalCard`). Las direcciones son fijas en `core/config/legal-pages.ts` y tienen que coincidir con las rutas de la web: **las páginas se publican antes que la versión de la app que las enlaza**.
 - Errores (`src/core/errors`, ADR 0018): UN catálogo de códigos (`ERROR_CATALOG`: tipo `kind` + `retryable`) con su texto en
   `errors.json` (una prueba exige que coincidan). Los repositorios traducen con `mapSupabaseError(error)` (Auth, PostgREST,
   Storage, Edge Functions, `fetch`) y devuelven `.code` en su resultado (`AuthResult`, `OnboardingOutcome`) o lanzan el

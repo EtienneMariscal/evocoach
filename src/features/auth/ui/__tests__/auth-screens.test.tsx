@@ -78,7 +78,12 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('header', { name: 'Inicia sesión' })).toBeTruthy();
     expect(screen.getByLabelText('Correo electrónico')).toBeTruthy();
     expect(screen.getByLabelText('Contraseña').props.secureTextEntry).toBe(true);
-    for (const name of ['Entrar', 'He olvidado mi contraseña', 'Crear una cuenta']) {
+    for (const name of [
+      'Entrar',
+      'He olvidado mi contraseña',
+      'Crear una cuenta',
+      'Ayuda y contacto',
+    ]) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
   });
@@ -168,6 +173,12 @@ describe('RegisterScreen', () => {
 
     expect(await screen.findByText('La contraseña es demasiado corta.')).toBeTruthy();
     expect(repo.signUp).not.toHaveBeenCalled();
+  });
+
+  it('deja leer la política de privacidad antes de crear la cuenta (T9.8)', async () => {
+    await renderThemed(<RegisterScreen />);
+
+    expect(screen.getByRole('button', { name: 'Política de privacidad' })).toBeEnabled();
   });
 
   it('dice la longitud mínima bajo el campo', async () => {
