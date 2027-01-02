@@ -11,7 +11,7 @@ status: borrador
 
 Es lo más rápido:
 
-1. Abre **Ajustes → Privacidad** y pulsa **Ver mis permisos**.
+1. Abre **Ajustes → Privacidad** y pulsa **Ver mis permisos** si eres cliente, o **Ver mi privacidad** si eres profesional.
 2. En **Borrar mi cuenta**, pulsa **Ver cómo borrarla**.
 3. Marca la casilla y pulsa **Pedir el borrado de mi cuenta**.
 

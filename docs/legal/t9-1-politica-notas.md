@@ -28,7 +28,7 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 
 - [ ] **Un buzón de correo** para privacidad y ayuda, que alguien lea. El proveedor de ese correo también trata datos: hay que añadirlo a la tabla del apartado 4.
 - [x] **Enlaces desde la app** a la política y a la ayuda, que Google exige dentro de la app. Las páginas se publican antes que la versión que las enlaza.
-- [ ] **Los términos de uso**: el alta ya pide aceptarlos y no están escritos.
+- [x] **Los términos de uso**, que el alta ya pide aceptar: hay un [borrador](t9-1-terminos-notas.md) por revisar.
 - [ ] **Supabase de producción en el plan Pro**: de ahí salen los siete días de copias. En el plan gratuito no hay copias automáticas.
 - [ ] **Altas sin terminar**: quien crea la cuenta y no acaba el alta se queda guardado sin plazo. Decidir cuándo se borran o decirlo en el apartado 6.
 - [x] **El permiso para medir el uso**: la app lo pedía y no mide nada. Ya no lo pide ([ADR 0112](../adr/0112-sin-permiso-de-analitica.md)).
