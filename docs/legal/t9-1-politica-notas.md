@@ -33,13 +33,13 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 - [ ] **Supabase de producción en el plan Pro**: de ahí salen los siete días de copias. En el plan gratuito no hay copias automáticas.
 - [ ] **Altas sin terminar**: quien crea la cuenta y no acaba el alta se queda guardado sin plazo. Decidir cuándo se borran o decirlo en el apartado 6.
 - [x] **El permiso para medir el uso**: la app lo pedía y no mide nada. Ya no lo pide ([ADR 0112](../adr/0112-sin-permiso-de-analitica.md)).
-- [ ] **Subir `POLICY_VERSION`** en la app a la versión publicada, para que los permisos queden ligados a ese texto.
+- [ ] **Subir las versiones en la app** (`CONSENT_VERSIONS`) a las publicadas, las de los permisos incluidas. Quien ya tenga cuenta tendrá que contestar otra vez ([ADR 0114](../adr/0114-volver-a-pedir-lo-aceptado.md)).
 
 ## Cómo se publica
 
 Las páginas están ocultas en `evocoach.es`. En local y en las vistas previas de Vercel salen con el aviso «Borrador». Para publicarlas:
 
-1. Cambia `status: borrador` por `status: aprobado` y la fecha `updated` en todos los textos de `web/src/legal/`, en un PR.
+1. Cambia `status: borrador` por `status: aprobado` y la fecha `updated` en todos los textos de `web/src/legal/`, en un PR. En el mismo PR, sube `CONSENT_VERSIONS` en la app a esas versiones: una prueba falla si no coinciden.
 2. En Vercel, solo en el entorno de producción, define `LEGAL_PAGES=published` y los datos del titular (`web/.env.example`). Nunca en el repositorio, que es público.
 3. Cambia en `web/src/content/landing.ts` las dos frases que dicen que la política se publicará más adelante.
 

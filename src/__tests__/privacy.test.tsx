@@ -278,7 +278,7 @@ describe('privacidad (T9.2)', () => {
         );
       });
       expect(alertSpy).not.toHaveBeenCalled();
-      expect(consents.record.mock.calls).toEqual([['progress_photos', false]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', false, 'settings']]);
       expect(status('health_data')).toHaveTextContent(/^Permiso dado/);
       expect(links.myProfessional).not.toHaveBeenCalled();
       expect(
@@ -297,7 +297,7 @@ describe('privacidad (T9.2)', () => {
           `Permiso dado el ${formatLongDate(NOW)}.`,
         );
       });
-      expect(consents.record.mock.calls).toEqual([['progress_photos', true]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', true, 'settings']]);
     });
 
     it.each([
@@ -314,7 +314,7 @@ describe('privacidad (T9.2)', () => {
         expect(queryClient.getQueryData(photoConsentKey('u-1'))).toBe(!before);
       });
       expect(alertSpy).not.toHaveBeenCalled();
-      expect(consents.record.mock.calls).toEqual([['progress_photos', !before]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', !before, 'settings']]);
     });
 
     it('retirar otro permiso no cambia el de las fotos', async () => {
@@ -384,7 +384,7 @@ describe('privacidad (T9.2)', () => {
       await fireEvent.press(action('progress_photos'));
       expect(action('health_data')).toBeEnabled();
       await fireEvent.press(action('health_data'));
-      expect(consents.record.mock.calls).toEqual([['progress_photos', false]]);
+      expect(consents.record.mock.calls).toEqual([['progress_photos', false, 'settings']]);
 
       await waitFor(() => {
         expect(action('progress_photos')).toBeBusy();
@@ -408,8 +408,8 @@ describe('privacidad (T9.2)', () => {
         expect(status('progress_photos')).toHaveTextContent(/^Sin permiso/);
       });
       expect(consents.record.mock.calls).toEqual([
-        ['progress_photos', false],
-        ['progress_photos', false],
+        ['progress_photos', false, 'settings'],
+        ['progress_photos', false, 'settings'],
       ]);
     });
   });
@@ -445,7 +445,7 @@ describe('privacidad (T9.2)', () => {
           `Sin permiso desde el ${formatLongDate(NOW)}.`,
         );
       });
-      expect(consents.record.mock.calls).toEqual([['health_data', false]]);
+      expect(consents.record.mock.calls).toEqual([['health_data', false, 'settings']]);
       expect(queryClient.getQueryData(['links', 'u-1', 'my-professional'])).toBeNull();
       // «Hoy», que sigue debajo, vuelve a leer el plan (ya archivado) sin que nadie lo toque
       await waitFor(() => {
@@ -464,7 +464,7 @@ describe('privacidad (T9.2)', () => {
         expect(status('health_data')).toHaveTextContent(/^Permiso dado/);
       });
       expect(alertSpy).not.toHaveBeenCalled();
-      expect(consents.record.mock.calls).toEqual([['health_data', true]]);
+      expect(consents.record.mock.calls).toEqual([['health_data', true, 'settings']]);
       expect(queryClient.getQueryData(['links', 'u-1', 'my-professional'])).toBeNull();
     });
 

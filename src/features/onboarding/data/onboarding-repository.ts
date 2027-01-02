@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, mapResultError, mapSupabaseError, type AppErrorCode } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 
-import { CONSENT_SOURCE, POLICY_VERSION, type ConsentPurpose } from '../domain/consents';
+import { CONSENT_SOURCE, CONSENT_VERSIONS, type ConsentPurpose } from '../domain/consents';
 import {
   ROLES,
   SPECIALTIES,
@@ -19,6 +19,15 @@ const stateRow = z.object({
   onboarding_completed_at: z.string().nullable(),
   full_name: z.string().nullable(),
   deletion_requests: z.array(z.object({ execute_after: z.string() })),
+  current_consents: z.array(
+    z
+      .object({ purpose: z.string(), granted: z.boolean(), policy_version: z.string() })
+      .transform(({ purpose, granted, policy_version }) => ({
+        purpose,
+        granted,
+        version: policy_version,
+      })),
+  ),
 });
 
 const previewReply = z.discriminatedUnion('ok', [
@@ -74,12 +83,14 @@ async function call<T extends object>(
   }
 }
 
-/** Lee la fila del perfil, con la solicitud de borrado que siga en marcha (como mucho una). Una excepción del cliente se reduce a un `AppError` (nunca su mensaje). */
+/** Lee la fila del perfil, con la solicitud de borrado que siga en marcha (como mucho una) y lo último que contestó a cada permiso. Una excepción del cliente se reduce a un `AppError` (nunca su mensaje). */
 async function fetchStateRow(userId: string) {
   try {
     return await getSupabase()
       .from('profiles')
-      .select('role, onboarding_completed_at, full_name, deletion_requests(execute_after)')
+      .select(
+        'role, onboarding_completed_at, full_name, deletion_requests(execute_after), current_consents(purpose, granted, policy_version)',
+      )
       .eq('id', userId)
       .is('deletion_requests.cancelled_at', null)
       .is('deletion_requests.completed_at', null)
@@ -91,7 +102,7 @@ async function fetchStateRow(userId: string) {
 
 /** El alta de una persona: lee su estado, comprueba un código de invitación, registra consentimientos y completa el perfil. */
 export const onboardingRepository = {
-  /** Si la persona ya completó el alta, con qué rol y si ha pedido borrar la cuenta. Lanza `AppError` (para TanStack Query). */
+  /** Si la persona ya completó el alta, con qué rol, si ha pedido borrar la cuenta y qué ha aceptado. Lanza `AppError` (para TanStack Query). */
   async readState(userId: string): Promise<OnboardingState> {
     const { data, error } = await fetchStateRow(userId);
     if (error !== null) {
@@ -106,6 +117,7 @@ export const onboardingRepository = {
       role: row.data.role,
       deletesAt: row.data.deletion_requests[0]?.execute_after ?? null,
       fullName: row.data.full_name,
+      consents: row.data.current_consents,
     };
   },
 
@@ -165,7 +177,7 @@ export const onboardingRepository = {
         getSupabase().rpc('record_consent', {
           p_purpose: purpose,
           p_granted: granted,
-          p_policy_version: POLICY_VERSION,
+          p_policy_version: CONSENT_VERSIONS[purpose],
           p_source: CONSENT_SOURCE,
         }),
       () => ({ ok: true }),

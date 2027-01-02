@@ -3,7 +3,9 @@ import { getSupabase } from '@/core/supabase';
 import { photoConsentRepository } from '../photo-consent-repository';
 
 jest.mock('@/core/supabase', () => ({ getSupabase: jest.fn() }));
-jest.mock('@/features/onboarding', () => ({ POLICY_VERSION: '0.1' }));
+jest.mock('@/features/onboarding', () => ({
+  CONSENT_VERSIONS: { progress_photos: '0.1' },
+}));
 
 const supabase = jest.mocked(getSupabase);
 

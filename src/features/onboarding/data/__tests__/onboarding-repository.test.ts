@@ -51,6 +51,10 @@ describe('onboardingRepository.readState', () => {
         onboarding_completed_at: '2026-12-01T10:00:00Z',
         full_name: 'Ana Pérez',
         deletion_requests: [],
+        current_consents: [
+          { purpose: 'terms', granted: true, policy_version: '1.0' },
+          { purpose: 'analytics', granted: false, policy_version: '0.1' },
+        ],
       },
       error: null,
     };
@@ -60,11 +64,16 @@ describe('onboardingRepository.readState', () => {
       role: 'client',
       deletesAt: null,
       fullName: 'Ana Pérez',
+      // También lo que la app ya no pide: no puede impedir que la persona entre.
+      consents: [
+        { purpose: 'terms', granted: true, version: '1.0' },
+        { purpose: 'analytics', granted: false, version: '0.1' },
+      ],
     });
 
     expect(from).toHaveBeenCalledWith('profiles');
     expect(select).toHaveBeenCalledWith(
-      'role, onboarding_completed_at, full_name, deletion_requests(execute_after)',
+      'role, onboarding_completed_at, full_name, deletion_requests(execute_after), current_consents(purpose, granted, policy_version)',
     );
     expect(eq).toHaveBeenCalledWith('id', 'u-1');
   });
@@ -76,6 +85,7 @@ describe('onboardingRepository.readState', () => {
         onboarding_completed_at: '2026-12-01T10:00:00Z',
         full_name: 'Ana Pérez',
         deletion_requests: [{ execute_after: '2027-01-06T10:00:00Z' }],
+        current_consents: [],
       },
       error: null,
     };
@@ -85,6 +95,7 @@ describe('onboardingRepository.readState', () => {
       role: 'client',
       deletesAt: '2027-01-06T10:00:00Z',
       fullName: 'Ana Pérez',
+      consents: [],
     });
     expect(is.mock.calls).toEqual([
       ['deletion_requests.cancelled_at', null],
@@ -94,7 +105,13 @@ describe('onboardingRepository.readState', () => {
 
   it('sin rol (alta pendiente) no está completa', async () => {
     rowReply = {
-      data: { role: null, onboarding_completed_at: null, full_name: null, deletion_requests: [] },
+      data: {
+        role: null,
+        onboarding_completed_at: null,
+        full_name: null,
+        deletion_requests: [],
+        current_consents: [],
+      },
       error: null,
     };
 
@@ -103,6 +120,7 @@ describe('onboardingRepository.readState', () => {
       role: null,
       deletesAt: null,
       fullName: null,
+      consents: [],
     });
   });
 
@@ -113,6 +131,7 @@ describe('onboardingRepository.readState', () => {
         onboarding_completed_at: null,
         full_name: null,
         deletion_requests: [],
+        current_consents: [],
       },
       error: null,
     };
@@ -122,6 +141,7 @@ describe('onboardingRepository.readState', () => {
       role: 'professional',
       deletesAt: null,
       fullName: null,
+      consents: [],
     });
   });
 
@@ -138,6 +158,7 @@ describe('onboardingRepository.readState', () => {
         onboarding_completed_at: null,
         full_name: null,
         deletion_requests: [],
+        current_consents: [],
       },
       error: null,
     };

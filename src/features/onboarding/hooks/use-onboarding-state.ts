@@ -6,7 +6,7 @@ import { isWaitingForNetwork, useRetryRead, userQueryKeys } from '@/core/query';
 import { useSessionUser } from '@/features/auth';
 
 import { onboardingRepository } from '../data/onboarding-repository';
-import type { OnboardingState } from '../domain/onboarding';
+import type { ConsentAnswer, OnboardingState } from '../domain/onboarding';
 
 const onboardingKeys = userQueryKeys('onboarding');
 
@@ -22,21 +22,51 @@ export const onboardingStateKey = (userId: string) => onboardingKeys.scoped(user
  */
 export type OnboardingStatus = 'signed-out' | 'loading' | 'error' | 'needed' | 'done';
 
+/** Cambia el estado ya leído y lo vuelve a leer. Sin estado no se inventa uno. */
+function useUpdateState() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (userId: string, change: (state: OnboardingState) => OnboardingState): void => {
+      const queryKey = onboardingStateKey(userId);
+      queryClient.setQueryData<OnboardingState>(queryKey, (state) =>
+        state === undefined ? undefined : change(state),
+      );
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    [queryClient],
+  );
+}
+
 /**
  * Anota que la cuenta se borrará en esa fecha, o que ya no (`null`), en cuanto lo confirma el servidor (T9.4): la navegación cambia de zona sin
  * esperar a otra lectura. Después se vuelve a leer, lo que además corta una lectura de antes que siguiera en marcha y taparía el cambio.
  */
 export function useSetDeletesAt() {
-  const queryClient = useQueryClient();
+  const update = useUpdateState();
   return useCallback(
     (userId: string, deletesAt: string | null): void => {
-      const queryKey = onboardingStateKey(userId);
-      queryClient.setQueryData<OnboardingState>(queryKey, (state) =>
-        state === undefined ? undefined : { ...state, deletesAt },
-      );
-      void queryClient.invalidateQueries({ queryKey });
+      update(userId, (state) => ({ ...state, deletesAt }));
     },
-    [queryClient],
+    [update],
+  );
+}
+
+/** Anota lo que la persona acaba de contestar (ADR 0114), igual que la fecha de borrado: con la última respuesta, su zona se abre sola. */
+export function useSetConsentAnswers() {
+  const update = useUpdateState();
+  return useCallback(
+    (userId: string, answers: readonly ConsentAnswer[]): void => {
+      update(userId, (state) => ({
+        ...state,
+        consents: [
+          ...(state.consents ?? []).filter(
+            ({ purpose }) => !answers.some((answer) => answer.purpose === purpose),
+          ),
+          ...answers,
+        ],
+      }));
+    },
+    [update],
   );
 }
 

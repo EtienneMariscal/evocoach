@@ -62,7 +62,7 @@ env:
 - tapOn:
     id: privacy-open
 - extendedWaitUntil:
-    visible: 'Aquí ves lo que aceptaste al crear la cuenta\..*'
+    visible: 'Aquí ves lo que has aceptado\..*'
     timeout: 20000
 - scrollUntilVisible:
     centerElement: true

@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { AppError } from '@/core/errors';
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
-import { CONSENT_PURPOSES, POLICY_VERSION } from '@/features/onboarding';
+import { CONSENT_PURPOSES, CONSENT_VERSIONS, type ConsentPurpose } from '@/features/onboarding';
 
-import type { ConsentRecord, RevocablePurpose } from '../domain/consent-status';
+import type { ConsentRecord } from '../domain/consent-status';
 
-/** De dónde viene el consentimiento (uno de los valores que admite `consents_source_valid`). */
-const CONSENT_SOURCE = 'settings';
+/** De dónde viene (valores que admite `consents_source_valid`): los ajustes, o la pantalla que vuelve a preguntar cuando cambia un texto (ADR 0114). */
+export type ConsentSource = 'settings' | 'app';
 
 const consentRow = z
   .object({ purpose: z.enum(CONSENT_PURPOSES), granted: z.boolean(), granted_at: z.string() })
@@ -44,15 +44,19 @@ export const consentsRepository = {
     return parse(z.array(consentRow), data);
   },
 
-  async record(purpose: RevocablePurpose, granted: boolean): Promise<ConsentRecord> {
+  async record(
+    purpose: ConsentPurpose,
+    granted: boolean,
+    source: ConsentSource,
+  ): Promise<ConsentRecord> {
     const saved = parse(
       consentRow,
       await execute(() =>
         getSupabase().rpc('record_consent', {
           p_purpose: purpose,
           p_granted: granted,
-          p_policy_version: POLICY_VERSION,
-          p_source: CONSENT_SOURCE,
+          p_policy_version: CONSENT_VERSIONS[purpose],
+          p_source: source,
         }),
       ),
     );

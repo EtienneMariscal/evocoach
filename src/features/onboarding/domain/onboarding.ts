@@ -13,6 +13,14 @@ export const INVITATION_CODE_LENGTH = 8;
 /** Lo máximo que se deja escribir: el código con espacios o guiones de por medio (p. ej. `ABCD-1234`). */
 export const INVITATION_CODE_INPUT_MAX_LENGTH = 16;
 
+/** Lo último que contestó la persona a una finalidad, y con qué versión del texto. */
+export type ConsentAnswer = {
+  /** Tal como está en la base, que guarda alguna que la app ya no pide (`analytics`). */
+  readonly purpose: string;
+  readonly granted: boolean;
+  readonly version: string;
+};
+
 /** Lo que dice la base de datos del alta de una persona (el rol y si ya la completó) y si ha pedido borrar la cuenta. */
 export type OnboardingState = {
   readonly completed: boolean;
@@ -21,6 +29,8 @@ export type OnboardingState = {
   readonly deletesAt?: string | null;
   /** Su nombre, para el saludo de «Hoy». Opcional: no lo lleva una caché de antes. */
   readonly fullName?: string | null;
+  /** Lo que ha aceptado, para saber si hay que volver a preguntar (ADR 0114). Opcional: no lo lleva quien acaba de completar el alta ni una caché de antes. */
+  readonly consents?: readonly ConsentAnswer[];
 };
 
 /**

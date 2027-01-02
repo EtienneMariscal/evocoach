@@ -759,6 +759,8 @@ const WITHOUT_READS: Readonly<Record<string, string>> = {
   'professional/exercise/new.tsx': 'formulario',
   'professional/food/new.tsx': 'formulario',
   'professional/plan/new.tsx': 'formulario',
+  'renewal/delete-account.tsx': 'formulario',
+  'renewal/index.tsx': 'enseña lo que ya leyó el ancla; `renew-consents.test.tsx`',
 };
 
 const refresh = async (client: QueryClient): Promise<void> => {

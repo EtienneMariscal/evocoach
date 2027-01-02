@@ -88,7 +88,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
 - Alta (`src/features/onboarding`, ADR 0016): rol → datos → [código del cliente] → consentimientos, con UN solo envío al final
   (`useCompleteOnboarding`: registra los consentimientos y, el último, `complete_onboarding`, que fija el rol una vez). El borrador
   vive solo en memoria (`useOnboardingDraft`; lo vacía `useDiscardDraftWhenFinished` al cerrar sesión o completar el alta). Las
-  pantallas viven en `src/app/(onboarding)/`. Los textos legales y `POLICY_VERSION` son PROVISIONALES hasta T9.1. No se pide permiso para medir el uso, porque la app no lo mide
+  pantallas viven en `src/app/(onboarding)/`. Los textos legales y sus versiones (`CONSENT_VERSIONS`, una por finalidad) son PROVISIONALES hasta T9.1. No se pide permiso para medir el uso, porque la app no lo mide
   (ADR 0112): `analytics` sigue en el enum de la base solo por las versiones ya repartidas; no lo vuelvas a añadir a `CONSENT_PURPOSES` sin algo que lo use.
 - Invitaciones (`src/features/invitations`, T3.1): el profesional crea (`create_invitation`), comparte y revoca (`revoke_invitation`, con
   `Alert` de confirmación) sus códigos en `/professional/invitations`, una pantalla de pila con cabecera nativa a la que se entra desde la
@@ -155,6 +155,10 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   Quien guarde datos por cuenta fuera de la memoria debe vaciarlos también al irse la cuenta.
 - Enlaces legales (`src/features/legal`, T9.8 y T9.1; NO probado en móvil): `LegalLink page="terms" | "privacy" | "support"` abre la web en el navegador. Está en entrar (ayuda), crear la cuenta (política), debajo de las casillas del alta que aceptan un texto (términos y política) y en los
   ajustes de las dos zonas (`LegalCard`). Las direcciones son fijas en `core/config/legal-pages.ts` y tienen que coincidir con las rutas de la web: **las páginas se publican antes que la versión de la app que las enlaza**.
+- Volver a pedir lo aceptado (T9.1, ADR 0114; NO probado en móvil): si sube el PRIMER número de una versión de `CONSENT_VERSIONS`, quien aceptó una anterior solo ve la zona `renewal` (`/renewal`, `RenewConsentsScreen` de `privacy`) hasta contestar;
+  el segundo número no pregunta a nadie. Las de `terms` y `privacy_policy` son las de `web/src/legal/` (`__tests__/legal-versions.test.ts`); si cambias el texto de un permiso en `onboarding.json` de forma que cambie lo que se acepta, sube la suya. Lo aceptado
+  llega con el perfil (`OnboardingState.consents`, de `current_consents`); `undefined` es «no se sabe» y no pregunta. Sin red o si falla el envío se puede posponer hasta el siguiente arranque (`useRenewalStore`, solo memoria). Una cuenta creada a mano
+  (semilla, E2E) necesita sus filas de `terms` y `privacy_policy` en `consents`, o la app se las pedirá.
 - Denunciar (`src/features/reports`, T9.1, ADR 0113, migración 050; NO probado en móvil): cada uno denuncia a la otra persona de su vínculo, con motivo y texto, en `/client/report` (desde la tarjeta «Tu profesional») y
   `/professional/client/[id]/report` (desde la ficha o, con `?photoId`, desde la foto abierta: entonces basta el motivo). `report_content` saca a quién del vínculo: el profesional manda `p_client_id`; el cliente, nada. Las denuncias
   están en `private.content_reports` y ningún rol de la API las lee: se atienden a mano (`private.open_reports()`, `private.resolve_report()`, guía `docs/runbooks/denuncias.md`). Mientras quede una abierta, `run_heartbeat_job` da «mal»
@@ -435,7 +439,7 @@ Nota: `expo install … -- --save-dev` deja a veces paquetes en `dependencies`; 
   (`upload-cancelled-error.ts`). `photosRepository.save` hace DOS pasos (archivo y fila de `progress_photos`) idempotentes con el MISMO `photoId`
   (UUIDv7 que fija `usePhotoUpload` por fichero y no cambia al reintentar; otra foto, otro id): archivo ya subido o fila con `23505` cuentan
   como hechos, y si la fila falla por algo que repetir no arregla se retira el archivo. Permiso de las fotos (`current_consents` +
-  `record_consent`, `source: 'app'`, `POLICY_VERSION` exportado por `onboarding`; texto PROVISIONAL hasta T9.1, retirada = T9.2): se pide al guardar
+  `record_consent`, `source: 'app'`, `CONSENT_VERSIONS` exportado por `onboarding`; texto PROVISIONAL hasta T9.1, retirada = T9.2): se pide al guardar
   la primera, y hasta saber si hay permiso no se enseña el formulario (postura —sin ninguna por defecto— y día). Salir de la pantalla cancela
   la subida; el fichero local se borra al guardar. `core/utils/day-field.ts` (validación del día) es compartido con peso y medidas. NO probado
   contra un Storage real ni en móvil. La galería y el borrado son T7.4; el visor del profesional, T7.5.

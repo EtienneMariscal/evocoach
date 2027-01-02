@@ -1,18 +1,25 @@
 export {
   CONSENT_PURPOSES,
-  POLICY_VERSION,
+  CONSENT_VERSIONS,
   consentsFor,
+  consentsToRenew,
+  type ConsentChoices,
   type ConsentPurpose,
 } from './domain/consents';
-export type { Role } from './domain/onboarding';
+export type { OnboardingState, Role } from './domain/onboarding';
 export type { OnboardingStatus } from './hooks/use-onboarding-state';
 export {
   discardPendingInvitation,
   useHasPendingInvitation,
 } from './hooks/pending-invitation-store';
 export { useDiscardDraftWhenFinished } from './hooks/use-discard-draft';
-export { useOnboardingState, useSetDeletesAt } from './hooks/use-onboarding-state';
+export {
+  useOnboardingState,
+  useSetConsentAnswers,
+  useSetDeletesAt,
+} from './hooks/use-onboarding-state';
 export { ClientProfileScreen } from './ui/ClientProfileScreen';
+export { ConsentCheckbox } from './ui/ConsentCheckbox';
 export { ConsentsScreen } from './ui/ConsentsScreen';
 export { InvitationCodeStep, type FoundProfessional } from './ui/InvitationCodeStep';
 export { InviteCodeScreen } from './ui/InviteCodeScreen';

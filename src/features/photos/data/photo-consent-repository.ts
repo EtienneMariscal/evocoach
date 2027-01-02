@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { getSupabase } from '@/core/supabase';
 import { execute } from '@/core/supabase/execute';
-import { POLICY_VERSION } from '@/features/onboarding';
+import { CONSENT_VERSIONS } from '@/features/onboarding';
 
 const consentRow = z.object({ granted: z.boolean() }).nullable();
 
@@ -33,7 +33,7 @@ export const photoConsentRepository = {
       getSupabase().rpc('record_consent', {
         p_purpose: 'progress_photos',
         p_granted: true,
-        p_policy_version: POLICY_VERSION,
+        p_policy_version: CONSENT_VERSIONS.progress_photos,
         p_source: CONSENT_SOURCE,
       }),
     );

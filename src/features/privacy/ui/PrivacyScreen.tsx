@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { Alert } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
@@ -16,6 +15,7 @@ import {
   type RevocablePurpose,
 } from '../domain/consent-status';
 import { useChangeConsent, useConsents, type ConsentChange } from '../hooks/use-consents';
+import { useConfirmHealthWithdrawal } from '../hooks/use-confirm-health-withdrawal';
 import { DataExportCard } from './DataExportCard';
 import { DeleteAccountCard } from './DeleteAccountScreen';
 
@@ -150,6 +150,7 @@ export function PrivacyScreen({ role }: { role: Role }) {
   const consents = useConsents();
   useRefreshErrorToast(consents);
   const { change, pending } = useChangeConsent();
+  const confirmWithdrawal = useConfirmHealthWithdrawal();
   const { showError } = useToast();
   // Un envío a la vez: `pending` llega con el siguiente dibujo y dos pulsaciones seguidas cabrían antes.
   const sending = useRef(false);
@@ -177,16 +178,9 @@ export function PrivacyScreen({ role }: { role: Role }) {
       void send(next);
       return;
     }
-    Alert.alert(t('privacy:confirm.title'), t('privacy:confirm.message'), [
-      { text: t('privacy:confirm.cancel'), style: 'cancel' },
-      {
-        text: t('privacy:confirm.confirm'),
-        style: 'destructive',
-        onPress: () => {
-          void send(next);
-        },
-      },
-    ]);
+    confirmWithdrawal(() => {
+      void send(next);
+    });
   };
 
   const overview = consents.data === undefined ? null : consentOverview(role, consents.data);
@@ -222,7 +216,10 @@ export function PrivacyScreen({ role }: { role: Role }) {
         )}
         {role === 'client' ? <AccessLogCard /> : null}
         <DataExportCard role={role} density={density} />
-        <DeleteAccountCard role={role} density={density} />
+        <DeleteAccountCard
+          density={density}
+          href={role === 'client' ? '/client/delete-account' : '/professional/delete-account'}
+        />
       </Screen>
     </>
   );

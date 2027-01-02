@@ -2,7 +2,7 @@
   "title": "Privacidad",
   "description": {
     "client": "Aquí decides qué permisos das. Cámbialos cuando quieras: el cambio vale desde ese momento.",
-    "professional": "Aquí ves lo que aceptaste al crear la cuenta. También puedes llevarte tus datos o borrar tu cuenta."
+    "professional": "Aquí ves lo que has aceptado. También puedes llevarte tus datos o borrar tu cuenta."
   },
   "loading": "Cargando lo que has aceptado…",
   "retry": "Reintentar",
@@ -36,7 +36,7 @@
   },
   "accepted": {
     "title": "Para tener cuenta",
-    "description": "Lo aceptaste al crear la cuenta y hace falta para usar evocoach.",
+    "description": "Lo has aceptado y hace falta para usar evocoach.",
     "terms": "Términos de uso",
     "privacyPolicy": "Política de privacidad",
     "at": "Aceptado el {{date}}"
@@ -71,7 +71,7 @@
     "title": "Borrar mi cuenta",
     "card": "Se borra 14 días después de pedirlo. Hasta entonces puedes cancelarlo.",
     "open": "Ver cómo borrarla",
-    "intro": "Tu cuenta se borrará 14 días después de pedirlo. Hasta entonces puedes volver a entrar y cancelarlo, y todo quedará como estaba. Si quieres conservar tus datos, descarga antes una copia desde la pantalla de privacidad.",
+    "intro": "Tu cuenta se borrará 14 días después de pedirlo. Hasta entonces puedes volver a entrar y cancelarlo, y todo quedará como estaba. Si quieres conservar tus datos, descarga antes una copia en la pantalla anterior.",
     "now": {
       "title": "En cuanto lo pidas",
       "client": "Tu profesional dejará de ver tus datos y tú no podrás usar la app, salvo para cancelar el borrado.",
@@ -90,6 +90,16 @@
       "cancel": "No borrarla",
       "confirm": "Borrar mi cuenta"
     }
+  },
+  "renewal": {
+    "title": "Textos actualizados",
+    "body": "Ha cambiado algo de lo que aceptaste. Léelo y contesta para seguir usando evocoach.",
+    "unavailable": "Ahora no podemos guardar tu respuesta. Puedes seguir, y te lo preguntaremos cuando vuelvas a abrir la app.",
+    "postpone": "Seguir de momento",
+    "permissions": "Tus permisos",
+    "permissionsHint": "Los diste con el texto anterior. Lo que dejes sin marcar queda retirado.",
+    "submit": "Guardar y seguir",
+    "decline": "Si no estás de acuerdo, puedes llevarte tus datos y borrar tu cuenta."
   },
   "leaving": {
     "title": "Tu cuenta se borrará el {{date}}",
