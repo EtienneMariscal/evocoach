@@ -1,7 +1,7 @@
 # Política de privacidad: qué revisar antes de publicarla
 
 Acompaña al borrador de [`web/src/legal/privacidad.md`](../../web/src/legal/privacidad.md) y a las páginas de [borrado](../../web/src/legal/eliminar-cuenta.md) y [ayuda](../../web/src/legal/soporte.md) (T9.1, T9.8). Está escrito a partir de lo que
-hace la app de verdad, no de una plantilla. No sustituye asesoría jurídica.
+hace la app de verdad, no de una plantilla. No sustituye asesoría jurídica. Los términos de uso tienen [sus propias notas](t9-1-terminos-notas.md).
 
 ## Para el abogado
 
@@ -38,7 +38,7 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 
 Las páginas están ocultas en `evocoach.es`. En local y en las vistas previas de Vercel salen con el aviso «Borrador». Para publicarlas:
 
-1. Cambia `status: borrador` por `status: aprobado` y la fecha `updated` en los tres textos, en un PR.
+1. Cambia `status: borrador` por `status: aprobado` y la fecha `updated` en todos los textos de `web/src/legal/`, en un PR.
 2. En Vercel, solo en el entorno de producción, define `LEGAL_PAGES=published` y los datos del titular (`web/.env.example`). Nunca en el repositorio, que es público.
 3. Cambia en `web/src/content/landing.ts` las dos frases que dicen que la política se publicará más adelante.
 

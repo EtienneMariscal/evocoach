@@ -16,7 +16,7 @@
 | [Agenda y notas de la consulta con gestoría/abogado](t0-14-consulta-gestoria.md) | T0.14 | Borrador |
 | [Fuentes de datos de terceros (alimentos, ejercicios)](data-sources.md) | T4.4 · T4.5 | Borrador |
 | [Política de privacidad](../../web/src/legal/privacidad.md) y [qué revisar en ella](t9-1-politica-notas.md) | T9.1 · T9.8 | Borrador |
-| Términos de uso                                              | T9.1        | Pendiente |
+| [Términos de uso](../../web/src/legal/terminos.md) y [qué revisar en ellos](t9-1-terminos-notas.md) | T9.1 | Borrador |
 | Registro de actividades (RAT, art. 30), EIPD (art. 35)       | T0.14 · T9.1 | Pendiente |
 | Plantilla de DPA entre evocoach y cada profesional           | T0.14 · T9.1 | Pendiente |
 

@@ -3,7 +3,7 @@
  *
  * Los textos están en `src/legal/*.md` y los datos personales del titular NO: el repositorio es público, así que llegan por variables
  * del build (`.env.example`). Un texto sin revisar no puede acabar en el dominio por descuido: hacen falta `LEGAL_PAGES=published`,
- * todos los datos del titular y `status: aprobado` en cada texto; si falta algo, el build falla.
+ * todos los datos del titular y `status: aprobado` en cada texto, sin ningún «[…, pendiente]»; si falta algo, el build falla.
  */
 import type { MarkdownInstance } from 'astro';
 
@@ -12,7 +12,7 @@ interface LegalFrontmatter {
   description: string;
   lede: string;
   /** Qué tarjeta de contacto lleva arriba. */
-  contact: 'responsable' | 'borrado' | 'soporte';
+  contact: 'responsable' | 'titular' | 'borrado' | 'soporte';
   version?: string;
   updated: string;
   status: 'borrador' | 'aprobado';
@@ -77,6 +77,12 @@ if (MODE === 'published') {
   if (drafts.length > 0) {
     const slugs = drafts.map((page) => page.slug).join(', ');
     throw new Error(`Páginas legales sin publicar. Textos sin aprobar: ${slugs}.`);
+  }
+  const unfinished = Object.entries(files).flatMap(([path, file]) =>
+    file.rawContent().includes('pendiente]') ? [path] : [],
+  );
+  if (unfinished.length > 0) {
+    throw new Error(`Páginas legales sin publicar. Con algo pendiente: ${unfinished.join(', ')}.`);
   }
 }
 

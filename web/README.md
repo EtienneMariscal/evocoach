@@ -26,12 +26,12 @@ npm --prefix web run contrast  # solo el contraste de los colores
 
 ## Páginas legales
 
-`/privacidad`, `/eliminar-cuenta` y `/soporte` salen de `src/legal/*.md` (T9.1, T9.8). **Están ocultas en el dominio** hasta que el abogado revise los textos: en local y en las vistas previas de Vercel se ven con el aviso «Borrador». Cuándo y
+`/privacidad`, `/terminos`, `/eliminar-cuenta` y `/soporte` salen de `src/legal/*.md` (T9.1, T9.8). **Están ocultas en el dominio** hasta que el abogado revise los textos: en local y en las vistas previas de Vercel se ven con el aviso «Borrador». Cuándo y
 cómo se publican: `docs/legal/t9-1-politica-notas.md`.
 
 - El nombre, el NIF, la dirección y el correo del titular llegan por variables del hosting, nunca por el repositorio.
 - `npm --prefix web run legal` comprueba que un borrador no llega al dominio y que no se publica nada a medias. Va dentro de `check`.
-- Si cambia qué guarda la app, quién lo recibe o cuánto dura, cambia también `privacidad.md`.
+- Si cambia qué guarda la app, quién lo recibe o cuánto dura, cambia también `privacidad.md`. Si cambia qué puede hacer cada uno, cuánto cuesta o cómo se cierra una cuenta, `terminos.md`.
 
 ## Variables
 
