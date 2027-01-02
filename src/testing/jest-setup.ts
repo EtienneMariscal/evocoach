@@ -125,6 +125,13 @@ jest.mock('@/features/dashboard/data/dashboard-repository', () => ({
     saveThreshold: (_userId: string, days: number) => Promise.resolve(days),
   },
 }));
+/** Los avisos para todas las cuentas (ADR 0115), que «Hoy» y el panel leen al abrirse. Por defecto no hay ninguno; sus pruebas ponen los suyos. */
+jest.mock('@/features/announcements/data/announcements-repository', () => ({
+  announcementsRepository: {
+    unread: () => Promise.resolve([]),
+    markRead: () => Promise.reject(new Error('announcements repository: not available in tests')),
+  },
+}));
 /**
  * El check-in por responder (T7.9), que «Hoy» enseña desde el ADR 0107. Por defecto no hay ninguno; las pruebas del repositorio lo restauran con
  * `jest.unmock` y las del check-in ponen el suyo.

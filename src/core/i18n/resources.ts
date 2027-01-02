@@ -1,4 +1,5 @@
 import access from './locales/es/access.json';
+import announcements from './locales/es/announcements.json';
 import auth from './locales/es/auth.json';
 import checkins from './locales/es/checkins.json';
 import clients from './locales/es/clients.json';
@@ -39,6 +40,7 @@ export const resources = {
     errors,
     feedback,
     access,
+    announcements,
     auth,
     onboarding,
     navigation,

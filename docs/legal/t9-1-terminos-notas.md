@@ -29,7 +29,7 @@ Nada de esto impide revisar el borrador. Todo tiene que estar antes de publicarl
 - [ ] **El acuerdo de encargo del tratamiento** con cada profesional. En el apartado 5 sale como pendiente.
 - [x] **Denunciar desde dentro de la app**, que Google exige ([ADR 0113](../adr/0113-denunciar-desde-la-app.md)). Bloquear ya se podía: terminar el vínculo corta el acceso y para volver hace falta otro código.
 - [ ] **Volver a pedir la aceptación** cuando cambie la versión. La app guarda qué versión se aceptó, pero no la compara con la actual. La política de privacidad promete lo mismo con los permisos.
-- [ ] **Avisar a todas las cuentas** de un cambio o de un cierre. Hoy no hay forma de hacerlo.
+- [x] **Avisar a todas las cuentas** de un cambio o de un cierre, en la app y por correo: [`avisar-a-todos.md`](../runbooks/avisar-a-todos.md) ([ADR 0115](../adr/0115-avisar-a-todas-las-cuentas.md)).
 - [x] **Una guía para atender avisos**: [`denuncias.md`](../runbooks/denuncias.md). Falta que el abogado revise qué hacer cuando puede haber un delito.
 - [x] **Enlazarlos desde la app**, debajo de su casilla del alta y en los ajustes. Las páginas se publican antes que la versión que las enlaza.
 - [ ] **Un buzón de correo** y **subir `POLICY_VERSION`**, igual que para la política.

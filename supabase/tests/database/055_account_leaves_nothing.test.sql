@@ -50,7 +50,8 @@ begin
 end
 $f$;
 
--- La base sin ellas.
+-- La base sin ellas, con un aviso para todos que las dos leerán.
+select private.announce('Un aviso', 'Para todas las cuentas.');
 select private.purge_expired_data();
 create temp table before as select * from pg_temp.fingerprint();
 create function pg_temp.changed() returns text language sql as $f$
@@ -100,8 +101,8 @@ select is(
   'app_config', 'cada tabla de public tiene algo suyo, menos la configuración'
 );
 select is(
-  (select count(*) from unnest(array['auth.users', 'storage.objects', 'private.rate_limits', 'private.push_deliveries', 'private.content_reports']) x where x = any (string_to_array(pg_temp.changed(), ', '))),
-  5::bigint, 'y también las internas'
+  (select count(*) from unnest(array['auth.users', 'storage.objects', 'private.rate_limits', 'private.push_deliveries', 'private.content_reports', 'private.announcement_reads']) x where x = any (string_to_array(pg_temp.changed(), ', '))),
+  6::bigint, 'y también las internas'
 );
 
 -- 2. La copia dice lo mismo que la base ----------------------------------------------------------------------------------------------------------------------

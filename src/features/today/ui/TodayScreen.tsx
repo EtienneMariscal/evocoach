@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from '@/core/i18n';
 import { formatLongDate } from '@/core/utils/format-date';
 import { localDateToDate } from '@/core/utils/local-date';
+import { AnnouncementCards } from '@/features/announcements';
 import { QueryStatus, useRefreshErrorToast } from '@/features/feedback';
 import { MyProfessionalCard } from '@/features/links';
 import { TodayWorkout } from '@/features/workouts';
@@ -70,7 +71,7 @@ function TodayPlanSection({ query, today }: { query: PlanQuery; today: string })
  * activo, no el histórico. Cada vez que la pestaña recupera el foco se vuelve a leer la dieta y lo marcado. Debajo va el entreno
  * de hoy (`TodayWorkout` de `features/workouts`, T5.3, ADR 0049).
  *
- * Empieza por el saludo (ADR 0107). Con comidas que hacer hoy, sigue el resumen (ADR 0105): lo que lleva del día, la próxima comida,
+ * Empieza por el saludo (ADR 0107) y, si hay, los avisos nuestros sin leer (ADR 0115). Con comidas que hacer hoy, sigue el resumen (ADR 0105): lo que lleva del día, la próxima comida,
  * `summary` (semana y peso) y `checkin` (el que tenga por responder), que son tarjetas de otras features y las une la ruta; la de su
  * profesional baja al final, porque ya lo conoce. Sin comidas, sigue con quién trabaja, o cómo vincularse.
  */
@@ -88,6 +89,7 @@ export function TodayScreen({ summary, checkin }: { summary: ReactNode; checkin:
   return (
     <Screen density="client">
       <TodayGreeting today={today} />
+      <AnnouncementCards density="client" />
       {view?.kind === 'day'
         ? [
             <DaySummaryCard key="day" day={view.day} today={today} />,

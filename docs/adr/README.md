@@ -118,3 +118,4 @@ Plantilla: [0000-plantilla.md](0000-plantilla.md). No se editan las aceptadas: s
 | 0111 | [Check-in y peso: «−» y «+», escala en casillas y media de 7 días](0111-check-in-y-peso.md) | Aceptada |
 | 0112 | [La app no pide permiso para medir el uso](0112-sin-permiso-de-analitica.md) | Aceptada |
 | 0113 | [Denunciar desde la app](0113-denunciar-desde-la-app.md) | Aceptada |
+| 0115 | [Avisar a todas las cuentas](0115-avisar-a-todas-las-cuentas.md) | Aceptada |

@@ -862,6 +862,11 @@ isOneToOne: false
               "action": Database["public"]['Enums']["access_action"],"actor_name": string,"at": string,"id": number
             }[]
                            },
+"my_announcements":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "body": string,"id": string,"link": string,"title": string
+            }[]
+                           },
 "my_professional":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -900,6 +905,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"read_announcement":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "record_consent":
 { Args: { "p_granted": boolean,"p_policy_version": string,"p_purpose": Database["public"]['Enums']["consent_purpose"],"p_source"?: string,"p_text_hash"?: string }; Returns: {
               "granted": boolean,
