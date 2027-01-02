@@ -50,3 +50,24 @@ select status_code, content, created from net._http_response order by created de
 - `last_failed` mayor que 0: hay cuentas vencidas desde hace más de un día. Hay que resolverlo: el plazo se le ha prometido a la persona.
 - Respuesta 401: el secreto de Vault y el de la función no coinciden. 500 con `server`: falta `DELETE_ACCOUNT_SECRET`.
 - 500 con `failed` mayor que 0: mira los registros de la función. `delete_account.storage_failed` es Storage; `delete_account.user_failed`, Auth. Se repite solo en la siguiente pasada.
+
+## 4. Petición por correo
+
+La página `/eliminar-cuenta` de la web deja pedirlo sin la app. Contesta siempre antes de un mes, que es el plazo del RGPD.
+
+1. **Comprueba que es su cuenta.** La petición tiene que llegar desde el correo con el que entra. Contesta a esa dirección y espera su confirmación: un remitente se puede falsificar. No pidas el DNI ni la contraseña.
+2. **Regístrala** en el editor SQL del proyecto. Usa la misma función que la app, así que la cuenta queda en pausa y se borra a los 14 días:
+
+   ```sql
+   do $$
+   declare v_id uuid;
+   begin
+     select u.id into strict v_id from auth.users u where lower(u.email) = lower('<correo>');
+     perform set_config('request.jwt.claims', json_build_object('sub', v_id)::text, true);
+     perform private.request_account_deletion();
+   end $$;
+   ```
+
+   Si dice `query returned no rows`, no hay ninguna cuenta con ese correo.
+3. **Dile la fecha** en la que se borrará y que hasta entonces puede cancelarlo en la app o contestando. Si lo cancela por correo, repite el bloque con `private.cancel_account_deletion()`.
+4. **Borra el hilo** cuando la cuenta ya no exista. No apuntes su correo en ningún otro sitio.

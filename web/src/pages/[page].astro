@@ -1,0 +1,147 @@
+---
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import LegalContact from '../components/LegalContact.astro';
+import Base from '../layouts/Base.astro';
+import { LEGAL_DRAFT, LEGAL_PAGES, type LegalPage } from '../lib/legal';
+import { SITE_NAME } from '../lib/site';
+
+export function getStaticPaths() {
+  return LEGAL_PAGES.map((page) => ({ params: { page: page.slug }, props: page }));
+}
+
+const { frontmatter, Content } = Astro.props as LegalPage;
+const { title, description, lede, contact, version, updated } = frontmatter;
+const heading = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+const day = new Date(updated);
+const date = day.toLocaleDateString('es-ES', { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Base title={heading} description={description} index={!LEGAL_DRAFT}>
+  <Header />
+  <main id="contenido" class="container page">
+    {LEGAL_DRAFT && (
+      <p class="draft" role="note">
+        <strong>Borrador.</strong> Este texto aún no está revisado ni en vigor.
+      </p>
+    )}
+    <header>
+      <h1>{title}</h1>
+      <p class="lede">{lede}</p>
+      <p class="date">
+        {version && `Versión ${version} · `}Actualizada el{' '}
+        <time datetime={day.toISOString().slice(0, 10)}>{date}</time>
+      </p>
+    </header>
+    <LegalContact kind={contact} />
+    <article class="prose">
+      <Content />
+    </article>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--ec-space-8);
+    max-width: 52rem;
+    padding-block: var(--ec-space-10) var(--ec-space-section);
+  }
+
+  .page > * {
+    min-width: 0;
+  }
+
+  header {
+    display: grid;
+    gap: var(--ec-space-4);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  .date {
+    color: var(--ec-text-secondary);
+    font-size: 0.875rem;
+  }
+
+  .draft {
+    padding: var(--ec-space-4);
+    border: var(--ec-border-width) solid var(--ec-accent-strong);
+    border-radius: var(--ec-radius-control);
+  }
+
+  /* El texto sale de Markdown: sus etiquetas no llevan la marca de este componente. */
+  .prose :global(h2) {
+    margin-block: var(--ec-space-10) var(--ec-space-4);
+    font-size: 1.5rem;
+  }
+
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .prose :global(:is(p, ul, ol, table)) {
+    margin-block: 0 var(--ec-space-4);
+    line-height: 1.6;
+  }
+
+  .prose :global(:is(ul, ol)) {
+    display: grid;
+    gap: var(--ec-space-2);
+    padding-inline-start: var(--ec-space-6);
+  }
+
+  .prose :global(ul) {
+    list-style: disc;
+  }
+
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+
+  .prose :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .prose :global(:is(th, td)) {
+    padding: var(--ec-space-3) var(--ec-space-3) var(--ec-space-3) 0;
+    border-bottom: var(--ec-border-width) solid var(--ec-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .prose :global(th) {
+    color: var(--ec-text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  /* En un móvil una tabla no cabe: cada fila pasa a ser un bloque y su primera celda hace de título. */
+  @media (max-width: 40rem) {
+    .prose :global(:is(table, tbody, tr, td)) {
+      display: block;
+    }
+
+    .prose :global(thead) {
+      display: none;
+    }
+
+    .prose :global(tr) {
+      padding-block: var(--ec-space-3);
+      border-bottom: var(--ec-border-width) solid var(--ec-border);
+    }
+
+    .prose :global(td) {
+      padding: 0;
+      border: 0;
+    }
+
+    .prose :global(td:first-child) {
+      font-weight: 600;
+    }
+  }
+</style>

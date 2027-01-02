@@ -71,7 +71,12 @@ const PAIRS = [
   ['accent-strong', 'bg', 4.5, 'enlaces y etiquetas sobre la página'],
   ['accent-strong', 'surface', 4.5, 'etiquetas sobre una tarjeta'],
   ['accent-strong', 'surface-elevated', 3, 'iconos sobre su círculo (no es texto)'],
-  ['on-accent', 'accent-strong', 4.5, 'texto del enlace «saltar al contenido»'],
+  [
+    'on-accent',
+    'accent-strong',
+    4.5,
+    'texto del enlace «saltar al contenido» y del botón de contacto',
+  ],
   ['accent', 'bg', 3, 'anillo completado (no es texto)'],
   ['accent', 'surface', 3, 'viñetas dentro de una tarjeta (no es texto)'],
   ['progress-neutral', 'track', 3, 'anillo neutro sobre su pista (no es texto)'],

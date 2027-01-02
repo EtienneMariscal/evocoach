@@ -1,0 +1,90 @@
+---
+import { LEGAL_OWNER, type LegalPage } from '../lib/legal';
+import { SITE_NAME } from '../lib/site';
+
+interface Props {
+  kind: LegalPage['frontmatter']['contact'];
+}
+
+const { kind } = Astro.props;
+const { name, taxId, address, email } = LEGAL_OWNER;
+
+const DELETION_SUBJECT = `Borrar mi cuenta de ${SITE_NAME}`;
+const DELETION_BODY =
+  'Quiero que se borren mi cuenta y todos mis datos. Escribo desde el correo con el que entro en la app.';
+const query =
+  kind === 'borrado'
+    ? `?subject=${encodeURIComponent(DELETION_SUBJECT)}&body=${encodeURIComponent(DELETION_BODY)}`
+    : '';
+const action = kind === 'borrado' ? 'Pedir el borrado por correo' : 'Escribirnos un correo';
+---
+
+<section class="card contact" aria-label="Contacto">
+  {kind === 'responsable' ? (
+    <dl>
+      <div>
+        <dt>Titular de {SITE_NAME}</dt>
+        <dd>{name}</dd>
+      </div>
+      <div>
+        <dt>NIF</dt>
+        <dd>{taxId}</dd>
+      </div>
+      <div>
+        <dt>Dirección</dt>
+        <dd>{address}</dd>
+      </div>
+      <div>
+        <dt>Correo para privacidad</dt>
+        <dd>{email ? <a href={`mailto:${email}`}>{email}</a> : '[correo, pendiente]'}</dd>
+      </div>
+    </dl>
+  ) : email ? (
+    <>
+      <a class="action" href={`mailto:${email}${query}`}>
+        {action}
+      </a>
+      <p>
+        O escribe a <strong>{email}</strong>
+      </p>
+    </>
+  ) : (
+    <p>[correo de contacto, pendiente]</p>
+  )}
+</section>
+
+<style>
+  .contact {
+    display: grid;
+    justify-items: start;
+    gap: var(--ec-space-3);
+    overflow-wrap: anywhere;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--ec-space-4);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--ec-text-secondary);
+    font-size: 0.875rem;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .action {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ec-hit-min);
+    padding-inline: var(--ec-space-5);
+    border-radius: var(--ec-radius-full);
+    background: var(--ec-accent-strong);
+    color: var(--ec-on-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>
